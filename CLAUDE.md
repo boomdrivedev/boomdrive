@@ -26,25 +26,25 @@ inbox's records back as the tools gave them. Where the configuration's
 `[forge]` names the Boomdrive App's key, `boomdrive forge-token` gives
 each tool a short-lived token for a served repository in git's
 credential-helper protocol, and the runner's own fetches take one the
-same way (record 0007 as amended; core.33).
+same way.
 
 The flake at the root, `flake.nix` and `flake.lock`, with everything
 else of it under `nix/`, gives the runner, Flume, sluice, crew and
 timber pinned together, with herdr, its plugins, Rex, Ghostty, portless
 and worktrunk, and crew's companions, Pending You, Plannotator and
 plannotator-tui, with their herdr plugins and the set's marketplace of
-every Claude Code plugin its tools and companions ship (record 0044),
+every Claude Code plugin its tools and companions ship,
 each tool's own module re-exported beside the runner's service, `services.boomdrive`,
 as nix-darwin and NixOS modules, whose `accounts` and `settings` are
 the runner's file, each drive's stream given to Flume's module, and,
-with crew on, crew's source of kinds (record 0034). Each tool is turned
+with crew on, crew's source of kinds. Each tool is turned
 on by a switch of its own, which the runner's turns on, so a host
 without the runner takes the ones it wants, with their herdr plugins,
-linked as the set's user (record 0023 as amended on 2026-11-18;
-core.63). With the runner,
+linked as the set's user (`each-tool-of-the-set-has-a-switch-of-its-own`).
+With the runner,
 the modules install herdr, Rex, Ghostty, portless, worktrunk, timber,
 millpond, whose host configuration and the runner's `inboxes` they write
-from `services.boomdrive.millpond.settings` (record 0033), and
+from `services.boomdrive.millpond.settings`, and
 the Boomdrive launcher, a menu-bar app on macOS and a desktop entry on
 Linux, with an entry for each drive, that runs `flume open`, and link
 the set's herdr plugins with herdr's own command. With the runner and crew, they
@@ -53,42 +53,45 @@ herdr plugins, and write Pending You's folder. With the runner and a
 collector the host names in `services.boomdrive.claude-code.telemetry`,
 they write Claude Code's managed telemetry document,
 `10-boomdrive-telemetry.json` in Claude Code's `managed-settings.d`,
-which every session on the host reads (record 0013 as amended on
-2026-11-12), and turn Flume's and sluice's own telemetry on to that
+which every session on the host reads
+(`the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector`), and
+turn Flume's and sluice's own telemetry on to that
 collector, by `services.flume.settings.telemetry` and
 `services.sluice.settings.telemetry`, each tool keeping which of its
-signals it sends (record 0013 as amended on 2026-11-15; core.57).
+signals it sends (`the-module-gives-each-tool-the-settings-the-set-knows`).
 Wherever they install Flume, with the runner or without,
 they write Claude Code's managed transcripts document,
 `10-boomdrive-transcripts.json` beside it, holding
 `services.boomdrive.claude-code.cleanupPeriodDays` alone, a year by
 default, so every session on the host keeps its transcript that long
-(record 0046). With the runner and Flume, each activation installs the
+(`the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume`).
+With the runner and Flume, each activation installs the
 set's marketplace and the Claude Code plugins of the tools it installs,
 with Pending You's MCP server, into every Claude Code home of Flume's
 accounts and the default home, by Claude Code's own `claude plugin` and
 `claude mcp add-json` commands alone, changing nothing else there; and
 where Pending You's folder is written, the login environment puts its
-wake mod on `CLAUDE_CODE_PLUGIN_DIRS` (record 0044, points 3 and 5, as
-amended on 2026-11-18). On
+wake mod on `CLAUDE_CODE_PLUGIN_DIRS`
+(`the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands`).
+On
 macOS the module runs the runner from a copy at
 `/Library/Application Support/Boomdrive/boomdrive` that each activation
 signs, before the agents load, with the host's own code-signing
 identity, `Boomdrive runner` in its System keychain, so a grant of
-macOS privacy access holds for every later build (record 0047). The
-flake gives a shell, `devShells.<system>.default`, that starts herdr
-(record 0023). The
+macOS privacy access holds for every later build. The
+flake gives a shell, `devShells.<system>.default`, that starts herdr.
+The
 workflow `.github/workflows/cache.yml` builds every package of every
 system the flake gives and pushes it to the family's cache, `boomdrive`
 on Cachix, once for each release, at its tag `v*`, which `release`
-runs it at, and at no push of a branch (records 0020 as amended on
-2026-11-19 and 0023, core.44 to core.47). It also boots a NixOS system with the module
+runs it at, and at no push of a branch
+(`the-set-reaches-a-host-from-the-familys-cache`). It also boots a NixOS system with the module
 on `aarch64-linux`, its guest emulated on GitHub's arm runner, the job
-`boot (aarch64-linux)`, whose check is the one a box's pin reads
-(record 0020 as amended on 2026-11-14).
+`boot (aarch64-linux)`, whose check is the one a box's pin reads.
 
 Boomdrive's versions are git-cliff's, from its Conventional Commits
-(`cliff.toml`; record 0024, core.48). At each push to `main`, the
+(`cliff.toml`;
+`boomdrives-version-is-git-cliffs-from-its-conventional-commits`). At each push to `main`, the
 workflow `.github/workflows/release.yml` asks `release.sh` for the next
 version since the newest tag `v*` by version, and where it is new tags
 its release commit, cut from the commit of `main` that was pushed,
@@ -98,7 +101,7 @@ GitHub release with git-cliff's notes and the release commit's
 `install.sh`, building nothing, then runs `cache` at the tag. The
 install, `install.sh` at the root, adds the set at its release's tag to
 a Mac's Nix profile, installing Nix at the person's asking, then runs
-the enroll command it was given (record 0012 as amended on 2026-11-27);
+the enroll command it was given;
 `root:install` tests its choices. `main`'s tree names `0.0.0`, which `root:versions`
 holds it to. `devenv shell -- release-preview` shows what it would
 release.
@@ -107,20 +110,19 @@ Boomdrive's site is `site/`: the Method, its field notes and the
 fleet's measurements, an Astro site on bun, the moon project `site`,
 served at `https://boomdrivedev.github.io/boomdrive/` and published from
 `main` by the workflow `.github/workflows/pages.yml` at each push that
-changes it. Its rules are the area page `docs/architecture/site.md`,
-site.1 to site.7, and its working rules `site/CLAUDE.md` (record 0038).
-A commit that changes only the site is in no release's notes and bumps
-no version (core.48).
+changes it. Its rules are claims in Boom, as boomdrive's are, and its
+working rules are `site/CLAUDE.md`. A commit that changes only the site
+is in no release's notes and bumps no version.
 
 ## The family
 
 **The family.** This tool works with the others of the Boomdrive family:
 sluice (the merge queue), Flume (places and their agents), crew (teams),
 Boomdrive (the runner), Boomdrive Cloud (the control plane), timber,
-weir and boom. Each tool's statement is in boomdrivedev/blueprints,
-`design/<tool>/requirements.md`. Before designing or fixing a behavior
+weir and boom. Each tool's claims are in Boom:
+`boom query --repository <tool>`. Before designing or fixing a behavior
 here, look at how the related tools do the same thing, in their code and
-their statements: readiness, configuration, credentials, retries, what a
+their claims: readiness, configuration, credentials, retries, what a
 place is. Where two tools do one thing, reconcile them into one design
 with one owner the others call or cite, and say so in the design. Never
 fix one tool alone when the cause is that the tools differ.
@@ -132,15 +134,22 @@ This holds for a fix or a chore too. Where the work changes a
 requirement, it carries that change in the same branch. Never edit a
 spec file directly.
 
-## Rules
+## Rules and decisions
 
-The rules are in `docs/architecture/`: `core.md` binds wherever a change
-is made, and an area page, when one exists, binds the paths its
-frontmatter names. The decisions behind them are `docs/adr/`, one MADR
-record each. A design or a commit that relies on a rule cites its id;
-one that departs from a rule says which and why. A rule is sent to
-`core.md` or its area page with an id, the next free number in its area,
-amended in the same commit as the decision that changes it.
+**Rules and decisions.** boomdrive's rules and decisions are claims in
+Boom, and this repository keeps none of its own. Before you change a
+file, read the claims that bind it: `boom query --path boomdrive:<file>`.
+`boom query --repository boomdrive` gives every claim that stands for
+boomdrive, and `boom search <words>` finds a claim by its words. Only an
+accepted version binds work. A design or a commit that relies on a claim
+names it. One that departs from a claim names it and says why. Where a
+claim and any other document disagree, the claim wins.
+
+A new rule or decision is proposed to Boom as a claim, with
+`boom propose` and its provenance. A change to one is a new version of
+the claim that covers it. A claim cites another claim by its name, never
+by a number. The claim stays proposed until the person accepts it in
+Boom. No one writes a rule or a decision as a file.
 
 ## Checks
 
@@ -171,5 +180,3 @@ which owns `.github/workflows/pages.yml`) and `root`. A quick, narrow call,
 Stage by pathspec and commit the paths you wrote: `git add <paths>`, then
 `git commit -m "<subject>" -- <paths>`. Never `-a`, never `add .`.
 Conventional Commits subjects, scope the part of the tree touched.
-
-@docs/architecture/core.md

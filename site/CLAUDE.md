@@ -6,34 +6,35 @@ served at `https://boomdrivedev.github.io/boomdrive/`. `docs/` holds its design
 and plans; read `docs/site-design.md` first. The paths here are read from
 `site/`.
 
-The site's rules are the area page `docs/architecture/site.md` at the
-repository's root, beside `core.md`, which binds wherever a change is made
-(record 0038):
+The site's rules are claims in Boom, as the rest of the repository's are.
+`boom query --path boomdrive:site/<file>` gives the claims that bind a file,
+and a new rule is proposed to Boom as a claim, never written as a file. The
+claims that bind the site's work:
 
 - Nothing commercial goes here: pricing, revenue and product plans live in the
   private strategy repository. Products appear on the site only as a waitlist
-  (site.1).
+  (`the-site-shows-a-product-only-as-a-waitlist`).
 - No client is named, and no measurement or example comes from client work.
-  Measurements read our own repositories only (site.2).
+  Measurements read our own repositories only (`the-site-names-no-client-and-measures-only-our-own-work`).
 - A field note is never rewritten after it is published; a later note
   supersedes it. The Method's pages are revised in place, with a version and a
-  changelog entry (site.3).
+  changelog entry (`a-published-field-note-is-never-rewritten`).
 - The glossary in `src/content/terms/terms.yaml` is the one vocabulary; add a
-  term there, never in `styles/` (those files are generated) (site.4).
-- A change to what the site shows is content work, below (site.5).
+  term there, never in `styles/` (those files are generated) (`the-glossary-is-the-sites-one-vocabulary`).
+- A change to what the site shows is content work, below (`a-change-to-what-the-site-shows-is-content-work`).
 - Every internal link goes through `url()` in `src/lib/url.ts`, never a bare
   root path: the site is served under `/boomdrive/`, its repository's name
-  (site.6; record 0040).
+  (`the-site-is-served-under-boomdrive-and-links-through-url`).
 - Our own fleet's drives and machines are named only on the measurement and
   field-note pages and the content they are built from, as ours. The guides,
   reference, glossary, quick start, the site's design and its archived changes
   name none of ours, and no page presents a name of ours as the reader's own
-  (site.7).
+  (`our-fleets-names-appear-only-on-measurement-and-field-note-pages`).
 - Each step of the quick start, `/start/`, shows its text as files under
   `src/start/`, each on the page as it stands, and names the one test of the
   gate that runs them: a reworded file runs as reworded at the gate, and the
   test a step names is its writers' to keep, since no task reads a step's
-  record (site.8; records 0043 and 0049).
+  page (`each-quick-start-step-is-files-a-gate-test-runs`, `no-task-reads-markdown`).
 
 Working here:
 
@@ -41,7 +42,7 @@ Working here:
   Run `site-check` in the devenv shell before committing content: the type
   check, the build and the site's tests, each a task of the moon project
   `site`, then `prose`, Vale over the words. Vale is the writers' own check
-  and no task of the gate's (site.4; record 0049): its errors and a schema
+  and no task of the gate's (`the-glossary-is-the-sites-one-vocabulary`): its errors and a schema
   failure both fail `site-check`, and a Vale warning is fixed, not ignored.
 - After a change to `src/content.config.ts`, restart the dev server
   (`astro dev stop`, then `bun run dev`) rather than debug the page: Astro
@@ -52,7 +53,7 @@ Working here:
   `check-fast`; nothing is pushed to it by hand. The workflow `pages`
   (`.github/workflows/pages.yml`) publishes `main`'s site at each push that
   changes it. A commit that changes only the site is in no release's notes
-  and bumps no version (core.48).
+  and bumps no version.
 
 A change to what the site shows (a diagram, a page's words, a figure, a tools
 strip) is content work: it reads `docs/content-brief.md` whole and a one-line
