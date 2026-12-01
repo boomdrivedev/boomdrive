@@ -8,15 +8,13 @@ ever comes in to a host. Both ends check every message they
 are sent against the version before reading it, and refuse one that
 fails whole.
 
-This repository's records and rules are the protocol's source: rule
-core.42 and records 0015, 0037, 0052, 0053 and 0054, under `docs/`, the change
+The protocol's source is the changes that wrote its versions: the change
 that wrote version 1, `the-runner-keeps-its-protocol-as-one-json-schema-per-version`,
 the changes that wrote version 2,
 `the-hosted-protocol-carries-every-end-of-a-place` and
 `the-hosted-protocol-carries-land-and-preview`, the changes that wrote
 version 3, `the-hosted-protocol-carries-a-hold` and
-`a-runner-reports-to-an-observer-it-takes-no-work-from`, with record
-0048, which record 0054 supersedes, the change that wrote version 5,
+`a-runner-reports-to-an-observer-it-takes-no-work-from`, the change that wrote version 4,
 `a-cloud-host-gets-its-github-tokens-from-the-cloud`, and the change that
 wrote version 5, `the-runner-serves-each-accounts-own-control-plane`,
 the change that wrote version 6,
