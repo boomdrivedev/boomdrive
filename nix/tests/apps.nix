@@ -1126,6 +1126,71 @@ let
         t.expect (ours == [ ]) "the NixOS user activation ${what} runs ${toString ours}"
     );
 
+  # A boom and a plugin of the host's own, of one version, so boom's
+  # module's assertion holds (design Decision 7 of the change
+  # the-set-turns-boom-on-with-its-own-switch).
+  ownBoom =
+    { pkgs, ... }:
+    {
+      services.boom = {
+        enable = true;
+        package = pkgs.runCommand "own-boom" { version = "0.30.0"; } "mkdir -p $out/bin";
+        plugin = pkgs.runCommand "own-boom-claude-plugin" { version = "0.30.0"; } "mkdir -p $out";
+      };
+    };
+  hostsBoom =
+    platform:
+    { system, set, ... }:
+    let
+      evaluated = system ownBoom;
+      inherit (evaluated.config.services.boom) package plugin;
+      profile = profileOf evaluated;
+      what = "with the host's own boom";
+    in
+    t.expect (
+      t.failures evaluated == [ ]
+    ) "a ${platform} system ${what} fails: ${toString (t.failures evaluated)}"
+    ++ t.expect (builtins.elem package.outPath profile) "the ${platform} system profile ${what} holds no host's own boom"
+    ++ t.expect (
+      !builtins.elem set.boom.outPath profile
+    ) "the ${platform} system profile ${what} holds the set's boom"
+    ++ boomPluginLinked platform what plugin evaluated
+    ++ t.expect (
+      !builtins.elem set.boom-claude-plugin.outPath (
+        map (link: link.plugin.outPath) (boomLinksOf evaluated)
+      )
+    ) "the ${platform} system profile ${what} links the set's boom-claude-plugin";
+
+  noBoom =
+    platform:
+    { system, set, ... }:
+    let
+      evaluated = system {
+        services.boom = {
+          enable = true;
+          package = null;
+        };
+      };
+      what = "with no boom";
+    in
+    profileHolds platform what set evaluated [ ] [ "boom" ]
+    ++ boomPluginLinked platform what set.boom-claude-plugin evaluated;
+
+  noBoomsPlugin =
+    platform:
+    { system, set, ... }:
+    let
+      evaluated = system {
+        services.boom = {
+          enable = true;
+          plugin = null;
+        };
+      };
+      what = "with no plugin of boom's";
+    in
+    profileHolds platform what set evaluated [ "boom" ] [ ]
+    ++ noBoomPlugin platform what evaluated;
+
   # No launchd job, systemd unit or activation step of the modules' runs
   # the set's timber, `timber serve` among what it would run (design
   # Decision 6 of the change timber-comes-with-boomdrives-flake): each
@@ -1880,6 +1945,9 @@ onEach "The way in with the runner" withRunner
 // onEach "boom's package and plugin are the set's" boomsAreTheSets
 // onEach "boom turned on with the runner" boomWithRunner
 // onEach "boom turned on without the runner" boomWithout
+// onEach "A host's own boom" hostsBoom
+// onEach "No boom of the set's" noBoom
+// onEach "No plugin of boom's" noBoomsPlugin
 // onEach "No serving process of the modules'" noServe
 // onEach "The companions with the runner and crew" companionsWithCrew
 // onEach "A host's own Plannotator" hostsPlannotator
