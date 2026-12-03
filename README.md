@@ -388,6 +388,9 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
 - timber, through its own flake at its release tag, which delivers what
   the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
   from the same tag;
+- boom, the ledger of the claims a project makes about itself, through
+  its own flake at its release tag, with its Claude Code plugin,
+  `boom-claude-plugin`, from the same tag at boom's version;
 - Ghostty, from the flake's nixpkgs at the release Flume's window
   profile was checked against: built from source on Linux, and on
   macOS, where nothing builds its app from source, Ghostty's own
@@ -412,8 +415,8 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   and the set's plannotator-tui, so herdr's link fetches nothing;
 - the set's marketplace of Claude Code plugins,
   `boomdrive-claude-plugins`: a marketplace named `boomdrive` holding
-  every Claude Code plugin the set's tools ship, each from its tool's
-  tag and at its version: Flume's `flume`, sluice's `sluice` and
+  every Claude Code plugin the set's tools ship but boom's, each from
+  its tool's tag and at its version: Flume's `flume`, sluice's `sluice` and
   `sluice-board`, crew's `crew`, worktrunk's `worktrunk`, timber's
   `timber`, which keeps a session in a timber repository publishing only
   through `timber publish`, and the companions', Pending You's hooks and
@@ -436,7 +439,8 @@ profile. The same line may add `github:boomdrivedev/boomdrive#ghostty`,
 `github:boomdrivedev/boomdrive#rex`,
 `github:boomdrivedev/boomdrive#portless`,
 `github:boomdrivedev/boomdrive#worktrunk`,
-`github:boomdrivedev/boomdrive#timber`, and crew's companions,
+`github:boomdrivedev/boomdrive#timber`,
+`github:boomdrivedev/boomdrive#boom`, and crew's companions,
 `github:boomdrivedev/boomdrive#pendingyou`,
 `github:boomdrivedev/boomdrive#plannotator` and
 `github:boomdrivedev/boomdrive#plannotator-tui`.
@@ -492,13 +496,13 @@ A host's configuration imports its platform's module,
 `darwinModules.default` for nix-darwin or `nixosModules.default` for
 NixOS, names its accounts in `services.boomdrive.accounts`, and writes
 the rest of the runner's file as `services.boomdrive.settings`, each key
-as the file names it. The module brings Flume's, sluice's, crew's and
-timber's own modules, `services.flume`, `services.sluice`,
-`services.crew` and `services.timber`, each from its tool's flake at the
-tag this flake names, and the flake gives each again as
-`darwinModules.<tool>` and `nixosModules.<tool>`. A host that also
-imports timber's module from timber's own flake takes it once. Each
-writes its own tool's file from its `settings`, each key as that file
+as the file names it. The module brings Flume's, sluice's, crew's,
+timber's and boom's own modules, `services.flume`, `services.sluice`,
+`services.crew`, `services.timber` and `services.boom`, each from its
+tool's flake at the tag this flake names, and the flake gives each again
+as `darwinModules.<tool>` and `nixosModules.<tool>`. A host that also
+imports timber's or boom's module from that tool's own flake takes it
+once. Each but boom's writes its own tool's file from its `settings`, each key as that file
 names it, and links it at the tool's own path,
 `~/.config/flume/config.toml`, `~/.config/sluice/config.toml`,
 `~/.config/crew/teams.json` and `~/.config/timber/config.toml`. timber's
@@ -512,6 +516,26 @@ on crew's, with its `host`, its drives' own keys and the hosts crew
 reaches, each written by crew's own names. Without the runner, the
 module turns on none of the four: a host turns on each it wants by that
 tool's own `enable`, its package the set's.
+
+boom's switch, `services.boom.enable`, is the host's alone, with the
+runner or without: the runner's switch does not turn it on. With it on,
+boom's own module puts boom in the system profile, links its Claude
+Code plugin there at `share/boom/claude-code`, and puts that folder on
+each login's `CLAUDE_CODE_PLUGIN_DIRS`, once and ahead of any paths of
+yours, so every session, an agent Flume starts or your own, loads the
+plugin beside the boom of its release. The set's marketplace does not
+list boom's plugin, and the Claude Code step below neither installs it
+nor removes it. `services.boom.package` and `services.boom.plugin` are
+the set's `boom` and `boom-claude-plugin` by default, the paths the
+family's cache holds; a host gives its own, of one version, which boom's
+module requires, or `null` for none. boom makes its own store when it
+first runs, and its settings are yours to write; the module writes no
+file of boom's:
+
+```nix
+services.boom.enable = true;
+services.boom.plugin = null;    # a host whose Claude Code loads boom's plugin its own way
+```
 With crew's module on, the module declares crew's source of kinds to
 Flume, `services.flume.sources.crew`, naming the roles file crew writes,
 `~/.local/state/crew/flume/roles.toml`, and crew's kinds folder,
@@ -1064,7 +1088,7 @@ afresh. A year of transcripts takes about twelve times the room thirty
 days do.
 
 The flake also gives a shell, its `PATH` the set's runner, Flume,
-sluice, crew, timber, herdr, Rex, portless, worktrunk, Pending You,
+sluice, crew, timber, boom, herdr, Rex, portless, worktrunk, Pending You,
 Plannotator and plannotator-tui, that starts herdr on entering and
 leaves you in the shell when herdr ends:
 
@@ -1072,8 +1096,8 @@ leaves you in the shell when herdr ends:
 
 A command run through it, `nix develop github:boomdrivedev/boomdrive
 --command <command>`, starts no herdr, and neither does a shell entered
-from inside herdr. The shell links no plugin and writes no folder of
-Pending You's: the modules do. It starts no proxy of portless's. This repository's own development shell is
+from inside herdr. The shell links no plugin, boom's among them, and
+writes no folder of Pending You's: the modules do. It starts no proxy of portless's. This repository's own development shell is
 devenv's.
 
 Under a hosted control plane, enroll each partition after the switch,

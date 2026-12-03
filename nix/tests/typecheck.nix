@@ -9,6 +9,8 @@ let
 
   # The family-packages spec's set, for each system.
   set = [
+    "boom"
+    "boom-claude-plugin"
     "boomdrive"
     "boomdrive-claude-plugins"
     "boomdrive-launcher"

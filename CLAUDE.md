@@ -29,9 +29,9 @@ credential-helper protocol, and the runner's own fetches take one the
 same way.
 
 The flake at the root, `flake.nix` and `flake.lock`, with everything
-else of it under `nix/`, gives the runner, Flume, sluice, crew and
-timber pinned together, with herdr, its plugins, Rex, Ghostty, portless
-and worktrunk, and crew's companions, Pending You, Plannotator and
+else of it under `nix/`, gives the runner, Flume, sluice, crew, timber
+and boom, with boom's Claude Code plugin, pinned together, with herdr,
+its plugins, Rex, Ghostty, portless and worktrunk, and crew's companions, Pending You, Plannotator and
 plannotator-tui, with their herdr plugins and the set's marketplace of
 every Claude Code plugin its tools and companions ship,
 each tool's own module re-exported beside the runner's service, `services.boomdrive`,
@@ -40,7 +40,10 @@ the runner's file, each drive's stream given to Flume's module, and,
 with crew on, crew's source of kinds. Each tool is turned
 on by a switch of its own, which the runner's turns on, so a host
 without the runner takes the ones it wants, with their herdr plugins,
-linked as the set's user (`each-tool-of-the-set-has-a-switch-of-its-own`).
+linked as the set's user (`each-tool-of-the-set-has-a-switch-of-its-own`);
+boom's, `services.boom.enable`, is the host's alone, with the runner or
+without, and boom's own module loads its plugin on each login's
+`CLAUDE_CODE_PLUGIN_DIRS`, which the set's marketplace does not list.
 With the runner,
 the modules install herdr, Rex, Ghostty, portless, worktrunk, timber,
 millpond, whose host configuration and the runner's `inboxes` they write

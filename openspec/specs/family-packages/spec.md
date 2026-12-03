@@ -7,12 +7,12 @@ The flake's package set: the runner at this tree, and Flume, sluice and their he
 
 ### Requirement: The flake gives the family's host tools as packages
 
-The flake SHALL give, for each of its three systems, `boomdrive`, `boomdrive-claude-plugins`, `boomdrive-launcher`, `crew`, `flume`, `flume-herdr-plugin`, `ghostty`, `herdr`, `herdr-plugins`, `millpond`, `pendingyou`, `pendingyou-herdr-plugin`, `plannotator`, `plannotator-herdr-plugin`, `plannotator-tui`, `portless`, `rex`, `sluice`, `sluice-herdr-plugin`, `timber`, `timber-herdr-plugin` and `worktrunk`, `default` the runner's. It SHALL give no git, the host's own, and no tool a repository pins.
+The flake SHALL give, for each of its three systems, the twenty-four packages that the scenario *Every system's packages* names, `default` the runner's. It SHALL give no git, the host's own, and no tool a repository pins.
 
 #### Scenario: Every system's packages
 
 - **WHEN** the flake's outputs are evaluated for each of the three systems
-- **THEN** each gives the twenty-two packages and `default`, each a derivation, and `default` is `boomdrive`, and the flake gives no other system
+- **THEN** each gives `boom`, `boom-claude-plugin`, `boomdrive`, `boomdrive-claude-plugins`, `boomdrive-launcher`, `crew`, `flume`, `flume-herdr-plugin`, `ghostty`, `herdr`, `herdr-plugins`, `millpond`, `pendingyou`, `pendingyou-herdr-plugin`, `plannotator`, `plannotator-herdr-plugin`, `plannotator-tui`, `portless`, `rex`, `sluice`, `sluice-herdr-plugin`, `timber`, `timber-herdr-plugin`, `worktrunk` and `default`, and no other package, each a derivation, and `default` is `boomdrive`, and the flake gives no other system
 
 #### Scenario: No tool of the host's own
 
@@ -21,7 +21,7 @@ The flake SHALL give, for each of its three systems, `boomdrive`, `boomdrive-cla
 
 ### Requirement: The flake and its lock name one set
 
-Each tool of the set that comes through its own flake or its own source, Flume, sluice, crew, herdr, portless, worktrunk and timber, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
+Each tool of the set that comes through its own flake or its own source, Flume, sluice, crew, herdr, portless, worktrunk, timber and boom, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
 
 #### Scenario: A tag moved without the lock
 
@@ -53,6 +53,11 @@ Each tool of the set that comes through its own flake or its own source, Flume, 
 - **WHEN** `flake.nix` and the lock name timber by `main`
 - **THEN** the flake's type check fails, naming timber and `main`
 
+#### Scenario: boom named by no release tag
+
+- **WHEN** `flake.nix` and the lock name boom by `main`
+- **THEN** the flake's type check fails, naming boom and `main`
+
 ### Requirement: The runner's git crates are hashed at the revision the lock names
 
 Each git package of `Cargo.lock` SHALL have one entry among the runner's package's fixed hashes, holding the revision its hash was taken at. The flake's test SHALL fail where a git package has no entry, an entry names no git package, or an entry's revision is not the one `Cargo.lock` names.
@@ -78,7 +83,7 @@ Flume's, sluice's and timber's herdr plugin packages SHALL each be its tool's `p
 
 ### Requirement: Each package is made from this tree, its tool's own flake or source at its release tag, or the flake's nixpkgs
 
-Each package but crew's companions' and Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, crew's, herdr's, worktrunk's and timber's of their release tags, each through its own flake; portless's of its release tag, by this flake's recipe; and Ghostty's of the flake's nixpkgs. Each tool's version but Ghostty's SHALL be its tag's without the `v`, read from its tagged tree.
+Each package but crew's companions' and Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, crew's, herdr's, worktrunk's, timber's and boom's of their release tags, each through its own flake; portless's of its release tag, by this flake's recipe; and Ghostty's of the flake's nixpkgs. Each tool's version but Ghostty's SHALL be its tag's without the `v`, read from its tagged tree.
 
 #### Scenario: Flume through its own flake
 
@@ -109,6 +114,11 @@ Each package but crew's companions' and Rex's SHALL be a derivation of the sourc
 
 - **WHEN** the lock names timber's tag `v0.6.0`, whose tree carries its version
 - **THEN** the `timber` package is timber's flake's own `default` for that system, unchanged, its program `timber` and its version `0.6.0`
+
+#### Scenario: boom through its own flake
+
+- **WHEN** the lock names a tag of boom's whose tree carries its version
+- **THEN** the `boom` package is boom's flake's own `boom` for that system, unchanged, its program `boom` and its version the tag's without the `v`
 
 #### Scenario: portless from its source
 
@@ -326,14 +336,14 @@ The marketplace's `timber` plugin SHALL be the `plugins/claude-code` folder of t
 - **WHEN** the flake's packages are evaluated
 - **THEN** the `timber` plugin is copied whole from the `plugins/claude-code` of the source the set's `timber` is built from
 
-### Requirement: The set's marketplace lists every Claude Code plugin a tool of the set ships
+### Requirement: The set's marketplace lists every Claude Code plugin a tool of the set ships but boom's
 
-`boomdrive-claude-plugins` SHALL be one folder, a Claude Code marketplace named `boomdrive` whose `.claude-plugin/marketplace.json` lists eight plugins, each at `./plugins/<name>` and at the version of the set's tool it belongs to: `pendingyou`, `plannotator`, `timber`, `flume`, `sluice` and `sluice-board`, both sluice's, `crew` and `worktrunk`. No file of the folder SHALL be a link.
+`boomdrive-claude-plugins` SHALL be one folder, a Claude Code marketplace named `boomdrive` whose `.claude-plugin/marketplace.json` lists eight plugins, each at `./plugins/<name>` and at the version of the set's tool it belongs to: `pendingyou`, `plannotator`, `timber`, `flume`, `sluice` and `sluice-board`, both sluice's, `crew` and `worktrunk`. It SHALL list no plugin of boom's, which boom's own module loads. No file of the folder SHALL be a link.
 
 #### Scenario: The marketplace's plugins
 
 - **WHEN** the flake's packages are evaluated
-- **THEN** `boomdrive-claude-plugins` gives the marketplace `boomdrive` with `pendingyou`, `plannotator`, `timber`, `flume`, `sluice`, `sluice-board`, `crew` and `worktrunk`, each at the version of the set's tool it belongs to, `flume` at the set's Flume's `0.31.0`
+- **THEN** `boomdrive-claude-plugins` gives the marketplace `boomdrive` with `pendingyou`, `plannotator`, `timber`, `flume`, `sluice`, `sluice-board`, `crew` and `worktrunk`, each at the version of the set's tool it belongs to, `flume` at the set's Flume's `0.31.0`, and no plugin named `boom`
 
 #### Scenario: No link into the store
 
@@ -448,3 +458,17 @@ The runner's tests SHALL run each sluice command the runner makes against the se
 
 - **WHEN** the runner's reader asks the set's sluice for an entry, a preview, the previews and a release in that clone
 - **THEN** no ask exits 64, the preview is answered, and the previews are a listing
+
+### Requirement: boom's plugin is boom's flake's, at the version of the set's boom
+
+The set's `boom-claude-plugin` SHALL be boom's flake's own `boom-claude-plugin` for that system, unchanged, from the same tag as the set's `boom`. Its version SHALL be the set's boom's version. The flake's test SHALL fail where the two versions differ, naming both.
+
+#### Scenario: boom's plugin from boom's pin
+
+- **WHEN** the lock names a tag of boom's whose tree carries its version
+- **THEN** each system's `boom-claude-plugin` is boom's flake's own `boom-claude-plugin` for that system, unchanged, and its version is the set's `boom`'s version
+
+#### Scenario: A plugin other than its boom
+
+- **WHEN** the set's `boom-claude-plugin` says `0.29.3` and the set's `boom` is `0.30.0`
+- **THEN** the flake's test fails, naming `boom-claude-plugin`, `0.29.3` and `0.30.0`
