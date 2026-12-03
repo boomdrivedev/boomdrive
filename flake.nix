@@ -1,7 +1,7 @@
 # The family's host tools, pinned together and built from source: the
-# runner at this tree, Flume, sluice, crew, timber, herdr and worktrunk
-# each at a release tag through its own flake, timber's herdr plugin from
-# its same tag, and portless at its release tag through this flake's
+# runner at this tree, Flume, sluice, crew, timber, boom, herdr and
+# worktrunk each at a release tag through its own flake, timber's herdr
+# plugin and boom's Claude Code plugin each from its tool's same tag, and portless at its release tag through this flake's
 # recipe (records 0020 and 0023, core.44). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the
 # release Flume's tree locks (record 0023 as amended on 2026-11-18).
@@ -9,8 +9,9 @@
 # them (record 0044): Pending You as it publishes it on npm, Plannotator
 # and plannotator-tui through numtide/llm-agents.nix's flake at their
 # release tags, and their herdr plugins at the commits the lock names.
-# The set's marketplace holds every Claude Code plugin its tools ship,
-# each from its tool's pin (record 0044 as amended on 2026-11-18). git is
+# The set's marketplace holds every Claude Code plugin its tools ship but
+# boom's, which boom's own module loads, each from its tool's pin (record
+# 0044 as amended on 2026-11-18). git is
 # the host's own. A host's nix substitutes their binaries from the
 # family's cache where it trusts it, and builds the same paths where it
 # does not (core.47). Its shell, devShells.<system>.default, puts the set on PATH and
@@ -18,7 +19,7 @@
 # devenv's (devenv.nix). Everything else of the flake's is under nix/, the
 # moon project `nix`.
 {
-  description = "Boomdrive: the runner, Flume, sluice, crew and timber, pinned together, with herdr, Rex, Ghostty, portless and worktrunk";
+  description = "Boomdrive: the runner, Flume, sluice, crew, timber and Boom, pinned together, with herdr, Rex, Ghostty, portless and worktrunk";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since

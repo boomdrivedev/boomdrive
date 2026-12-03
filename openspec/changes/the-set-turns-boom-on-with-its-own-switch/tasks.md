@@ -27,7 +27,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The words
 
-- [ ] 4.1 The README's **Installing with nix** says what design Decision 8 lists: boom among the set's tools, through its own flake at its release tag with its Claude Code plugin from the same tag; `services.boom` among the tools' own modules, re-exported; `services.boom.enable` the host's to turn on, with the runner or without; `services.boom.package` and `services.boom.plugin`, the set's by default, a host's own or `null`; boom's plugin on each login's `CLAUDE_CODE_PLUGIN_DIRS` by boom's module, and not in the set's marketplace; and boom on the shell's `PATH`. `CLAUDE.md`'s description of the flake names boom beside timber, and `flake.nix`'s `description` names Boom. True when `sluice exec main -- moon run root:format` passes.
+- [x] 4.1 The README's **Installing with nix** says what design Decision 8 lists: boom among the set's tools, through its own flake at its release tag with its Claude Code plugin from the same tag; `services.boom` among the tools' own modules, re-exported; `services.boom.enable` the host's to turn on, with the runner or without; `services.boom.package` and `services.boom.plugin`, the set's by default, a host's own or `null`; boom's plugin on each login's `CLAUDE_CODE_PLUGIN_DIRS` by boom's module, and not in the set's marketplace; and boom on the shell's `PATH`. `CLAUDE.md`'s description of the flake names boom beside timber, and `flake.nix`'s `description` names Boom. True when `sluice exec main -- moon run root:format` passes.
 
 ## 5. The specs
 
