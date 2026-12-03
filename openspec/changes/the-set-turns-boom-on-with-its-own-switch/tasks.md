@@ -22,7 +22,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 ## 3. boom's plugin and the shell
 
 - [x] 3.1 `nix/packages/claude-plugins.nix`'s header and `flake.nix`'s comment on `boomdrive-claude-plugins` say that the marketplace lists every plugin a tool of the set ships but boom's, which boom's own module loads, citing `the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands` (design Decision 4). The marketplace's list does not change. `nix/tests/sessions.nix` gains the case *boom turned on with the runner and crew*, which turns on `services.boom` beside the runner and crew and expects the step to install the eight plugins of *Every plugin with the runner and crew* and remove none. True when `sluice exec main -- moon run nix:test` passes, proving "The marketplace's plugins" and "boom turned on with the runner and crew", each on nix-darwin and on NixOS.
-- [ ] 3.2 `nix/shell.nix` puts the set's `boom` on the shell's `PATH`, after `timber`, and its header says why (design Decision 6). `nix/tests/way-in.nix`'s shell list gains `boom` after `timber`. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's shell".
+- [x] 3.2 `nix/shell.nix` puts the set's `boom` on the shell's `PATH`, after `timber`, and its header says why (design Decision 6). `nix/tests/way-in.nix`'s shell list gains `boom` after `timber`. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's shell".
 - [ ] 3.3 Every `.nix` file of `flake.nix` and `nix/` that this change writes is nixfmt's, and passes statix and deadnix. True when `sluice exec main -- moon run nix:format nix:lint` passes.
 
 ## 4. The words
