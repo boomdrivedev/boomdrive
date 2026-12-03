@@ -733,6 +733,12 @@ fn a_change_the_drive_is_given_lands() {
     let agent = scratch.root.join("agent");
     std::fs::create_dir_all(&agent).expect("the agent's folder");
     std::os::unix::fs::symlink(stand_in(), agent.join("claude")).expect("the agent linked");
+    // The runner's crew implementation runs `crew _reported home` after
+    // each report: the stand-in `crew` answers it, first on the `PATH`, so
+    // no test runs the host's own (design Decision 5 of the change
+    // the-runner-runs-crews-command-after-a-report).
+    std::os::unix::fs::symlink(stand.folder().join("crew"), agent.join("crew"))
+        .expect("crew's stand-in linked");
     let path = format!("{}:{}", agent.display(), set_path(&["flume", "sluice"]));
     // Flume runs a place's steps, sluice's among them, under the login
     // shell's PATH, which a reader's nix profile gives the set; the

@@ -7,7 +7,7 @@
 //! Flume's resident: the passes read the subscription, a change heard
 //! wakes the parts, and flume host stopping and coming back is said once
 //! each way. The binary runs under the scratch host with stub `flume`,
-//! `sluice` and `systemd-creds` first on its `PATH`. The loop's logic, its
+//! `sluice`, `systemd-creds` and `crew` first on its `PATH`. The loop's logic, its
 //! parts' timers, wakes and reach, is proven on a paused clock with no
 //! process in `parts.rs` (logic-is-tested-as-units-and-few-tests-run-the-
 //! binary).
@@ -21,7 +21,7 @@ use boomdrive::run::{Programs, Runner, Stopper};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{ControlPlane, Hello, Id, Part, Pulled, Report, Reported, Unread, Unsent};
 use common::{keeping, Origin, Scratch};
-use fakes::{CredsStub, SluiceStub, Stub, StubHost};
+use fakes::{CredsStub, CrewStub, SluiceStub, Stub, StubHost};
 use std::ffi::{OsStr, OsString};
 use std::process::Output;
 use std::sync::mpsc::{self, Receiver, Sender};
@@ -58,13 +58,14 @@ fn carrying_drives(fetch_interval: &str, poll_interval: &str, drives: &str) -> S
     )
 }
 
-/// Stub `flume`, `sluice` and `systemd-creds`, each in a directory of its
-/// own.
+/// Stub `flume`, `sluice`, `systemd-creds` and `crew`, each in a
+/// directory of its own.
 struct Tools {
     flume: Stub,
     sluice: SluiceStub,
     creds: CredsStub,
     millpond: Stub,
+    crew: CrewStub,
 }
 
 impl Tools {
@@ -74,6 +75,7 @@ impl Tools {
             sluice: SluiceStub::new(),
             creds: CredsStub::new(),
             millpond: Stub::new(),
+            crew: CrewStub::new(),
         }
     }
 
@@ -85,11 +87,16 @@ impl Tools {
         }
     }
 
-    /// The test's `PATH` with the stubs first, so no real Flume, sluice
-    /// or `systemd-creds` runs.
+    /// The test's `PATH` with the stubs first, so no real Flume, sluice,
+    /// `systemd-creds` or crew runs.
     fn path(&self) -> OsString {
-        let stubs = [&self.flume.dir, &self.sluice.dir, &self.creds.dir]
-            .map(|dir| dir.path().to_path_buf());
+        let stubs = [
+            &self.flume.dir,
+            &self.sluice.dir,
+            &self.creds.dir,
+            &self.crew.dir,
+        ]
+        .map(|dir| dir.path().to_path_buf());
         let rest = std::env::var_os("PATH").unwrap_or_default();
         std::env::join_paths(stubs.iter().cloned().chain(std::env::split_paths(&rest)))
             .expect("a PATH")
@@ -161,7 +168,10 @@ fn state_repository(scratch: &Scratch) -> Origin<'_> {
 /// The running spec's "One control pass": crew's implementation over a
 /// scratch state repository holding a launch for this host, and a stub
 /// `flume` that launches it. The runner keeps its repositories, launches
-/// once, writes its branch, asks Flume for no settle, and exits 0.
+/// once, writes its branch, asks Flume for no settle, and exits 0; and
+/// the crew-control-plane spec's "The runner runs crew's command after its
+/// report": the stub `crew` is asked `_reported home` once the report is
+/// written.
 #[test]
 fn one_control_pass() {
     let scratch = Scratch::new();
@@ -193,6 +203,7 @@ fn one_control_pass() {
     assert!(answers.contains("Outcome: launched"), "{answers}");
     let runner = scratch.git(&state.bare, &["show", "home/runner/host-a:runner.rec"]);
     assert!(runner.contains("Host: host-a"), "{runner}");
+    assert_eq!(tools.crew.calls(), [["_reported", "home"]]);
 }
 
 /// With crew's implementation, `boomdrive run --once` writes
