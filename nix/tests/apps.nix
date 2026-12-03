@@ -460,6 +460,7 @@ let
       "boomdrive-launcher"
       "portless"
       "worktrunk"
+      "boom"
     ]
     ++ companions;
   # The set's packages of `everyTool` and the runner's.
@@ -538,6 +539,7 @@ let
           flume.enable = true;
           sluice.enable = true;
           timber.enable = true;
+          boom.enable = true;
           boomdrive =
             lib.genAttrs
               [
@@ -1084,6 +1086,44 @@ let
           "with the runner" = system { };
           "without the runner" = without;
         }
+    );
+
+  boomWithRunner =
+    platform:
+    { system, set, ... }:
+    let
+      evaluated = system { services.boom.enable = true; };
+      what = "with the runner and boom turned on";
+    in
+    profileHolds platform what set evaluated [ "boom" ] [ ]
+    ++ boomPluginLinked platform what set.boom-claude-plugin evaluated;
+
+  # boom alone, on nix-darwin with no primary user and on NixOS with no
+  # services.boomdrive.user: no step of the set's runs as a user.
+  boomWithout =
+    platform:
+    { withoutOf, set, ... }:
+    let
+      evaluated = withoutOf (
+        {
+          services.boom.enable = true;
+        }
+        // lib.optionalAttrs (platform == "nix-darwin") { system.primaryUser = lib.mkForce null; }
+      );
+      what = "with boom turned on without the runner";
+      text = activationOf platform evaluated;
+      scripts = builtins.attrNames (userScripts evaluated);
+      ours = lib.filter (name: builtins.elem name ([ "boomdrive" ] ++ tools)) scripts;
+    in
+    profileHolds platform what set evaluated [ "boom" ] (lib.remove "boom" setsPackages)
+    ++ boomPluginLinked platform what set.boom-claude-plugin evaluated
+    ++ (
+      if platform == "nix-darwin" then
+        t.expect (
+          !lib.hasInfix "sudo --user" text
+        ) "the nix-darwin activation ${what} runs a step as a user: ${text}"
+      else
+        t.expect (ours == [ ]) "the NixOS user activation ${what} runs ${toString ours}"
     );
 
   # No launchd job, systemd unit or activation step of the modules' runs
@@ -1838,6 +1878,8 @@ onEach "The way in with the runner" withRunner
 // onEach "The timber option is gone" timberGone
 // onEach "No boom with the runner alone" noBoomWithRunner
 // onEach "boom's package and plugin are the set's" boomsAreTheSets
+// onEach "boom turned on with the runner" boomWithRunner
+// onEach "boom turned on without the runner" boomWithout
 // onEach "No serving process of the modules'" noServe
 // onEach "The companions with the runner and crew" companionsWithCrew
 // onEach "A host's own Plannotator" hostsPlannotator
