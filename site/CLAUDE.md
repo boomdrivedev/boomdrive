@@ -49,8 +49,8 @@ Working here:
   7.3.5's dev server stops finishing responses after one.
 - Conventional Commits; stage by explicit paths. `main` moves only through
   sluice (`.config/sluice.toml` at the repository's root), whose gate runs the
-  repository's checks, the site's among them, as moon tasks tagged
-  `check-fast`; nothing is pushed to it by hand. The workflow `pages`
+  repository's static checks, the site's type check and workflow lint among
+  them, as moon tasks tagged `check-static`; nothing is pushed to it by hand. The workflow `pages`
   (`.github/workflows/pages.yml`) publishes `main`'s site at each push that
   changes it. A commit that changes only the site is in no release's notes
   and bumps no version.

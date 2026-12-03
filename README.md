@@ -1602,7 +1602,10 @@ crew's is, by Flume's hold of that waiting move.
 
 The rules and decisions every change keeps are claims in Boom, which
 `boom query --repository boomdrive` gives. The checks are moon tasks, run
-in the devenv shell: `devenv shell -- moon run :#check-fast`. Each crate
+in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
+`.config/sluice.toml`, requires of every branch the tasks tagged
+`check-static` alone, each project's format, lint and type check, so no
+test and no build runs in it. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,

@@ -206,7 +206,7 @@ and the build fails if that principle's strip does not name the tool.
 - Vale reports no error and no warning on the words you wrote, the alt text
   included, checked as the diagram's conventions say.
 - `sluice exec <base>` on the committed work passes: the gate's own verdict,
-  the moon tasks tagged `check-fast`.
+  the moon tasks tagged `check-static`.
 - In the preview, wherever the look is the point, each page the task names
   is looked at in light and dark, at phone width, with scripts off and under
   reduced motion.

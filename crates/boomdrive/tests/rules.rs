@@ -9,7 +9,9 @@
 //! core.7: every crate is a
 //! moon project of its own, its language declared, whose check-fast tasks
 //! format, lint, type-check and test it, one task per check, each taking
-//! the sources of every crate it builds. core.52: no crate's source asks
+//! the sources of every crate it builds. The merge-gate spec: every
+//! branch's gate requires check-static alone, the tasks tagged so each
+//! project's format, lint and type check. core.52: no crate's source asks
 //! sluice for a branch. core.3's test, `no_listener.rs`, reads every
 //! crate's sources beside these.
 
@@ -134,7 +136,12 @@ fn listed(value: &str) -> Vec<String> {
 
 /// The moon project of the crate `name`.
 fn project(name: &str) -> Project {
-    let file = root().join("crates").join(name).join("moon.yml");
+    project_at(&format!("crates/{name}"))
+}
+
+/// The moon project at `path`, as `.moon/workspace.yml` names its folder.
+fn project_at(path: &str) -> Project {
+    let file = root().join(path).join("moon.yml");
     let text = std::fs::read_to_string(&file).expect("a moon.yml");
     let mut project = Project::default();
     let mut in_tasks = false;
@@ -175,7 +182,7 @@ fn project(name: &str) -> Project {
             .unwrap_or_else(|| panic!("{}: {line:?} is in no task", file.display()));
         match key {
             "command" => task.command = unquoted(value),
-            "inputs" => task.inputs = listed(value),
+            "inputs" if !value.trim().is_empty() => task.inputs = listed(value),
             "tags" => task.tags = listed(value),
             _ => {}
         }
@@ -435,6 +442,69 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
+/// The merge-gate spec's "Every branch's gate requires check-static
+/// alone": each branch `.config/sluice.toml` names requires `#check-static`
+/// and nothing else.
+#[test]
+fn every_branch_requires_check_static_alone() {
+    let text =
+        std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
+    let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
+    let branches = policy["branches"].as_table().expect("a table of branches");
+    assert!(
+        branches.contains_key("main") && branches.contains_key("bolt/*"),
+        "{branches:?}"
+    );
+    for (branch, rules) in branches {
+        let required: Vec<&str> = rules["required"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{branch} requires no list"))
+            .iter()
+            .map(|check| check.as_str().expect("a check's name"))
+            .collect();
+        assert_eq!(required, ["#check-static"], "{branch}");
+    }
+}
+
+/// The merge-gate spec's "Every branch's gate requires check-static
+/// alone": the tasks tagged check-static are each project's format, lint
+/// and type check and no other, so no test and no build runs in a gate,
+/// and each keeps its layer's tag, check-fast, to be run by hand.
+#[test]
+fn the_static_checks_are_each_projects_format_lint_and_type_check() {
+    let mut expected: BTreeSet<String> = [
+        "root:format",
+        "root:workflow",
+        "nix:format",
+        "nix:lint",
+        "nix:typecheck",
+        "site:check",
+        "site:workflow",
+        "models:typecheck",
+    ]
+    .iter()
+    .map(|task| task.to_string())
+    .collect();
+    for name in crates() {
+        for check in ["format", "lint", "typecheck"] {
+            expected.insert(format!("{name}:{check}"));
+        }
+    }
+    let mut tagged = BTreeSet::new();
+    for (name, path) in workspace_projects() {
+        for (check, task) in project_at(&path).tasks {
+            if task.tags.iter().any(|tag| tag == "check-static") {
+                assert!(
+                    task.tags.iter().any(|tag| tag == "check-fast"),
+                    "{name}:{check} is in check-static and not in check-fast"
+                );
+                tagged.insert(format!("{name}:{check}"));
+            }
+        }
+    }
+    assert_eq!(tagged, expected);
+}
+
 /// core.52: no `.rs` file under any crate's `src` holds the argument list
 /// of `sluice branch create` or `sluice branch delete`, so no crate asks
 /// sluice for a branch (Task notes 2.2).
@@ -508,7 +578,11 @@ fn moons_files_are_read() {
     assert!(project.tasks["test"]
         .inputs
         .contains(&"/flake.lock".to_string()));
-    assert_eq!(project.tasks["lint"].tags, ["check-fast"]);
+    assert_eq!(project.tasks["lint"].tags, ["check-fast", "check-static"]);
+    assert_eq!(
+        project_at("site").tasks["check"].tags,
+        ["check-fast", "check-static"]
+    );
     assert_eq!(
         workspace_projects().get("root").map(String::as_str),
         Some(".")
