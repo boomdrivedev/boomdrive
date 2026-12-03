@@ -418,11 +418,11 @@ The set's millpond SHALL be millpond's own flake's package at the release tag `f
 
 ### Requirement: The runner's tests pass with the set's own tools
 
-The gate SHALL run the set's own Flume and sluice, the flake's packages of its lock, given to the runner's tests by their paths. Those tests SHALL check each program's version against its tag, and read the answers a scratch host gives with the runner's own readers. No test of the set SHALL run a Flume or a sluice found on the host's `PATH`.
+The runner's tests SHALL run the set's own Flume and sluice, the flake's packages of its lock, given to the runner's tests by their paths. Those tests SHALL check each program's version against its tag, and read the answers a scratch host gives with the runner's own readers. No test of the set SHALL run a Flume or a sluice found on the host's `PATH`.
 
 #### Scenario: Each tool's version
 
-- **WHEN** the runner's tests run in the gate
+- **WHEN** the runner's tests run
 - **THEN** the set's Flume says `flume <Flume's tag without the v>` and its sluice says `sluice <sluice's tag without the v>`
 
 #### Scenario: Flume's status of a scratch host

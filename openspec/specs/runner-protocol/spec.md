@@ -578,9 +578,9 @@ Every file under `protocol/v4/`, its schemas and its examples, SHALL stay as rel
 - **WHEN** the crate's test reads `spoken.json`
 - **THEN** it marks one version spoken, `protocol::spoken()`, which is version 5, 6 or 7, and the upgrade offers its subprotocol
 
-### Requirement: The gate refuses a runner that offers a version the cloud's main does not speak
+### Requirement: The protocol check refuses a runner that offers a version the cloud's main does not speak
 
-The gate's check `boomdrive-hosted:cloud-protocol` SHALL read `workers/control-plane/runner-protocol/pin.json` from boomdrive-cloud's `main` as the forge holds it, never from a cache, and SHALL fail where `spoken.json` marks spoken none, or a version the pin does not mark spoken, naming both lists. Where it cannot read the pin, it SHALL fail naming what it could not read (Boom: `the-cloud-leads-the-runners-protocol`; core.42).
+`boomdrive-hosted:cloud-protocol`, run by hand, SHALL read `workers/control-plane/runner-protocol/pin.json` from boomdrive-cloud's `main` as the forge holds it, never from a cache, and SHALL fail where `spoken.json` marks spoken none, or a version the pin does not mark spoken, naming both lists. Where it cannot read the pin, it SHALL fail naming what it could not read (Boom: `the-cloud-leads-the-runners-protocol`; core.42).
 
 #### Scenario: A runner whose versions the cloud speaks passes
 
