@@ -21,6 +21,7 @@ in
     // import ./packages.nix t
     // import ./companions.nix t
     // import ./timber.nix t
+    // import ./boom.nix t
     // import ./millpond.nix t
     // import ./flume-host.nix t
     // import ./plugins.nix t
