@@ -107,6 +107,20 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
+    # boom through its own flake at its release tag, boom and its Claude
+    # Code plugin from this one pin at one version, following the set's
+    # nixpkgs, rust-overlay and nix-darwin, so the paths are the ones the
+    # family's cache holds (the-flakes-set-is-each-tool-at-a-release-tag;
+    # plugins-come-from-the-tools-flake; design Decision 1 of the change
+    # the-set-turns-boom-on-with-its-own-switch).
+    boom = {
+      url = "github:boomdrivedev/boom/v0.30.0";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+        nix-darwin.follows = "nix-darwin";
+      };
+    };
     # millpond through its own flake at its release tag, whose tick the
     # runner's pass runs for each inbox the host keeps (record 0033).
     millpond = {
@@ -189,6 +203,12 @@
             # timber's own flake's package, unchanged: its tagged tree
             # carries its version (timber's record 0031; core.44).
             timber = inputs.timber.packages.${system}.default;
+            # boom's own flake's packages, unchanged: its tagged tree
+            # carries its version, and its plugin is of the same tree at
+            # boom's version (the-flakes-set-is-each-tool-at-a-release-tag;
+            # plugins-come-from-the-tools-flake; design Decision 1 of the
+            # change the-set-turns-boom-on-with-its-own-switch).
+            inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
             # (nix/packages/millpond.nix; record 0033; core.44).
