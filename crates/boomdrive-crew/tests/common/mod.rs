@@ -402,14 +402,14 @@ impl State {
     /// crew's implementation on `host` as parts, one for each of
     /// `partitions` (label and state repository), its data under the
     /// scratch directory, and the lines each part says, by its label. Its
-    /// halt is never set.
+    /// halt is never set, and it runs no command of crew's.
     pub fn parts(&self, host: &str, partitions: &[(&str, &str)]) -> (Vec<Part>, Saids) {
         self.parts_halted_by(host, partitions, &Halt::default())
     }
 
     /// crew's implementation on `host` as parts, as [`State::parts`] makes
     /// them, each given `halt`, as the runner gives its own (record 0042 as
-    /// amended on 2026-11-12).
+    /// amended on 2026-11-12), running no command of crew's.
     pub fn parts_halted_by(
         &self,
         host: &str,
@@ -436,6 +436,7 @@ impl State {
                 Box::new(move |line| lines.lock().unwrap().push(line))
             },
             halt,
+            None,
         );
         (parts, saids)
     }

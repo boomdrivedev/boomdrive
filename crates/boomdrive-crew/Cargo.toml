@@ -25,3 +25,6 @@ weir-bounded.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+# Whether a process a run of crew's command started is gone, in its
+# tests (a-leaked-child-fails-its-test).
+libc.workspace = true
