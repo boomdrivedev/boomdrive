@@ -198,7 +198,12 @@ let
   # the-set-turns-boom-on-with-its-own-switch, design Decisions 2 and 7).
   boomBeside =
     platform:
-    { system, boom, set, ... }:
+    {
+      system,
+      boom,
+      set,
+      ...
+    }:
     let
       evaluated = system {
         imports = [ boom ];
@@ -213,9 +218,9 @@ let
     ++
       t.expect (!failures.success || failures.value == [ ])
         "a ${platform} system that imports default and boom's own module fails: ${toString failures.value}"
-    ++ t.expect (
-      !failures.success || builtins.length held == 1
-    ) "a ${platform} system that imports default and boom's own module holds the set's boom ${toString (builtins.length held)} times, not once";
+    ++
+      t.expect (!failures.success || builtins.length held == 1)
+        "a ${platform} system that imports default and boom's own module holds the set's boom ${toString (builtins.length held)} times, not once";
 
   # crew turned on, with its host `host-a` and crew's settings `teams`.
   crewOf = teams: {

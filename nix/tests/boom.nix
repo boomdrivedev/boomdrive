@@ -32,9 +32,8 @@ in
       plugin = packages.boom-claude-plugin;
       own = inputs.boom.packages.${system}.boom-claude-plugin;
     in
-    t.expect (
-      plugin.drvPath == own.drvPath
-    ) "packages.${system}.boom-claude-plugin is not boom's flake's packages.${system}.boom-claude-plugin"
+    t.expect (plugin.drvPath == own.drvPath)
+      "packages.${system}.boom-claude-plugin is not boom's flake's packages.${system}.boom-claude-plugin"
     ++ pluginHeld {
       inherit (packages) boom;
       inherit plugin;

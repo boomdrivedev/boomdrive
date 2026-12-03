@@ -1009,7 +1009,9 @@ let
   # profile, at share/boom/claude-code, is the package boom's module names
   # boom-claude-code, carrying the plugin it links.
   boomFolder = "/run/current-system/sw/share/boom/claude-code";
-  boomLinksOf = evaluated: lib.filter (p: (p.name or "") == "boom-claude-code") evaluated.config.environment.systemPackages;
+  boomLinksOf =
+    evaluated:
+    lib.filter (p: (p.name or "") == "boom-claude-code") evaluated.config.environment.systemPackages;
   boomInit = evaluated: builtins.unsafeDiscardStringContext evaluated.config.environment.extraInit;
   # No boom's link, folder or line in `evaluated`.
   noBoomPlugin =
@@ -1031,16 +1033,16 @@ let
       links = boomLinksOf evaluated;
       init = boomInit evaluated;
     in
-    t.expect (
-      builtins.length links == 1
-    ) "the ${platform} system profile ${what} holds ${toString (builtins.length links)} links of boom's plugin, not one"
+    t.expect (builtins.length links == 1)
+      "the ${platform} system profile ${what} holds ${toString (builtins.length links)} links of boom's plugin, not one"
     ++ t.expect (
       links == [ ] || (builtins.head links).plugin.outPath == plugin.outPath
     ) "the ${platform} system profile ${what} links a plugin of boom's other than ${plugin.name}"
     ++ t.expect (builtins.elem "/share/boom" evaluated.config.environment.pathsToLink) "the ${platform} system ${what} does not link /share/boom"
-    ++ t.expect (
-      lib.hasInfix "boom_plugin=${boomFolder}" init && lib.hasInfix "CLAUDE_CODE_PLUGIN_DIRS" init
-    ) "the ${platform} environment.extraInit ${what} does not put ${boomFolder} on CLAUDE_CODE_PLUGIN_DIRS";
+    ++
+      t.expect
+        (lib.hasInfix "boom_plugin=${boomFolder}" init && lib.hasInfix "CLAUDE_CODE_PLUGIN_DIRS" init)
+        "the ${platform} environment.extraInit ${what} does not put ${boomFolder} on CLAUDE_CODE_PLUGIN_DIRS";
 
   noBoomWithRunner =
     platform:
@@ -1078,9 +1080,9 @@ let
           t.expect (
             pathOf package == set.boom.outPath
           ) "services.boom.package of a ${platform} system ${what} is ${pathOf package}, not the set's boom"
-          ++ t.expect (
-            pathOf plugin == set.boom-claude-plugin.outPath
-          ) "services.boom.plugin of a ${platform} system ${what} is ${pathOf plugin}, not the set's boom-claude-plugin"
+          ++
+            t.expect (pathOf plugin == set.boom-claude-plugin.outPath)
+              "services.boom.plugin of a ${platform} system ${what} is ${pathOf plugin}, not the set's boom-claude-plugin"
         )
         {
           "with the runner" = system { };
@@ -1188,8 +1190,7 @@ let
       };
       what = "with no plugin of boom's";
     in
-    profileHolds platform what set evaluated [ "boom" ] [ ]
-    ++ noBoomPlugin platform what evaluated;
+    profileHolds platform what set evaluated [ "boom" ] [ ] ++ noBoomPlugin platform what evaluated;
 
   # No launchd job, systemd unit or activation step of the modules' runs
   # the set's timber, `timber serve` among what it would run (design
