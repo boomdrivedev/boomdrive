@@ -1,6 +1,6 @@
 # Each input's ref in flake.nix against the one flake.lock locks for it,
 # and each tool of the set named by a release tag, Flume, sluice, crew,
-# herdr, portless, worktrunk and timber (core.45; Task notes 2.5). An
+# herdr, portless, worktrunk, timber and boom (core.45; Task notes 2.5). An
 # input named by a commit, as crew's companions' are (record 0044, point
 # 6), is locked by its `rev`. Each failure names the input and both refs.
 { lib }:
@@ -25,6 +25,7 @@ let
       ) "${name}: flake.nix names ${show named}, and flake.lock locks ${show locked}"
       ++ lib.optional (
         builtins.elem name [
+          "boom"
           "crew"
           "flume"
           "herdr"
