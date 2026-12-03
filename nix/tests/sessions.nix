@@ -4,7 +4,9 @@
 # `activate.sh claude` each platform's activation runs, where and in which
 # order, the plugins it is given to install and to remove, and Pending
 # You's server's file; and the login environment's lines, plugin-dirs.sh,
-# where Pending You's folder is written (design Decision 8). Each case runs
+# where Pending You's folder is written (design Decision 8); and the step
+# beside boom's module, which loads boom's plugin itself (design Decision 4
+# of the change the-set-turns-boom-on-with-its-own-switch). Each case runs
 # on nix-darwin and on NixOS, unless it names a platform.
 t:
 let
@@ -289,6 +291,28 @@ let
     { system, ... }:
     pluginsAre platform "with the runner and crew" (system crewOn) every [ ];
 
+  # boom on beside the runner and crew: the step's lists are those of
+  # every plugin, and it names no plugin of boom's, which boom's own module
+  # loads (design Decision 4 of the change
+  # the-set-turns-boom-on-with-its-own-switch;
+  # the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
+  boomBeside =
+    platform:
+    { system, set, ... }:
+    let
+      evaluated = system {
+        imports = [ crewOn ];
+        services.boom.enable = true;
+      };
+      what = "with the runner, crew and boom";
+      steps = map builtins.unsafeDiscardStringContext (stepsOf platform evaluated);
+      plugin = builtins.unsafeDiscardStringContext set.boom-claude-plugin.outPath;
+    in
+    pluginsAre platform what evaluated every [ ]
+    ++ t.expect (
+      !lib.any (step: lib.hasInfix plugin step || lib.hasInfix "share/boom" step) steps
+    ) "the ${platform} step ${what} names a plugin of boom's: ${builtins.toJSON steps}";
+
   noCompanions =
     platform:
     { system, ... }:
@@ -387,6 +411,7 @@ in
 // onEach "No step without the runner" noStepWithout
 // onEach "No step without Flume's package" noStepWithoutFlume
 // onEach "Every plugin with the runner and crew" everyPlugin
+// onEach "boom turned on with the runner and crew" boomBeside
 // onEach "No companions' plugins without crew" noCompanions
 // onEach "A tool turned off" toolOff
 // onEach "The server's file" serversFile

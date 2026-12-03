@@ -1,9 +1,9 @@
 # The set's marketplace of Claude Code plugins, every plugin a tool of
-# the set ships, named `boomdrive` (record 0044, points 1, 2, 4 and 5, and
-# its amendments of 2026-11-13 and 2026-11-18; design Decision 5 of the
-# change crews-companions-come-with-the-flake, design Decision 4 of the
-# change timber-comes-with-boomdrives-flake, and the design of the fix
-# the-sets-marketplace-holds-every-tools-claude-code-plugins): one folder
+# the set ships but boom's, named `boomdrive` (record 0044, points 1, 2, 4
+# and 5, and its amendments of 2026-11-13 and 2026-11-18; design Decision
+# 5 of the change crews-companions-come-with-the-flake, design Decision 4
+# of the change timber-comes-with-boomdrives-flake, and the design of the
+# fix the-sets-marketplace-holds-every-tools-claude-code-plugins): one folder
 # of regular files, never a link into the store (record 0022 as amended
 # on 2026-11-11), from which Claude Code's own commands install each
 # plugin. Nothing is compiled. It holds:
@@ -25,6 +25,13 @@
 #   marketplace lists each at its tool's version, and the build fails
 #   where a manifest says another; worktrunk's names none, so Claude Code
 #   reads the marketplace's.
+#
+# boom's plugin is the one plugin of the set's tools it does not list:
+# boom's own module links it in the system profile and puts it on each
+# login's CLAUDE_CODE_PLUGIN_DIRS, where the host turns boom on, with the
+# runner or without, so one installer loads it, beside the boom of its
+# release (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands;
+# design Decision 4 of the change the-set-turns-boom-on-with-its-own-switch).
 #
 # Pending You's skill, `skill`, is nix/packages/pendingyou-skill.md: the
 # text https://www.pendingyou.com/skill-stub.md served on 2026-11-11,
