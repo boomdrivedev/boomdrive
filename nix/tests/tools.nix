@@ -1,9 +1,10 @@
 # The service-modules spec's cases on the tools' own modules (design
-# Decisions 4 and 5): Flume's, sluice's, crew's and timber's modules, each
-# as its flake gives it, imported by the platform's Boomdrive module and
-# given again beside it, and what the Boomdrive module sets of their
-# options (the change the-set-takes-timbers-own-module, design Decisions 1
-# to 5).
+# Decisions 4 and 5): Flume's, sluice's, crew's, timber's and boom's
+# modules, each as its flake gives it, imported by the platform's Boomdrive
+# module and given again beside it, and what the Boomdrive module sets of
+# their options (the change the-set-takes-timbers-own-module, design
+# Decisions 1 to 5; the change the-set-turns-boom-on-with-its-own-switch,
+# design Decisions 2 and 7).
 # Each case runs on nix-darwin and on NixOS, unless it names a platform.
 t:
 let
@@ -11,6 +12,7 @@ let
   settings = import ./settings.nix;
 
   tools = [
+    "boom"
     "crew"
     "flume"
     "sluice"
@@ -41,8 +43,9 @@ let
       set = outputs.packages.aarch64-darwin;
       system = t.darwinSystem;
       systemOf = t.darwinOf;
-      # timber's flake's own module for the platform.
+      # timber's and boom's flakes' own modules for the platform.
       timber = inputs.timber.darwinModules.timber;
+      boom = inputs.boom.darwinModules.boom;
       # A tool's activation: the lines of the system's that name its file.
       activationOf =
         evaluated: tool:
@@ -56,6 +59,7 @@ let
       system = t.nixosSystem;
       systemOf = t.nixosOf;
       timber = inputs.timber.nixosModules.timber;
+      boom = inputs.boom.nixosModules.boom;
       # A tool's activation: its user activation snippet's text.
       activationOf =
         evaluated: tool: builtins.unsafeDiscardStringContext ((userScripts evaluated).${tool}.text or "");
@@ -133,6 +137,7 @@ let
     { modules, systemOf, ... }:
     let
       names = [
+        "boom"
         "boomdrive"
         "crew"
         "default"
@@ -186,6 +191,31 @@ let
     ++
       t.expect (!failures.success || failures.value == [ ])
         "a ${platform} system that imports default and timber's own module fails: ${toString failures.value}";
+
+  # A system of the runner's with boom on, of the platform's `default` and
+  # boom's flake's own module both: boom's key takes it once, and the
+  # profile holds the set's boom once (the change
+  # the-set-turns-boom-on-with-its-own-switch, design Decisions 2 and 7).
+  boomBeside =
+    platform:
+    { system, boom, set, ... }:
+    let
+      evaluated = system {
+        imports = [ boom ];
+        services.boom.enable = true;
+      };
+      failures = builtins.tryEval (builtins.deepSeq (t.failures evaluated) (t.failures evaluated));
+      held = lib.filter (path: path == set.boom.outPath) (
+        map (p: p.outPath) evaluated.config.environment.systemPackages
+      );
+    in
+    t.expect failures.success "a ${platform} system that imports default and boom's own module does not evaluate"
+    ++
+      t.expect (!failures.success || failures.value == [ ])
+        "a ${platform} system that imports default and boom's own module fails: ${toString failures.value}"
+    ++ t.expect (
+      !failures.success || builtins.length held == 1
+    ) "a ${platform} system that imports default and boom's own module holds the set's boom ${toString (builtins.length held)} times, not once";
 
   # crew turned on, with its host `host-a` and crew's settings `teams`.
   crewOf = teams: {
@@ -654,6 +684,7 @@ onEach "Each tool's options are its own flake's" ownOptions
 // onEach "The tools' modules re-exported" reExported
 // onEach "Imported twice" twice
 // onEach "timber's own module beside the set's" timberBeside
+// onEach "boom's own module beside the set's" boomBeside
 // onEach "A host with the runner alone" runnerAlone
 // onEach "The set's packages" setsPackages
 // onEach "A host that keeps its own Flume file" ownFlumeFile
