@@ -398,6 +398,25 @@ in
     ++ t.expect (program == "timber") "${name}'s program is ${program}, not timber"
   );
 
+  # boom's flake builds boom's tagged tree, which carries its version
+  # (a-build-takes-its-version-from-its-tree): the set's boom is its
+  # flake's own, unchanged (the-flakes-set-is-each-tool-at-a-release-tag;
+  # design Decisions 1 and 7 of the change
+  # the-set-turns-boom-on-with-its-own-switch).
+  "boom through its own flake" = each (
+    system: packages:
+    let
+      inherit (packages) boom;
+      own = inputs.boom.packages.${system}.boom;
+      version = t.lockedVersion "boom";
+      name = "packages.${system}.boom";
+      program = boom.meta.mainProgram or "none";
+    in
+    t.expect (boom.drvPath == own.drvPath) "${name} is not boom's flake's packages.${system}.boom"
+    ++ t.expect (boom.version == version) "${name} says ${boom.version}, not its tag's ${version}"
+    ++ t.expect (program == "boom") "${name}'s program is ${program}, not boom"
+  );
+
   "Ghostty on each system" = each (
     system: packages:
     let
@@ -850,4 +869,32 @@ in
         "main"
       ]
     ) "flake.nix and the lock naming timber by main give ${builtins.toJSON found}";
+
+  "boom named by no release tag" =
+    let
+      inherit (t) lock;
+      node = lock.nodes.${lock.root}.inputs.boom;
+      named = flake.inputs // {
+        boom = flake.inputs.boom // {
+          url = "github:boomdrivedev/boom/main";
+        };
+      };
+      locked = lock // {
+        nodes = lock.nodes // {
+          ${node} = lock.nodes.${node} // {
+            original = lock.nodes.${node}.original // {
+              ref = "main";
+            };
+          };
+        };
+      };
+      found = tags named locked;
+    in
+    t.expect (
+      builtins.length found == 1
+      && builtins.all (word: lib.hasInfix word (builtins.head found)) [
+        "boom"
+        "main"
+      ]
+    ) "flake.nix and the lock naming boom by main give ${builtins.toJSON found}";
 }

@@ -1,7 +1,7 @@
 # The family's host tools, pinned together and built from source: the
-# runner at this tree, Flume, sluice, crew, timber, herdr and worktrunk
-# each at a release tag through its own flake, timber's herdr plugin from
-# its same tag, and portless at its release tag through this flake's
+# runner at this tree, Flume, sluice, crew, timber, boom, herdr and
+# worktrunk each at a release tag through its own flake, timber's herdr
+# plugin and boom's Claude Code plugin each from its tool's same tag, and portless at its release tag through this flake's
 # recipe (records 0020 and 0023, core.44). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the
 # release Flume's tree locks (record 0023 as amended on 2026-11-18).
@@ -9,8 +9,9 @@
 # them (record 0044): Pending You as it publishes it on npm, Plannotator
 # and plannotator-tui through numtide/llm-agents.nix's flake at their
 # release tags, and their herdr plugins at the commits the lock names.
-# The set's marketplace holds every Claude Code plugin its tools ship,
-# each from its tool's pin (record 0044 as amended on 2026-11-18). git is
+# The set's marketplace holds every Claude Code plugin its tools ship but
+# boom's, which boom's own module loads, each from its tool's pin (record
+# 0044 as amended on 2026-11-18). git is
 # the host's own. A host's nix substitutes their binaries from the
 # family's cache where it trusts it, and builds the same paths where it
 # does not (core.47). Its shell, devShells.<system>.default, puts the set on PATH and
@@ -18,7 +19,7 @@
 # devenv's (devenv.nix). Everything else of the flake's is under nix/, the
 # moon project `nix`.
 {
-  description = "Boomdrive: the runner, Flume, sluice, crew and timber, pinned together, with herdr, Rex, Ghostty, portless and worktrunk";
+  description = "Boomdrive: the runner, Flume, sluice, crew, timber and Boom, pinned together, with herdr, Rex, Ghostty, portless and worktrunk";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
@@ -107,6 +108,20 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
+    # boom through its own flake at its release tag, boom and its Claude
+    # Code plugin from this one pin at one version, following the set's
+    # nixpkgs, rust-overlay and nix-darwin, so the paths are the ones the
+    # family's cache holds (the-flakes-set-is-each-tool-at-a-release-tag;
+    # plugins-come-from-the-tools-flake; design Decision 1 of the change
+    # the-set-turns-boom-on-with-its-own-switch).
+    boom = {
+      url = "github:boomdrivedev/boom/v0.30.0";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+        nix-darwin.follows = "nix-darwin";
+      };
+    };
     # millpond through its own flake at its release tag, whose tick the
     # runner's pass runs for each inbox the host keeps (record 0033).
     millpond = {
@@ -189,6 +204,12 @@
             # timber's own flake's package, unchanged: its tagged tree
             # carries its version (timber's record 0031; core.44).
             timber = inputs.timber.packages.${system}.default;
+            # boom's own flake's packages, unchanged: its tagged tree
+            # carries its version, and its plugin is of the same tree at
+            # boom's version (the-flakes-set-is-each-tool-at-a-release-tag;
+            # plugins-come-from-the-tools-flake; design Decision 1 of the
+            # change the-set-turns-boom-on-with-its-own-switch).
+            inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
             # (nix/packages/millpond.nix; record 0033; core.44).
@@ -239,11 +260,16 @@
           # runs `flume open` (design Decision 3).
           boomdrive-launcher = pkgs.callPackage ./nix/packages/launcher.nix { };
           # The set's marketplace of every Claude Code plugin its tools
-          # ship, crew's companions', timber's, Flume's, sluice's, crew's
-          # and worktrunk's (record 0044, point 2, and its amendments of
-          # 2026-11-13 and 2026-11-18), which the modules install into every
-          # Claude Code home of Flume's accounts and the default home, the
-          # plugins of the tools the host installs (record 0044, point 3).
+          # ship but boom's, crew's companions', timber's, Flume's,
+          # sluice's, crew's and worktrunk's (record 0044, point 2, and its
+          # amendments of 2026-11-13 and 2026-11-18), which the modules
+          # install into every Claude Code home of Flume's accounts and the
+          # default home, the plugins of the tools the host installs
+          # (record 0044, point 3). boom's own module loads boom's plugin,
+          # so the marketplace does not list it
+          # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands;
+          # design Decision 4 of the change
+          # the-set-turns-boom-on-with-its-own-switch).
           # worktrunk's plugin is of its tree at its tag, as its package's
           # source holds only what its build compiles.
           boomdrive-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
@@ -284,22 +310,28 @@
 
       # A platform's modules (design Decision 4): `boomdrive`, also
       # `default`, is the runner's service, its options the runner's file
-      # (record 0020, core.46), with Flume's, sluice's, crew's and timber's
-      # own modules, each as its tool's flake gives it at the tag the lock
-      # names, none carried here (record 0023 as amended on 2026-11-15,
-      # core.18); and each tool's module again, as its flake gives it. Each
-      # tool is turned on by a switch of its own, its module's `enable` or
-      # the Boomdrive module's, which the runner's turns on, so a system
-      # that imports `default` without the runner takes the tools it turns
-      # on and nothing else (record 0023 as amended on 2026-11-18, core.63).
-      # Keyed, as Flume's and timber's are, so a system that imports
-      # `default` and `boomdrive`, or `default` and timber's flake's own
-      # module, takes each once.
+      # (record 0020, core.46), with Flume's, sluice's, crew's, timber's and
+      # boom's own modules, each as its tool's flake gives it at the tag the
+      # lock names, none carried here (record 0023 as amended on
+      # 2026-11-15, core.18); and each tool's module again, as its flake
+      # gives it. Each tool is turned on by a switch of its own, its
+      # module's `enable` or the Boomdrive module's, which the runner's
+      # turns on, so a system that imports `default` without the runner
+      # takes the tools it turns on and nothing else (record 0023 as amended
+      # on 2026-11-18, core.63). boom's switch, `services.boom.enable`, is
+      # the host's alone, with the runner or without: the runner's does not
+      # turn it on, as it does not turn on crew's
+      # (each-tool-of-the-set-has-a-switch-of-its-own; design Decisions 2
+      # and 3 of the change the-set-turns-boom-on-with-its-own-switch).
+      # Keyed, as Flume's, timber's and boom's are, so a system that
+      # imports `default` and `boomdrive`, or `default` and timber's or
+      # boom's flake's own module, takes each once.
       tools = [
         "flume"
         "sluice"
         "crew"
         "timber"
+        "boom"
       ];
       modulesOf =
         platform: file:
