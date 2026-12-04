@@ -40,12 +40,15 @@ tasks:
     deps: ['~:install']
   # The site built into dist, under the base /boomdrive/ (site.6), its
   # content's schemas and references holding. It shares the mutex astro
-  # with check, and runs with Astro's telemetry off, as check does.
+  # with check, and runs with Astro's telemetry off, as check does. It
+  # publishes crew's setup skill from the file the shell gives as
+  # BOOMDRIVE_CREW_SKILL (src/pages/start/setting-up-crew/SKILL.md.ts), so
+  # that path is an input too: a moved pin of crew's tree builds again.
   build:
     command: 'bun run build'
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-    inputs: ['src/**/*', 'public/**/*', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    inputs: ['src/**/*', 'public/**/*', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '$BOOMDRIVE_CREW_SKILL']
     outputs: ['dist']
     deps: ['~:install']
     tags: [check-fast]
