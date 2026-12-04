@@ -1181,6 +1181,93 @@ the next session's start, and a stage hibernated that long starts
 afresh. A year of transcripts takes about twelve times the room thirty
 days do.
 
+With the runner and sluice's module on with a package, the modules keep
+the host's check caches, so the checks of each place read the moon cache
+and the compiler cache that the merge queue writes, and write neither:
+the runner's switch turns `services.boomdrive.caches.enable` on, and a
+host's `services.boomdrive.caches.enable = false` wins, keeping both
+caches the host's own. Without the runner, or without sluice's module or
+its package, it is off.
+
+The caches are kept under `services.boomdrive.caches.dir`, an absolute
+path, by default under the set's user's home: `~/Library/Caches/boomdrive`
+on nix-darwin and `~/.cache/boomdrive` on NixOS. It holds the compiler
+cache, `<dir>/sccache`, and beside it the sockets of its two servers,
+`<dir>/sccache-queue.sock` and `<dir>/sccache-places.sock`. A socket's
+path holds at most 103 bytes, macOS's own bound, so a folder whose
+sockets' paths are longer, or a folder that is not absolute, fails
+evaluation, naming `services.boomdrive.caches.dir`.
+
+The host's service manager runs two sccache servers over the compiler
+cache, as the set's user, each in the foreground of its own job, kept
+alive and never stopping for idling: launchd user agents on nix-darwin,
+each logging to `~/Library/Logs/<job>.log`, and systemd user services on
+NixOS, wanted by `default.target`. `boomdrive-sccache-queue`, the merge
+queue's, on `sccache-queue.sock`, reads and writes the compiler cache,
+and keeps it to `services.boomdrive.caches.sccache.size`, `20G` by
+default. `boomdrive-sccache-places`, the places', on
+`sccache-places.sock`, only reads it, and writes nothing. Both run
+`services.boomdrive.caches.sccache.package`, the system's `pkgs.sccache`
+by default. Each job makes the compiler cache's folder where it is
+missing and removes a socket left at its path, so no client starts a
+server of its own.
+
+With the caches on, the modules add two entries to sluice's
+`[[caches]]`, through `services.sluice.settings.caches`, and every run of
+sluice, a candidate's or a session's through `sluice exec`, takes each
+entry's `env` exactly as written, so it reads and writes both caches:
+the compiler cache, `<dir>/sccache`, through the queue's server, with
+`RUSTC_WRAPPER` the package's `sccache`, `SCCACHE_DIR`,
+`SCCACHE_SERVER_UDS` the queue's socket and
+`SCCACHE_LOCAL_RW_MODE=READ_WRITE`; and moon's shared worktree cache,
+`~/.moon/cache/shared`, with `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
+`MOON_CACHE=read-write`. A host's own entries merge beside the set's. A
+host that keeps a larger compiler cache, and keeps one cache of its own
+beside the set's:
+
+```nix
+{
+  services.boomdrive.caches.sccache.size = "50G";
+  # cargo's registry, which every run of sluice may then write.
+  services.sluice.settings.caches = [ { dir = "~/.cargo/registry"; } ];
+}
+```
+
+With the caches on, an entry of the host's own whose `env` sets
+`RUSTC_WRAPPER`, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS`,
+`SCCACHE_LOCAL_RW_MODE`, `MOON_CACHE` or
+`MOON_CACHE_SHARED_WORKTREE_CACHE` fails evaluation, naming the variable
+and `services.boomdrive.caches.enable`, since the set's entries set each
+of them.
+
+With the caches on, the modules put lines in `environment.extraInit`, so
+every login of the set's user, each agent's among them, since Flume reads
+an agent's environment from a login shell, reads both caches and writes
+neither. The lines export `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
+moon's cache mode `MOON_CACHE=read`, and, only where the places' server
+answers on its socket, `RUSTC_WRAPPER` the package's `sccache`,
+`SCCACHE_DIR`, `SCCACHE_SERVER_UDS` the places' socket and
+`SCCACHE_LOCAL_RW_MODE=READ_ONLY`. So a check that an agent runs in its
+place outside sluice, `devenv shell -- moon run` or `cargo`, takes each
+result whose key the merge queue already made, writes no entry of either
+cache, and keeps its own builds in the place's own build folder. A shell
+started while the places' server is down compiles with rustc alone, and
+a shell of another `HOME` keeps its environment. A check run through
+`sluice exec` is sluice's run: sluice's entries set each of those
+variables again, so it reads and writes both caches. A person's own
+shells are logins of the set's user too, and a person who wants
+otherwise sets the variables again in their own shell's files, which run
+after `environment.extraInit`.
+
+A host whose own configuration declared sluice's compiler cache or
+moon's cache moves by hand. It drops those entries from
+`services.sluice.settings.caches`, or sets
+`services.boomdrive.caches.enable = false` to keep them its own. After
+the switch, it stops the compiler cache server that its clients started,
+`SCCACHE_SERVER_UDS=<its old socket> sccache --stop-server`, and its old
+folder can go. The set's folder starts empty: the first runs of sluice
+fill it, and the places read it from then on.
+
 The flake also gives a shell, its `PATH` the set's runner, Flume,
 sluice, crew, timber, boom, herdr, Rex, portless, worktrunk, Pending You,
 Plannotator and plannotator-tui, that starts herdr on entering and

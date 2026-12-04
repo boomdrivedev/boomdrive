@@ -59,7 +59,10 @@
 # runner at `/Library/Application Support/Boomdrive/boomdrive` signed with
 # the host's own code-signing identity, so a person's grant of macOS
 # privacy access holds for every later build, and the agent runs that
-# copy (record 0047).
+# copy (record 0047). With the runner and sluice, caches.nix keeps the
+# host's check caches under the primary user's home, and the module
+# declares their two compiler cache servers as user agents of that login
+# (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
 { packages }:
 {
   config,
@@ -75,6 +78,7 @@ let
   keptOf = import ./kept.nix { inherit lib; };
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
+  caches = import ./caches.nix { inherit lib; };
   file = pkgs.writeText "boomdrive-config.toml" (render (fileOf cfg));
 
   # Claude Code's managed telemetry document, written where the runner is
@@ -199,6 +203,14 @@ in
     ./collector.nix
     claudeCode.module
     sessions.module
+    # The check caches, from the primary user's home and the caches' folder
+    # under it; a primary user with no home fails evaluation by the
+    # assertion below, naming it.
+    (caches.module {
+      home = toString home;
+      dir = "${toString home}/Library/Caches/boomdrive";
+      dirText = lib.literalExpression ''"''${config.users.users.''${config.system.primaryUser}.home}/Library/Caches/boomdrive"'';
+    })
   ];
 
   options.services.boomdrive.logFile = lib.mkOption {
@@ -350,6 +362,32 @@ in
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} ${plugins} || true
           '';
       };
+    })
+
+    # The host's check caches' two compiler cache servers, each a user agent
+    # of the primary user's login kept alive as the runner's is, whose line
+    # waits for /nix/store as the runner's does (caches.nix; design
+    # Decision 3 of the change
+    # an-agents-checks-share-the-hosts-caches-with-the-merge-queue). Each
+    # runs as an interactive job, as the runner does, since the server runs
+    # the compiles of its clients, which a background job's limits would
+    # slow.
+    (lib.mkIf cfg.caches.enable {
+      launchd.user.agents = lib.mapAttrs (name: server: {
+        serviceConfig = {
+          ProgramArguments = [
+            "/bin/sh"
+            "-c"
+            "/bin/wait4path /nix/store && ${server.program}"
+          ];
+          RunAtLoad = true;
+          KeepAlive = true;
+          ProcessType = "Interactive";
+          EnvironmentVariables = server.environment;
+          StandardOutPath = "${home}/Library/Logs/${name}.log";
+          StandardErrorPath = "${home}/Library/Logs/${name}.log";
+        };
+      }) (caches.serversOf cfg.caches);
     })
 
     # The install into every Claude Code home, where the runner and Flume,

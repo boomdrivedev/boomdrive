@@ -1,0 +1,275 @@
+# The host's check caches (a-places-checks-share-the-hosts-caches-with-the-merge-queue;
+# design Decisions 3 to 6 of the change
+# an-agents-checks-share-the-hosts-caches-with-the-merge-queue), shared by
+# both platforms as claude-code.nix is. `module`, which darwin.nix and
+# nixos.nix import with the set's user's home and their own default folder,
+# declares `services.boomdrive.caches`: `enable`, on by default with the
+# runner and sluice's module on with a package, a host's own value winning;
+# `dir`, the folder under the set's user's home that holds the compiler
+# cache, `<dir>/sccache`, and the sockets of its two servers beside it;
+# `sccache.package`, the system's `pkgs.sccache` by default; and
+# `sccache.size`, the most the compiler cache holds. With the caches on, a
+# `dir` that is not absolute, or whose sockets' paths are longer than a
+# socket's path holds on macOS, fails evaluation (design Decision 6).
+# `serversOf` gives, from the option's value, each compiler cache server's
+# environment and program, from which darwin.nix declares a launchd user
+# agent and nixos.nix a systemd user service of each name (design Decision
+# 3). With the caches on, the module adds sluice's two `[[caches]]` entries,
+# `entriesOf`'s, to `services.sluice.settings.caches` at the module's
+# normal priority, so a host's own entries merge beside them (design
+# Decision 5), and fails evaluation where another entry sets a variable
+# that the set's entries set, naming the variable and the switch. It puts
+# the login lines of caches.sh in `environment.extraInit`, after the four
+# variables they read, so every login of the set's user reads both caches
+# and writes neither (design Decision 4). This file writes nothing.
+{ lib }:
+let
+  inherit (lib) mkOption types;
+
+  # The most bytes a socket's path holds: macOS's `sun_path` of 104, less
+  # its end byte (design Decision 6).
+  socketBytes = 103;
+
+  # The compiler cache and its two servers' sockets, beside it and not in
+  # it, so sccache's folder holds only its entries (design Decisions 3 and
+  # 6).
+  pathsOf = dir: {
+    sccache = "${dir}/sccache";
+    queue = "${dir}/sccache-queue.sock";
+    places = "${dir}/sccache-places.sock";
+  };
+
+  # Each compiler cache server's job, by name: the queue's, which reads and
+  # writes the compiler cache for sluice's runs, and the places', which only
+  # reads it for every login of the set's user (design Decision 3). Each
+  # runs in the foreground of its job, kept by the service manager, so no
+  # process of it runs detached (nothing-detached) and no client starts
+  # one, and never stops for idling. Its program makes the compiler cache
+  # where it is missing, removes a socket left at its path by a server
+  # that ended, and holds the job's own process by exec; the environment
+  # gives the rest. Only the queue's server writes, so only it takes a
+  # size.
+  serversOf =
+    caches:
+    let
+      paths = pathsOf caches.dir;
+      both = {
+        SCCACHE_START_SERVER = "1";
+        SCCACHE_NO_DAEMON = "1";
+        SCCACHE_IDLE_TIMEOUT = "0";
+        SCCACHE_DIR = paths.sccache;
+      };
+      program =
+        ''mkdir -p "$SCCACHE_DIR" && if [ -S "$SCCACHE_SERVER_UDS" ]; then rm -f "$SCCACHE_SERVER_UDS"; fi && exec ''
+        + lib.escapeShellArg (lib.getExe' caches.sccache.package "sccache");
+    in
+    {
+      boomdrive-sccache-queue = {
+        description = "Boomdrive's compiler cache server for the merge queue, which reads and writes the host's compiler cache";
+        environment = both // {
+          SCCACHE_SERVER_UDS = paths.queue;
+          SCCACHE_LOCAL_RW_MODE = "READ_WRITE";
+          SCCACHE_CACHE_SIZE = caches.sccache.size;
+        };
+        inherit program;
+      };
+      boomdrive-sccache-places = {
+        description = "Boomdrive's compiler cache server for the places, which only reads the host's compiler cache";
+        environment = both // {
+          SCCACHE_SERVER_UDS = paths.places;
+          SCCACHE_LOCAL_RW_MODE = "READ_ONLY";
+        };
+        inherit program;
+      };
+    };
+
+  # sluice's entries, which every run of sluice, a candidate's or a
+  # session's, gets exactly as written, so every such run reads and writes
+  # both caches (design Decisions 1 and 5): the compiler cache through the
+  # queue's server, and moon's shared worktree cache in moon's
+  # `read-write` mode. Each names every variable that the login lines set,
+  # so whatever environment a run starts from, these decide where its
+  # caches are and that it writes them. moon's `dir` is moon's own store
+  # where a toolchain leaves moon's home where it is; sluice opens moon's
+  # store wherever moon finds it.
+  entriesOf =
+    { caches, home }:
+    let
+      paths = pathsOf caches.dir;
+    in
+    [
+      {
+        dir = paths.sccache;
+        socket = paths.queue;
+        env = {
+          RUSTC_WRAPPER = lib.getExe' caches.sccache.package "sccache";
+          SCCACHE_DIR = paths.sccache;
+          SCCACHE_SERVER_UDS = paths.queue;
+          SCCACHE_LOCAL_RW_MODE = "READ_WRITE";
+        };
+      }
+      {
+        dir = "${home}/.moon/cache/shared";
+        env = {
+          MOON_CACHE_SHARED_WORKTREE_CACHE = "true";
+          MOON_CACHE = "read-write";
+        };
+      }
+    ];
+
+  # Each variable that sluice's entries and the login lines set, by the
+  # cache whose entry sets it (design Decision 5).
+  variables = {
+    RUSTC_WRAPPER = "compiler cache";
+    SCCACHE_DIR = "compiler cache";
+    SCCACHE_SERVER_UDS = "compiler cache";
+    SCCACHE_LOCAL_RW_MODE = "compiler cache";
+    MOON_CACHE = "moon cache";
+    MOON_CACHE_SHARED_WORKTREE_CACHE = "moon cache";
+  };
+
+  # The login lines: the four variables caches.sh reads, then its text
+  # (design Decision 4).
+  linesOf =
+    { caches, home }:
+    let
+      paths = pathsOf caches.dir;
+    in
+    ''
+      boomdrive_caches_home=${lib.escapeShellArg home}
+      boomdrive_caches_sccache=${lib.escapeShellArg (lib.getExe' caches.sccache.package "sccache")}
+      boomdrive_caches_dir=${lib.escapeShellArg paths.sccache}
+      boomdrive_caches_socket=${lib.escapeShellArg paths.places}
+    ''
+    + builtins.readFile ./caches.sh;
+
+  module =
+    {
+      home,
+      dir,
+      dirText,
+    }:
+    { config, pkgs, ... }:
+    let
+      cfg = config.services.boomdrive.caches;
+      paths = pathsOf cfg.dir;
+      sockets = [
+        paths.queue
+        paths.places
+      ];
+      entries = entriesOf {
+        caches = cfg;
+        inherit home;
+      };
+
+      # The host's own entries: each of sluice's caches but the set's two,
+      # as sluice's module merges them, `socket` null where unset.
+      set = map (entry: { socket = null; } // entry) entries;
+      own = lib.filter (
+        entry:
+        !builtins.elem {
+          inherit (entry) dir socket env;
+        } set
+      ) config.services.sluice.settings.caches;
+
+      # No entry of the host's own sets `variable`: a second definition
+      # would leave the winner to the order of the entries, which no host
+      # reads (design Decision 5).
+      notOwn = variable: cache: {
+        assertion = !lib.any (entry: entry.env != null && entry.env ? ${variable}) own;
+        message = "services.sluice.settings.caches holds an entry of the host's own whose env sets ${variable}, which the set's entry for the host's ${cache} sets: with services.boomdrive.caches.enable on, the set keeps the host's compiler cache and moon cache, and every run of sluice writes them. Drop that entry, or set services.boomdrive.caches.enable = false to keep both caches the host's own.";
+      };
+    in
+    {
+      _file = ./caches.nix;
+
+      options.services.boomdrive.caches = {
+        enable = mkOption {
+          type = types.bool;
+          default =
+            config.services.boomdrive.enable
+            && config.services.sluice.enable
+            && config.services.sluice.package != null;
+          defaultText = lib.literalExpression "config.services.boomdrive.enable && config.services.sluice.enable && config.services.sluice.package != null";
+          example = false;
+          description = ''
+            Whether the set keeps the host's check caches: two sccache
+            servers over one compiler cache, `<dir>/sccache`, run by the
+            host's service manager as the set's user, the merge queue's,
+            which reads and writes it, and the places', which only reads
+            it; sluice's `[[caches]]` entries for that cache and for moon's,
+            through `services.sluice.settings.caches`, which every run of
+            sluice writes; and lines in every login's environment, which
+            point the checks run outside sluice at both caches to read and
+            write none of them. On by default with the runner and sluice's
+            module on with a package. Set it `false` to keep the host's
+            compiler cache and moon's cache the host's own.
+          '';
+        };
+
+        dir = mkOption {
+          type = types.str;
+          default = dir;
+          defaultText = dirText;
+          example = "/var/cache/boomdrive";
+          description = ''
+            The folder of the host's check caches, an absolute path: the
+            compiler cache, `<dir>/sccache`, and beside it the sockets of
+            its servers, `<dir>/sccache-queue.sock` and
+            `<dir>/sccache-places.sock`. A socket's path holds at most 103
+            bytes, so a folder whose sockets' paths are longer fails
+            evaluation. Under the set's user's home by default:
+            `~/Library/Caches/boomdrive` on nix-darwin and
+            `~/.cache/boomdrive` on NixOS.
+          '';
+        };
+
+        sccache = {
+          package = mkOption {
+            type = types.package;
+            default = pkgs.sccache;
+            defaultText = lib.literalExpression "pkgs.sccache";
+            description = "The sccache that runs both compiler cache servers and that every client of theirs runs as rustc's wrapper.";
+          };
+
+          size = mkOption {
+            type = types.str;
+            default = "20G";
+            example = "50G";
+            description = "The most the compiler cache holds, sccache's own `SCCACHE_CACHE_SIZE`, which the merge queue's server keeps it to.";
+          };
+        };
+      };
+
+      config = lib.mkIf cfg.enable {
+        services.sluice.settings.caches = entries;
+        environment.extraInit = linesOf {
+          caches = cfg;
+          inherit home;
+        };
+
+        # The folder named by its absolute path, with room for each socket's
+        # path (design Decision 6).
+        assertions = [
+          {
+            assertion = lib.hasPrefix "/" cfg.dir;
+            message = "services.boomdrive.caches.dir is ${builtins.toJSON cfg.dir}, which is not an absolute path: name the folder of the host's check caches by its absolute path, or set services.boomdrive.caches.enable = false.";
+          }
+          {
+            assertion = lib.all (socket: builtins.stringLength socket <= socketBytes) sockets;
+            message = "services.boomdrive.caches.dir is ${builtins.toJSON cfg.dir}, whose compiler cache socket ${paths.places} is longer than ${toString socketBytes} bytes, the most a socket's path holds on macOS: name a shorter folder in services.boomdrive.caches.dir.";
+          }
+        ]
+        ++ lib.mapAttrsToList notOwn variables;
+      };
+    };
+in
+{
+  inherit
+    entriesOf
+    linesOf
+    module
+    pathsOf
+    serversOf
+    ;
+}

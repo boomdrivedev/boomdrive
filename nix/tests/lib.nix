@@ -57,11 +57,18 @@ let
   # Flume's terminal and window as the Boomdrive module gives them
   # (apps.nix), crew's source declared to Flume as sources.nix declares it
   # (the change the-set-declares-crews-source-to-flume, design Decision 6),
-  # and on NixOS the user alice (design Decision 8; the change
+  # sluice's caches as caches.nix gives them with the runner, under alice's
+  # home (the change
+  # an-agents-checks-share-the-hosts-caches-with-the-merge-queue, design
+  # Decision 5), and on NixOS the user alice (design Decision 8; the change
   # the-set-takes-timbers-own-module, design Decision 8).
   settings = import ./settings.nix;
+  caches = import ../modules/caches.nix { inherit lib; };
   toolsOf =
     platform: set: extra:
+    let
+      home = if platform == "darwin" then "/Users/alice" else "/home/alice";
+    in
     map (tool: inputs.${tool}."${platform}Modules".${tool}) [
       "flume"
       "sluice"
@@ -69,6 +76,19 @@ let
       "timber"
     ]
     ++ [
+      (
+        { pkgs, ... }:
+        {
+          services.sluice.settings.caches = caches.entriesOf {
+            caches = {
+              dir =
+                if platform == "darwin" then "${home}/Library/Caches/boomdrive" else "${home}/.cache/boomdrive";
+              sccache.package = pkgs.sccache;
+            };
+            inherit home;
+          };
+        }
+      )
       {
         services = {
           flume = {
