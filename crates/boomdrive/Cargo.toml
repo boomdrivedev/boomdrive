@@ -96,3 +96,7 @@ jsonschema.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tokio-tungstenite.workspace = true
 futures-util.workspace = true
+# The library of the crate's property tests: a rule over every input is one
+# test that generates the inputs (a-rule-over-every-input-is-one-property-test;
+# a-pattern-lives-in-code-that-agents-call).
+proptest.workspace = true

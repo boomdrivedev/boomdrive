@@ -389,10 +389,14 @@ fn a_held_answer_becoming_launched() {
     );
 }
 
+/// The crew-control-plane spec's "A place's status as Flume gave it": the
+/// report carries the place's own status of `status-code.json`, and
+/// `places.rec`'s `Status` is that text, byte for byte, with no host part.
 #[test]
 fn a_places_status_as_flume_gave_it() {
     let (state, mut crew) = pulled();
-    let status = common::status_code();
+    let status = common::status_code_own();
+    assert!(!status.contains(r#""host""#), "{status}");
     let mut report = report_launched(&status);
     report.launches.insert(
         Id::new("home/14"),
