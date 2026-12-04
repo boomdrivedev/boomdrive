@@ -516,7 +516,11 @@ link to its commit:
     Host-move: Run flume host attach again on each host.
 
 A change that moves a tool's tag names in such a footer each step that
-the tool's release asks of a host. A tool's version is the one the
+the tool's release asks of a host. A change that moves sluice's or
+Flume's version always names one: with no submission queued and no
+place open, the host removes the earlier release's state, then installs,
+and every host that serves the same repositories through sluice moves
+with it (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). A tool's version is the one the
 set's package reports, from the flake's `lib.versions.<system>`, and its
 least version is the oldest release of the tool that the set runs with,
 from `nix/least-versions.nix`, which the change that moves the tool's
