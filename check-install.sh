@@ -2,8 +2,11 @@
 # shellcheck disable=SC2016 # the stubs' bodies expand at their run.
 # root:install: the install spec's scenarios, each run of install.sh on
 # a scratch home whose PATH holds stubs of the programs it runs (uname,
-# curl, sudo, nix, Nix's installer, boomdrive and flume), each of which
-# writes its arguments to a log. Each scenario runs under the devenv
+# curl, sudo, nix, Nix's installer, boomdrive, flume, launchctl and id),
+# each of which writes its arguments to a log. The nix stub gives the
+# uninstall a profile of install-cases/profiles/ for nix profile list,
+# and reads it with the shell's own nix (design Decision 7 of the change
+# the-one-install-adds-crew-and-takes-out-what-it-added). Each scenario runs under the devenv
 # shell's sh and, where BOOMDRIVE_MAC_SH is set, under macOS's /bin/sh,
 # bash 3.2.57 in POSIX mode (core.8). Each line is one scenario, pass or
 # fail.
@@ -24,6 +27,11 @@ pass() {
 }
 
 version=$(sed -n 's/^version=//p' "$tree/install.sh")
+
+# The shell's own nix, found before a case narrows the PATH: the nix stub
+# runs it for the uninstall's eval of the profile's JSON, which fetches
+# nothing.
+real_nix=$(command -v nix 2>/dev/null || true)
 flake=github:boomdrivedev/boomdrive/v$version
 
 # The real programs the install and the stubs run, each linked into one
@@ -95,6 +103,10 @@ case "$*" in
   cp "$STUB_BOOMDRIVE" "$HOME/.nix-profile/bin/boomdrive"
   cp "$STUB_FLUME" "$HOME/.nix-profile/bin/flume"
   ;;
+*"profile list --json") cat "$STUB_PROFILE" ;;
+*"profile remove"*) exit "${STUB_REMOVE_EXIT:-0}" ;;
+*getFlake*) printf '%s' "$STUB_REVISION" ;;
+*" eval "*) exec "$STUB_REAL_NIX" "$@" ;;
 esac
 EOF
 cat >"$stubs/boomdrive" <<'EOF'
@@ -109,6 +121,24 @@ cat >"$stubs/flume" <<'EOF'
 #!/bin/sh
 echo "flume $*" >>"$STUB_LOG"
 exit "${STUB_FLUME_EXIT:-0}"
+EOF
+cat >"$stubs/launchctl" <<'EOF'
+#!/bin/sh
+echo "launchctl $*" >>"$STUB_LOG"
+case $1 in
+print)
+  for label in $STUB_LOADED; do
+    [ "$2" = "gui/501/$label" ] && exit 0
+  done
+  exit 113
+  ;;
+bootout) exit "${STUB_BOOTOUT_EXIT:-0}" ;;
+esac
+EOF
+cat >"$stubs/id" <<'EOF'
+#!/bin/sh
+echo "id $*" >>"$STUB_LOG"
+echo 501
 EOF
 cat >"$stubs/determinate-nixd" <<'EOF'
 #!/bin/sh
@@ -152,7 +182,9 @@ run() {
     STUB_FLUME="$stubs/flume" STUB_FLUME_EXIT="${flume_exit:-0}" \
     STUB_INSTALLER="$installer" STUB_SYSTEM="${system:-Darwin}" STUB_MACHINE="${machine:-arm64}" \
     STUB_SUBSTITUTERS="${substituters:-}" STUB_KEYS="${keys:-}" STUB_TEE_EXIT="${tee_exit:-0}" \
-    STUB_VERSION="${installed_version:-$version}" \
+    STUB_VERSION="${installed_version:-$version}" STUB_REAL_NIX="$real_nix" \
+    STUB_PROFILE="$tree/install-cases/profiles/${profile:-set}.json" STUB_REVISION="${revision:-}" \
+    STUB_LOADED="${loaded:-}" STUB_BOOTOUT_EXIT="${bootout_exit:-0}" STUB_REMOVE_EXIT="${remove_exit:-0}" \
     $runner "$@" 2>&1 </dev/null) || code=$?
 }
 
@@ -168,6 +200,31 @@ cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
 add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#boomdrive $flake#crew $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
 
+# The nixpkgs revision that the set's flake in install-cases/profiles/
+# locks, and the labels of setup's agents.
+set_nixpkgs=9a1c3e5b7d2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c
+labels="io.github.agentplot.boomdrive io.github.agentplot.sluice"
+
+# Writes a plist of each label after $2 into the LaunchAgents of the
+# case $1's home.
+plists() {
+  dir=$scratch/$shell/$1/home/Library/LaunchAgents
+  shift
+  mkdir -p "$dir"
+  for label in "$@"; do
+    printf '<plist version="1.0"><dict><key>Label</key><string>%s</string></dict></plist>\n' "$label" >"$dir/$label.plist"
+  done
+}
+
+# Whether $said names each element of the set and git as one the
+# uninstall takes out, and not ripgrep.
+names_the_set() {
+  for name in boomdrive crew flume sluice herdr herdr-plugins git; do
+    printf '%s\n' "$said" | grep -qF "  $name, from" || return 1
+  done
+  ! printf '%s\n' "$said" | grep -qF "  ripgrep, from"
+}
+
 # Whether the attach command is the last line of the log, and no line
 # before it holds the code (design Decision 7).
 attached() {
@@ -178,6 +235,7 @@ attached() {
 for shell in $shells; do
   script=$tree/install.sh
   system='' machine='' substituters='' keys='' tee_exit='' installed_version='' flume_exit='' page=''
+  profile='' revision='' loaded='' bootout_exit='' remove_exit=''
 
   # Scenario: A flag that is not the install's.
   with="nix"
@@ -429,6 +487,49 @@ extra-trusted-public-keys = $key" ] &&
   fi
   tee_exit=''
   substituters='' keys=''
+
+  # Scenario: The uninstall on Linux.
+  with="nix launchctl id"
+  system=Linux machine=aarch64
+  run uninstall-linux --uninstall --yes
+  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
+    case $said in
+    *services.boomdrive*) pass "$shell: the uninstall on Linux exits 2, naming services.boomdrive, and runs no nix and no launchctl" ;;
+    *) fail "$shell: the uninstall on Linux exits 2 without naming services.boomdrive: $said" ;;
+    esac
+  else
+    fail "$shell: the uninstall on Linux exits $code, or runs something: $said"
+  fi
+  system='' machine=''
+
+  # Scenario: No answer.
+  revision=$set_nixpkgs
+  # shellcheck disable=SC2086 # $labels is a list of labels.
+  plists no-answer-uninstall $labels
+  run no-answer-uninstall --uninstall
+  if [ "$code" -eq 2 ] && names_the_set && ! grep -Eq 'profile remove|launchctl bootout' "$log"; then
+    case $said in
+    *"--yes"*) pass "$shell: the uninstall with no --yes off a terminal names each of the set's elements and --yes, exits 2 and takes nothing out" ;;
+    *) fail "$shell: the uninstall with no --yes exits 2 without naming --yes: $said" ;;
+    esac
+  else
+    fail "$shell: the uninstall with no --yes exits $code, does not name each of the set's elements, or takes something out: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: Nothing to take out.
+  profile=none
+  run nothing --uninstall
+  if [ "$code" -eq 0 ] && ! grep -q 'profile remove' "$log"; then
+    case $said in
+    *"Nothing is to take out"*) pass "$shell: the uninstall with nothing to take out says so and exits 0" ;;
+    *) fail "$shell: the uninstall with nothing to take out does not say so: $said" ;;
+    esac
+  else
+    fail "$shell: the uninstall with nothing to take out exits $code, or takes something out: $said
+$(cat "$log")"
+  fi
+  profile='' revision=''
 done
 
 exit "$status"
