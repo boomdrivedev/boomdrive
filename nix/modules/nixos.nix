@@ -53,7 +53,10 @@
 # runner or without, `/etc` holds Claude Code's managed transcripts
 # document beside it, claude-code.nix's, which keeps every session's
 # transcript `services.boomdrive.claude-code.cleanupPeriodDays` days
-# (record 0046).
+# (record 0046). With the runner and sluice, caches.nix keeps the host's
+# check caches under the set's user's home, and the module declares their
+# two compiler cache servers as that user's systemd user services
+# (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
 { packages }:
 {
   config,
@@ -71,6 +74,7 @@ let
   keptOf = import ./kept.nix { inherit lib; };
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
+  caches = import ./caches.nix { inherit lib; };
   telemetry = cfg.claude-code.telemetry;
   file = pkgs.writeText "boomdrive-config.toml" (render (fileOf cfg));
 
@@ -189,6 +193,11 @@ in
     ./collector.nix
     claudeCode.module
     sessions.module
+    (caches.module {
+      inherit home;
+      dir = "${home}/.cache/boomdrive";
+      dirText = lib.literalExpression ''"''${config.users.users.''${config.services.boomdrive.user}.home}/.cache/boomdrive"'';
+    })
   ];
 
   options.services.boomdrive.user = lib.mkOption {
@@ -352,6 +361,25 @@ in
         };
         startLimitIntervalSec = 0;
       };
+    })
+
+    # The host's check caches' two compiler cache servers, each a user
+    # service of the set's user, wanted by default.target, so it runs from
+    # boot as the runner does, and restarted always (caches.nix; design
+    # Decision 3 of the change
+    # an-agents-checks-share-the-hosts-caches-with-the-merge-queue).
+    (lib.mkIf cfg.caches.enable {
+      systemd.user.services = lib.mapAttrs (_: server: {
+        inherit (server) description environment;
+        wantedBy = [ "default.target" ];
+        unitConfig.ConditionUser = user;
+        script = server.program;
+        serviceConfig = {
+          Restart = "always";
+          RestartSec = "5s";
+        };
+        startLimitIntervalSec = 0;
+      }) (caches.serversOf cfg.caches);
     })
   ];
 }
