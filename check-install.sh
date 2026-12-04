@@ -152,7 +152,7 @@ logged() {
 enroll="--control-plane https://plane.example --drive home --repository owner/one --repository owner/two"
 cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
-add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#boomdrive $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
+add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#boomdrive $flake#crew $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
 
 # Whether the token reached boomdrive enroll on its standard input alone,
 # with the enroll command's flags, and is in no line of the log.
@@ -359,6 +359,21 @@ extra-trusted-public-keys = $key" ] &&
     fail "$shell: a Nix configuration the install cannot write exits $code, or adds something: $said"
   fi
   tee_exit=
+
+  # Scenario: The set added.
+  substituters="$cache" keys="$key"
+  # shellcheck disable=SC2086
+  run set-added --yes $enroll
+  if [ "$code" -eq 0 ] && logged "$add" && [ "$(grep -c 'profile add' "$log")" -eq 1 ]; then
+    case $said in
+    *"the runner, crew, flume, sluice, herdr with its plugins, and git"*) pass "$shell: the set added is one nix profile add of the runner, crew, flume, sluice, herdr, its plugins and git" ;;
+    *) fail "$shell: the set added is not named before the install asks: $said" ;;
+    esac
+  else
+    fail "$shell: the set added exits $code, or is not one nix profile add of the set with crew: $said
+$(cat "$log")"
+  fi
+  substituters='' keys=''
 
   # Scenario: No enroll command.
   substituters="$cache" keys="$key"

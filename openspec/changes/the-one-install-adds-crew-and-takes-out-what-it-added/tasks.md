@@ -7,7 +7,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 1. The set the install adds holds crew
 
-- [ ] 1.1 `install.sh`'s one `nix profile add` adds `$flake#crew` beside `boomdrive`, `flume`, `sluice`, `herdr`, `herdr-plugins` and `nixpkgs#git`, and the line that says what it adds names crew (design Decision 1). `check-install.sh`'s expected `nix profile add` holds `$flake#crew`, and it gains the case "The set added". True when `sluice exec main -- moon run root:install` passes.
+- [x] 1.1 `install.sh`'s one `nix profile add` adds `$flake#crew` beside `boomdrive`, `flume`, `sluice`, `herdr`, `herdr-plugins` and `nixpkgs#git`, and the line that says what it adds names crew (design Decision 1). `check-install.sh`'s expected `nix profile add` holds `$flake#crew`, and it gains the case "The set added". True when `sluice exec main -- moon run root:install` passes.
 
 ## 2. The install attaches by `flume host attach`
 

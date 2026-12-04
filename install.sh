@@ -164,6 +164,10 @@ if have boomdrive; then
   fi
 fi
 
+if [ "$installed" = no ]; then
+  say "The install adds the set at v$version to your Nix profile, from Boomdrive's cache: the runner, crew, flume, sluice, herdr with its plugins, and git."
+fi
+
 if [ "$installed" = no ] && ! have nix; then
   ask "Nix is not on this host. The install will install Nix $nix_version with Nix's own installer from $nix_installer, as root, and set Nix to use Boomdrive's cache, $cache, whose key is $key." ||
     stop 2 "Nothing is installed. Run the same command again with --yes to install Nix and use the cache."
@@ -225,9 +229,9 @@ $lines" ||
 fi
 
 if [ "$installed" = no ]; then
-  say "Adding the set at v$version to your Nix profile: the runner, flume, sluice, herdr with its plugins, and git."
-  nixx profile add --inputs-from "$flake" "$flake#boomdrive" "$flake#flume" "$flake#sluice" \
-    "$flake#herdr" "$flake#herdr-plugins" nixpkgs#git </dev/null ||
+  say "Adding the set at v$version to your Nix profile."
+  nixx profile add --inputs-from "$flake" "$flake#boomdrive" "$flake#crew" "$flake#flume" \
+    "$flake#sluice" "$flake#herdr" "$flake#herdr-plugins" nixpkgs#git </dev/null ||
     stop 1 "nix profile add failed."
   PATH=$PATH:$HOME/.nix-profile/bin:${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin
   have boomdrive || stop 1 "nix profile add ended, and no boomdrive is in your Nix profile."
