@@ -47,6 +47,7 @@
 //! prefixed with its id, which is the part's own, and a pass that changes
 //! nothing says nothing.
 
+use crate::attached::{Attachments, Several};
 use crate::config::{Address, Config};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
@@ -241,6 +242,12 @@ pub struct Carrier<'a> {
     pub reach: &'a Reach,
     /// What was last said of Flume's version, kept across passes.
     pub least: &'a Least,
+    /// The host's attachments, read at each launch's turn for the drive
+    /// it names (the change the-runner-launches-into-each-drives-store,
+    /// design Decisions 2 and 3).
+    pub attachments: &'a Attachments,
+    /// What was last said of several attached drives, kept across passes.
+    pub several: &'a Several,
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
     pub elsewhere: &'a Elsewhere,
@@ -897,9 +904,16 @@ impl Work<'_> {
         // thread of its own, waiting only on its own clone's keep
         // (record 0002 as amended on 2026-11-19; core.50).
         self.room.take(stream);
+        // The drive the host's attachments name, read now, at the offer's
+        // turn, so an attach made while the runner runs is taken at the
+        // next launch (the change the-runner-launches-into-each-drives-store,
+        // design Decision 2).
+        let drive = self.carrier.attachments.drive();
+        self.carrier.several.read(self.carrier.label, &drive, say);
         let args = launch_args(
             offer,
             &container,
+            drive.id(),
             self.priority(offer),
             self.plane.read_through_the_runner(),
         );
@@ -2395,13 +2409,15 @@ pub fn mark(id: &Id) -> String {
 }
 
 /// What `flume launch` is given for `offer` in the clone at `container`:
-/// every field as the launch gives it, its priority `priority`, whether
-/// its control plane is `read_through_the_runner`, and the runner's mark.
-/// It names no stream, priority or intent of the runner's own (core.9),
-/// and no kinds file (core.5).
+/// every field as the launch gives it, the drive `drive` the host's
+/// attachments name, its priority `priority`, whether its control plane is
+/// `read_through_the_runner`, and the runner's mark. It names no stream,
+/// priority or intent of the runner's own (core.9), and no kinds file
+/// (core.5).
 fn launch_args(
     offer: &Offer,
     container: &Path,
+    drive: &str,
     priority: Option<i64>,
     read_through_the_runner: bool,
 ) -> LaunchArgs {
@@ -2410,6 +2426,7 @@ fn launch_args(
         container_dir: container.to_path_buf(),
         kind: launch.kind.clone(),
         name: launch.name.clone(),
+        drive: drive.to_string(),
         base: launch.base.clone(),
         stream: launch.stream.clone(),
         priority,

@@ -8,10 +8,13 @@
 
 mod common;
 
+use boomdrive::attached::Attachments;
 use boomdrive::facts::{self, Room, StreamRoom};
 use boomdrive::flume::{self, Flume};
+use boomdrive::flume_host::{self, Subscription, Where};
 use boomdrive::hello::{self, Tools};
 use boomdrive::pass::Outcome;
+use boomdrive::run::Edge;
 use boomdrive::sluice::{self, Sluice};
 use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, Sent};
@@ -25,6 +28,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// The two tools of the set the runner runs, each with the variable the
@@ -179,6 +183,32 @@ impl Family {
         Resident::start(command, &self.flume_scratch())
     }
 
+    /// The socket of the set's flume host on the scratch host, found as
+    /// the runner finds it, from the scratch environment: once flume host
+    /// has started, since its state folder is resolved.
+    fn flume_socket(&self) -> PathBuf {
+        let environment = self.environment();
+        flume_host::socket_from(|name| {
+            environment
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.clone())
+        })
+        .expect("the scratch flume host's socket")
+    }
+
+    /// The host's attachments as the runner reads them, from the scratch
+    /// environment: `$XDG_CONFIG_HOME/flume/accounts`.
+    fn attachments(&self) -> Attachments {
+        let environment = self.environment();
+        Attachments::from_env(|name| {
+            environment
+                .iter()
+                .find(|(key, _)| key == name)
+                .map(|(_, value)| value.clone())
+        })
+    }
+
     /// The set's `tool` as the runner's readers are given it: a program
     /// in the scratch folder that runs the set's by its path under the
     /// scratch environment alone, since a reader runs its program under
@@ -223,12 +253,14 @@ impl Family {
         self.scratch.root.join("u")
     }
 
-    /// The set's `sluice host` on the scratch host, which sluice's
-    /// commands ask, and whose group, the runs it starts among it, ends
-    /// with the test.
+    /// The set's sluice host on the scratch host, which sluice's commands
+    /// ask, and whose group, the runs it starts among it, ends with the
+    /// test. It runs as `sluice daemon`, which never ends for being idle,
+    /// as a host's service manager keeps it: `sluice host` ends once idle,
+    /// and from sluice 0.116.3 a read starts none.
     fn sluice_host(&self) -> Resident {
         let mut command = std::process::Command::new(self.set("sluice"));
-        command.arg("host").current_dir(&self.scratch.home);
+        command.arg("daemon").current_dir(&self.scratch.home);
         Resident::start(command, &self.sluice_scratch())
     }
 
@@ -311,15 +343,16 @@ fn flumes_status_of_a_scratch_host() {
 
 /// The family-packages spec's "The set's Flume takes the runner as a
 /// recipient" (design Decision 8): the set's Flume, asked on a scratch
-/// host as the runner asks it, to launch in a folder that holds no
-/// repository naming the runner beside another recipient, and to confirm
-/// as the runner a key no end is under, refuses each on exit 1 with
-/// its reason, which `flume::Cli` reads as Flume's reason, and neither is
-/// a usage error; and its `--version` is no older than the least the
-/// runner launches with.
+/// host under its own flume host as the runner asks it, to launch in a
+/// folder that holds no repository naming the drive `local` and the
+/// runner beside another recipient, and to confirm as the runner a key no
+/// end is under, refuses each on exit 1 with its reason, which
+/// `flume::Cli` reads as Flume's reason, and neither is a usage error; and
+/// its `--version` is no older than the least the runner launches with.
 #[test]
 fn the_sets_flume_takes_the_runner_as_a_recipient() {
     let family = Family::new();
+    let _flume_host = family.flume_host();
     let set = family.set("flume");
     let cli = flume::Cli::new(&set);
     let nowhere = family.scratch.root.join("no-repository");
@@ -328,6 +361,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         container_dir: nowhere.clone(),
         kind: "change".into(),
         name: "x".into(),
+        drive: "local".into(),
         recipients: vec!["scratch/planner".into()],
         mark: "m".into(),
         ..flume::LaunchArgs::default()
@@ -346,6 +380,8 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         "change",
         "--name",
         "x",
+        "--drive",
+        "local",
         "--recipient",
         "scratch/planner",
         "--recipient",
@@ -384,7 +420,10 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
 /// The family-packages spec's "A submission sluice has no record of": the
 /// set's sluice, asked in the runner's clone of a scratch repository for
 /// an entry it never recorded, refuses with its `not_found` answer, which
-/// `sluice::Cli` reads as a refused entry in sluice's own words.
+/// `sluice::Cli` reads as a refused entry in sluice's own words. The set's
+/// sluice host runs on the scratch host first, [`Family::sluice_host`]:
+/// from sluice 0.116.3 a read starts no host, and with none running sluice
+/// cannot say what it recorded.
 #[test]
 fn a_submission_sluice_has_no_record_of() {
     let family = Family::new();
@@ -394,6 +433,7 @@ fn a_submission_sluice_has_no_record_of() {
     let (outcome, lines) = scratch.pass(&common::keeping(&["example/widgets"]));
     assert_eq!(outcome, Outcome::Kept, "the clone made: {lines:?}");
     let container = scratch.container("example/widgets");
+    let _host = family.sluice_host();
 
     let set = family.set("sluice");
     let reply = sluice::Cli::new(&set).entry(&container, "99", "main");
@@ -665,11 +705,12 @@ fn not_the_hosts_tools() {
 /// The terminal-relay spec's "The set's Flume refuses a relay of no
 /// place" (design Decision 11; core.45): a terminal on a launch the
 /// report holds at a place that stands nowhere on the scratch host,
-/// relayed through the set's own Flume, is closed with the set's Flume's
-/// refusal.
+/// relayed through the set's own Flume under its own flume host, is
+/// closed with the set's Flume's refusal.
 #[test]
 fn the_sets_flume_answers_a_relay() {
     let family = Family::new();
+    let _flume_host = family.flume_host();
     let place = family.scratch.root.join("places/nowhere");
     let launched = Launched {
         lease: Lease {
@@ -709,5 +750,250 @@ fn the_sets_flume_answers_a_relay() {
         Sent::Closed(format!("no place {} stands on this host", place.display()))
     );
     drop(relays);
+    family.no_host_tool_ran();
+}
+
+/// The scratch repository's own kind `note`, which does not land, of one
+/// stage whose agent is the scratch pool's program; the host's default
+/// multiplexer prints its command, so no agent runs.
+const NOTE_KINDS: &str = "\
+[kinds.note]
+branch = \"note\"
+lands = false
+
+[[kinds.note.stages]]
+name = \"write\"
+prompt = \"prompts/note.md\"
+deliverables = [\"commits\"]
+agents = [{ program = \"claude\" }]
+";
+
+/// The prompt of `note`'s stage.
+const NOTE_PROMPT: &str = "Write the note {{name}} in {{place}}. To stop short: {{needs}}\n";
+
+/// The scratch host's `acct-1/host.toml`, in the accounts folder the
+/// runner reads, written by weir's own write, naming `drv-a` at a cloud
+/// origin where nothing answers. The store of `drv-a` asks its sync's
+/// token of the key kept under the scratch file's path, which no
+/// credential store keeps, so nothing leaves the host
+/// (a-store-syncs-with-its-object-while-host-toml-names-its-drive).
+fn attach_drv_a(family: &Family) {
+    let accounts = family.scratch.home.join(".config/flume/accounts");
+    let folder = accounts.join("acct-1");
+    fs::create_dir_all(&folder).expect("the account's folder");
+    weir_attach::write_attachment(
+        &folder.join("host.toml"),
+        &weir_attach::Attachment {
+            host_id: format!("hst-{}", "0".repeat(32)),
+            account_id: "acct-1".into(),
+            cloud_origin: weir_attach::Origin::read("http://127.0.0.1:9")
+                .expect("the cloud's origin"),
+            drives: vec![weir_attach::Drive {
+                id: "drv-a".into(),
+                name: None,
+            }],
+            tools: toml::Table::new(),
+        },
+    )
+    .expect("the account's host.toml");
+}
+
+/// The runner's clone of the scratch repository `example/widgets`, whose
+/// `main` declares the kind `note`, made by one keeping pass; its
+/// container, the folder the runner launches in and names to flume host.
+fn widgets(family: &Family) -> PathBuf {
+    let scratch = &family.scratch;
+    let origin = scratch.origin("example/widgets");
+    origin.commit("main", ".config/flume.toml", NOTE_KINDS);
+    origin.commit("main", ".config/prompts/note.md", NOTE_PROMPT);
+    let (outcome, lines) = scratch.pass(&common::keeping(&["example/widgets"]));
+    assert_eq!(outcome, Outcome::Kept, "the clone made: {lines:?}");
+    scratch.container("example/widgets")
+}
+
+/// The place the runner's launch of `note` named `x` in `container`
+/// makes through the set's Flume, with the drive the host's attachments
+/// give, as `launch_args` builds a launch: its `flume launch`'s drive,
+/// and the place's entry in the runner's status ask of the set's flume
+/// host, naming the container, found by the runner's mark, and the
+/// document's item of the container.
+fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
+    let drive = family.attachments().drive();
+    let launch = flume::LaunchArgs {
+        container_dir: container.to_path_buf(),
+        kind: "note".into(),
+        name: "x".into(),
+        drive: drive.id().to_string(),
+        base: Some("main".into()),
+        read_through_the_runner: true,
+        mark: "boomdrive:home/1".into(),
+        ..flume::LaunchArgs::default()
+    };
+    let briefs = family.scratch.root.join("briefs");
+    let launched = flume::Cli::new(family.set("flume")).launch(&launch, &briefs);
+    let Ok(flume::Reply::Given(answer)) = &launched else {
+        panic!("the set's Flume launched no place: {launched:?}");
+    };
+    let answer: Value = serde_json::from_str(answer).expect("Flume's answer is JSON");
+    assert!(facts::launched(&answer).is_some(), "{answer}");
+
+    let folder = container.to_str().expect("a path of words").to_string();
+    let status = flume_host::status(&family.flume_socket(), std::slice::from_ref(&folder));
+    let Ok(flume::Reply::Given(text)) = &status else {
+        panic!("flume host's status: {status:?}");
+    };
+    let listing: Value = serde_json::from_str(text).expect("flume host's document is JSON");
+    let place = facts::marked(&listing, &launch.mark)
+        .unwrap_or_else(|| panic!("no place marked {} in {text}", launch.mark))
+        .clone();
+    let item = facts::repositories(text)
+        .expect("the document's repositories")
+        .remove(&folder)
+        .unwrap_or_else(|| panic!("no item of {folder} in {text}"));
+    let item: Value = serde_json::from_str(&item).expect("an item as Flume printed it");
+    (launch.drive, place, item)
+}
+
+/// Each store of the set's `flume store --json`, by its id, with the ids
+/// of the places it holds; and the stores that are not open.
+fn stores(family: &Family) -> (BTreeMap<String, Vec<String>>, Value) {
+    let printed = family
+        .scratch
+        .command(family.set("flume"))
+        .args(["store", "--json"])
+        .output()
+        .expect("the set's Flume runs");
+    assert_eq!(printed.status.code(), Some(0), "{printed:?}");
+    let document: Value = serde_json::from_slice(&printed.stdout).expect("the stores are JSON");
+    let stores = document["stores"]
+        .as_array()
+        .unwrap_or_else(|| panic!("no stores in {document}"))
+        .iter()
+        .map(|store| {
+            let id = store["store"].as_str().expect("a store's id").to_string();
+            let places = store["places"]
+                .as_array()
+                .unwrap_or_else(|| panic!("no places in {store}"))
+                .iter()
+                .map(|place| place["id"].as_str().expect("a place's id").to_string())
+                .collect();
+            (id, places)
+        })
+        .collect();
+    (stores, document["closed"].clone())
+}
+
+/// The family-packages spec's "A place in the attached drive's store":
+/// on a scratch host whose `acct-1/host.toml` names `drv-a`, the runner's
+/// launch through the set's Flume names `--drive drv-a`, the place is in
+/// the store `flume_drv-a` alone, and the runner's status ask of the set's
+/// flume host gives it with `drive` `drv-a` and that store's id of it
+/// (a-places-drive-is-the-one-its-launch-names).
+#[test]
+fn a_place_the_runner_launches_goes_to_the_attached_drives_store() {
+    let family = Family::new();
+    attach_drv_a(&family);
+    let container = widgets(&family);
+    let _flume_host = family.flume_host();
+    assert_eq!(family.attachments().drives(), ["drv-a"]);
+
+    let (drive, place, item) = launch_note(&family, &container);
+    assert_eq!(drive, "drv-a");
+    assert_eq!(place["drive"], "drv-a", "{place}");
+    let store_id = place["store_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no store_id in {place}"))
+        .to_string();
+    assert_eq!(
+        item["repository"],
+        container.to_str().expect("a path of words"),
+        "{item}"
+    );
+
+    let (stores, closed) = stores(&family);
+    assert_eq!(closed, serde_json::json!([]), "{stores:?}");
+    let holding: Vec<&String> = stores
+        .iter()
+        .filter(|(_, places)| places.contains(&store_id))
+        .map(|(store, _)| store)
+        .collect();
+    assert_eq!(holding, ["flume_drv-a"], "{stores:?}");
+    family.no_host_tool_ran();
+}
+
+/// The family-packages spec's "A place in the host's own store": on a
+/// scratch host with no attachment, the runner's launch names
+/// `--drive local`, the place is in the store `flume_local` alone, and
+/// the runner's status ask gives it with `drive` `local`
+/// (a-host-that-is-not-attached-serves-one-drive-named-local).
+#[test]
+fn a_place_the_runner_launches_goes_to_flume_local() {
+    let family = Family::new();
+    let container = widgets(&family);
+    let _flume_host = family.flume_host();
+    assert_eq!(family.attachments().drives(), [] as [String; 0]);
+
+    let (drive, place, _) = launch_note(&family, &container);
+    assert_eq!(drive, "local");
+    assert_eq!(place["drive"], "local", "{place}");
+    let store_id = place["store_id"]
+        .as_str()
+        .unwrap_or_else(|| panic!("no store_id in {place}"))
+        .to_string();
+
+    let (stores, closed) = stores(&family);
+    assert_eq!(closed, serde_json::json!([]), "{stores:?}");
+    let holding: Vec<&String> = stores
+        .iter()
+        .filter(|(_, places)| places.contains(&store_id))
+        .map(|(store, _)| store)
+        .collect();
+    assert_eq!(holding, ["flume_local"], "{stores:?}");
+    family.no_host_tool_ran();
+}
+
+/// The family-packages spec's "A status ask and a subscription of the
+/// set's flume host": the runner's status ask and its subscription, each
+/// naming the folder of its clone of a scratch repository, take the set's
+/// flume host's answer to their hello, and read a document whose
+/// `repositories` names that folder; the subscription's holder ends at
+/// the test's stop.
+#[test]
+fn the_runners_link_to_the_sets_flume_host() {
+    let family = Family::new();
+    let container = widgets(&family);
+    let _flume_host = family.flume_host();
+    let socket = family.flume_socket();
+    let folders = vec![container.to_str().expect("a path of words").to_string()];
+    let names_the_folder = |read: &Result<flume::Reply, flume::Unrun>| -> bool {
+        matches!(read, Ok(flume::Reply::Given(text))
+            if facts::repositories(text).is_some_and(|items| items.contains_key(&folders[0])))
+    };
+
+    let asked = flume_host::status(&socket, &folders);
+    assert!(names_the_folder(&asked), "the status ask: {asked:?}");
+
+    let subscription = Subscription::new(Where::At(socket));
+    let stop = AtomicBool::new(false);
+    // The runner's edge, on real time, whose pause ends at the stop.
+    let runtime = tokio::runtime::Runtime::new().expect("a runtime");
+    let edge = Edge::of(runtime.handle());
+    let told = tokio::sync::Notify::new();
+    let read = std::thread::scope(|scope| {
+        let holder = scope.spawn(|| {
+            subscription.hold(
+                &stop,
+                &|wait| edge.pause(wait, &stop, &told),
+                &|| {},
+                &|_| {},
+            );
+        });
+        let read = subscription.latest(&folders);
+        stop.store(true, Ordering::SeqCst);
+        told.notify_waiters();
+        holder.join().expect("the subscription's holder ends");
+        read
+    });
+    assert!(names_the_folder(&read), "the subscription: {read:?}");
     family.no_host_tool_ran();
 }

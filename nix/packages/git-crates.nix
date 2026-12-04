@@ -6,20 +6,32 @@
 # taken by building `fetchgit { url; rev; sha256 = lib.fakeHash; }` and
 # reading the hash nix got.
 {
+  "weir-attach-0.0.0" = {
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
+  };
   "weir-bounded-0.0.0" = {
-    rev = "5e3f1286d7572a4c70b5e61600f2d50609793820";
-    hash = "sha256-Z7d+Z1hCVx+imVDkdKMf7z3s8KA2yoYpHiAJjHKJ3jg=";
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
   };
   "weir-branch-0.0.0" = {
-    rev = "5e3f1286d7572a4c70b5e61600f2d50609793820";
-    hash = "sha256-Z7d+Z1hCVx+imVDkdKMf7z3s8KA2yoYpHiAJjHKJ3jg=";
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
+  };
+  "weir-cadence-0.0.0" = {
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
   };
   "weir-capture-0.0.0" = {
-    rev = "5e3f1286d7572a4c70b5e61600f2d50609793820";
-    hash = "sha256-Z7d+Z1hCVx+imVDkdKMf7z3s8KA2yoYpHiAJjHKJ3jg=";
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
+  };
+  "weir-policy-0.0.0" = {
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
   };
   "weir-signals-0.0.0" = {
-    rev = "5e3f1286d7572a4c70b5e61600f2d50609793820";
-    hash = "sha256-Z7d+Z1hCVx+imVDkdKMf7z3s8KA2yoYpHiAJjHKJ3jg=";
+    rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3";
+    hash = "sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=";
   };
 }

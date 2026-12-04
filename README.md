@@ -1324,8 +1324,9 @@ be read, and once that it is read again.
 
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
-`host-<key>.sock` in `$FLUME_USER_SCRATCH` or `/tmp/flume-<uid>`, and
-keeps the latest status flume host sends; it runs no `flume --json
+`host-<key>.sock` in `$FLUME_USER_SCRATCH` or `/tmp/flume-<uid>`,
+speaking protocol 4 with it, and takes its answer only where it names
+protocol 4; it keeps the latest status flume host sends; it runs no `flume --json
 status` of its own. Each status that differs from the one held wakes
 every part. `--once` asks flume host for the status once for each read.
 Where no flume host answers, Flume's status cannot be read, and a pass
@@ -1347,7 +1348,14 @@ ticks for both. A control pass:
   as Flume's status gives it. Each becomes one `flume launch`, naming its kind, stream, priority and intent only as
   the launch gives them, its recipients as the launch gives them with
   the runner one more after them, `--recipient boomdrive`, where it
-  names any, marked `boomdrive:<id>`. A bolt is a launch
+  names any, marked `boomdrive:<id>`. Each names its drive,
+  `--drive <id>`: the one drive the host's attachments name, each
+  account's `host.toml` in `$XDG_CONFIG_HOME/flume/accounts`, else
+  `~/.config/flume/accounts`, read at the launch's turn; else `local`.
+  Where they name more than one, each launch names `local`, and the
+  runner says `boomdrive: <label>: the host's attachments name the
+  drives <a>, <b>, so each place goes to the drive local` once while
+  they stand. A bolt is a launch
   like any other, of a kind that lands with no stages, whose branch
   sluice makes at Flume's asking, and its units are launches on that
   branch, each launched once its bolt's launch has returned. The
@@ -1432,8 +1440,8 @@ pending for the runner. A launch that names no recipient is given none
 of the runner's, so Flume's default is its recipient, and Flume owes the
 runner nothing of it.
 
-The runner runs with Flume 0.21.0 or later, the first whose ends a
-recipient confirms by key. Where `flume --version` names an older
+The runner runs with Flume 0.41.0 or later, the first whose launch
+takes a drive and whose flume host speaks protocol 4. Where `flume --version` names an older
 version, or none, no offer is launched and nothing is confirmed, and the
 runner says so once until Flume's version changes; acts and statuses go
 on.
