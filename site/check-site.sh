@@ -218,18 +218,55 @@ const address = "https://boomdrivedev.github.io/boomdrive/start/setting-up-crew/
 const skill = "dist/start/setting-up-crew/SKILL.md";
 const page = readFileSync("dist/start/index.html", "utf8");
 
-// The page in its order: the lede, the line's block, then a section with a
-// heading, and no script.
-scenario("the quick start is its lede, then the line's block, then a section with a heading, and no script", () => {
+// The page's sections after the line's block, each from its opening tag to
+// its close, read by their structure alone, never their words.
+const opening = '<section class="start-section">';
+const sections = [...page.matchAll(/<section class="start-section">([\s\S]*?)<\/section>/g)].map((m) => ({
+  at: m.index,
+  inner: m[1],
+}));
+const lists = (section: { inner: string }) => /^\s*<h2[\s>]/.test(section.inner) && /<ol[\s>]/.test(section.inner);
+
+// The page in its order: the lede, the line's block, then exactly two
+// sections, each opening on a heading and holding a numbered list, and no
+// script.
+scenario("the quick start is its lede, the line's block, then two sections, each a heading and a numbered list, and no script", () => {
   if (/<script[\s>]/.test(page)) fail("the quick start holds a script element");
   const lede = page.indexOf('<div class="start-lede">');
   const line = page.indexOf('<figure class="start-line">');
-  const asks = page.indexOf('<section class="start-asks">');
-  if (lede < 0 || line < 0 || asks < 0 || !(lede < line && line < asks)) {
-    fail("the quick start is not its lede, then the line's block, then the asks' section");
-  } else if (!/^<section class="start-asks">\s*<h2[\s>]/.test(page.slice(asks))) {
-    fail("the quick start's asks' section opens on no heading");
+  if (lede < 0 || line < 0 || !(lede < line)) fail("the quick start is not its lede, then the line's block");
+  if (page.split(opening).length - 1 !== 2 || sections.length !== 2) {
+    return fail(`the quick start has ${page.split(opening).length - 1} sections after the line's block, not two`);
   }
+  if (!(line < sections[0].at)) fail("the quick start's sections do not follow the line's block");
+  sections.forEach((section, i) => {
+    if (!lists(section)) fail(`the quick start's section ${i + 1} is not a heading and a numbered list`);
+  });
+});
+
+// The agent's steps as one numbered list: the first section after the
+// line's block opens on a heading, holds a numbered list and sets no word
+// as code.
+scenario("the quick start's first section, the agent's steps, is a heading and a numbered list, with no code", () => {
+  const steps = sections[0];
+  if (!steps) return fail("the quick start has no section after the line's block");
+  if (!lists(steps)) fail("the quick start's first section is not a heading and a numbered list");
+  if (/<code[\s>]/.test(steps.inner)) fail("the quick start's first section sets a word as code");
+});
+
+// The first planning cycle as one numbered list: the second section after
+// the line's block is the page's last, opens on a heading, holds a numbered
+// list and sets no word as code.
+scenario("the quick start's second section, the first planning cycle, is its last, a heading and a numbered list, with no code", () => {
+  const cycle = sections[1];
+  if (!cycle) return fail("the quick start has no second section after the line's block");
+  if (!lists(cycle)) fail("the quick start's second section is not a heading and a numbered list");
+  if (/<code[\s>]/.test(cycle.inner)) fail("the quick start's second section sets a word as code");
+  // The page's own content ends at </main>; the theme's footer after it is
+  // the layout's, on every page.
+  const end = page.indexOf("</main>", cycle.at);
+  if (end < 0) return fail("the quick start's second section is not inside its main element");
+  if (/<section[\s>]/.test(page.slice(cycle.at + 1, end))) fail("the quick start's second section is not its last");
 });
 
 // Reached from the masthead.
