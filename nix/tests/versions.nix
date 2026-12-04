@@ -76,6 +76,37 @@ let
     least = builtins.mapAttrs (_: given: given.least) versions;
   };
 
+  # Each system's lib.versions against the others: one failure for each
+  # tool whose version differs between two systems, naming the tool, the
+  # first two systems in which it differs and both versions.
+  systemsHeld =
+    bySystem:
+    let
+      systems = builtins.attrNames bySystem;
+      shown = version: if version == null then "no version" else version;
+      versionOf = tool: system: bySystem.${system}.${tool}.version or null;
+      differs =
+        tool:
+        let
+          first = builtins.head systems;
+          other = lib.findFirst (system: versionOf tool system != versionOf tool first) null (
+            builtins.tail systems
+          );
+        in
+        if other == null then
+          [ ]
+        else
+          [
+            "${tool} is ${shown (versionOf tool first)} on ${first} and ${shown (versionOf tool other)} on ${other}"
+          ];
+    in
+    if systems == [ ] then
+      [ ]
+    else
+      lib.concatMap differs (
+        lib.unique (lib.concatMap (system: builtins.attrNames bySystem.${system}) systems)
+      );
+
   # A case on made-up values: one failure, naming each of `words`.
   one =
     found: words: what:
@@ -173,4 +204,27 @@ in
         "latest"
       ]
       "crew at 0.68.1 with the least version latest";
+
+  "The tree's versions on every system" = systemsHeld outputs.lib.versions;
+
+  "A version that differs between systems" =
+    one
+      (systemsHeld {
+        aarch64-darwin.ghostty = {
+          version = "1.4.0";
+          least = "1.3.1";
+        };
+        x86_64-linux.ghostty = {
+          version = "1.3.1";
+          least = "1.3.1";
+        };
+      })
+      [
+        "ghostty"
+        "aarch64-darwin"
+        "x86_64-linux"
+        "1.4.0"
+        "1.3.1"
+      ]
+      "ghostty at 1.4.0 on aarch64-darwin and 1.3.1 on x86_64-linux";
 }
