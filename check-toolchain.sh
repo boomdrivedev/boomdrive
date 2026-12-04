@@ -3,7 +3,7 @@
 # (rule core.8): rustc, cargo, clippy and rustfmt the build .prototools
 # pins, which rust-toolchain.toml names too, and git, recutils, OpenSpec,
 # the nix project's nix, nixfmt, statix, deadnix and actionlint, the
-# release's git-cliff and convco, the site's bun, Node.js, Vale and
+# release's git-cliff, jq and convco, the site's bun, Node.js, Vale and
 # Biome (record 0038), the launcher's clang-format (design Decision 6
 # of the change each-drive-opens-from-the-launcher) and macOS's /bin/sh,
 # bash 3.2.57 (record 0020 as amended on 2026-11-15), the releases
@@ -65,6 +65,7 @@ release nixfmt "$(pinned nixfmtVersion)" nixfmt --version
 release deadnix "$(pinned deadnixVersion)" deadnix --version
 release actionlint "$(pinned actionlintVersion)" actionlint --version
 release git-cliff "$(pinned gitCliffVersion)" git-cliff --version
+release jq "$(pinned jqVersion)" jq --version
 release convco "$(pinned convcoVersion)" convco --version
 release bun "$(pinned bunVersion)" bun --version
 release node "$(pinned nodeVersion)" node --version

@@ -32,6 +32,11 @@ pass() {
   echo "check-releases: $*"
 }
 
+# The set's versions each `release.sh notes` here is given, flume before
+# crew, so the order of the notes' table is the names' and not the file's.
+versions="$scratch/versions.json"
+printf '%s\n' '{"flume": {"version": "0.38.3", "least": "0.38.3"}, "crew": {"version": "0.68.1", "least": "0.68.0"}}' >"$versions"
+
 # A scratch repository `$1` on main, holding the tree's cliff.toml,
 # .versionrc and scripts, untracked, and no commit yet. It is `$dir`.
 repo() {
@@ -75,6 +80,26 @@ site_commit() {
 # `$dir.log`.
 next() {
   (cd "$dir" && sh release.sh next 2>>"$dir.log")
+}
+
+# The lines of the section `### $2` of the notes `$1`, less the empty ones.
+section() {
+  printf '%s\n' "$1" | awk -v heading="### $2" '
+    $0 == heading { inside = 1; next }
+    inside && /^### / { exit }
+    inside && NF { print }
+  '
+}
+
+# The headings of the notes `$1`, each followed by a |.
+headings() {
+  printf '%s\n' "$1" | grep '^### ' | tr '\n' '|'
+}
+
+# The link the notes give the commit `$1` of `$dir`.
+link() {
+  id=$(git -C "$dir" rev-parse "$1")
+  printf '([%s](https://github.com/boomdrivedev/boomdrive/commit/%s))' "$(printf '%s' "$id" | cut -c 1-7)" "$id"
 }
 
 # The tag `release.sh next` prints after the commits `$@` follow v0.1.0.
@@ -155,7 +180,7 @@ commit "feat(boomdrive): a feature" "Co-Authored-By: Someone <someone@example.co
 commit "fix(nix): a fix"
 commit "docs(adr, architecture): a record"
 commit "chore: a chore"
-notes=$(cd "$dir" && sh release.sh notes v0.2.0 2>>"$dir.log")
+notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$versions" 2>>"$dir.log")
 # The line of each, in the notes.
 at() {
   printf '%s\n' "$notes" | grep -n -F -x -e "$1" | head -n 1 | cut -d : -f 1
@@ -186,19 +211,107 @@ else
   pass "the notes hold nothing of the chore or the trailer"
 fi
 
-# release-preview, devenv.nix's, shows the notes the release would make,
-# under the same heading but for its date.
-if command -v release-preview >/dev/null; then
-  preview=$(cd "$dir" && release-preview 2>>"$dir.log")
-  if [ "$(printf '%s\n' "$preview" | head -n 1 | cut -d ' ' -f 1-2)" = "## v0.2.0" ] &&
-    [ "$(printf '%s\n' "$preview" | sed 1d)" = "$(printf '%s\n' "$notes" | sed 1d)" ]; then
-    pass "release-preview shows the notes release.sh makes for v0.2.0"
+# Scenario: The tools of a release.
+want_tools="| Tool | Version | Least version |
+| --- | --- | --- |
+| crew | 0.68.1 | 0.68.0 |
+| flume | 0.38.3 | 0.38.3 |"
+if [ "$(section "$notes" Tools)" = "$want_tools" ] &&
+  [ "$(headings "$notes")" = "### Features|### Fixes|### Documentation|### Moving a host|### Tools|" ]; then
+  pass "the notes' Tools follows Moving a host, its table holding crew's row, then flume's, and no other"
+else
+  fail "the notes' Tools does not follow Moving a host, or its table does not hold crew's row, then flume's, and no other:
+$notes"
+fi
+
+# Scenario: No versions file.
+code=0
+said=$(cd "$dir" && sh release.sh notes v0.2.0 2>"$dir.err") || code=$?
+if [ "$code" -eq 2 ] && [ -z "$said" ] && grep -q '^usage: ' "$dir.err"; then
+  pass "release.sh notes v0.2.0 with no versions file exits 2 with its usage and prints no notes"
+else
+  fail "release.sh notes v0.2.0 with no versions file exits $code, prints no usage, or prints notes: $said$(cat "$dir.err")"
+fi
+
+# Scenario: What is not a versions file, and one that is missing.
+for held in '[]' '{}' '{"crew": {"version": "0.68.1"}}' missing; do
+  unreadable="$scratch/unreadable.json"
+  rm -f "$unreadable"
+  [ "$held" = missing ] || printf '%s\n' "$held" >"$unreadable"
+  code=0
+  said=$(cd "$dir" && sh release.sh notes v0.2.0 "$unreadable" 2>"$dir.err") || code=$?
+  if [ "$code" -eq 1 ] && [ -z "$said" ] && grep -q -F "$unreadable" "$dir.err"; then
+    pass "release.sh notes refuses a versions file of $held, exiting 1, naming it and printing no notes"
   else
-    fail "release-preview shows other notes than release.sh makes for v0.2.0:
+    fail "release.sh notes given a versions file of $held exits $code, does not name it, or prints notes: $said$(cat "$dir.err")"
+  fi
+done
+
+# Scenario: The preview of a release. release-preview, devenv.nix's, shows
+# the notes release.sh makes with the shell's versions, under the same
+# heading but for its date, and writes nothing.
+if ! command -v release-preview >/dev/null || [ -z "${BOOMDRIVE_SET_VERSIONS:-}" ]; then
+  fail "release-preview is not on PATH, or BOOMDRIVE_SET_VERSIONS is not set: run this in the devenv shell"
+elif shell_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$BOOMDRIVE_SET_VERSIONS" 2>>"$dir.log"); then
+  status_before=$(git -C "$dir" status --porcelain --untracked-files=all)
+  preview=$(cd "$dir" && release-preview 2>>"$dir.log" || true)
+  if [ "$(printf '%s\n' "$preview" | head -n 1 | cut -d ' ' -f 1-2)" = "## v0.2.0" ] &&
+    [ "$(printf '%s\n' "$preview" | sed 1d)" = "$(printf '%s\n' "$shell_notes" | sed 1d)" ] &&
+    [ "$(git -C "$dir" status --porcelain --untracked-files=all)" = "$status_before" ]; then
+    pass "release-preview shows the notes release.sh makes for v0.2.0 with the shell's versions, and writes nothing"
+  else
+    fail "release-preview shows other notes than release.sh makes for v0.2.0 with the shell's versions, or writes something:
 $preview"
   fi
 else
-  fail "release-preview is not on PATH: run this in the devenv shell"
+  fail "release.sh notes v0.2.0 refuses the shell's versions, $BOOMDRIVE_SET_VERSIONS: $(cat "$dir.log")"
+fi
+
+# Scenario: Two steps.
+repo twosteps
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): the set takes Flume v0.39.0" "Host-move: Run flume host attach again."
+commit "feat: a feature" "host-move: Remove the old socket."
+steps_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$versions" 2>>"$dir.log")
+want_steps="- Run flume host attach again. $(link HEAD~1)
+- Remove the old socket. $(link HEAD)"
+if [ "$(section "$steps_notes" "Moving a host")" = "$want_steps" ] &&
+  [ "$(headings "$steps_notes")" = "### Features|### Fixes|### Moving a host|### Tools|" ]; then
+  pass "the notes' Moving a host follows the groups, holding both steps in the commits' order, each with its commit's link"
+else
+  fail "the notes' Moving a host does not follow the groups, or does not hold both steps in the commits' order, each with its commit's link:
+$steps_notes"
+fi
+
+# Scenario: No step.
+repo nostep
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+no_step_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
+if [ "$(section "$no_step_notes" "Moving a host")" = "A host takes no step by hand to move to this release." ]; then
+  pass "the notes' Moving a host says a host takes no step by hand, where no commit names one"
+else
+  fail "the notes' Moving a host does not say a host takes no step by hand, where no commit names one:
+$no_step_notes"
+fi
+
+# Scenario: A chore that names a step.
+repo chorestep
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "chore(nix): a chore" "Host-move: Restart the host."
+got=$(next)
+chore_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
+if [ "$got" = v0.1.1 ] &&
+  [ "$(section "$chore_notes" "Moving a host")" = "- Restart the host. $(link HEAD)" ] &&
+  [ "$(headings "$chore_notes")" = "### Moving a host|### Tools|" ] &&
+  ! printf '%s\n' "$chore_notes" | grep -q -i 'a chore'; then
+  pass "a chore that names a step after v0.1.0 releases v0.1.1, its step under Moving a host and its subject in no group"
+else
+  fail "a chore that names a step after v0.1.0 releases ${got:-nothing}, not v0.1.1, or its notes do not hold its step under Moving a host alone:
+$chore_notes"
 fi
 
 # Scenario: The site's commit in no notes.
@@ -207,7 +320,7 @@ commit "feat: a start"
 git -C "$dir" tag v0.1.0
 commit "fix(nix): a fix"
 site_commit alone "feat(site): a page"
-site_notes=$(cd "$dir" && sh release.sh notes v0.1.1 2>>"$dir.log")
+site_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
 fixes=$(printf '%s\n' "$site_notes" | grep -n -F -x -e "### Fixes" | head -n 1 | cut -d : -f 1)
 fix=$(printf '%s\n' "$site_notes" | grep -n '^- \*\*nix\*\*: A fix (\[' | head -n 1 | cut -d : -f 1)
 if [ -n "$fixes" ] && [ -n "$fix" ] && [ "$fixes" -lt "$fix" ] &&
@@ -261,7 +374,7 @@ repo cutnotes
 commit "feat: a start"
 cut_release v0.1.0
 commit "fix(nix): a fix"
-cut_notes=$(cd "$dir" && sh release.sh notes v0.1.1 2>>"$dir.log")
+cut_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
 fixes=$(printf '%s\n' "$cut_notes" | grep -n -F -x -e "### Fixes" | head -n 1 | cut -d : -f 1)
 fix=$(printf '%s\n' "$cut_notes" | grep -n '^- \*\*nix\*\*: A fix (\[' | head -n 1 | cut -d : -f 1)
 if [ -n "$fixes" ] && [ -n "$fix" ] && [ "$fixes" -lt "$fix" ] &&
@@ -612,7 +725,9 @@ line_of() {
 }
 # The workflow's own lines, whose $ the shell of its step expands.
 # shellcheck disable=SC2016
-notes_line='^          nix shell --inputs-from \. nixpkgs#git-cliff -c sh release\.sh notes "\$TAG" >"\$RUNNER_TEMP/notes\.md"$'
+versions_line='^          nix eval --json \.#lib\.versions\.x86_64-linux >"\$RUNNER_TEMP/versions\.json"$'
+# shellcheck disable=SC2016
+notes_line='^          nix shell --inputs-from \. nixpkgs#git-cliff nixpkgs#jq -c sh release\.sh notes "\$TAG" "\$RUNNER_TEMP/versions\.json" >"\$RUNNER_TEMP/notes\.md"$'
 # shellcheck disable=SC2016
 commit_line='^          sh release\.sh commit "\$TAG"$'
 # shellcheck disable=SC2016
@@ -626,16 +741,17 @@ cache_line='^          gh workflow run cache\.yml --ref "\$TAG"$'
 # shellcheck disable=SC2016
 if once '^          tag=$(nix shell --inputs-from \. nixpkgs#git-cliff -c sh release\.sh next)$' &&
   once "^        if: steps\.next\.outputs\.tag != ''$" &&
-  once "$notes_line" && once "$commit_line" && once "$push_line" &&
+  once "$versions_line" && once "$notes_line" && once "$commit_line" && once "$push_line" &&
   once "$install_line" && once "$create_line" && once "$cache_line" &&
+  [ "$(line_of "$versions_line")" -lt "$(line_of "$notes_line")" ] &&
   [ "$(line_of "$notes_line")" -lt "$(line_of "$commit_line")" ] &&
   [ "$(line_of "$commit_line")" -lt "$(line_of "$install_line")" ] &&
   [ "$(line_of "$install_line")" -lt "$(line_of "$push_line")" ] &&
   [ "$(line_of "$push_line")" -lt "$(line_of "$create_line")" ] &&
   [ "$(line_of "$create_line")" -lt "$(line_of "$cache_line")" ]; then
-  pass "the workflow release writes release.sh's notes, makes the release commit of its tag, takes install.sh from it, pushes the tag, publishes it with its notes and that file, then runs cache at it"
+  pass "the workflow release writes the set's versions, then release.sh's notes with them, makes the release commit of its tag, takes install.sh from it, pushes the tag, publishes it with its notes and that file, then runs cache at it"
 else
-  fail "the workflow release does not write release.sh's notes, make the release commit of its tag, take install.sh from it, push the tag, publish it with its notes and that file, then run cache at it, in that order"
+  fail "the workflow release does not write the set's versions, then release.sh's notes with them, make the release commit of its tag, take install.sh from it, push the tag, publish it with its notes and that file, then run cache at it, in that order"
 fi
 if once '^          persist-credentials: false$' &&
   once '^          GIT_AUTHOR_NAME: github-actions\[bot\]$' &&

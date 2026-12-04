@@ -352,6 +352,20 @@
     {
       inherit packages nixosModules;
 
+      # Each tool's version in the set and the least version the set runs
+      # with, for each system: `version` the system's package's, or null
+      # where the set holds no package of that name, and `least` the one
+      # nix/least-versions.nix names. A release's notes name them
+      # (each-release-names-each-tools-least-version; design Decision 2 of
+      # the change a-set-release-names-each-tools-version).
+      lib.versions = lib.genAttrs systems (
+        system:
+        builtins.mapAttrs (tool: least: {
+          version = packages.${system}.${tool}.version or null;
+          inherit least;
+        }) (import ./nix/least-versions.nix)
+      );
+
       # The boot: a NixOS system with the module, booted on aarch64-linux,
       # the system the boxes run, and on no other system (record 0020 as
       # amended on 2026-11-14; nix/boot.nix).
