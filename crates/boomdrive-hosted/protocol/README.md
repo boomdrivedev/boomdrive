@@ -41,12 +41,10 @@ boomdrive-cloud leads the protocol (Boom:
 any release of the runner offers that version, and keeps each older
 version until no enrolled runner speaks it. So an older runner connects
 on its own version and works as before, and the cloud tells it that a
-newer release exists. The runner's half is its gate: it refuses a change
-after which the runner offers a version that boomdrive-cloud's `main`
-does not speak.
+newer release exists.
 
 The runner speaks one version, the one `spoken.json` marks spoken:
-version 7, which boomdrive-cloud's `main` speaks. The
+version 7. The
 runner's code reads and writes versions 5, 6 and 7, and every message it sends or
 reads names the version marked spoken and is checked against it, so a
 version is spoken by its mark alone. The rest of this page is version
@@ -65,11 +63,7 @@ each of `v7/` to version 6's, but for what *Version 7* names.
 lowest first, and whether the runner speaks it: version 7 alone. The
 runner's code reads it, and speaks the version it marks. The crate's
 test `spoken` holds it to the directories, to one version marked
-spoken, and to a version the crate's code can speak, version 5, 6 or 7. The runner's gate, by its task
-`boomdrive-hosted:cloud-protocol`, reads boomdrive-cloud's pin,
-`workers/control-plane/runner-protocol/pin.json`, from its `main` as the
-forge holds it, and fails where `spoken.json` marks spoken a version the
-pin does not, or where it cannot read the pin.
+spoken, and to a version the crate's code can speak, version 5, 6 or 7.
 
 A connection asks for the WebSocket subprotocol of the version spoken,
 `boomdrive.v7`, at its upgrade, so a control plane that does not accept the version refuses
@@ -629,8 +623,7 @@ Version 7, `v7/`, is version 6 but for these alone:
   each hello naming its statuses, and
   `from-runner/hello-with-no-merge-queue-ready.json`.
 
-The runner speaks version 7, which `spoken.json` marks spoken and
-boomdrive-cloud's `main` speaks.
+The runner speaks version 7, which `spoken.json` marks spoken.
 
 ## Version 6
 
