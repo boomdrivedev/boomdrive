@@ -578,11 +578,11 @@ fn the_report_file_lost() {
 #[test]
 fn nothing_confirmed_below_the_least() {
     let (bench, mut plane, record) = held_for_the_runner();
-    bench.tools.prints("flume", "flume 0.20.0");
+    bench.tools.prints("flume", "flume 0.38.3");
     let (passed, lines) = bench.pass(&mut plane);
     assert!(passed.reported);
     assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(lines[0].contains("flume 0.20.0"), "{lines:?}");
+    assert!(lines[0].contains("flume 0.38.3"), "{lines:?}");
     let entry = carried_entry(&bench, "a");
     assert_eq!(entry["place"], record);
     assert!(carried(&bench, "a").listed);
