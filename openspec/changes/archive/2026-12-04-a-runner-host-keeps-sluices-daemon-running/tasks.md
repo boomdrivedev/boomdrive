@@ -11,7 +11,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 2. Setup loads sluice's daemon's agent
 
-- [x] 2.1 `crates/boomdrive/src/setup.rs` renders sluice's daemon's plist under `io.github.agentplot.sluice` and loads it before the runner's by the steps the runner's agent is loaded by, and its answer holds it as `sluice_daemon` (design Decision 2). Its unit test holds the plist to the spec's "The daemon's agent". `tests/setup.rs` holds "First loaded", "Changed and loaded", "Loaded and unchanged", "The answer" and "Run again" for both agents. True when `devenv shell -- cargo test -p boomdrive --lib setup::` and `devenv shell -- cargo test -p boomdrive --test setup` pass.
+- [x] 2.1 `crates/boomdrive/src/setup.rs` renders sluice's daemon's plist under `io.github.agentplot.sluice` and loads it before the runner's by the steps the runner's agent is loaded by, and its answer holds it as `sluice_daemon` (design Decision 2). Its unit test holds the plist to the spec's "The daemon's agent". `tests/setup.rs` holds "First loaded", "Changed and loaded", "Loaded and unchanged", "The daemon's agent in the answer" and "Run again" for both agents. True when `devenv shell -- cargo test -p boomdrive --lib setup::` and `devenv shell -- cargo test -p boomdrive --test setup` pass.
 
 ## 3. The quick start's landing runs setup's daemon
 
