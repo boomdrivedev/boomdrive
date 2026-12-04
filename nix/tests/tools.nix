@@ -249,11 +249,91 @@ let
     in
     t.expect flume.enable "a ${platform} system of the runner alone leaves Flume's module off"
     ++ t.expect sluice.enable "a ${platform} system of the runner alone leaves sluice's module off"
+    ++ t.expect sluice.daemon.enable "a ${platform} system of the runner alone leaves sluice's daemon off"
     ++ t.expect timber.enable "a ${platform} system of the runner alone leaves timber's module off"
     ++ t.expect (!crew.enable) "a ${platform} system of the runner alone turns crew's module on"
     ++ t.expect (
       t.failures evaluated == [ ]
     ) "a ${platform} system of the runner alone fails: ${toString (t.failures evaluated)}";
+
+  # The service that keeps `sluice daemon` running, as sluice's own module
+  # declares it on each platform, or null where it declares none.
+  daemonOf = {
+    "nix-darwin" = evaluated: evaluated.config.launchd.user.agents.sluice or null;
+    NixOS = evaluated: evaluated.config.systemd.user.services.sluice or null;
+  };
+
+  # The runner's switch turns sluice's daemon on, so sluice's own module
+  # keeps `sluice daemon` running and says so in sluice's file; a host's
+  # `false` wins, and without the runner the daemon is the host's (design
+  # Decision 1 of the change a-runner-host-keeps-sluices-daemon-running;
+  # the-service-manager-starts-each-resident).
+  daemonKept =
+    platform:
+    { system, ... }:
+    let
+      evaluated = system { };
+      daemon = daemonOf.${platform} evaluated;
+      # The daemon's command line: the agent's program on nix-darwin, the
+      # unit's ExecStart on NixOS, with systemd's quotes taken out.
+      line =
+        if daemon == null then
+          ""
+        else if platform == "nix-darwin" then
+          lib.concatStringsSep " " daemon.serviceConfig.ProgramArguments
+        else
+          builtins.replaceStrings [ "\"" ] [ "" ] daemon.serviceConfig.ExecStart;
+    in
+    t.expect (
+      evaluated.config.services.sluice.settings.daemon.managed == true
+    ) "sluice's settings of a ${platform} system of the runner alone do not say [daemon] managed = true"
+    ++ t.expect (
+      daemon != null
+    ) "a ${platform} system of the runner alone declares no service of sluice's daemon"
+    ++ t.expect (lib.hasInfix "sluice daemon" line) "the ${platform} service of sluice's daemon runs ${line}, not `sluice daemon`"
+    ++ t.expect (
+      platform != "NixOS" || evaluated.config.users.users.alice.linger == true
+    ) "alice, who runs sluice's daemon on NixOS, does not linger";
+
+  daemonOff =
+    platform:
+    { system, ... }:
+    let
+      evaluated = system { services.sluice.daemon.enable = false; };
+      inherit (evaluated.config.services) sluice;
+    in
+    t.expect (
+      t.failures evaluated == [ ]
+    ) "a ${platform} system that keeps sluice's daemon off fails: ${toString (t.failures evaluated)}"
+    ++ t.expect (
+      !sluice.daemon.enable
+    ) "a ${platform} system that sets services.sluice.daemon.enable = false keeps sluice's daemon on"
+    ++ t.expect sluice.enable "a ${platform} system that keeps sluice's daemon off turns sluice's module off"
+    ++ t.expect (
+      daemonOf.${platform} evaluated == null
+    ) "a ${platform} system that keeps sluice's daemon off declares a service of sluice's daemon";
+
+  daemonWithoutRunner =
+    platform:
+    { systemOf, modules, ... }:
+    let
+      # On NixOS, sluice's user is the set's, alice.
+      evaluated = systemOf (
+        [
+          modules.default
+          { services.sluice.enable = true; }
+        ]
+        ++ lib.optional (platform == "NixOS") { services.boomdrive.user = "alice"; }
+      );
+    in
+    t.expect (t.failures evaluated == [ ])
+      "a ${platform} system of sluice's module without the runner fails: ${toString (t.failures evaluated)}"
+    ++ t.expect (
+      !evaluated.config.services.sluice.daemon.enable
+    ) "a ${platform} system without the runner turns sluice's daemon on"
+    ++ t.expect (
+      daemonOf.${platform} evaluated == null
+    ) "a ${platform} system without the runner declares a service of sluice's daemon";
 
   setsPackages =
     platform:
@@ -691,6 +771,9 @@ onEach "Each tool's options are its own flake's" ownOptions
 // onEach "timber's own module beside the set's" timberBeside
 // onEach "boom's own module beside the set's" boomBeside
 // onEach "A host with the runner alone" runnerAlone
+// onEach "sluice's daemon kept with the runner" daemonKept
+// onEach "A host that keeps sluice's daemon off" daemonOff
+// onEach "sluice's daemon without the runner" daemonWithoutRunner
 // onEach "The set's packages" setsPackages
 // onEach "A host that keeps its own Flume file" ownFlumeFile
 // onEach "A host's own crew" ownCrew

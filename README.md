@@ -545,11 +545,16 @@ alone where the host sets none, which binds as no file does. A file of
 your own there is moved once to `config.toml.before-nix`, and crew's to
 `teams.json.before-nix`, so move its values into the tool's `settings`
 in the switch that takes this flake. `services.boomdrive.enable` turns
-on Flume's, sluice's and timber's modules; a host that runs crew turns
-on crew's, with its `host`, its drives' own keys and the hosts crew
-reaches, each written by crew's own names. Without the runner, the
-module turns on none of the four: a host turns on each it wants by that
-tool's own `enable`, its package the set's.
+on Flume's, sluice's and timber's modules, and sluice's daemon,
+`services.sluice.daemon.enable`, so sluice's own module keeps `sluice
+daemon` running for the user who runs sluice: a launchd agent on
+nix-darwin, a systemd user unit on NixOS. Flume reads each submission
+from that daemon, and a read of sluice's starts no host process. A
+host's own `false` wins. A host that runs crew turns on crew's module,
+with its `host`, its drives' own keys and the hosts crew reaches, each
+written by crew's own names. Without the runner, the module turns on
+none of the four, nor sluice's daemon: a host turns on each it wants by
+that tool's own `enable`, its package the set's.
 
 boom's switch, `services.boom.enable`, is the host's alone, with the
 runner or without: the runner's switch does not turn it on. With it on,
@@ -1225,12 +1230,17 @@ since only crew's agents need them. Then, in order, it:
    `~/.nix-profile`, else `~/.local/state/nix/profile`, by `herdr plugin
    link`, each one herdr already lists left as it is. Where the profile
    holds none, it names `github:boomdrivedev/boomdrive#herdr-plugins`;
-5. writes `~/Library/LaunchAgents/io.github.agentplot.boomdrive.plist`,
+5. writes `~/Library/LaunchAgents/io.github.agentplot.sluice.plist`,
+   sluice's nix-darwin agent under setup's own label, which runs `sluice
+   daemon` from your profile once the Nix store is mounted and logs to
+   `~/Library/Logs/sluice-daemon.log`, so sluice's host answers each of
+   Flume's reads, and loads it into your login with `launchctl
+   bootstrap`, booting it out first only where the plist changed. It
+   writes no file of sluice's;
+6. writes `~/Library/LaunchAgents/io.github.agentplot.boomdrive.plist`,
    nix-darwin's agent under setup's own label, which runs `boomdrive run`
    from your profile once the Nix store is mounted and logs to
-   `~/Library/Logs/boomdrive.log`, and loads it into your login with
-   `launchctl bootstrap`, booting it out first only where the plist
-   changed.
+   `~/Library/Logs/boomdrive.log`, and loads it the same way.
 
 Run again with the same answers, setup changes nothing. A later change
 to the drive's repositories is setup's too, every other answer taken
@@ -1253,6 +1263,9 @@ After `nix profile upgrade`, the agent keeps running the runner it
 started with until it restarts. Restart it with:
 
     launchctl kickstart -k gui/$(id -u)/io.github.agentplot.boomdrive
+
+sluice's daemon needs no restart: the first command of the newer sluice
+has it start afresh as that sluice, keeping its runs.
 
 Setup writes none of Flume's files, and Flume has no command that writes
 them yet. Flume with no file of its own runs no multiplexer, so the
