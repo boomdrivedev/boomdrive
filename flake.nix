@@ -48,7 +48,7 @@
       };
     };
     flume = {
-      url = "github:boomdrivedev/flume/v0.38.3";
+      url = "github:boomdrivedev/flume/v0.41.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
