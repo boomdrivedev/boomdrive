@@ -569,9 +569,10 @@ with it (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). sluice's
 state is `~/.local/state/sluice`, each repository's `<repository>.git/sluice`
 folder and its `refs/sluice/*`; Flume's is `~/.local/state/flume` and its
 places under `~/.local/share/flume/places`. A reset keeps the runner's
-`answers.rec` on each `<label>/runner/<host>` branch: it is the runner's
-record of each request it answered, and a runner without it launches
-every earlier request again. A tool's version is the one the
+own record, `<data>/control/report.json`, from which it writes
+`answers.rec` and `places.rec` on each `<label>/runner/<host>` branch:
+a runner without it launches every earlier request again, and crew
+reads every earlier fix of main as waiting to land. A tool's version is the one the
 set's package reports, from the flake's `lib.versions.<system>`, and its
 least version is the oldest release of the tool that the set runs with,
 from `nix/least-versions.nix`, which the change that moves the tool's
