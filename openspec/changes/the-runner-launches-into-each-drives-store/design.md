@@ -88,13 +88,19 @@ The runner reads each place back as it does today: its status by its location, t
 
 ### 5. No code reads the runner's record from before the upgrade
 
-flume and sluice hold no code that reads, migrates or rewrites the state of an earlier release, and the state of the earlier release is reset at the upgrade (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). That claim binds flume and sluice. The runner holds the same rule for its record of flume's places, for the claim's own reason: a place is work in flight, and once its work lands, its record is in git and in its drive's plan. The runner's report names each place it launched by its location (`report.json`, `answer.place_dir`) and carries its last status. After the reset, no flume holds a place that the report of before names.
+flume and sluice hold no code that reads, migrates or rewrites the state of an earlier release, and the state of the earlier release is reset at the upgrade (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). That claim binds flume and sluice. The runner holds the same rule for its records of flume's places, for the claim's own reason: a place is work in flight, and once its work lands, its record is in git and in its drive's plan. The runner keeps two records of the places it launched. Its report names each place by its location (`<data>/control/report.json`, `answer.place_dir`) and carries its last status. Where its control plane is crew's, the runner's branch of the drive's state repository, `<label>/runner/<host>`, holds `places.rec`, `previews.rec`, `unleased.rec` and `answers.rec`, which name flume's places too (`crates/boomdrive-crew/src/read.rs`, `FILES`; `write.rs`). After the reset, no flume holds a place that either record of before names.
 
-So the change adds no code that reads, migrates, rewrites or refuses that record. Its move is a host's, by hand, named in the release's notes (`a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes`), in the `BREAKING CHANGE:` footer of the commit that moves the set to flume v0.41.0:
+So the change adds no code that reads, migrates, rewrites or refuses those records. Its move is a host's, by hand, named in the release's notes (`a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes`), as one `Host-move:` footer for each step on the commit that moves the set to flume v0.41.0, which the notes list under `Moving a host`:
 
-> Each host takes this release once no work is in flight: the control plane carries no launch, act or preview of the host's. Stop the runner, then flume host. Reset flume's state as flume v0.41.0's release asks, and remove the runner's report file, `<data>/control/report.json`. Then switch to the release. The runner starts with no record of a place, and reads none of flume's earlier places.
+> Host-move: Wait until no work is in flight: the control plane carries no launch, act or preview of the host's. Then stop the runner and flume host.
+>
+> Host-move: Remove flume's state, as flume v0.41.0's release asks.
+>
+> Host-move: Remove the runner's records of flume's places. On each `<label>/runner/<host>` branch of the drive's state repository, remove `places.rec`, `previews.rec`, `unleased.rec` and `answers.rec` in one commit. Push it without force while the runner is stopped. Move `<data>/control/report.json` aside.
+>
+> Host-move: Switch the host to this release. Then start flume host, then the runner.
 
-With no work in flight, the control plane has let go of each of the host's launches, so the share a part takes from its pull, where the report file is missing, holds no place either (work-into-flume, "A part the report file does not hold takes its share from its pull").
+The runner then starts with no record of a place, and reads none of flume's earlier places. With no work in flight, the control plane has let go of each of the host's launches, so the share a part takes from its pull, where the report file is missing, holds no place either (work-into-flume, "A part the report file does not hold takes its share from its pull"). A runner's branch whose four files are missing reads as holding none of them.
 
 Not taken:
 
@@ -127,4 +133,4 @@ The store of `drv-a` asks its sync's token of the key kept under the scratch fil
 
 ## Migration Plan
 
-The release's notes name the host's move (Decision 5). No code moves anything, and the tree holds no code for the move. Rollback is the release before with flume 0.38.3, whose runner reads no report of the new release's places: the same move, the other way.
+The release's notes name the host's move (Decision 5). No code moves anything, and the tree holds no code for the move. Rollback is the release before with flume 0.38.3, whose runner reads no record of the new release's places: the same move, the other way.

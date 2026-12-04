@@ -3,7 +3,7 @@
 ## 1. The set takes flume v0.41.0
 
 - [x] 1.1 `flake.nix`'s input `flume` names `github:boomdrivedev/flume/v0.41.0`, and `flake.lock` locks it by `devenv shell -- nix flake update flume`; nothing else of the lock moves (Decision 1). True when `devenv shell -- cargo test -p boomdrive --test family each_tools_version_is_its_tags` passes, the set's Flume saying `flume 0.41.0`.
-- [x] 1.2 The commit of 1.1 carries the `BREAKING CHANGE:` footer of design Decision 5, which names the host's move: no work in flight, the runner then flume host stopped, flume's state reset as flume v0.41.0's release asks, and `<data>/control/report.json` removed. True when `devenv shell -- release-preview` lists that commit under its breaking changes, with the move's words.
+- [x] 1.2 The commit of 1.1 names the host's move as one `Host-move:` footer for each step of design Decision 5, in Plain: once no work is in flight, stop the runner and flume host; remove flume's state as flume v0.41.0's release asks; on each `<label>/runner/<host>` branch of the drive's state repository, remove `places.rec`, `previews.rec`, `unleased.rec` and `answers.rec` in one commit pushed without force while the runner is stopped, and move `<data>/control/report.json` aside; switch to the release, then start flume host, then the runner. True when `devenv shell -- release-preview --config <main's cliff.toml>` lists each step under `Moving a host`.
 
 ## 2. weir's crates at 4ab932d, and weir-attach
 
