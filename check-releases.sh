@@ -82,6 +82,26 @@ next() {
   (cd "$dir" && sh release.sh next 2>>"$dir.log")
 }
 
+# The lines of the section `### $2` of the notes `$1`, less the empty ones.
+section() {
+  printf '%s\n' "$1" | awk -v heading="### $2" '
+    $0 == heading { inside = 1; next }
+    inside && /^### / { exit }
+    inside && NF { print }
+  '
+}
+
+# The headings of the notes `$1`, each followed by a |.
+headings() {
+  printf '%s\n' "$1" | grep '^### ' | tr '\n' '|'
+}
+
+# The link the notes give the commit `$1` of `$dir`.
+link() {
+  id=$(git -C "$dir" rev-parse "$1")
+  printf '([%s](https://github.com/boomdrivedev/boomdrive/commit/%s))' "$(printf '%s' "$id" | cut -c 1-7)" "$id"
+}
+
 # The tag `release.sh next` prints after the commits `$@` follow v0.1.0.
 after_v010() {
   repo "$1"
@@ -191,16 +211,16 @@ else
   pass "the notes hold nothing of the chore or the trailer"
 fi
 
-# The notes' table of the tools: crew's row, then flume's, and no other.
-tools=$(printf '%s\n' "$notes" | sed -n '/^### Tools$/,$p' | grep '^|' || true)
+# Scenario: The tools of a release.
 want_tools="| Tool | Version | Least version |
 | --- | --- | --- |
 | crew | 0.68.1 | 0.68.0 |
 | flume | 0.38.3 | 0.38.3 |"
-if [ "$tools" = "$want_tools" ]; then
-  pass "the notes' Tools table holds crew's row, then flume's, and no other"
+if [ "$(section "$notes" Tools)" = "$want_tools" ] &&
+  [ "$(headings "$notes")" = "### Features|### Fixes|### Documentation|### Moving a host|### Tools|" ]; then
+  pass "the notes' Tools follows Moving a host, its table holding crew's row, then flume's, and no other"
 else
-  fail "the notes' Tools table does not hold crew's row, then flume's, and no other:
+  fail "the notes' Tools does not follow Moving a host, or its table does not hold crew's row, then flume's, and no other:
 $notes"
 fi
 
@@ -241,6 +261,53 @@ $preview"
   fi
 else
   fail "release-preview is not on PATH: run this in the devenv shell"
+fi
+
+# Scenario: Two steps.
+repo twosteps
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): the set takes Flume v0.39.0" "Host-move: Run flume host attach again."
+commit "feat: a feature" "host-move: Remove the old socket."
+steps_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$versions" 2>>"$dir.log")
+want_steps="- Run flume host attach again. $(link HEAD~1)
+- Remove the old socket. $(link HEAD)"
+if [ "$(section "$steps_notes" "Moving a host")" = "$want_steps" ] &&
+  [ "$(headings "$steps_notes")" = "### Features|### Fixes|### Moving a host|### Tools|" ]; then
+  pass "the notes' Moving a host follows the groups, holding both steps in the commits' order, each with its commit's link"
+else
+  fail "the notes' Moving a host does not follow the groups, or does not hold both steps in the commits' order, each with its commit's link:
+$steps_notes"
+fi
+
+# Scenario: No step.
+repo nostep
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+no_step_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
+if [ "$(section "$no_step_notes" "Moving a host")" = "A host takes no step by hand to move to this release." ]; then
+  pass "the notes' Moving a host says a host takes no step by hand, where no commit names one"
+else
+  fail "the notes' Moving a host does not say a host takes no step by hand, where no commit names one:
+$no_step_notes"
+fi
+
+# Scenario: A chore that names a step.
+repo chorestep
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "chore(nix): a chore" "Host-move: Restart the host."
+got=$(next)
+chore_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
+if [ "$got" = v0.1.1 ] &&
+  [ "$(section "$chore_notes" "Moving a host")" = "- Restart the host. $(link HEAD)" ] &&
+  [ "$(headings "$chore_notes")" = "### Moving a host|### Tools|" ] &&
+  ! printf '%s\n' "$chore_notes" | grep -q -i 'a chore'; then
+  pass "a chore that names a step after v0.1.0 releases v0.1.1, its step under Moving a host and its subject in no group"
+else
+  fail "a chore that names a step after v0.1.0 releases ${got:-nothing}, not v0.1.1, or its notes do not hold its step under Moving a host alone:
+$chore_notes"
 fi
 
 # Scenario: The site's commit in no notes.
