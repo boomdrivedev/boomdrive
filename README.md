@@ -1240,6 +1240,25 @@ With the caches on, an entry of the host's own whose `env` sets
 and `services.boomdrive.caches.enable`, since the set's entries set each
 of them.
 
+With the caches on, the modules put lines in `environment.extraInit`, so
+every login of the set's user, each agent's among them, since Flume reads
+an agent's environment from a login shell, reads both caches and writes
+neither. The lines export `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
+moon's cache mode `MOON_CACHE=read`, and, only where the places' server
+answers on its socket, `RUSTC_WRAPPER` the package's `sccache`,
+`SCCACHE_DIR`, `SCCACHE_SERVER_UDS` the places' socket and
+`SCCACHE_LOCAL_RW_MODE=READ_ONLY`. So a check that an agent runs in its
+place outside sluice, `devenv shell -- moon run` or `cargo`, takes each
+result whose key the merge queue already made, writes no entry of either
+cache, and keeps its own builds in the place's own build folder. A shell
+started while the places' server is down compiles with rustc alone, and
+a shell of another `HOME` keeps its environment. A check run through
+`sluice exec` is sluice's run: sluice's entries set each of those
+variables again, so it reads and writes both caches. A person's own
+shells are logins of the set's user too, and a person who wants
+otherwise sets the variables again in their own shell's files, which run
+after `environment.extraInit`.
+
 A host whose own configuration declared sluice's compiler cache or
 moon's cache moves by hand. It drops those entries from
 `services.sluice.settings.caches`, or sets

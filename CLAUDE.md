@@ -50,6 +50,15 @@ host's own value winning, so sluice's own module keeps `sluice daemon`
 running and Flume reads each submission from it
 (`the-service-manager-starts-each-resident`); `boomdrive setup` loads
 the same daemon as a launchd agent of the login, before the runner's.
+With the runner and sluice, the modules keep the host's check caches,
+`services.boomdrive.caches.enable`, a host's `false` winning: two
+compiler cache servers over one sccache folder under the set's user's
+home, each a job of the service manager, the merge queue's, which reads
+and writes it, and the places', which only reads it; sluice's two
+`[[caches]]` entries, the compiler cache's and moon's, which every run
+of sluice writes; and the login lines in `environment.extraInit`, which
+give every login of the set's user both caches to read and neither to
+write (`a-places-checks-share-the-hosts-caches-with-the-merge-queue`).
 With the runner,
 the modules install herdr, Rex, Ghostty, portless, worktrunk, timber,
 millpond, whose host configuration and the runner's `inboxes` they write
