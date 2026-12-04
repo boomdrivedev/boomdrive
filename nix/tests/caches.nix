@@ -4,8 +4,8 @@
 # switch, `services.boomdrive.caches.enable`, the caches' folder, the
 # two compiler cache servers' jobs, sluice's `[[caches]]` entries and the
 # refusal of a host's own entry for them and the login lines, read from
-# each platform's system, and README's example of them,
-# examples/caches.nix. Each case runs on nix-darwin and on NixOS,
+# each platform's system, none of them with the switch off, and README's
+# example of them, examples/caches.nix. Each case runs on nix-darwin and on NixOS,
 # unless it names a platform.
 t:
 let
@@ -425,6 +425,49 @@ let
       + builtins.readFile ../modules/caches.sh;
     in
     t.expect (lib.hasInfix lines extraInit) "the ${platform} system's environment.extraInit holds no lines of caches.sh after ${home}, ${sccache}, ${dir}/sccache and ${dir}/sccache-places.sock: ${extraInit}";
+
+  # With the switch off, no server's job, no entry of the set's in sluice's
+  # caches and no login line of the caches.
+  off =
+    platform:
+    {
+      system,
+      dir,
+      home,
+      ...
+    }:
+    let
+      what = "a ${platform} system with the caches off";
+      evaluated = system { services.boomdrive.caches.enable = false; };
+      read = cachesOf evaluated;
+      extraInit = builtins.unsafeDiscardStringContext evaluated.config.environment.extraInit;
+    in
+    failsNone what evaluated
+    ++
+      lib.concatMap (name: t.expect (jobOf platform evaluated name == null) "${what} declares ${name}")
+        [
+          "boomdrive-sccache-queue"
+          "boomdrive-sccache-places"
+        ]
+    ++ t.expect (
+      read == null
+      ||
+        builtins.isList read
+        && !builtins.elem (compilerOf evaluated dir) read
+        && !builtins.elem (moonOf home) read
+    ) "${what} has sluice caches ${builtins.toJSON read}, holding an entry of the set's"
+    ++
+      lib.concatMap
+        (
+          variable:
+          t.expect (
+            !lib.hasInfix variable extraInit
+          ) "${what}'s environment.extraInit names ${variable}: ${extraInit}"
+        )
+        [
+          "SCCACHE_"
+          "MOON_CACHE"
+        ];
 in
 onEach "The caches kept with the runner" kept
 // onEach "A host that keeps its caches its own" ownCaches
@@ -439,6 +482,7 @@ onEach "The caches kept with the runner" kept
 // onEach "The host's own caches with the switch off" switchedOff
 // onEach "The example evaluates" example
 // onEach "The lines in every login" inLogins
+// onEach "The caches off" off
 // {
   "The queue's server on nix-darwin" = queueOnDarwin;
   "The queue's server on NixOS" = queueOnNixos;

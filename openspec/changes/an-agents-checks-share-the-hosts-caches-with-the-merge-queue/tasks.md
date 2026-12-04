@@ -26,7 +26,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The switch off
 
-- [ ] 4.1 With `services.boomdrive.caches.enable` false, the modules declare neither server's job, add no entry to sluice's caches and put no line of `caches.sh` in `environment.extraInit`. `nix/tests/caches.nix` gains the case *The caches off*. True when `sluice exec main -- moon run nix:test` passes, proving it.
+- [x] 4.1 With `services.boomdrive.caches.enable` false, the modules declare neither server's job, add no entry to sluice's caches and put no line of `caches.sh` in `environment.extraInit`. `nix/tests/caches.nix` gains the case *The caches off*. True when `sluice exec main -- moon run nix:test` passes, proving it.
 
 ## 5. The specs
 
