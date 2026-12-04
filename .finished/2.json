@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 2,
+  "branch": "bolt/an-agents-checks-reuse-the-merge-queues-builds",
+  "head": "df8e11f526b2d85c84e34b6b9c05d5df3e1b2912",
+  "from": {
+    "agent": "change/an-agents-checks-share-the-hosts-caches-with-the-merge-queue",
+    "worktree": "change/an-agents-checks-share-the-hosts-caches-with-the-merge-queue",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--an-agents-checks-share-the-hosts-caches-with-the-merge-queue",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-04T21:55:56Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cafd9595bd6948bd2175336acc647c065a3ce9c3",
+    "on": "185c2b1c7b88b40d3c26da4d78edf14aba3b02fc",
+    "submissions": [
+      2
+    ]
+  },
+  "result": "passed",
+  "landed_as": "89cba32132823038396540bbcc44c8f66113b2bc",
+  "drive": "local",
+  "under_test_ms": 43000
+}

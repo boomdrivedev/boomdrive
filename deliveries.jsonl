@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "2:landed", "readers": ["change/an-agents-checks-share-the-hosts-caches-with-the-merge-queue"], "message": "[sluice] #2 landed on bolt/an-agents-checks-reuse-the-merge-queues-builds as 89cba32.", "recorded_at": "2026-12-04T21:57:02Z", "expires_at": "2026-12-11T21:57:02Z"}
+{"format": "weir-handover/1", "key": "2:landed", "reader": "change/an-agents-checks-share-the-hosts-caches-with-the-merge-queue", "by": "inbox", "at": "2026-12-04T21:57:14Z"}
+{"format": "weir-confirmation/1", "key": "2:landed", "reader": "change/an-agents-checks-share-the-hosts-caches-with-the-merge-queue", "at": "2026-12-04T21:57:19Z"}
+{"format": "weir-known/1", "reader": "change/an-agents-checks-share-the-hosts-caches-with-the-merge-queue", "known_at": "2026-12-04T21:57:19Z"}

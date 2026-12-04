@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/an-agents-checks-reuse-the-merge-queues-builds",
+  "log": "sluice/log@1",
+  "base": "89cba32132823038396540bbcc44c8f66113b2bc",
+  "verified": true,
+  "covered_by": {
+    "at": "89cba32132823038396540bbcc44c8f66113b2bc",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 16
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "89cba32132823038396540bbcc44c8f66113b2bc",
+  "kept": "2026-12-04T21:57:19Z"
+}
