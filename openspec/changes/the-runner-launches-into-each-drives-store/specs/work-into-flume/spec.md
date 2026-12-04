@@ -66,7 +66,7 @@ Where the host's attachments name more than one drive at a launch, the runner SH
 
 ### Requirement: A launch is one `flume launch` naming what the launch gives
 
-The runner SHALL turn a launch into one `flume --json launch --repository <the clone's container> --kind <kind> --name <name> --drive <drive>`, `<drive>` the drive the host's attachments give it. It SHALL add `--base`, `--stream`, `--priority`, `--intent`, each `--recipient` with `--recipient boomdrive` after them, each `--hold`, `--hold-submission`, `--brief-file` and each `--agent` only where the launch gives it, and `--mark boomdrive:<id>`. It SHALL add no stream, priority or intent of its own.
+The runner SHALL turn a launch into one `flume --json launch --repository <the clone's container> --kind <kind> --name <name> --drive <drive>`, `<drive>` as the host's attachments give it. It SHALL add `--base`, `--stream`, `--priority`, `--intent`, each `--recipient` with `--recipient boomdrive` after them, each `--hold`, `--hold-submission`, `--brief-file` and each `--agent` only where the launch gives it, and `--mark boomdrive:<id>`. It SHALL add no stream, priority or intent of its own.
 
 #### Scenario: A unit's launch
 

@@ -40,4 +40,4 @@
 
 ## 7. The specs
 
-- [ ] 7.1 The change validates and archives into specs that pass OpenSpec's strict check (`open-changes-archive-cleanly`, `the-gate-validates-specs-strictly`). True when `sluice exec main -- moon run root:specs root:changes` passes.
+- [x] 7.1 The change validates and archives into specs that pass OpenSpec's strict check (`open-changes-archive-cleanly`, `the-gate-validates-specs-strictly`). True when `sluice exec main -- moon run root:specs root:changes` passes.
