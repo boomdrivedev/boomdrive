@@ -56,7 +56,7 @@
       };
     };
     crew = {
-      url = "github:boomdrivedev/crew/v0.68.1";
+      url = "github:boomdrivedev/crew/v0.68.4";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nix-darwin.follows = "nix-darwin";
