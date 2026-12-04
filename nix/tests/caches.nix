@@ -3,8 +3,9 @@
 # an-agents-checks-share-the-hosts-caches-with-the-merge-queue): the
 # switch, `services.boomdrive.caches.enable`, the caches' folder, the
 # two compiler cache servers' jobs, sluice's `[[caches]]` entries and the
-# refusal of a host's own entry for them, read from each platform's
-# system, and README's example of them, examples/caches.nix. Each case runs on nix-darwin and on NixOS,
+# refusal of a host's own entry for them and the login lines, read from
+# each platform's system, and README's example of them,
+# examples/caches.nix. Each case runs on nix-darwin and on NixOS,
 # unless it names a platform.
 t:
 let
@@ -400,6 +401,30 @@ let
     ++ t.expect (
       builtins.isList read && builtins.length read == 3
     ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
+
+  # The login lines in `evaluated`'s `environment.extraInit`: the four
+  # variables caches.sh reads, then its text (design Decision 4).
+  inLogins =
+    platform:
+    {
+      system,
+      dir,
+      home,
+      ...
+    }:
+    let
+      evaluated = system { };
+      extraInit = builtins.unsafeDiscardStringContext evaluated.config.environment.extraInit;
+      sccache = builtins.unsafeDiscardStringContext (lib.getExe' evaluated.pkgs.sccache "sccache");
+      lines = ''
+        boomdrive_caches_home=${home}
+        boomdrive_caches_sccache=${sccache}
+        boomdrive_caches_dir=${dir}/sccache
+        boomdrive_caches_socket=${dir}/sccache-places.sock
+      ''
+      + builtins.readFile ../modules/caches.sh;
+    in
+    t.expect (lib.hasInfix lines extraInit) "the ${platform} system's environment.extraInit holds no lines of caches.sh after ${home}, ${sccache}, ${dir}/sccache and ${dir}/sccache-places.sock: ${extraInit}";
 in
 onEach "The caches kept with the runner" kept
 // onEach "A host that keeps its caches its own" ownCaches
@@ -413,6 +438,7 @@ onEach "The caches kept with the runner" kept
 // onEach "A host's own moon cache" (refuses "MOON_CACHE_SHARED_WORKTREE_CACHE")
 // onEach "The host's own caches with the switch off" switchedOff
 // onEach "The example evaluates" example
+// onEach "The lines in every login" inLogins
 // {
   "The queue's server on nix-darwin" = queueOnDarwin;
   "The queue's server on NixOS" = queueOnNixos;

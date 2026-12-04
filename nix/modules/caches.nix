@@ -18,8 +18,10 @@
 # `entriesOf`'s, to `services.sluice.settings.caches` at the module's
 # normal priority, so a host's own entries merge beside them (design
 # Decision 5), and fails evaluation where another entry sets a variable
-# that the set's entries set, naming the variable and the switch. This
-# file writes nothing.
+# that the set's entries set, naming the variable and the switch. It puts
+# the login lines of caches.sh in `environment.extraInit`, after the four
+# variables they read, so every login of the set's user reads both caches
+# and writes neither (design Decision 4). This file writes nothing.
 { lib }:
 let
   inherit (lib) mkOption types;
@@ -126,6 +128,21 @@ let
     MOON_CACHE_SHARED_WORKTREE_CACHE = "moon cache";
   };
 
+  # The login lines: the four variables caches.sh reads, then its text
+  # (design Decision 4).
+  linesOf =
+    { caches, home }:
+    let
+      paths = pathsOf caches.dir;
+    in
+    ''
+      boomdrive_caches_home=${lib.escapeShellArg home}
+      boomdrive_caches_sccache=${lib.escapeShellArg (lib.getExe' caches.sccache.package "sccache")}
+      boomdrive_caches_dir=${lib.escapeShellArg paths.sccache}
+      boomdrive_caches_socket=${lib.escapeShellArg paths.places}
+    ''
+    + builtins.readFile ./caches.sh;
+
   module =
     {
       home,
@@ -226,6 +243,10 @@ let
 
       config = lib.mkIf cfg.enable {
         services.sluice.settings.caches = entries;
+        environment.extraInit = linesOf {
+          caches = cfg;
+          inherit home;
+        };
 
         # The folder named by its absolute path, with room for each socket's
         # path (design Decision 6).
@@ -246,6 +267,7 @@ in
 {
   inherit
     entriesOf
+    linesOf
     module
     pathsOf
     serversOf
