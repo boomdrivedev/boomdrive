@@ -1,8 +1,8 @@
 # The service-modules spec's cases on the host's check caches (design
 # Decisions 3 to 6 of the change
 # an-agents-checks-share-the-hosts-caches-with-the-merge-queue): the
-# switch, `services.boomdrive.caches.enable`, and the caches' folder, read
-# from each platform's system. Each case runs on nix-darwin and on NixOS,
+# switch, `services.boomdrive.caches.enable`, the caches' folder and the
+# two compiler cache servers' jobs, read from each platform's system. Each case runs on nix-darwin and on NixOS,
 # unless it names a platform.
 t:
 let
@@ -21,6 +21,7 @@ let
           given
         ];
       home = "/Users/alice";
+      dir = "/Users/alice/Library/Caches/boomdrive";
     };
     NixOS = {
       system = t.nixosSystem;
@@ -37,6 +38,7 @@ let
           given
         ];
       home = "/home/alice";
+      dir = "/home/alice/.cache/boomdrive";
     };
   };
   onEach =
@@ -139,12 +141,126 @@ let
     ++ failsNaming "a ${platform} system whose caches' folder is caches/boomdrive" (system {
       services.boomdrive.caches.dir = "caches/boomdrive";
     }) [ "services.boomdrive.caches.dir" ];
+
+  # A server's job named `name` in `evaluated`, as each platform declares
+  # it, or null where it declares none: its unit, its program and its
+  # `SCCACHE_` variables.
+  jobOf =
+    platform: evaluated: name:
+    let
+      inherit (evaluated) config;
+      unit =
+        if platform == "nix-darwin" then
+          config.launchd.user.agents.${name}.serviceConfig or null
+        else
+          config.systemd.user.services.${name} or null;
+      environment =
+        if platform == "nix-darwin" then unit.EnvironmentVariables or { } else unit.environment;
+    in
+    if unit == null then
+      null
+    else
+      {
+        inherit unit;
+        program = if platform == "nix-darwin" then lib.elemAt unit.ProgramArguments 2 else unit.script;
+        sccache = lib.filterAttrs (variable: _: lib.hasPrefix "SCCACHE_" variable) environment;
+      };
+
+  # The `SCCACHE_` variables of a server on the socket `socket` in the mode
+  # `mode`, with `more` (design Decision 3).
+  serverOf =
+    dir: socket: mode: more:
+    {
+      SCCACHE_START_SERVER = "1";
+      SCCACHE_NO_DAEMON = "1";
+      SCCACHE_IDLE_TIMEOUT = "0";
+      SCCACHE_DIR = "${dir}/sccache";
+      SCCACHE_SERVER_UDS = "${dir}/${socket}";
+      SCCACHE_LOCAL_RW_MODE = mode;
+    }
+    // more;
+
+  # The job `name` of `evaluated` runs the package's sccache by exec, after
+  # making the compiler cache and removing a socket left at its path, with
+  # the `SCCACHE_` variables `expected`, waiting for /nix/store on
+  # nix-darwin.
+  runs =
+    platform: evaluated: name: expected:
+    let
+      job = jobOf platform evaluated name;
+      what = "the ${platform} system's ${name}";
+      sccache = lib.getExe' evaluated.pkgs.sccache "sccache";
+      program = builtins.unsafeDiscardStringContext job.program;
+    in
+    if job == null then
+      [ "the ${platform} system declares no ${name}" ]
+    else
+      lib.concatMap
+        (words: t.expect (lib.hasInfix words program) "${what}'s program ${program} holds no `${words}`")
+        [
+          ''mkdir -p "$SCCACHE_DIR"''
+          ''if [ -S "$SCCACHE_SERVER_UDS" ]; then rm -f "$SCCACHE_SERVER_UDS"; fi''
+        ]
+      ++ t.expect (lib.hasSuffix "exec ${sccache}" program) "${what}'s program ${program} does not end by exec of ${sccache}"
+      ++ t.expect (
+        platform != "nix-darwin"
+        ||
+          lib.hasPrefix "/bin/wait4path /nix/store && " program
+          &&
+            lib.take 2 job.unit.ProgramArguments == [
+              "/bin/sh"
+              "-c"
+            ]
+      ) "${what}'s program ${program} does not wait for /nix/store by /bin/sh"
+      ++
+        t.expect (job.sccache == expected)
+          "${what}'s SCCACHE_ variables are ${builtins.toJSON job.sccache}, not ${builtins.toJSON expected}";
+
+  queueOf = dir: serverOf dir "sccache-queue.sock" "READ_WRITE" { SCCACHE_CACHE_SIZE = "20G"; };
+
+  queueOnDarwin =
+    let
+      evaluated = t.darwinSystem { };
+      job = jobOf "nix-darwin" evaluated "boomdrive-sccache-queue";
+    in
+    failsNone "the nix-darwin system with the runner" evaluated
+    ++ runs "nix-darwin" evaluated "boomdrive-sccache-queue" (queueOf platforms."nix-darwin".dir)
+    ++ t.expect (
+      job != null && job.unit.RunAtLoad or false && job.unit.KeepAlive or false
+    ) "the nix-darwin system's boomdrive-sccache-queue is not run at load and kept alive";
+
+  queueOnNixos =
+    let
+      evaluated = t.nixosSystem { };
+      job = jobOf "NixOS" evaluated "boomdrive-sccache-queue";
+    in
+    failsNone "the NixOS system with the runner" evaluated
+    ++ runs "NixOS" evaluated "boomdrive-sccache-queue" (queueOf platforms.NixOS.dir)
+    ++ t.expect (
+      job != null && builtins.elem "default.target" job.unit.wantedBy
+    ) "the NixOS system's boomdrive-sccache-queue is not wanted by default.target"
+    ++ t.expect (
+      job != null && job.unit.unitConfig.ConditionUser or null == "alice"
+    ) "the NixOS system's boomdrive-sccache-queue is not for alice alone"
+    ++ t.expect (
+      job != null && job.unit.serviceConfig.Restart or null == "always"
+    ) "the NixOS system's boomdrive-sccache-queue is not restarted always";
+
+  places =
+    platform:
+    { system, dir, ... }:
+    runs platform (system { }) "boomdrive-sccache-places" (
+      serverOf dir "sccache-places.sock" "READ_ONLY" { }
+    );
 in
 onEach "The caches kept with the runner" kept
 // onEach "A host that keeps its caches its own" ownCaches
 // onEach "No caches without the runner or sluice" noRunnerOrSluice
 // onEach "A folder too deep for a socket" tooDeep
+// onEach "The places' server" places
 // {
+  "The queue's server on nix-darwin" = queueOnDarwin;
+  "The queue's server on NixOS" = queueOnNixos;
   "The folder on nix-darwin" = folder "nix-darwin" "/Users/alice/Library/Caches/boomdrive";
   "The folder on NixOS" = folder "NixOS" "/home/alice/.cache/boomdrive";
 }

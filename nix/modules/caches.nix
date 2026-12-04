@@ -10,8 +10,11 @@
 # `sccache.package`, the system's `pkgs.sccache` by default; and
 # `sccache.size`, the most the compiler cache holds. With the caches on, a
 # `dir` that is not absolute, or whose sockets' paths are longer than a
-# socket's path holds on macOS, fails evaluation (design Decision 6). This
-# file writes nothing.
+# socket's path holds on macOS, fails evaluation (design Decision 6).
+# `serversOf` gives, from the option's value, each compiler cache server's
+# environment and program, from which darwin.nix declares a launchd user
+# agent and nixos.nix a systemd user service of each name (design Decision
+# 3). This file writes nothing.
 { lib }:
 let
   inherit (lib) mkOption types;
@@ -28,6 +31,50 @@ let
     queue = "${dir}/sccache-queue.sock";
     places = "${dir}/sccache-places.sock";
   };
+
+  # Each compiler cache server's job, by name: the queue's, which reads and
+  # writes the compiler cache for sluice's runs, and the places', which only
+  # reads it for every login of the set's user (design Decision 3). Each
+  # runs in the foreground of its job, kept by the service manager, so no
+  # process of it runs detached (nothing-detached) and no client starts
+  # one, and never stops for idling. Its program makes the compiler cache
+  # where it is missing, removes a socket left at its path by a server
+  # that ended, and holds the job's own process by exec; the environment
+  # gives the rest. Only the queue's server writes, so only it takes a
+  # size.
+  serversOf =
+    caches:
+    let
+      paths = pathsOf caches.dir;
+      both = {
+        SCCACHE_START_SERVER = "1";
+        SCCACHE_NO_DAEMON = "1";
+        SCCACHE_IDLE_TIMEOUT = "0";
+        SCCACHE_DIR = paths.sccache;
+      };
+      program =
+        ''mkdir -p "$SCCACHE_DIR" && if [ -S "$SCCACHE_SERVER_UDS" ]; then rm -f "$SCCACHE_SERVER_UDS"; fi && exec ''
+        + lib.escapeShellArg (lib.getExe' caches.sccache.package "sccache");
+    in
+    {
+      boomdrive-sccache-queue = {
+        description = "Boomdrive's compiler cache server for the merge queue, which reads and writes the host's compiler cache";
+        environment = both // {
+          SCCACHE_SERVER_UDS = paths.queue;
+          SCCACHE_LOCAL_RW_MODE = "READ_WRITE";
+          SCCACHE_CACHE_SIZE = caches.sccache.size;
+        };
+        inherit program;
+      };
+      boomdrive-sccache-places = {
+        description = "Boomdrive's compiler cache server for the places, which only reads the host's compiler cache";
+        environment = both // {
+          SCCACHE_SERVER_UDS = paths.places;
+          SCCACHE_LOCAL_RW_MODE = "READ_ONLY";
+        };
+        inherit program;
+      };
+    };
 
   module =
     { dir, dirText }:
@@ -118,5 +165,5 @@ let
     };
 in
 {
-  inherit module pathsOf;
+  inherit module pathsOf serversOf;
 }
