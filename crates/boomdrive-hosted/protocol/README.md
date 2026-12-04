@@ -65,14 +65,11 @@ each of `v7/` to version 6's, but for what *Version 7* names.
 lowest first, and whether the runner speaks it: version 7 alone. The
 runner's code reads it, and speaks the version it marks. The crate's
 test `spoken` holds it to the directories, to one version marked
-spoken, and to a version the crate's code can speak, version 5, 6 or 7. The task
-`boomdrive-hosted:cloud-protocol`, in no layer and run by its name,
-reads boomdrive-cloud's pin,
+spoken, and to a version the crate's code can speak, version 5, 6 or 7. The runner's gate, by its task
+`boomdrive-hosted:cloud-protocol`, reads boomdrive-cloud's pin,
 `workers/control-plane/runner-protocol/pin.json`, from its `main` as the
 forge holds it, and fails where `spoken.json` marks spoken a version the
-pin does not, or where it cannot read the pin. boomdrive-cloud's `main`
-holds no pin since the cloud dropped the runner's path (Boom:
-`a-host-has-no-runner`), so the task fails wherever it runs.
+pin does not, or where it cannot read the pin.
 
 A connection asks for the WebSocket subprotocol of the version spoken,
 `boomdrive.v7`, at its upgrade, so a control plane that does not accept the version refuses
