@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 3,
+  "branch": "bolt/the-quick-start-is-one-line-to-an-agent",
+  "head": "20800a62d9bc53410eec08fb4c3d5c8e9cd076d6",
+  "from": {
+    "agent": "boomdrive-ops",
+    "worktree": "change/the-quick-start-is-one-line-for-an-agent",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-quick-start-is-one-line-for-an-agent",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-04T23:50:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6aaa35b596d47c65ef4bbaabd320e4916627dea1",
+    "on": "76f54d89857a5b4431743e97a18ef4683377a5fa",
+    "submissions": [
+      3
+    ]
+  },
+  "result": "passed",
+  "landed_as": "3e7cc0302b248fd9db61fb3c5dd7423fb03c8c0f",
+  "trace": "00-fb52421f6427f1c15993d044d5a8453d-228c8953a4c095bd-01",
+  "drive": "local",
+  "under_test_ms": 59000
+}

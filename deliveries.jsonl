@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "3:landed", "readers": ["change/the-quick-start-is-one-line-for-an-agent"], "message": "[sluice] #3 landed on bolt/the-quick-start-is-one-line-to-an-agent as 3e7cc03.", "recorded_at": "2026-12-04T23:51:30Z", "expires_at": "2026-12-11T23:51:30Z"}
+{"format": "weir-handover/1", "key": "3:landed", "reader": "change/the-quick-start-is-one-line-for-an-agent", "by": "inbox", "at": "2026-12-04T23:51:37Z"}
+{"format": "weir-confirmation/1", "key": "3:landed", "reader": "change/the-quick-start-is-one-line-for-an-agent", "at": "2026-12-04T23:51:41Z"}
+{"format": "weir-known/1", "reader": "change/the-quick-start-is-one-line-for-an-agent", "known_at": "2026-12-04T23:51:41Z"}

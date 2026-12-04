@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-quick-start-is-one-line-to-an-agent",
+  "log": "sluice/log@1",
+  "base": "3e7cc0302b248fd9db61fb3c5dd7423fb03c8c0f",
+  "verified": true,
+  "covered_by": {
+    "at": "3e7cc0302b248fd9db61fb3c5dd7423fb03c8c0f",
+    "result": "passed",
+    "ran": 20,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "3e7cc0302b248fd9db61fb3c5dd7423fb03c8c0f",
+  "kept": "2026-12-04T23:51:41Z"
+}
