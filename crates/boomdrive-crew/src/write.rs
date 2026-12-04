@@ -420,14 +420,6 @@ pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
     if !changed {
         return None;
     }
-    let keyed = |set: &str, key: &str, text: Option<&String>| {
-        let sets = text
-            .and_then(|text| records::read(text).ok())
-            .unwrap_or_default();
-        records::of(&sets, set)
-            .filter_map(|record| Some((record.get(key)?.to_string(), record.clone())))
-            .collect::<BTreeMap<String, Record>>()
-    };
     let mut parts = Vec::new();
     if old.get("runner.rec").cloned().flatten().as_ref() != Some(&new.runner) {
         parts.push("runner".to_string());
@@ -474,6 +466,33 @@ pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
         true => "files".to_string(),
         false => parts.join(", "),
     })
+}
+
+/// The records of `set` in `text`, by their `key`; none where `text` is
+/// none or can't be read.
+fn keyed(set: &str, key: &str, text: Option<&String>) -> BTreeMap<String, Record> {
+    let sets = text
+        .and_then(|text| records::read(text).ok())
+        .unwrap_or_default();
+    records::of(&sets, set)
+        .filter_map(|record| Some((record.get(key)?.to_string(), record.clone())))
+        .collect()
+}
+
+/// Whether `new` adds, changes or removes a `Place` of `old`'s
+/// `places.rec`, each keyed by its `Request`: a place's status that a
+/// report's commit changes, after which crew's own command runs (Boom
+/// decision the-crew-control-plane-runs-crews-command-after-a-report;
+/// design Decision 1 of the change
+/// the-runner-runs-crews-command-after-a-report). A role's `Run` is no
+/// place.
+pub fn places_changed(old: &read::RunnerFiles, new: &Texts) -> bool {
+    let before = keyed(
+        "Place",
+        "Request",
+        old.get("places.rec").and_then(Option::as_ref),
+    );
+    before != keyed("Place", "Request", Some(&new.places))
 }
 
 /// Writes `host`'s branch of partition `label` by weir-branch's write,
@@ -652,4 +671,101 @@ pub fn let_go(label: &str, host: &str, main: &Main, report: &Report) -> BTreeSet
             || report.previews.contains_key(id)
     });
     gone
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A `Place` of request `n` at `/places/p<n>` with `status`.
+    fn place(n: u64, status: &str) -> Record {
+        let mut record = Record::new();
+        record.push("Request", n.to_string());
+        record.push("Place", format!("/places/p{n}"));
+        record.push("At", "2026-12-03T10:00:00Z");
+        record.push("Status", status);
+        record
+    }
+
+    /// A role's `Run` at `address` with `status`.
+    fn run(address: &str, status: &str) -> Record {
+        let mut record = Record::new();
+        record.push("Address", address);
+        record.push("At", "2026-12-03T10:00:00Z");
+        record.push("Status", status);
+        record
+    }
+
+    /// `places.rec` holding `places` and `runs`.
+    fn places(places: &[Record], runs: &[Record]) -> String {
+        let by = |records: &[Record], key: &str| -> BTreeMap<String, Record> {
+            records
+                .iter()
+                .map(|record| (record.get(key).unwrap().to_string(), record.clone()))
+                .collect()
+        };
+        let places: BTreeMap<u64, Record> = by(places, "Request")
+            .into_iter()
+            .map(|(n, record)| (n.parse().unwrap(), record))
+            .collect();
+        places_text(&places, &by(runs, "Address"))
+    }
+
+    /// The tip's files, `places.rec` as `text` where one is given.
+    fn tip(text: Option<String>) -> read::RunnerFiles {
+        let mut files = read::RunnerFiles::new();
+        files.insert("places.rec", text);
+        files
+    }
+
+    /// Texts whose `places.rec` is `text`.
+    fn texts(text: String) -> Texts {
+        Texts {
+            runner: String::new(),
+            answers: String::new(),
+            places: text,
+            repositories: String::new(),
+            previews: None,
+            unleased: None,
+        }
+    }
+
+    #[test]
+    fn places_changed_by_a_place_added_changed_or_removed() {
+        let one = places(&[place(12, "code")], &[]);
+        assert!(places_changed(&tip(None), &texts(one.clone())));
+        assert!(places_changed(
+            &tip(Some(places(&[], &[]))),
+            &texts(one.clone())
+        ));
+        assert!(places_changed(
+            &tip(Some(one.clone())),
+            &texts(places(&[place(12, "landed")], &[]))
+        ));
+        assert!(places_changed(
+            &tip(Some(one.clone())),
+            &texts(places(&[], &[]))
+        ));
+        assert!(places_changed(
+            &tip(Some(one.clone())),
+            &texts(places(&[place(12, "code"), place(13, "code")], &[]))
+        ));
+    }
+
+    #[test]
+    fn places_changed_by_no_run_and_no_place_that_stands() {
+        let one = places(&[place(12, "code")], &[run("home/planner", "idle")]);
+        assert!(!places_changed(
+            &tip(Some(one.clone())),
+            &texts(one.clone())
+        ));
+        assert!(!places_changed(
+            &tip(Some(one)),
+            &texts(places(
+                &[place(12, "code")],
+                &[run("home/planner", "working")]
+            ))
+        ));
+        assert!(!places_changed(&tip(None), &texts(places(&[], &[]))));
+    }
 }

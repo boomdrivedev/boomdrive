@@ -9,12 +9,18 @@
 //! of the drive named by the partition's label that the hello names kept,
 //! with its clone's folder, and none of another drive's
 //! (the-runner-names-each-repository-it-keeps, design Decisions 3 and 4;
-//! records 0028 and 0032).
+//! records 0028 and 0032). After a report whose commit changes a place,
+//! it runs crew's own command, `crew _reported <label>`, beside the pass
+//! ([`reported`]; Boom decision
+//! the-crew-control-plane-runs-crews-command-after-a-report).
 
 pub mod config;
 pub mod ids;
 pub mod read;
 pub mod records;
+/// crew's own command after a report, `crew _reported <label>` (Boom
+/// decision the-crew-control-plane-runs-crews-command-after-a-report).
+pub mod reported;
 pub mod roles;
 /// A drive's setup under crew, crew's side of `boomdrive setup` (record
 /// 0009 as amended 2026-11-11; design Decisions 2, 3 and 11 of the change
@@ -28,6 +34,7 @@ use boomdrive_control::{
 };
 use config::{Config, Partition, StateRepository};
 use read::{runner_branch, Kept, Main, Request, Runner, Store};
+use reported::{Program, Runs, Saying};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -53,7 +60,7 @@ pub struct Crew {
     /// The forge state repositories are reached on, ending in `/`.
     forge: String,
     data_dir: PathBuf,
-    say: Say,
+    say: Saying,
     /// The runner's version, as the last hello gave it.
     version: Option<String>,
     /// Each drive the last hello named, with the repositories it keeps:
@@ -74,15 +81,25 @@ pub struct Crew {
     between_claim_and_check: Option<Hook>,
     /// The halt each call to its state repositories also ends at: the
     /// runner's, which the runner's stop sets, or one never set (record
-    /// 0042 as amended on 2026-11-12; core.58).
+    /// 0042 as amended on 2026-11-12; core.58). Each run of crew's command
+    /// ends at it too.
     halt: Halt,
+    /// crew's program, run as `crew _reported <label>` after a report whose
+    /// commit changed a place; none where none is run.
+    program: Option<Program>,
+    /// Each partition's runs of crew's command, by label, from its first
+    /// report whose write succeeded.
+    runs: BTreeMap<String, Runs>,
 }
 
 /// Opens crew's implementation from its table, `table`, of the
 /// configuration file `file`, keeping its caches under `data_dir`, as its
 /// [`parts`], each saying through the say `say_for` makes for its label,
 /// and each given `halt`, the runner's, at which every call to a state
-/// repository ends (record 0042 as amended on 2026-11-12; core.58).
+/// repository ends (record 0042 as amended on 2026-11-12; core.58), and
+/// each running `crew` on the runner's `PATH` after a report whose commit
+/// changed a place, for five minutes at most (design Decision 5 of the
+/// change the-runner-runs-crews-command-after-a-report).
 pub fn open(
     table: &toml::Table,
     file: &Path,
@@ -96,6 +113,7 @@ pub fn open(
         data_dir,
         say_for,
         halt,
+        Some(&Program::on_path()),
     ))
 }
 
@@ -108,13 +126,18 @@ pub fn open(
 /// design Decision 7). Each part's crew is given a clone of `halt`, the
 /// runner's, so its listing and every read and write of its state
 /// repository end at the runner's stop, and none begins after it (record
-/// 0042 as amended on 2026-11-12; core.58).
+/// 0042 as amended on 2026-11-12; core.58). Each part's crew runs crew's
+/// command by `program` after a report whose commit changed a place, and
+/// none where `program` is none, as a test of what else a part does gives
+/// it (design Decision 5 of the change
+/// the-runner-runs-crews-command-after-a-report).
 pub fn parts(
     config: Config,
     forge: &str,
     data_dir: &Path,
     say_for: &dyn Fn(&str) -> Say,
     halt: &Halt,
+    program: Option<&Program>,
 ) -> Vec<Part> {
     config
         .partitions
@@ -125,9 +148,13 @@ pub fn parts(
                 partitions: vec![partition.clone()],
             };
             let say = say_for(&partition.label);
+            let mut crew = Crew::new(one, forge, data_dir, say).halted_by(halt.clone());
+            if let Some(program) = program {
+                crew = crew.running(program.clone());
+            }
             Part {
                 label: partition.label.clone(),
-                plane: Box::new(Crew::new(one, forge, data_dir, say).halted_by(halt.clone())),
+                plane: Box::new(crew),
             }
         })
         .collect()
@@ -138,7 +165,8 @@ impl Crew {
     /// on `forge`, a base address ending in `/`. The cache a release
     /// before shared among every partition of a state repository is
     /// removed where it is there, and said (design Decision 7). Its halt
-    /// is never set until [`Crew::halted_by`] gives it one.
+    /// is never set until [`Crew::halted_by`] gives it one, and it runs no
+    /// command of crew's until [`Crew::running`] gives it crew's program.
     pub fn new(config: Config, forge: &str, data_dir: &Path, mut say: Say) -> Crew {
         for partition in &config.partitions {
             remove_shared_cache(data_dir, &partition.state_repository, &mut say);
@@ -147,7 +175,7 @@ impl Crew {
             config,
             forge: forge.to_string(),
             data_dir: data_dir.to_path_buf(),
-            say,
+            say: Saying::new(say),
             version: None,
             drives: BTreeMap::new(),
             mains: BTreeMap::new(),
@@ -157,6 +185,8 @@ impl Crew {
             before_claim: None,
             between_claim_and_check: None,
             halt: Halt::default(),
+            program: None,
+            runs: BTreeMap::new(),
         }
     }
 
@@ -165,6 +195,44 @@ impl Crew {
     /// amended on 2026-11-12; core.58).
     pub fn halted_by(self, halt: Halt) -> Crew {
         Crew { halt, ..self }
+    }
+
+    /// This crew, running `crew _reported <label>` by `program` after each
+    /// report whose commit changes a place, after its first report, and
+    /// after the report that follows a failed run, on a thread of each
+    /// partition's own, each run ended at its limit or at the crew's halt
+    /// (Boom decision
+    /// the-crew-control-plane-runs-crews-command-after-a-report; design
+    /// Decisions 1 to 5 of the change
+    /// the-runner-runs-crews-command-after-a-report).
+    pub fn running(self, program: Program) -> Crew {
+        Crew {
+            program: Some(program),
+            ..self
+        }
+    }
+
+    /// Waits until no run of crew's command is asked for or going, in any
+    /// partition: a test's way to read what the runs did. Each wait ends at
+    /// its run's end, its limit or the crew's halt.
+    pub fn await_runs(&self) {
+        for runs in self.runs.values() {
+            runs.wait();
+        }
+    }
+
+    /// Takes partition `label`'s report whose write succeeded, its commit
+    /// changing a place or not: a run of crew's command is asked for where
+    /// one is owed, the partition's runs begun at its first report.
+    fn reported(&mut self, label: &str, places_changed: bool) {
+        let Some(program) = &self.program else {
+            return;
+        };
+        let (halt, say) = (&self.halt, &self.say);
+        self.runs
+            .entry(label.to_string())
+            .or_insert_with(|| Runs::new(label, program, halt, say))
+            .reported(places_changed);
     }
 
     /// Runs `hook` at every pull that claims, between the claim's write
@@ -406,7 +474,7 @@ impl Crew {
         let said: BTreeSet<String> = lines.0.into_iter().collect();
         for line in &said {
             if !self.said.contains(line) {
-                (self.say)(line.clone());
+                self.say.say(line.clone());
             }
         }
         self.said = said;
@@ -1048,7 +1116,7 @@ impl ControlPlane for Crew {
                     "{label}/main has not been read, so {} is not written",
                     runner_branch(label, &host)
                 );
-                (self.say)(format!("crew: {words}"));
+                self.say.say(format!("crew: {words}"));
                 unsent.push(words);
                 continue;
             };
@@ -1074,6 +1142,10 @@ impl ControlPlane for Crew {
             // gave it: a pass always pulls before it reports (design
             // Decision 3).
             let repositories = self.drives.get(label).cloned().unwrap_or_default();
+            // Whether the texts of the write's last form, those of the
+            // commit that lands, change a place (design Decision 1 of the
+            // change the-runner-runs-crews-command-after-a-report).
+            let mut places_changed = false;
             let written = write::write(&store, label, &host, None, |old| {
                 let claims: Vec<Record> = write::answers_at(old)
                     .into_iter()
@@ -1090,7 +1162,7 @@ impl ControlPlane for Crew {
                 let since = write::since_at(old).unwrap_or_else(|| at.clone());
                 let previews_held = old.get("previews.rec").is_some_and(Option::is_some);
                 let unleased_held = old.get("unleased.rec").is_some_and(Option::is_some);
-                Ok(write::texts(
+                let texts = write::texts(
                     label,
                     &host,
                     &version,
@@ -1101,25 +1173,30 @@ impl ControlPlane for Crew {
                     &repositories,
                     previews_held,
                     unleased_held,
-                ))
+                );
+                places_changed = write::places_changed(old, &texts);
+                Ok(texts)
             });
             match written {
                 Ok(what) => {
+                    let committed = what.is_some();
                     if let Some(what) = what {
-                        (self.say)(format!("crew: {}: {what}", runner_branch(label, &host)));
+                        self.say
+                            .say(format!("crew: {}: {what}", runner_branch(label, &host)));
                     }
                     reported.let_go.extend(gone);
                     reported
                         .statuses_taken
                         .extend(write::statuses_held(label, &kept));
                     branches_written += 1;
+                    self.reported(label, committed && places_changed);
                 }
                 Err(why) => {
                     let words = format!(
                         "{} could not be written: {why}",
                         runner_branch(label, &host)
                     );
-                    (self.say)(format!("crew: {words}"));
+                    self.say.say(format!("crew: {words}"));
                     unsent.push(words);
                 }
             }

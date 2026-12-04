@@ -1688,6 +1688,45 @@ impl CredsStub {
     }
 }
 
+/// The stub `crew`: each call's arguments in `call-<n>`, exiting 0. It is
+/// first on a binary's `PATH` wherever the runner carries crew's
+/// implementation, which runs `crew _reported <label>` after a report, so
+/// no test runs the host's own `crew` (design Decision 5 of the change
+/// the-runner-runs-crews-command-after-a-report).
+const CREW: &str = r#"#!/bin/sh
+dir=$(dirname "$0")
+n=1
+while ! mkdir "$dir/claim-$n" 2>/dev/null; do n=$((n + 1)); done
+for arg in "$@"; do printf '%s\0' "$arg"; done > "$dir/call-$n.part"
+mv "$dir/call-$n.part" "$dir/call-$n"
+exit 0
+"#;
+
+/// A stub `crew` in a temporary directory of its own.
+pub struct CrewStub {
+    pub dir: TempDir,
+}
+
+impl CrewStub {
+    pub fn new() -> CrewStub {
+        let stub = CrewStub {
+            dir: tempfile::tempdir().expect("a temporary directory"),
+        };
+        let program = stub.dir.path().join("crew");
+        fs::write(&program, CREW).expect("the stub");
+        fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("its mode");
+        stub
+    }
+
+    /// The arguments of every call, in order.
+    pub fn calls(&self) -> Vec<Vec<String>> {
+        (1..)
+            .map_while(|n| fs::read_to_string(self.dir.path().join(format!("call-{n}"))).ok())
+            .map(|call| call.split_terminator('\0').map(str::to_string).collect())
+            .collect()
+    }
+}
+
 /// A fetch of one repository held until the test lets it go: an
 /// upload-pack of the test's own, set as the scratch git configuration's
 /// `remote.origin.uploadpack`, which, for that repository alone, waits

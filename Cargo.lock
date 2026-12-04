@@ -190,6 +190,7 @@ name = "boomdrive-crew"
 version = "0.0.0"
 dependencies = [
  "boomdrive-control",
+ "libc",
  "serde_json",
  "tempfile",
  "time",

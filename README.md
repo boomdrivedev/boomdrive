@@ -238,6 +238,18 @@ room. A hosted partition is an account's enrollment, so the drives of
 one hosted account share that account's connection, in the order its
 control plane gives their work.
 
+crew runs no service, so a crew partition runs crew's own command,
+`crew _reported <label>`, after a report whose commit to its runner
+branch adds, changes or removes a place, and after its first report of
+each start. crew's command asks for the landing of each proven bolt that
+is not held. The partition runs it on a thread of its own, one run at a
+time, so no report, launch or act of any partition waits on it. It runs
+`crew` on the runner's `PATH`, in a process group of its own, stopped at
+five minutes or at the runner's stop with everything it started. A
+failed run is said once for each cause, as `crew: crew _reported <label>
+<words>; it runs again after the next report`, and is run again after
+each report until it succeeds.
+
 The runner keeps no watch over Flume's places, and runs no `flume
 settle`. Flume's resident, `flume host`, keeps that watch: it settles
 the places at each change it hears from sluice's resident, and a minute
