@@ -662,7 +662,7 @@ mod tests {
         /// own `status`, as `serde_json` printed them, whichever member
         /// comes first; the cut of the cut is the cut; and a text that is
         /// no JSON, or whose `status` holds no `places`, gives none
-        /// (design Decision 5 of the change
+        /// (design Decision 4 of the change
         /// the-runner-reports-each-places-own-status).
         #[test]
         fn the_places_own_status(

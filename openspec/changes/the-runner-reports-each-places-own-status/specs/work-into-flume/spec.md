@@ -15,14 +15,3 @@ For each launch with a place whose repository's clone stands, whether the config
 
 - **WHEN** a pass's listing differs from the last only in its host part
 - **THEN** no `flume status <place>` is run, and the report is unchanged
-
-## ADDED Requirements
-
-### Requirement: A status held with more than the place's own is cut to it
-
-Before it carries any status, each control pass SHALL cut each status its share holds to the place's own, whatever wrote it: the report file of an earlier release, or a control plane that gave the share back. The cut SHALL keep the status's time and listing. A status whose text holds no `status.places` SHALL be kept as it stands.
-
-#### Scenario: A status held with its host part
-
-- **WHEN** the report file holds a launch's status as a fixture's whole answer, its host part among it, and the pass's listing holds the place's entry as that status holds it
-- **THEN** after the pass the report holds the place's own status, with the time and listing it held, and no `flume status <place>` is run
