@@ -311,15 +311,16 @@ fn flumes_status_of_a_scratch_host() {
 
 /// The family-packages spec's "The set's Flume takes the runner as a
 /// recipient" (design Decision 8): the set's Flume, asked on a scratch
-/// host as the runner asks it, to launch in a folder that holds no
-/// repository naming the runner beside another recipient, and to confirm
-/// as the runner a key no end is under, refuses each on exit 1 with
-/// its reason, which `flume::Cli` reads as Flume's reason, and neither is
-/// a usage error; and its `--version` is no older than the least the
-/// runner launches with.
+/// host under its own flume host as the runner asks it, to launch in a
+/// folder that holds no repository naming the drive `local` and the
+/// runner beside another recipient, and to confirm as the runner a key no
+/// end is under, refuses each on exit 1 with its reason, which
+/// `flume::Cli` reads as Flume's reason, and neither is a usage error; and
+/// its `--version` is no older than the least the runner launches with.
 #[test]
 fn the_sets_flume_takes_the_runner_as_a_recipient() {
     let family = Family::new();
+    let _flume_host = family.flume_host();
     let set = family.set("flume");
     let cli = flume::Cli::new(&set);
     let nowhere = family.scratch.root.join("no-repository");
@@ -328,6 +329,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         container_dir: nowhere.clone(),
         kind: "change".into(),
         name: "x".into(),
+        drive: "local".into(),
         recipients: vec!["scratch/planner".into()],
         mark: "m".into(),
         ..flume::LaunchArgs::default()
@@ -346,6 +348,8 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         "change",
         "--name",
         "x",
+        "--drive",
+        "local",
         "--recipient",
         "scratch/planner",
         "--recipient",
@@ -665,11 +669,12 @@ fn not_the_hosts_tools() {
 /// The terminal-relay spec's "The set's Flume refuses a relay of no
 /// place" (design Decision 11; core.45): a terminal on a launch the
 /// report holds at a place that stands nowhere on the scratch host,
-/// relayed through the set's own Flume, is closed with the set's Flume's
-/// refusal.
+/// relayed through the set's own Flume under its own flume host, is
+/// closed with the set's Flume's refusal.
 #[test]
 fn the_sets_flume_answers_a_relay() {
     let family = Family::new();
+    let _flume_host = family.flume_host();
     let place = family.scratch.root.join("places/nowhere");
     let launched = Launched {
         lease: Lease {
