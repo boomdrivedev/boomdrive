@@ -196,6 +196,13 @@ let
   # as git is.
   gitCliffVersion = "2.14.2";
   convcoVersion = "0.7.2";
+  # jq, with which `release.sh notes` adds the set's versions to
+  # git-cliff's context, for root:releases, release-preview and the
+  # workflow release, which runs it as `nix shell --inputs-from .
+  # nixpkgs#jq`: the flake's nixpkgs' build, so the three run one jq
+  # (tools-at-their-pinned-versions; design Decision 7 of the change
+  # a-set-release-names-each-tools-version).
+  jqVersion = "1.8.2";
   flakePkgs = flakeInputs.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
   # The set the runner's tests prove (record 0020, core.45, design
@@ -353,6 +360,10 @@ in
     (
       assert flakePkgs.git-cliff.version == gitCliffVersion;
       flakePkgs.git-cliff
+    )
+    (
+      assert flakePkgs.jq.version == jqVersion;
+      flakePkgs.jq
     )
     (
       assert flakePkgs.convco.version == convcoVersion;

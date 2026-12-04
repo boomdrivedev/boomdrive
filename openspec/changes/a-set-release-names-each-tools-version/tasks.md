@@ -15,7 +15,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 2. jq pinned
 
-- [ ] 2.1 `devenv.nix` gains `jqVersion`, the version of jq that the flake's nixpkgs gives, and puts `flakePkgs.jq` in the shell's packages with `assert flakePkgs.jq.version == jqVersion`, as it does git-cliff, with a comment that names `release.sh notes` and the workflow `release` as its users (design Decision 7; `tools-at-their-pinned-versions`). `check-toolchain.sh` asserts `jq --version` gives `jqVersion`, beside git-cliff, and its header names jq. True when `sluice exec main -- moon run root:toolchain` passes, its output holding `jq is <jqVersion>`.
+- [x] 2.1 `devenv.nix` gains `jqVersion`, the version of jq that the flake's nixpkgs gives, and puts `flakePkgs.jq` in the shell's packages with `assert flakePkgs.jq.version == jqVersion`, as it does git-cliff, with a comment that names `release.sh notes` and the workflow `release` as its users (design Decision 7; `tools-at-their-pinned-versions`). `check-toolchain.sh` asserts `jq --version` gives `jqVersion`, beside git-cliff, and its header names jq. True when `sluice exec main -- moon run root:toolchain` passes, its output holding `jq is <jqVersion>`.
 
 ## 3. The notes
 
