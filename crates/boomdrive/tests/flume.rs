@@ -397,8 +397,10 @@ fn a_kind_named_by_its_identity_is_passed_whole() {
             !call.iter().any(|arg| arg.starts_with("--kinds")),
             "a kinds file passed: {call:?}"
         );
+        // Only a drop asked again forced passes `--force`.
+        let forced_drop = call[1] == "drop" && call.last().is_some_and(|arg| arg == "--force");
         assert!(
-            !call.iter().any(|arg| arg == "--force"),
+            forced_drop || !call.iter().any(|arg| arg == "--force"),
             "--force passed: {call:?}"
         );
         assert_eq!(call[0], "--json", "--json is not first: {call:?}");
@@ -418,7 +420,8 @@ fn acts() -> Vec<Act> {
             words: None,
             submission: false,
         },
-        Act::Drop,
+        Act::Drop { force: false },
+        Act::Drop { force: true },
         Act::Priority(7),
         Act::Priority(-2),
         Act::Done,
@@ -449,6 +452,7 @@ fn each_acts_argv() {
             ]),
             argv(&["--json", "retry", "/places/P"]),
             argv(&["--json", "drop", "/places/P"]),
+            argv(&["--json", "drop", "/places/P", "--force"]),
             argv(&["--json", "priority", "/places/P", "7"]),
             argv(&["--json", "priority", "/places/P", "-2"]),
             argv(&["--json", "done", "/places/P"]),

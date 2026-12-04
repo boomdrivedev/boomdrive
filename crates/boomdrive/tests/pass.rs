@@ -176,6 +176,7 @@ impl Host {
             reach: &reach,
             least: &least,
             elsewhere: &elsewhere,
+            pause: &|_| true,
         };
         let mut lines = Vec::new();
         let passed = carrier.pass(crew, &mut |line| lines.push(line));

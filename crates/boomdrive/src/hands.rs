@@ -6,7 +6,12 @@
 //! its answer back to its part over one channel the moment its command
 //! returns, and wakes the part. The part alone reads the report, answers
 //! the control plane and says each line: a thread runs a command and
-//! judges nothing of its answer (core.1).
+//! judges nothing of its answer (core.1). Where the part reads a drop
+//! refused as its agent not quiet, it starts one more job for the same
+//! act, [`Job::ForcedDrop`], which waits on the runner's [`Pause`] and
+//! then asks Flume again, forced (the work-into-flume spec's "A drop Flume
+//! refuses as its agent not quiet is asked again, forced, after a set
+//! wait").
 //!
 //! What a part has in flight is kept across its passes in [`Underway`],
 //! so a want being carried is never taken again from a later pull
@@ -25,6 +30,11 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::thread::{self, Scope};
+use std::time::Duration;
+
+/// The runner's pause: waits the given time on the runner's clock, or
+/// until the runner stops, and says whether the runner is still running.
+pub type Pause<'a> = &'a (dyn Fn(Duration) -> bool + Sync);
 
 /// A tool's command a want runs, with all it needs to run it on a thread
 /// of its own.
@@ -50,6 +60,11 @@ pub enum Job {
         listed: Option<Value>,
         what: ActSort,
     },
+    /// Flume's drop of the place at `place`, forced, once `wait` has
+    /// passed on the runner's clock: an act's drop that Flume refused as
+    /// its agent not quiet, asked again. None is run where the runner
+    /// stops during the wait.
+    ForcedDrop { place: String, wait: Duration },
     /// `sluice preview <branch> <revision>`, in the clone at `container`.
     Preview {
         container: PathBuf,
@@ -85,6 +100,9 @@ pub enum ActRan {
     Unheld(String),
     /// Flume's answer to its command on the place.
     Acted(Result<Reply, Unrun>),
+    /// Flume's answer to the forced drop of the place, asked again after
+    /// the wait; none where the runner stopped during the wait.
+    Forced(Option<Result<Reply, Unrun>>),
 }
 
 /// A want's command that has returned: the want as the pull gave it, the
@@ -113,14 +131,17 @@ pub struct Scoped<'scope, 'env> {
     answers: Sender<Done>,
     /// Told once each answer is sent, so the part takes it at once.
     wake: &'env (dyn Fn() + Sync),
+    /// The runner's pause, which a forced drop waits on.
+    pause: Pause<'env>,
 }
 
 impl Hands for Scoped<'_, '_> {
     fn start(&self, seq: u64, want: Want, job: Job) {
         let (flume, sluice, locks, wake) = (self.flume, self.sluice, self.locks, self.wake);
+        let pause = self.pause;
         let answers = self.answers.clone();
         self.scope.spawn(move || {
-            let ran = run(flume, sluice, locks, job);
+            let ran = run(flume, sluice, locks, pause, job);
             // A part that has stopped taking answers takes none.
             let _ = answers.send(Done { seq, want, ran });
             wake();
@@ -128,8 +149,9 @@ impl Hands for Scoped<'_, '_> {
     }
 }
 
-/// Runs `job` with these tools, on the thread it is called on.
-fn run(flume: &dyn Flume, sluice: &dyn Sluice, locks: &Locks, job: Job) -> Ran {
+/// Runs `job` with these tools, on the thread it is called on, a forced
+/// drop's wait on `pause`.
+fn run(flume: &dyn Flume, sluice: &dyn Sluice, locks: &Locks, pause: Pause, job: Job) -> Ran {
     match job {
         Job::Launch {
             args,
@@ -147,6 +169,12 @@ fn run(flume: &dyn Flume, sluice: &dyn Sluice, locks: &Locks, job: Job) -> Ran {
             listed,
             what,
         } => Ran::Act(act(flume, &place, listed, &what)),
+        Job::ForcedDrop { place, wait } => {
+            let forced = flume::Act::Drop { force: true };
+            Ran::Act(ActRan::Forced(
+                pause(wait).then(|| flume.act(&place, &forced)),
+            ))
+        }
         Job::Preview {
             container,
             branch,
@@ -215,7 +243,7 @@ pub fn flume_act(what: &ActSort) -> flume::Act {
             words: words.clone(),
             bound_interval: *bound_interval,
         },
-        ActSort::Drop => flume::Act::Drop,
+        ActSort::Drop => flume::Act::Drop { force: false },
         ActSort::Priority(priority) => flume::Act::Priority(*priority),
         ActSort::Done => flume::Act::Done,
     }
@@ -450,14 +478,15 @@ impl<'h> Underway<'h> {
 }
 
 /// Runs `body` with a part's [`Underway`], whose commands run on threads
-/// of a scope over `flume`, `sluice` and `locks`, each answer sent back
-/// over its channel and `wake` told; the scope waits for every command
-/// started before it returns.
+/// of a scope over `flume`, `sluice` and `locks`, a forced drop waiting on
+/// `pause`, each answer sent back over its channel and `wake` told; the
+/// scope waits for every command started before it returns.
 pub fn carried<R>(
     flume: &dyn Flume,
     sluice: &dyn Sluice,
     locks: &Locks,
     wake: &(dyn Fn() + Sync),
+    pause: Pause,
     body: impl FnOnce(&Underway) -> R,
 ) -> R {
     let (answers, received) = mpsc::channel();
@@ -469,6 +498,7 @@ pub fn carried<R>(
             locks,
             answers,
             wake,
+            pause,
         };
         let carrying = Underway::new(&hands, received);
         body(&carrying)

@@ -512,6 +512,10 @@ struct Host<'a> {
     poll_interval: Duration,
     keeper: &'a dyn Keeper,
     edge: &'a Edge,
+    /// The runner's stop, and what is notified when it is set, which end
+    /// a forced drop's wait.
+    stop: &'a AtomicBool,
+    told: &'a Notify,
     toolset: &'a dyn Toolset,
     notices: &'a Notices,
     locks: &'a Locks,
@@ -793,6 +797,8 @@ impl Runner {
             poll_interval: control.poll_interval,
             keeper: &*self.keeper,
             edge: &self.edge,
+            stop: &self.stop,
+            told: &self.notices.told,
             toolset: &*self.toolset,
             notices: &self.notices,
             locks: &self.locks,
@@ -1093,6 +1099,13 @@ fn local_line(file: &Path, read: &LocalLayer) -> String {
 }
 
 impl Host<'_> {
+    /// The runner's pause: waits `wait` on the edge's clock, or until the
+    /// runner stops, and says whether it is still running.
+    fn pause(&self, wait: Duration) -> bool {
+        self.edge.pause(wait, self.stop, self.told);
+        !self.stop.load(Ordering::SeqCst)
+    }
+
     /// Carries `part` on the thread this runs on until the runner stops
     /// (design Decision 2): a pass at once, then each when its timer or
     /// its wake, through `bell`, says, its own reach, terminals, word of
@@ -1113,6 +1126,7 @@ impl Host<'_> {
             self.toolset.sluice(),
             self.locks,
             &|| bell.answered(),
+            &|wait| self.pause(wait),
             |underway| {
                 let mut due = self.edge.now();
                 loop {
@@ -1241,6 +1255,7 @@ impl Host<'_> {
             None => Source::Ask(self.flume_socket),
         });
         let control_dir = report::control_dir(self.data);
+        let pause = |wait| self.pause(wait);
         let carrier = Carrier {
             label,
             flume: &*flume,
@@ -1256,6 +1271,7 @@ impl Host<'_> {
             reach,
             least,
             elsewhere,
+            pause: &pause,
         };
         body(&carrier, part.plane.as_mut()).unwrap_or(Passed {
             expires: None,

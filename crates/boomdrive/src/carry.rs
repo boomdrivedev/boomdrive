@@ -25,9 +25,13 @@
 //! 0030 as amended on 2026-11-09; core.54). An act on a place the listing
 //! read before the pull does not hold reads Flume's status of the place
 //! first, and takes Flume's refusal of it as its answer (record 0010;
-//! core.51). The runner takes only what it was offered, launches only
-//! through Flume's command line, and carries each answer as Flume gave it
-//! (core.1, core.9, core.10). It reaches its control plane only through
+//! core.51). A drop Flume refuses as its agent not quiet is asked again,
+//! forced, once [`DROP_WAIT`] has passed on the runner's clock, and the
+//! act is answered as Flume answers that forced drop; a drop refused for
+//! any other reason is answered in Flume's words and never forced (the
+//! work-into-flume spec). The runner takes only what it was offered,
+//! launches only through Flume's command line, and carries each answer as
+//! Flume gave it (core.1, core.9, core.10). It reaches its control plane only through
 //! `ControlPlane` (core.2), and acts on no place it did not launch. Work
 //! under a lease that has lapsed by the pass's clock waits for a live one
 //! (core.24). A preview its control plane asks for is brought up in a
@@ -66,6 +70,13 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 use tokio::time::Instant;
+
+/// How long the runner waits, after Flume refused a drop as its agent not
+/// quiet, before it asks Flume again, forced: time for an agent ending
+/// its turn to go quiet, and little for a dropped agent to submit (the
+/// work-into-flume spec's "A drop Flume refuses as its agent not quiet is
+/// asked again, forced, after a set wait").
+pub const DROP_WAIT: Duration = Duration::from_secs(60);
 
 /// How the runner keeps the repository a launch names.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -233,6 +244,9 @@ pub struct Carrier<'a> {
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
     pub elsewhere: &'a Elsewhere,
+    /// The runner's pause, on its clock until its stop, which a drop asked
+    /// again forced waits [`DROP_WAIT`] on.
+    pub pause: hands::Pause<'a>,
 }
 
 /// The places in kept repositories a part was last given that it did not
@@ -396,9 +410,14 @@ impl Carrier<'_> {
     /// file, where the file holds it, else what the pull gives back (design
     /// Decision 5).
     pub fn pass(&self, plane: &mut dyn ControlPlane, say: &mut dyn FnMut(String)) -> Passed {
-        hands::carried(self.flume, self.sluice, self.locks, &|| {}, |carrying| {
-            self.carry(plane, carrying, true, say)
-        })
+        hands::carried(
+            self.flume,
+            self.sluice,
+            self.locks,
+            &|| {},
+            self.pause,
+            |carrying| self.carry(plane, carrying, true, say),
+        )
     }
 
     /// One control pass of a part that carries its commands across its
@@ -485,6 +504,7 @@ impl Carrier<'_> {
             now: At::now(),
             unsent: false,
             halted: false,
+            stopping: finish,
         };
         work.take(done, say);
         if !finish && work.save(say) {
@@ -575,6 +595,7 @@ impl Carrier<'_> {
             now,
             unsent: false,
             halted: false,
+            stopping: false,
         };
         // The answers that came back since the part last took one, which a
         // pass of a part that carries across its passes takes first.
@@ -668,6 +689,9 @@ struct Work<'p> {
     /// Whether the share could not be saved, which ends the pass's
     /// answers (core.25).
     halted: bool,
+    /// Whether the part is stopping, so it starts no command more: a drop
+    /// refused as not quiet is not asked again (core.10).
+    stopping: bool,
 }
 
 impl Work<'_> {
@@ -1092,8 +1116,11 @@ impl Work<'_> {
     }
 
     /// Takes what Flume's command on `act`'s launch's place gave, `ran`,
-    /// as the act's answer (core.51, core.56). Where Flume could not be
-    /// run, nothing is kept, and the next pass carries it out.
+    /// as the act's answer (core.51, core.56). A drop Flume refused as its
+    /// agent not quiet is not answered: it is asked again, forced, and
+    /// the forced drop's answer is the act's. Where Flume could not be
+    /// run, or the runner stopped before it asked again forced, nothing is
+    /// kept, and the next pass carries it out.
     fn acted_on(&mut self, act: &Act, ran: ActRan, say: &mut dyn FnMut(String)) {
         let Some(place) = self
             .report
@@ -1123,13 +1150,61 @@ impl Work<'_> {
                 self.ran = true;
                 match reply {
                     Ok(Reply::Given(_)) => self.acted(act, Outcome::Done, None, Some(&place), say),
+                    Ok(Reply::Refused(words))
+                        if matches!(act.what, ActSort::Drop) && flume::not_quiet(&words) =>
+                    {
+                        if self.stopping {
+                            unrun(STOPPED_BEFORE_FORCE.to_string(), say);
+                        } else {
+                            self.ask_forced(act, place, &words, say);
+                        }
+                    }
                     Ok(Reply::Refused(words)) => {
                         self.acted(act, Outcome::Refused, Some(words), Some(&place), say)
                     }
                     Err(Unrun(words)) => unrun(words, say),
                 }
             }
+            ActRan::Forced(reply) => {
+                self.ran = true;
+                match reply {
+                    Some(Ok(Reply::Given(_))) => {
+                        self.acted(act, Outcome::Done, None, Some(&place), say)
+                    }
+                    Some(Ok(Reply::Refused(words))) => {
+                        self.acted(act, Outcome::Refused, Some(words), Some(&place), say)
+                    }
+                    Some(Err(Unrun(words))) => unrun(words, say),
+                    None => unrun(STOPPED_BEFORE_FORCE.to_string(), say),
+                }
+            }
         }
+    }
+
+    /// Asks Flume again, forced, the drop `act` of the place at `place`,
+    /// which Flume refused as its agent not quiet with `words`, once
+    /// [`DROP_WAIT`] has passed on the runner's clock: a job of the act's
+    /// own, in flight while it waits, so the act is not taken again and
+    /// the acts after it on its launch wait for its answer (core.50).
+    /// Flume's force acts only on an agent that is not quiet, so one that
+    /// went quiet meanwhile is dropped as the unforced drop would drop it
+    /// (flume-never-ends-an-agent-that-is-not-quiet-unless-forced).
+    fn ask_forced(&mut self, act: &Act, place: String, words: &str, say: &mut dyn FnMut(String)) {
+        say(format!(
+            "{}: drop of {} at {place}: refused by Flume: {words}: asked again forced in {}s",
+            act.id,
+            act.launch,
+            DROP_WAIT.as_secs()
+        ));
+        let job = Job::ForcedDrop {
+            place,
+            wait: DROP_WAIT,
+        };
+        self.carrying.start(
+            &Want::Act(act.clone()),
+            job,
+            Flight::act(act.launch.clone()),
+        );
     }
 
     /// Answers `act` on a launch the runner holds not yet launched, from
@@ -2137,6 +2212,10 @@ fn carried_entry(launched: &Launched, place: &str) -> Option<Value> {
     let answer = serde_json::from_str::<Value>(text).ok()?;
     facts::entry(&answer, place).cloned()
 }
+
+/// Why a drop Flume refused as its agent not quiet was not asked again
+/// forced: the runner stopped first.
+const STOPPED_BEFORE_FORCE: &str = "the runner stopped before it asked again forced";
 
 /// Whether a place's entry, where there is one, reads landed.
 fn reads_landed(entry: Option<&Value>) -> bool {

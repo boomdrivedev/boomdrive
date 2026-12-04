@@ -106,6 +106,7 @@ fn carried(bench: &Bench, body: impl FnOnce(&Part)) {
         &bench.sluice,
         &bench.locks,
         &wake,
+        bench.pause(),
         |underway| {
             body(&Part {
                 carrier: &carrier,
