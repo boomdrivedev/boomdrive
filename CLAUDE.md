@@ -111,8 +111,8 @@ GitHub release with git-cliff's notes and the release commit's
 release's notes name, after git-cliff's groups, each step that a host
 takes by hand to move to it, from the commits' footer
 `Host-move: <the step>`, which keeps a commit in the release whatever
-its type, a change that moves sluice's or Flume's version always naming
-the reset that version asks
+its type, a change that moves sluice or Flume to a release that changes
+what a kept file means naming the reset that release asks
 (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder of
 that state by name as the README gives them, and each tool of the set, its version and its least version,
 from the flake's `lib.versions` and `nix/least-versions.nix`
