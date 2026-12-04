@@ -112,6 +112,10 @@ futures-util = { version = "0.3", default-features = false, features = [
 # `boomdrive enroll`'s one-time token, read without echo where standard
 # input is a terminal (design Decision 4; core.4).
 rpassword = "7"
+# The property tests, each rule over every input one test that generates
+# the inputs (a-rule-over-every-input-is-one-property-test), by the library
+# a-pattern-lives-in-code-that-agents-call names for Rust.
+proptest = "1"
 
 # The tests' key for the App, made at run time, in well under a second
 # with its arithmetic optimized (record 0007 as amended on 2026-11-11).

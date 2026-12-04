@@ -17,7 +17,7 @@ use boomdrive_control::{
     ActSort, At, Carried, Command, CommandSort, ControlPlane, Hello, Id, Lease, Offer, Outcome,
     Pulled, Report, Reported, Unread, Unsent, Want,
 };
-use fakes::{act, fixture, offer, place_of, printed, Bench, Call, Stub, KEPT, PART};
+use fakes::{act, fixture, offer, own_status, place_of, printed, Bench, Call, Stub, KEPT, PART};
 use serde_json::{json, Value};
 use std::fs;
 use std::slice;
@@ -88,7 +88,9 @@ fn stalled(answer: &str) -> String {
 /// The work-into-flume spec's "The status byte for byte", and a carried
 /// place read again only when its entry changes, over Flume 0.4.1's own
 /// answers: `status-answer.json` is `fix--tabs`'s status, whose entry
-/// `status.json` holds as it stands.
+/// `status.json` holds as it stands. The status carried is the place's
+/// own, the answer's `status.places` as Flume printed them, with no host
+/// part.
 #[test]
 fn the_status_byte_for_byte() {
     let bench = Bench::new();
@@ -100,7 +102,8 @@ fn the_status_byte_for_byte() {
     bench.pass_over(&flume, &mut plane);
     let status = carried(&bench, "scratch/4");
     let printed = fixture("status-answer.json");
-    assert_eq!(status.text, printed.strip_suffix('\n').unwrap());
+    assert_eq!(status.text, own_status(&printed));
+    assert!(!status.text.contains(r#""host""#), "no host part");
     assert_eq!(status.text.lines().count(), 1, "on one line");
     assert!(status.at >= before && status.listed);
     assert_eq!(statuses_of(&stub), 1);
@@ -137,7 +140,8 @@ fn the_status_byte_for_byte() {
     bench.pass_over(&flume, &mut plane);
     assert_eq!(statuses_of(&stub), 2);
     let status = carried(&bench, "scratch/4");
-    assert_eq!(status.text, changed.strip_suffix('\n').unwrap());
+    assert_eq!(status.text, own_status(&changed));
+    assert!(!status.text.contains(r#""host""#), "no host part");
     assert!(status.at >= before);
 }
 
@@ -145,8 +149,8 @@ fn the_status_byte_for_byte() {
 /// an offer that names no recipient, from a control plane read through
 /// the runner, is launched with the runner alone as its recipient, and the
 /// question its place stops short on, `status-answer.json`'s, reaches the
-/// report the control plane takes, in Flume's status of the place as
-/// Flume gave it (core.54; record 0030 as amended on 2026-11-26).
+/// report the control plane takes, in the place's own status of Flume's
+/// answer (core.54; record 0030 as amended on 2026-11-26).
 #[test]
 fn a_launch_read_through_the_runner_alone() {
     let bench = Bench::new();
@@ -190,10 +194,7 @@ fn a_launch_read_through_the_runner_alone() {
         .status
         .clone()
         .expect("a status carried");
-    assert_eq!(
-        status.text,
-        fixture("status-answer.json").strip_suffix('\n').unwrap()
-    );
+    assert_eq!(status.text, own_status(&fixture("status-answer.json")));
     let answer: Value = serde_json::from_str(&status.text).unwrap();
     assert_eq!(
         answer["status"]["places"][0]["waiting_on"]["words"],

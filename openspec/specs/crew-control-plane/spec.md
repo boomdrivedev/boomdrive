@@ -232,7 +232,7 @@ At each report, and at a pull that claims or withdraws, for each partition, crew
 
 ### Requirement: The runner's branch holds crew's three files in crew's formats
 
-crew's implementation SHALL write `runner.rec`, one `Runner` with `Host`, `Version` and `Since`, the first write's time, kept after. It SHALL write `answers.rec`, one `Answer` per request the report answers or a claim stands for. It SHALL write `places.rec`, one `Place` per launched request, then one `Run` per role, by `Address`. Each file SHALL open with crew's own descriptor, byte for byte as crew's `runner.py` holds it.
+crew's implementation SHALL write `runner.rec`, one `Runner` with `Host`, `Version` and `Since`, the first write's time, kept after. It SHALL write `answers.rec`, one `Answer` per request the report answers or a claim stands for. It SHALL write `places.rec`, one `Place` per launched request, then one `Run` per role, by `Address`, each `Status` the place's own status as the report carries it. Each file SHALL open with crew's own descriptor, byte for byte as crew's `runner.py` holds it.
 
 #### Scenario: The first report
 
@@ -241,8 +241,8 @@ crew's implementation SHALL write `runner.rec`, one `Runner` with `Host`, `Versi
 
 #### Scenario: A place's status as Flume gave it
 
-- **WHEN** the report carries a place's status as a fixture's text
-- **THEN** `places.rec`'s `Status` for its request is that text, byte for byte, and crew's descriptors open each file byte for byte
+- **WHEN** the report carries a place's own status, `{"status":{"places":…}}` holding a fixture's `status.places` as Flume printed it
+- **THEN** `places.rec`'s `Status` for its request is that text, byte for byte, with no host part, and crew's descriptors open each file byte for byte
 
 ### Requirement: A role is wanted while anything is pending for it
 

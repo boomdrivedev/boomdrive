@@ -684,6 +684,19 @@ pub fn status_code() -> String {
         .to_string()
 }
 
+/// The place's own status of [`status_code`], as the runner carries it:
+/// `{"status":{"places":<places>}}`, the answer's `status.places` sliced
+/// as Flume printed them, with no host part.
+pub fn status_code_own() -> String {
+    let answer = status_code();
+    let answer: BTreeMap<&str, BTreeMap<&str, &serde_json::value::RawValue>> =
+        serde_json::from_str(&answer).expect("Flume's answer");
+    format!(
+        r#"{{"status":{{"places":{}}}}}"#,
+        answer["status"]["places"]
+    )
+}
+
 /// Flume's own answer of a role's run whose one stage has delivered.
 pub fn status_delivered() -> String {
     include_str!("../../../boomdrive/tests/fixtures/flume-0.4.1/status-delivered.json")

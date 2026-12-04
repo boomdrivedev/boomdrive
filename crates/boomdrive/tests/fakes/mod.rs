@@ -26,6 +26,7 @@ use boomdrive_control::{
     ActSort, AgentSetting, ControlPlane, Hold, Id, KeptRepository, Launch, Lease, Offer, Preview,
     Report, ToolVersion, Want,
 };
+use serde_json::value::RawValue;
 use serde_json::{json, Value};
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -69,6 +70,18 @@ pub fn preview_fixture(name: &str) -> String {
 /// The directory of sluice 0.74.3's fixtures, a preview's.
 pub fn preview_fixtures() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/sluice-0.74.3")
+}
+
+/// The place's own status of Flume's answer `answer`, as the runner
+/// carries it: `{"status":{"places":`, the answer's `status.places` as
+/// Flume printed them, and `}}`, sliced here by the test itself.
+pub fn own_status(answer: &str) -> String {
+    let answer: BTreeMap<&str, BTreeMap<&str, &RawValue>> =
+        serde_json::from_str(answer).expect("Flume's answer");
+    format!(
+        r#"{{"status":{{"places":{}}}}}"#,
+        answer["status"]["places"]
+    )
 }
 
 /// `value` as Flume prints JSON: on one line, ending in a newline.
