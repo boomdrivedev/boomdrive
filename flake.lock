@@ -410,16 +410,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796395536,
-        "narHash": "sha256-Uk0pYowuqrxebue5q7cywYxWxS5uMSzDq//IDg+nsMQ=",
+        "lastModified": 1796410886,
+        "narHash": "sha256-YxMdqazT0tjwaUC+ORKuSgm1SDxeIa6nH9zlnD20izo=",
         "owner": "boomdrivedev",
         "repo": "sluice",
-        "rev": "e44ccc3c1fad055f17bfa0fa0c23635082e71cba",
+        "rev": "35e38581a8af12b8bcc1294ffe1167797b501981",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.116.5",
+        "ref": "v0.116.6",
         "repo": "sluice",
         "type": "github"
       }
