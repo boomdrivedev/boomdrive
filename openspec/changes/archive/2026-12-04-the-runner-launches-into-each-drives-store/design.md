@@ -90,7 +90,7 @@ The runner reads each place back as it does today: its status by its location, t
 
 flume and sluice hold no code that reads, migrates or rewrites the state of an earlier release, and the state of the earlier release is reset at the upgrade (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). That claim binds flume and sluice. The runner holds the same rule for its records of flume's places, for the claim's own reason: a place is work in flight, and once its work lands, its record is in git and in its drive's plan. The runner keeps two records of the places it launched. Its report names each place by its location (`<data>/control/report.json`, `answer.place_dir`) and carries its last status. Where its control plane is crew's, the runner's branch of the drive's state repository, `<label>/runner/<host>`, holds `places.rec`, `previews.rec`, `unleased.rec` and `answers.rec`, which name flume's places too (`crates/boomdrive-crew/src/read.rs`, `FILES`; `write.rs`). After the reset, no flume holds a place that either record of before names.
 
-So the change adds no code that reads, migrates, rewrites or refuses those records. Its move is a host's, by hand, named in the release's notes (`a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes`), as one `Host-move:` footer for each step on the commit that moves the set to flume v0.41.0, which the notes list under `Moving a host`:
+So the change adds no code that reads, migrates, rewrites or refuses those records. Its move is a host's, by hand, named in the release's notes (`a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes`), as one `Host-move:` footer for each step, the first four on the commit that moves the set to flume v0.41.0 and the last two on a later commit of the bolt, which the notes list under `Moving a host` in that order. The last two are the ones every change that moves sluice's or Flume's version names (README, Moving a host):
 
 > Host-move: Wait until no work is in flight: the control plane carries no launch, act or preview of the host's. Then stop the runner and flume host.
 >
@@ -99,6 +99,10 @@ So the change adds no code that reads, migrates, rewrites or refuses those recor
 > Host-move: Remove the runner's records of flume's places. On each `<label>/runner/<host>` branch of the drive's state repository, remove `places.rec`, `previews.rec`, `unleased.rec` and `answers.rec` in one commit. Push it without force while the runner is stopped. Move `<data>/control/report.json` aside.
 >
 > Host-move: Switch the host to this release. Then start flume host, then the runner.
+>
+> Host-move: Before you remove flume's state, see that no submission is queued and no place is open on the host.
+>
+> Host-move: Move every host that serves the same repositories through sluice to this release with this one, by the same steps.
 
 The runner then starts with no record of a place, and reads none of flume's earlier places. With no work in flight, the control plane has let go of each of the host's launches, so the share a part takes from its pull, where the report file is missing, holds no place either (work-into-flume, "A part the report file does not hold takes its share from its pull"). A runner's branch whose four files are missing reads as holding none of them.
 
