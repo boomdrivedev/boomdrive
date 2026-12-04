@@ -48,6 +48,32 @@ pub fn raw_places(text: &str) -> Vec<(Value, String)> {
         .collect()
 }
 
+/// The place's own status of the text of a `flume --json status <place>`:
+/// `{"status":{"places":<places>}}`, `<places>` the text's
+/// `status.places` sliced as Flume printed it, and no other member of its
+/// `status`, `host` among them. None where the text is not JSON or its
+/// `status` holds no `places`. The cut of a cut is the cut, so a status
+/// cut once reads the same cut again (design Decision 1 of the change
+/// the-runner-reports-each-places-own-status;
+/// the-runners-report-holds-each-places-own-status).
+pub fn own_status(text: &str) -> Option<String> {
+    #[derive(Deserialize)]
+    struct Answer<'a> {
+        #[serde(borrow)]
+        status: Own<'a>,
+    }
+    #[derive(Deserialize)]
+    struct Own<'a> {
+        #[serde(borrow)]
+        places: &'a RawValue,
+    }
+    let answer: Answer<'_> = serde_json::from_str(text).ok()?;
+    Some(format!(
+        r#"{{"status":{{"places":{}}}}}"#,
+        answer.status.places.get()
+    ))
+}
+
 /// The entry of the place at `location` in `answer`: the place standing
 /// there, else the record Flume keeps of it once tidied while an end of
 /// it is pending, `<location>@<at>`, the latest where it keeps several
@@ -376,6 +402,7 @@ pub fn repositories(text: &str) -> Option<BTreeMap<String, String>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
     use serde_json::json;
 
     #[test]
@@ -607,6 +634,58 @@ mod tests {
                 },
             ]
         );
+    }
+
+    /// Any JSON value: null, a boolean, a whole or a finite number, any
+    /// string, and arrays and objects of them, nested.
+    fn a_value() -> impl Strategy<Value = Value> {
+        let leaf = prop_oneof![
+            Just(Value::Null),
+            any::<bool>().prop_map(Value::Bool),
+            any::<i64>().prop_map(Value::from),
+            any::<f64>().prop_filter_map("a finite number", |number| {
+                serde_json::Number::from_f64(number).map(Value::Number)
+            }),
+            any::<String>().prop_map(Value::String),
+        ];
+        leaf.prop_recursive(4, 32, 4, |inner| {
+            prop_oneof![
+                prop::collection::vec(inner.clone(), 0..4).prop_map(Value::Array),
+                prop::collection::vec((any::<String>(), inner), 0..4)
+                    .prop_map(|members| Value::Object(members.into_iter().collect())),
+            ]
+        })
+    }
+
+    proptest! {
+        /// The place's own status of any answer is its `places` under its
+        /// own `status`, as `serde_json` printed them, whichever member
+        /// comes first; the cut of the cut is the cut; and a text that is
+        /// no JSON, or whose `status` holds no `places`, gives none
+        /// (design Decision 5 of the change
+        /// the-runner-reports-each-places-own-status).
+        #[test]
+        fn the_places_own_status(
+            places in a_value(),
+            host in a_value(),
+            places_first in any::<bool>(),
+        ) {
+            let mut status = serde_json::Map::new();
+            if places_first {
+                status.insert("places".into(), places.clone());
+                status.insert("host".into(), host.clone());
+            } else {
+                status.insert("host".into(), host.clone());
+                status.insert("places".into(), places.clone());
+            }
+            let answer = serde_json::to_string(&json!({ "status": status })).unwrap();
+            let cut = format!(r#"{{"status":{{"places":{places}}}}}"#);
+            prop_assert_eq!(own_status(&answer), Some(cut.clone()));
+            prop_assert_eq!(own_status(&cut), Some(cut));
+            prop_assert_eq!(own_status(&answer[..answer.len() - 1]), None);
+            let hosts_alone = serde_json::to_string(&json!({ "status": { "host": host } })).unwrap();
+            prop_assert_eq!(own_status(&hosts_alone), None);
+        }
     }
 
     #[test]
