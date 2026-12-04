@@ -504,6 +504,24 @@ the service's user lingers, the runner's unit starts with no login, and
 each tool of the set answers its version. A NixOS host pins a tag
 whose boot passed.
 
+A release's notes name, after git-cliff's groups of its commits, each
+step that a host takes by hand to move to it, under **Moving a host**,
+and each tool of the set, its version and its least version, under
+**Tools**. A step comes from its commit's footer `Host-move`, one footer
+for each step, whatever the commit's type, and the notes give it with a
+link to its commit:
+
+    fix(nix): the set takes Flume v0.39.0
+
+    Host-move: Run flume host attach again on each host.
+
+A change that moves a tool's tag names in such a footer each step that
+the tool's release asks of a host. A tool's version is the one the
+set's package reports, from the flake's `lib.versions.<system>`, and its
+least version is the oldest release of the tool that the set runs with,
+from `nix/least-versions.nix`, which the change that moves the tool's
+tag sets.
+
 A host's configuration imports its platform's module,
 `darwinModules.default` for nix-darwin or `nixosModules.default` for
 NixOS, names its accounts in `services.boomdrive.accounts`, and writes

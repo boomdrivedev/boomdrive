@@ -101,7 +101,13 @@ its release commit, cut from the commit of `main` that was pushed,
 which writes the version into the tree (`set-version.sh`), so a build
 from the tag reports it. It pushes that tag alone and publishes its
 GitHub release with git-cliff's notes and the release commit's
-`install.sh`, building nothing, then runs `cache` at the tag. The
+`install.sh`, building nothing, then runs `cache` at the tag. A
+release's notes name, after git-cliff's groups, each step that a host
+takes by hand to move to it, from the commits' footer
+`Host-move: <the step>`, which keeps a commit in the release whatever
+its type, and each tool of the set, its version and its least version,
+from the flake's `lib.versions` and `nix/least-versions.nix`
+(`each-release-names-each-tools-least-version`). The
 install, `install.sh` at the root, adds the set at its release's tag to
 a Mac's Nix profile, installing Nix at the person's asking, then runs
 the enroll command it was given;

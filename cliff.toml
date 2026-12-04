@@ -7,6 +7,25 @@
 # the history never reaches, so only --unreleased starts the range at it,
 # as release.sh and release-preview ask. `devenv shell -- release-preview`
 # shows what it would release. sluice's, with boomdrive's links.
+#
+# After git-cliff's groups, the notes hold `### Moving a host`: one line
+# for each footer `Host-move: <the step>` of a commit of the release,
+# whatever the case of its name, in the commits' order, with the commit's
+# link, or a line that says a host takes no step by hand. A commit whose
+# change asks a host to do a step by hand names that step in such a
+# footer, one for each step. The parser of the footer comes after the
+# types the notes keep and before the ones they skip: a kept commit stays
+# in its group, and a chore, a test or another skipped type with the
+# footer is released, bumping the patch version, in the group `Host
+# moves`, which the notes do not print, so no step is lost for its
+# commit's type (a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes;
+# design Decision 3 of the change a-set-release-names-each-tools-version).
+#
+# Then the notes end with `### Tools`: a table of each tool of the set,
+# its version and its least version, by name, from the release's
+# extra.tools, which `release.sh notes` sets in git-cliff's context from
+# the flake's lib.versions (each-release-names-each-tools-least-version;
+# design Decision 4 of the change a-set-release-names-each-tools-version).
 
 [changelog]
 header = ""
@@ -16,14 +35,39 @@ body = """
 {% else %}\
 ## Unreleased
 {% endif %}\
-{% for group, commits in commits | group_by(attribute="group") %}
+{% for group, commits in commits | group_by(attribute="group") %}\
+{% if group != "<!-- 9 -->Host moves" %}
 ### {{ group | striptags | trim | upper_first }}
 {% for commit in commits %}
 - {% if commit.scope %}**{{ commit.scope }}**: {% endif %}\
 {{ commit.message | split(pat="\n") | first | trim | upper_first }} \
 ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/boomdrivedev/boomdrive/commit/{{ commit.id }}))\
 {% endfor %}
+{% endif %}\
 {% endfor %}
+### Moving a host
+{% set_global moves = 0 %}\
+{% for commit in commits %}\
+{% for footer in commit.footers %}\
+{% if footer.token | lower == "host-move" %}\
+{% set_global moves = moves + 1 %}
+- {{ footer.value | split(pat="\n") | join(sep=" ") | trim }} \
+([{{ commit.id | truncate(length=7, end="") }}](https://github.com/boomdrivedev/boomdrive/commit/{{ commit.id }}))\
+{% endif %}\
+{% endfor %}\
+{% endfor %}
+{% if moves == 0 %}\
+A host takes no step by hand to move to this release.
+{% endif %}\
+{% if extra.tools %}
+### Tools
+
+| Tool | Version | Least version |
+| --- | --- | --- |
+{% for tool in extra.tools %}\
+| {{ tool.name }} | {{ tool.version }} | {{ tool.least }} |
+{% endfor %}\
+{% endif %}\
 """
 footer = ""
 trim = true
@@ -59,6 +103,7 @@ commit_parsers = [
   { message = "^perf", group = "<!-- 3 -->Performance" },
   { message = "^refactor", group = "<!-- 4 -->Refactors" },
   { message = "^docs", group = "<!-- 5 -->Documentation" },
+  { footer = "(?i)^host-move", group = "<!-- 9 -->Host moves" },
   { message = "^chore", skip = true },
   { message = ".*", skip = true },
 ]
