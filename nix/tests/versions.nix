@@ -31,6 +31,57 @@ let
 
   # A check's failures over each system's versions.
   each = check: lib.concatMap (system: check system outputs.lib.versions.${system}) t.systems;
+
+  # A version: digits and dots, with a suffix of `-` and letters, digits
+  # and dots, as Rex's `0.1.0-preview.14` has.
+  isVersion =
+    given:
+    builtins.isString given && builtins.match "[0-9]+(\\.[0-9]+)*(-[A-Za-z0-9.]+)?" given != null;
+
+  # The least versions against the set: `names` the set's tools, `versions`
+  # each tool's version in the set and `least` the least versions. One
+  # failure for a tool of the set with no least version, a least version of
+  # a name the set does not hold, a least version that is not a version,
+  # and a least version newer than the set's, each naming the tool and what
+  # it found.
+  leastHeld =
+    {
+      names,
+      versions,
+      least,
+    }:
+    lib.concatMap (
+      tool: t.expect (least ? ${tool}) "${tool} is a tool of the set, and has no least version"
+    ) names
+    ++ lib.concatMap (
+      tool:
+      let
+        given = least.${tool};
+        version = versions.${tool} or null;
+      in
+      if !(builtins.elem tool names) then
+        [ "the least versions name ${tool}, which the set does not hold" ]
+      else if !(isVersion given) then
+        [ "${tool}'s least version ${builtins.toJSON given} is not a version" ]
+      else
+        t.expect (
+          !(isVersion version) || builtins.compareVersions given version <= 0
+        ) "${tool}'s least version ${given} is newer than the set's ${tool} ${version}"
+    ) (builtins.attrNames least);
+
+  # One system's lib.versions as the check of the least versions reads it.
+  leastOf = versions: {
+    names = tools;
+    versions = builtins.mapAttrs (_: given: given.version) versions;
+    least = builtins.mapAttrs (_: given: given.least) versions;
+  };
+
+  # A case on made-up values: one failure, naming each of `words`.
+  one =
+    found: words: what:
+    t.expect (
+      builtins.length found == 1 && builtins.all (word: lib.hasInfix word (builtins.head found)) words
+    ) "${what} gives ${builtins.toJSON found}";
 in
 {
   "Every system's versions" =
@@ -72,4 +123,54 @@ in
     in
     t.expect (others == [ ]) "lib.versions.${system} names ${toString others}"
   );
+
+  "The tree's least versions" = each (_: versions: leastHeld (leastOf versions));
+
+  "A least version newer than the set's" =
+    one
+      (leastHeld {
+        names = [ "flume" ];
+        versions.flume = "0.38.3";
+        least.flume = "0.39.0";
+      })
+      [
+        "flume"
+        "0.39.0"
+        "0.38.3"
+      ]
+      "flume at 0.38.3 with the least version 0.39.0";
+
+  "A tool with no least version" = one (leastHeld {
+    names = [
+      "flume"
+      "sluice"
+    ];
+    versions = {
+      flume = "0.38.3";
+      sluice = "0.115.3";
+    };
+    least.flume = "0.38.3";
+  }) [ "sluice" ] "least versions that name no sluice";
+
+  "A least version of a tool the set does not hold" = one (leastHeld {
+    names = [ "flume" ];
+    versions.flume = "0.38.3";
+    least = {
+      flume = "0.38.3";
+      git = "2.47.0";
+    };
+  }) [ "git" ] "least versions that name git";
+
+  "What is not a version" =
+    one
+      (leastHeld {
+        names = [ "crew" ];
+        versions.crew = "0.68.1";
+        least.crew = "latest";
+      })
+      [
+        "crew"
+        "latest"
+      ]
+      "crew at 0.68.1 with the least version latest";
 }
