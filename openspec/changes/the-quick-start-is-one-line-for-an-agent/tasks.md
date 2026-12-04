@@ -2,7 +2,7 @@
 
 ## 1. The shell pins crew's skill
 
-- [ ] 1.1 `devenv.yaml` gains the input `crew`, `url: github:boomdrivedev/crew/v0.69.0`, `flake: false`, with a comment saying it is crew's tree for the site's copy of crew's setup skill, apart from the set's pin in `flake.lock` (design Decision 3); `devenv update crew` locks it in `devenv.lock`. `devenv.nix` takes `inputs` among its arguments and sets `env.BOOMDRIVE_CREW_SKILL = "${inputs.crew}/plugin/skills/setting-up-crew/SKILL.md";`, its comment saying `site:build` publishes that file at `/boomdrive/start/setting-up-crew/SKILL.md` and that a new skill reaches the site by moving the input's tag. True when `devenv shell -- sh -c 'test -s "$BOOMDRIVE_CREW_SKILL" && echo "$BOOMDRIVE_CREW_SKILL"'` prints a store path ending in `/plugin/skills/setting-up-crew/SKILL.md`, and `sluice exec main -- moon run root:format` passes.
+- [x] 1.1 `devenv.yaml` gains the input `crew`, `url: github:boomdrivedev/crew/v0.69.0`, `flake: false`, with a comment saying it is crew's tree for the site's copy of crew's setup skill, apart from the set's pin in `flake.lock` (design Decision 3); `devenv update crew` locks it in `devenv.lock`. `devenv.nix` takes `inputs` among its arguments and sets `env.BOOMDRIVE_CREW_SKILL = "${inputs.crew}/plugin/skills/setting-up-crew/SKILL.md";`, its comment saying `site:build` publishes that file at `/boomdrive/start/setting-up-crew/SKILL.md` and that a new skill reaches the site by moving the input's tag. True when `devenv shell -- sh -c 'test -s "$BOOMDRIVE_CREW_SKILL" && echo "$BOOMDRIVE_CREW_SKILL"'` prints a store path ending in `/plugin/skills/setting-up-crew/SKILL.md`, and `sluice exec main -- moon run root:format` passes.
 
 ## 2. The step tests go
 
