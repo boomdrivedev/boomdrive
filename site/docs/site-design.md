@@ -57,7 +57,7 @@ first publish from Boomdrive's own repository.
 | Uses | The stack we run, by category: harnesses, multiplexer and plugins, worktrees, secrets, toolchain, our own tools | Current; each context records past stacks | Month 2 |
 | Roadmap | Everything we know is coming, by status from idea to released | Current | Month 2 |
 | Tools | The hub of the Boomdrive family, at `/tools/`: the family's loop drawn, a card per member, and how each tool stands alone and the Method joins them (see "The Tools hub" below). Each tool's own documentation is on its own site; the shell, moon and hook configurations we publish join the hub as each is released | Changes when a member joins the family or its status changes | Yes |
-| Start | The quick start, at `/start/`: from nothing to a drive whose agents build and land a change, on a Mac or on NixOS, every step's text a file the page shows as it stands and a test of the gate runs (see "The quick start" below) | Changes with the tools; a step changes only with its test passing | At the first publish from Boomdrive's repository |
+| Start | The quick start, at `/start/`: one line a reader gives their coding agent, naming crew's setup skill, which the site publishes from crew's tree, with what to bring and what the agent asks (see "The quick start" below) | Changes with crew's setup skill | At the first publish from Boomdrive's repository |
 | About | Who we are, learning in public, how we treat client work | Rarely | Yes |
 
 ## How Home and the Method read
@@ -216,40 +216,43 @@ holds the hub every family site's footer links to,
 
 ## The quick start
 
-One page, `/start/`, takes a stranger from nothing of the family installed
-to a drive whose agents build and land a change, on an Apple silicon Mac or
-on a NixOS machine (record 0043; site.8).
+One page, `/start/`, gives the reader one line to paste into Claude Code,
+and their agent sets up a drive of crew's on an Apple silicon Mac by crew's
+setup skill, `setting-up-crew` (Boom:
+`the-quick-start-is-one-line-a-person-gives-their-agent`).
 
-- **What the reader brings comes first, and is no step.** Nix with its
-  flakes on, on a Mac, or a NixOS configuration that is a flake; a GitHub
-  account; Claude Code. Each is named with its own installer's link. The
-  steps start where those end. The lede and this list are
-  `src/content/pages/start.md`, so Vale reads them.
-- **Two ways, one page.** "On a Mac" and "On NixOS", each its steps in
-  order, numbered. A step both ways share, the sign-ins, the landing's
-  policy, starting the drive's agents and the first change, is one record
-  shown in both. Everything is on the page at once: no tab, no script, no
-  motion.
-- **A step is words and files.** Its words say what it does and what it
-  leaves. Its text is files under `src/start/`, a shell line, a TOML file or
-  a Nix file, each shown in a block as it stands, with the path it is
-  written to where the reader writes it. The step names the one test of the
-  gate that runs those files as they stand, in the runner's crate or the
-  flake's checks, which its writers keep to a test its project holds.
-  `site:test` reads the built page and the files, never a step's record,
-  and fails a block that is no file as it stands, or a file the page does
-  not show (record 0049).
-- **The reader's own names are placeholders.** `your-github-name`,
-  `your-repository`, `your-host` and the drive `home` read as the reader's
-  to replace; no drive or machine of ours appears (site.7).
-- **It reads like the rest of the site.** Its blocks take the page's own
-  tokens, so they follow light and dark, and scroll within themselves at
-  phone width. The masthead names it "Start", after Tools.
-- **It ends where the drive works.** The last steps start the drive's
-  agents, ask them for a change, approve its plan on the reader's rail and
-  watch it land. The last step's test runs a change from the drive's
-  control plane through the runner, Flume and sluice to the repository's
-  main.
+- **The lede, the line, then the asks.** The page's words are
+  `src/content/pages/start.md`, so Vale reads them. Before their first
+  heading is the lede: what the one line does, and what the reader brings,
+  an Apple silicon Mac, a GitHub account and Claude Code, each with its own
+  link. Then the line, in a block of its own. Then the one section, "What
+  your agent asks of you": the Mac's password in macOS's own dialog, the
+  sign-ins, a Claude plan where the reader has none, and the reader's
+  choices. The page cuts the words at their first heading, as the Tools hub
+  cuts its own. It names no placeholder, no name of ours (site.7) and no
+  command, and has no script and no motion.
+- **The line is set by the page.** `src/pages/start.astro` sets it as text,
+  one sentence that names the skill by its name, so an agent with crew's
+  plugin finds it, and by its full address on the site, so an agent with
+  nothing installed reads it. The address is built from the site's own
+  address and base, so it moves with them and is the route that serves the
+  skill; no writer keeps it by hand.
+- **The skill is crew's, published as it stands.** The build serves
+  `plugin/skills/setting-up-crew/SKILL.md` of crew's tree at
+  `/start/setting-up-crew/SKILL.md`, from the release the devenv shell pins,
+  `devenv.yaml`'s input `crew`, given to the build as
+  `BOOMDRIVE_CREW_SKILL`, apart from the set's own pin of crew. The
+  repository holds no copy of its words, and no task reads them
+  (`no-task-reads-markdown`): `site:test` reads the built page and
+  stylesheet, the skill's size alone and the listing of `src` and `public`.
+  A new skill reaches the site by moving the input's tag.
+- **It reads like the rest of the site.** The line's block takes the page's
+  own tokens, so it follows light and dark, and wraps its line, breaking
+  the address where it must, so the whole line reads at phone width and the
+  page never scrolls sideways. The masthead names it "Start", after Tools.
+- **A Mac alone, for now.** crew's skill sets up an Apple silicon Mac and
+  stops on any other machine, so the page names a Mac alone; a NixOS
+  machine joins the page, as content work, when crew's skill sets one up.
 
 ## Content model
 
@@ -275,7 +278,7 @@ they were written against.
 
 ## The types
 
-Sixteen types; the first five are needed for version 1.
+Fifteen types; the first five are needed for version 1.
 
 | Type | Key fields | Why it exists |
 |---|---|---|
@@ -294,7 +297,6 @@ Sixteen types; the first five are needed for version 1.
 | Series | title, summary, items (ordered notes and videos) | An arc a reader can follow |
 | Release | component, version, date, launchNote, highlights | Every release is a launch |
 | Product | name, problem, status (idea, waitlist, beta, available), builtOn, principles | The paid side, shown only as a waitlist until it ships |
-| Step | title, at (its place on a Mac, on NixOS, or both), files (path, writes), test (project, name) | The quick start's steps, each a file the page shows as it stands and a test of the gate runs (site.8) |
 
 A component, for example:
 
