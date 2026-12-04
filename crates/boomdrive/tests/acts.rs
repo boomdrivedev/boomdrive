@@ -1,15 +1,20 @@
 //! A retry, a land, a drop, a priority and a done are Flume's own
-//! commands on the launch's place, never forced, each answered as Flume
-//! answered it (design Decision 9; the work-into-flume spec's "A retry, a
-//! land, a drop, a priority and a done are Flume's own commands on the
-//! launch's place"; Task notes 4.5; core.53). They run over a stub
-//! `flume` whose listing is Flume 0.4.1's own, so each launch is found by
-//! the mark the scratch host's places carry.
+//! commands on the launch's place, each answered as Flume answered it
+//! (design Decision 9; the work-into-flume spec's "A retry, a land, a
+//! drop, a priority and a done are Flume's own commands on the launch's
+//! place"; Task notes 4.5; core.53). They run over a stub `flume` whose
+//! listing is Flume 0.4.1's own, so each launch is found by the mark the
+//! scratch host's places carry. None is forced but a drop Flume refused
+//! as its agent not quiet, which is asked again forced after the runner's
+//! wait, over the fake Flume (the work-into-flume spec's "A drop Flume
+//! refuses as its agent not quiet is asked again, forced, after a set
+//! wait").
 
 mod fakes;
 
+use boomdrive::carry::DROP_WAIT;
 use boomdrive::facts;
-use boomdrive::flume::{Cli, Reply, Unrun};
+use boomdrive::flume::{Act, Cli, Reply, Unrun};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{ActSort, Id, Outcome, Want};
 use fakes::{act, offer, place_of, Bench, Call, Stub};
@@ -169,7 +174,8 @@ fn a_done() {
 }
 
 /// A refusal carried with Flume's words: Flume 0.4.1 refuses a retry of
-/// a place whose agent is not quiet, and the runner never forces it.
+/// a place whose agent is not quiet, and the runner never forces it (the
+/// work-into-flume spec's "A refusal of a retry is never forced").
 #[test]
 fn a_refusal_carried_with_flumes_words() {
     let stub = Stub::new();
@@ -193,6 +199,152 @@ fn a_refusal_carried_with_flumes_words() {
     for call in stub.calls() {
         assert!(!call.iter().any(|arg| arg == "--force"), "{call:?}");
     }
+}
+
+/// Flume's words for a drop of the fake's place whose agent `identity`
+/// is not quiet.
+fn not_quiet(identity: &str) -> String {
+    format!("the agent {identity} is not quiet; ask again forced to end it")
+}
+
+/// The agent of the place a drop is refused for.
+const AGENT: &str = "flume:2867c6a5947d:fix--a:code:1";
+
+/// A pass over the fake Flume launching `a` and dropping it as `a/drop`.
+fn dropping() -> (Bench, Fake, String) {
+    let bench = Bench::new();
+    let plane = Fake::holding(vec![
+        Want::Offer(offer("a", "a")),
+        act("a/drop", "a", ActSort::Drop),
+    ]);
+    (bench, plane, fakes::place_of("a"))
+}
+
+/// The work-into-flume spec's "A drop refused as not quiet is asked again
+/// and forced", the regression of a dropped place whose agent was not
+/// quiet coding on to its submission: Flume refuses the drop, the runner
+/// says so, waits [`DROP_WAIT`] on its clock and asks again forced, and
+/// the act's one answer, reported, is the forced drop's.
+#[test]
+fn a_drop_refused_as_not_quiet_is_asked_again_and_forced() {
+    let (bench, mut plane, p) = dropping();
+    bench.flume.not_quiet(&p, AGENT);
+    let (passed, lines) = bench.pass(&mut plane);
+    assert!(passed.reported);
+    assert_eq!(
+        bench.flume.acts(),
+        [
+            (p.clone(), Act::Drop { force: false }),
+            (p.clone(), Act::Drop { force: true }),
+        ]
+    );
+    assert_eq!(bench.pauses.waits(), [DROP_WAIT]);
+    assert_eq!(DROP_WAIT.as_secs(), 60);
+    let acted = &bench.report().acts[&Id::new("a/drop")];
+    assert_eq!(
+        (acted.outcome, acted.words.as_deref()),
+        (Outcome::Done, None)
+    );
+    let refused = format!(
+        "a/drop: drop of a at {p}: refused by Flume: {}: asked again forced in 60s",
+        not_quiet(AGENT)
+    );
+    let done = format!("a/drop: drop of a at {p}: done");
+    let at = |line: &str| lines.iter().position(|said| said == line);
+    assert!(
+        at(&refused) < at(&done) && at(&refused).is_some(),
+        "{lines:?}"
+    );
+    for report in plane.reports() {
+        if let Some(acted) = report.acts.get(&Id::new("a/drop")) {
+            assert_eq!(acted.outcome, Outcome::Done, "the refusal reported");
+        }
+    }
+}
+
+/// The work-into-flume spec's "A drop refused for another reason is not
+/// forced".
+#[test]
+fn a_drop_refused_for_another_reason_is_not_forced() {
+    let (bench, mut plane, p) = dropping();
+    let reason = "the place fix--a-notes on its branch bolt/a is live";
+    bench
+        .flume
+        .act_answers(&p, Ok(Reply::Refused(reason.to_string())));
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        bench.flume.acts(),
+        [(p.clone(), Act::Drop { force: false })]
+    );
+    assert!(bench.pauses.waits().is_empty());
+    let acted = &bench.report().acts[&Id::new("a/drop")];
+    assert_eq!(
+        (acted.outcome, acted.words.as_deref()),
+        (Outcome::Refused, Some(reason))
+    );
+    assert!(lines.contains(&format!(
+        "a/drop: drop of a at {p}: refused by Flume: {reason}"
+    )));
+}
+
+/// The work-into-flume spec's "A forced drop refused".
+#[test]
+fn a_forced_drop_refused() {
+    let (bench, mut plane, p) = dropping();
+    bench.flume.not_quiet(&p, AGENT);
+    let reason = "the agent flume:1:a:code:1 did not end: the terminal is gone";
+    bench
+        .flume
+        .act_answers(&p, Ok(Reply::Refused(reason.to_string())));
+    bench.pass(&mut plane);
+    assert_eq!(
+        bench.flume.acts(),
+        [
+            (p.clone(), Act::Drop { force: false }),
+            (p.clone(), Act::Drop { force: true }),
+        ]
+    );
+    let acted = &bench.report().acts[&Id::new("a/drop")];
+    assert_eq!(
+        (acted.outcome, acted.words.as_deref()),
+        (Outcome::Refused, Some(reason))
+    );
+}
+
+/// The work-into-flume spec's "The runner stops during the wait": no
+/// forced drop is run and no answer kept, and the next pass carries the
+/// act out again from its unforced drop.
+#[test]
+fn the_runner_stops_during_the_wait() {
+    let (bench, mut plane, p) = dropping();
+    bench.flume.not_quiet(&p, AGENT);
+    bench.pauses.stopped(true);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        bench.flume.acts(),
+        [(p.clone(), Act::Drop { force: false })]
+    );
+    assert!(!bench.report().acts.contains_key(&Id::new("a/drop")));
+    assert!(
+        lines.contains(&format!(
+            "a/drop: drop of a at {p}: not carried out: the runner stopped before it asked again forced"
+        )),
+        "{lines:?}"
+    );
+    bench.flume.take_calls();
+    bench.pauses.stopped(false);
+    bench.pass(&mut plane);
+    assert_eq!(
+        bench.flume.acts(),
+        [
+            (p.clone(), Act::Drop { force: false }),
+            (p.clone(), Act::Drop { force: true }),
+        ]
+    );
+    assert_eq!(
+        bench.report().acts[&Id::new("a/drop")].outcome,
+        Outcome::Done
+    );
 }
 
 /// An act Flume could not be run for is kept unanswered, named, and

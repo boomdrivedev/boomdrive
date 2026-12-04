@@ -33,7 +33,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::os::unix::process::ExitStatusExt;
 use std::path::{Path, PathBuf};
 use std::process::Output;
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -124,6 +124,8 @@ struct State {
     tidied_at: u64,
     /// Every call left unrun, with these words.
     unrun: Option<String>,
+    /// The identity of each place's agent that is not quiet, by its place.
+    not_quiet: BTreeMap<String, String>,
     calls: Vec<Call>,
     /// What Flume does on its own while the next launch or act runs.
     meanwhile: Option<Meanwhile>,
@@ -332,6 +334,16 @@ impl FakeFlume {
     /// own settling moves a place on while the runner waits on a command.
     pub fn meanwhile(&self, then: impl FnOnce(&FakeFlume) + Send + 'static) {
         self.state().meanwhile = Some(Box::new(then));
+    }
+
+    /// The place at `place` standing with its agent `identity` not quiet:
+    /// its unforced drop or done is refused in Flume's own words, and a
+    /// forced drop acts on it (flume-never-ends-an-agent-that-is-not-
+    /// quiet-unless-forced).
+    pub fn not_quiet(&self, place: &str, identity: &str) {
+        self.state()
+            .not_quiet
+            .insert(place.to_string(), identity.to_string());
     }
 
     /// The launch named `name`, or the act on the place `name`, held while
@@ -551,6 +563,13 @@ impl Flume for FakeFlume {
         }
         self.held(place);
         self.settle();
+        if matches!(act, Act::Drop { force: false } | Act::Done) {
+            if let Some(identity) = self.state().not_quiet.get(place) {
+                return Ok(Reply::Refused(format!(
+                    "the agent {identity} is not quiet; ask again forced to end it"
+                )));
+            }
+        }
         if let Some(reply) = self.state().acts.get(place) {
             return reply.clone();
         }
@@ -571,7 +590,7 @@ impl Flume for FakeFlume {
             // A hold changes no place the fake keeps: Flume answers it as
             // any act (Flume's 130).
             Act::Hold { .. } => "hold",
-            Act::Drop => "drop",
+            Act::Drop { .. } => "drop",
             Act::Priority(_) => "priority",
             Act::Done => "done",
         };
@@ -579,8 +598,8 @@ impl Flume for FakeFlume {
             // A drop or a done is an end pending for the place's recipients
             // that are no role's address, the runner's among them, and Flume
             // keeps the place's record while it is (Flume record 0060).
-            Act::Drop | Act::Done if self.held_for_runner(place) => {
-                let over = if *act == Act::Drop { "dropped" } else { "done" };
+            Act::Drop { .. } | Act::Done if self.held_for_runner(place) => {
+                let over = if *act == Act::Done { "done" } else { "dropped" };
                 let at = {
                     let mut state = self.state();
                     state.tidied_at += 1;
@@ -589,7 +608,7 @@ impl Flume for FakeFlume {
                 let key = format!("over/{over}");
                 self.tidy_over(place, json!(over), &key, at, &[flume::RECIPIENT]);
             }
-            Act::Drop | Act::Done => self.tidy(place),
+            Act::Drop { .. } | Act::Done => self.tidy(place),
             Act::Priority(priority) => self.set(place, "priority", json!(priority)),
             Act::Retry { .. } | Act::Confirm { .. } | Act::Hold { .. } => {}
         }
@@ -863,6 +882,40 @@ pub struct Bench {
     elsewhere: Elsewhere,
     notices: Notices,
     events: Receiver<Event>,
+    /// Each wait the runner's pause was asked for, and whether the runner
+    /// reads as stopped.
+    pub pauses: Arc<Pauses>,
+    /// The runner's pause the bench's carriers take, over `pauses`.
+    pause: Box<dyn Fn(Duration) -> bool + Send + Sync>,
+}
+
+/// The runner's pause as a bench gives it: each wait recorded and none
+/// waited, so no test waits in real time (a-gate-test-asserts-no-real-
+/// time-bound), and the runner read as running until a test stops it.
+#[derive(Debug, Default)]
+pub struct Pauses {
+    waits: Mutex<Vec<Duration>>,
+    stopped: AtomicBool,
+}
+
+impl Pauses {
+    /// Records `wait`, waits none of it, and says whether the runner is
+    /// still running.
+    fn pause(&self, wait: Duration) -> bool {
+        self.waits.lock().expect("the waits").push(wait);
+        !self.stopped.load(Ordering::SeqCst)
+    }
+
+    /// Each wait asked, in order.
+    pub fn waits(&self) -> Vec<Duration> {
+        self.waits.lock().expect("the waits").clone()
+    }
+
+    /// The runner read as stopped during each wait from now, or running
+    /// again.
+    pub fn stopped(&self, stopped: bool) {
+        self.stopped.store(stopped, Ordering::SeqCst);
+    }
 }
 
 impl Bench {
@@ -876,6 +929,8 @@ impl Bench {
             said.lock().expect("the relay's lines").push(line);
         });
         let report_file = ReportFile::new(&report::control_dir(&dir.path().join("data")));
+        let pauses = Arc::new(Pauses::default());
+        let paused = Arc::clone(&pauses);
         let bench = Bench {
             relays,
             relay_lines,
@@ -893,6 +948,8 @@ impl Bench {
             elsewhere: Elsewhere::default(),
             notices: Notices::new(events),
             events: received,
+            pauses,
+            pause: Box::new(move |wait| paused.pause(wait)),
         };
         let container = bench.container(KEPT);
         fs::create_dir_all(&container).expect("the clone's container");
@@ -972,7 +1029,13 @@ impl Bench {
             reach: &self.reach,
             least: &self.least,
             elsewhere: &self.elsewhere,
+            pause: self.pause(),
         }
+    }
+
+    /// The runner's pause, over [`Bench::pauses`].
+    pub fn pause(&self) -> boomdrive::hands::Pause<'_> {
+        &*self.pause
     }
 
     /// The report the file holds.

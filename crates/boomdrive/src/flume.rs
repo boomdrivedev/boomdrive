@@ -1,7 +1,8 @@
 //! Flume's command line (design Decision 9), the one way the runner
 //! reaches Flume (record 0001). Every call puts `--json` first and runs
 //! with `FLUME_RECIPIENT` unset, so a place's recipients are only those
-//! its launch names, and none passes `--force`. A launch that names
+//! its launch names, and none passes `--force` but a drop asked again
+//! after Flume refused it as its agent not quiet. A launch that names
 //! recipients names the runner one more, [`RECIPIENT`], and one that names
 //! none, of a control plane read through the runner, names the runner
 //! alone, so Flume owes it each end of the place, holding the place's
@@ -12,7 +13,8 @@
 //! `--kinds`, since where a host's kinds come from is its Flume
 //! configuration's (core.5), and every other flag only where the launch
 //! gives it. Each answer is read by Flume's exit and kept as Flume gave
-//! it: the runner rewrites, summarises and judges none (core.1).
+//! it: the runner rewrites and summarises none, and reads of a refusal
+//! only whether it names the agent not quiet, [`not_quiet`] (core.1).
 
 use serde::de::IgnoredAny;
 use serde::Deserialize;
@@ -146,9 +148,24 @@ pub enum Act {
         words: String,
         bound_interval: u64,
     },
-    Drop,
+    /// Flume's drop, `--force` where `force`: the drop asked again once
+    /// Flume refused it as its agent not quiet, which Flume's force ends
+    /// (flume-never-ends-an-agent-that-is-not-quiet-unless-forced).
+    Drop {
+        force: bool,
+    },
     Priority(i64),
     Done,
+}
+
+/// Whether `reason`, Flume's refusal of an act on a place, refuses it as
+/// the place's agent not quiet, which Flume ends only when its caller
+/// forces the act. Flume words it `the agent <identity> is not quiet; ask
+/// again forced to end it`, and its conformance suite holds every such
+/// refusal to the words read here
+/// (flume-never-ends-an-agent-that-is-not-quiet-unless-forced).
+pub fn not_quiet(reason: &str) -> bool {
+    reason.contains("not quiet")
 }
 
 /// Flume's answer, read by its exit.
@@ -382,7 +399,13 @@ fn act_args(place: &str, act: &Act) -> Vec<OsString> {
             "--".into(),
             words.into(),
         ],
-        Act::Drop => vec!["drop".into(), place.into()],
+        Act::Drop { force } => {
+            let mut args: Vec<OsString> = vec!["drop".into(), place.into()];
+            if *force {
+                args.push("--force".into());
+            }
+            args
+        }
         Act::Priority(priority) => {
             vec!["priority".into(), place.into(), priority.to_string().into()]
         }
@@ -526,6 +549,23 @@ mod tests {
                 )),
                 "{said:?}"
             );
+        }
+    }
+
+    #[test]
+    fn a_refusal_as_not_quiet() {
+        for reason in [
+            "the agent flume:2867c6a5947d:fix--lexer:code:1 is not quiet; ask again forced to end it",
+            "the agent a is not quiet",
+        ] {
+            assert!(not_quiet(reason), "{reason:?}");
+        }
+        for reason in [
+            "the place fix--a-notes on its branch bolt/a is live",
+            "the agent flume:1:a:code:1 did not end: the terminal is gone",
+            "",
+        ] {
+            assert!(!not_quiet(reason), "{reason:?}");
         }
     }
 

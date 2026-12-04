@@ -692,29 +692,37 @@ fn two_parts_launch_into_one_clone_at_once() {
     let wake = move || {
         let _ = rang.send(());
     };
-    boomdrive::hands::carried(&home.flume, &home.sluice, &home.locks, &wake, |underway| {
-        carrier.carry_pass(&mut home_plane, underway, &mut |_| {});
-        // home's `flume launch` is running, and holds the clone's lock.
-        while !home.flume.launches().iter().any(|args| args.name == "a") {
-            thread::sleep(Duration::from_millis(5));
-        }
-        let (_, during) = work.pass_of("work", &work.flume, &mut work_plane);
-        assert_eq!(
-            during,
-            [format!("work/1: launched at {}", fakes::place_of("b"))]
-        );
-        assert!(!underway.idle(), "home's launch still runs");
-        open.store(true, Ordering::SeqCst);
-        let mut lines = Vec::new();
-        while !underway.idle() || lines.is_empty() {
-            woke.recv_timeout(Duration::from_secs(10)).unwrap();
-            carrier.collect(&mut home_plane, underway, &mut |line| lines.push(line));
-        }
-        assert_eq!(
-            lines,
-            [format!("home/1: launched at {}", fakes::place_of("a"))]
-        );
-    });
+    let pause = home.pause();
+    boomdrive::hands::carried(
+        &home.flume,
+        &home.sluice,
+        &home.locks,
+        &wake,
+        pause,
+        |underway| {
+            carrier.carry_pass(&mut home_plane, underway, &mut |_| {});
+            // home's `flume launch` is running, and holds the clone's lock.
+            while !home.flume.launches().iter().any(|args| args.name == "a") {
+                thread::sleep(Duration::from_millis(5));
+            }
+            let (_, during) = work.pass_of("work", &work.flume, &mut work_plane);
+            assert_eq!(
+                during,
+                [format!("work/1: launched at {}", fakes::place_of("b"))]
+            );
+            assert!(!underway.idle(), "home's launch still runs");
+            open.store(true, Ordering::SeqCst);
+            let mut lines = Vec::new();
+            while !underway.idle() || lines.is_empty() {
+                woke.recv_timeout(Duration::from_secs(10)).unwrap();
+                carrier.collect(&mut home_plane, underway, &mut |line| lines.push(line));
+            }
+            assert_eq!(
+                lines,
+                [format!("home/1: launched at {}", fakes::place_of("a"))]
+            );
+        },
+    );
 }
 
 /// The clones spec's "A clone let go before the launch": a pass finds
