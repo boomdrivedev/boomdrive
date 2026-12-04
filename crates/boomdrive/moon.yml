@@ -31,13 +31,11 @@ tasks:
   # nix/tests/clone-dirs.json the table of the clone folders the modules
   # name, which the runner's own `clone::container` is held to,
   # nix/tests/view-dirs.json the table of the views the modules give crew,
-  # which the runner's own `config::view_path` is held to, and
-  # site/src/start the quick start's steps, which tests/quick_start.rs runs
-  # as they stand, with the stand-in for Claude Code its feature stand-in
-  # builds; tests/rules.rs reads every project's moon.yml, the workspace's
-  # list of them and sluice's policy, .config/sluice.toml.
+  # which the runner's own `config::view_path` is held to; tests/rules.rs
+  # reads every project's moon.yml, the workspace's list of them and
+  # sluice's policy, .config/sluice.toml.
   test:
-    command: 'cargo nextest run -p boomdrive --features stand-in'
-    inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml', '/flake.lock', '/nix/tests/files/**/*', '/nix/tests/data-dirs.json', '/nix/tests/clone-dirs.json', '/nix/tests/view-dirs.json', '/site/src/start/**/*', '/.moon/workspace.yml', '/moon.yml', '/nix/moon.yml', '/site/moon.yml', '/models/moon.yml', '/.config/sluice.toml', '$BOOMDRIVE_SET_FLUME', '$BOOMDRIVE_SET_SLUICE']
+    command: 'cargo nextest run -p boomdrive'
+    inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml', '/flake.lock', '/nix/tests/files/**/*', '/nix/tests/data-dirs.json', '/nix/tests/clone-dirs.json', '/nix/tests/view-dirs.json', '/.moon/workspace.yml', '/moon.yml', '/nix/moon.yml', '/site/moon.yml', '/models/moon.yml', '/.config/sluice.toml', '$BOOMDRIVE_SET_FLUME', '$BOOMDRIVE_SET_SLUICE']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
