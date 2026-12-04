@@ -63,3 +63,9 @@ The requirements that ask the reader to run no command hold: neither section set
 The fifteen removed requirements leave nothing behind: their files, records, collection, tests, feature and binary are gone, and each Migration names what stands in their place.
 
 The design's departure from `the-quick-start-is-one-line-a-person-gives-their-agent@73fd25b94c40` (an Apple silicon Mac alone, no NixOS machine) is named in design.md with its reason, and the page and README hold to it.
+
+## The archive
+
+`devenv shell -- openspec archive the-quick-start-is-one-line-for-an-agent --yes`: exit 0, `Task status: ✓ Complete`, `quick-start: update`, `+ 5 added, ~ 2 modified, - 15 removed`, `Change 'the-quick-start-is-one-line-for-an-agent' archived as '2026-12-04-the-quick-start-is-one-line-for-an-agent'`. It warned, without blocking, that the proposal has more than 10 deltas. `devenv shell -- openspec validate --specs --strict` after it: `Totals: 29 passed, 0 failed`.
+
+The quick-start spec's Purpose still reads as the steps' page did: "on an Apple silicon Mac or a NixOS machine … each step's text a file the page shows as it stands and a test of the gate runs as it stands". The tasks' workflow follow-up asks that it say the quick start is one line a person gives their coding agent. No OpenSpec command writes a Purpose, and this stage writes no spec by hand (the repository's rule: never edit a spec file directly), so the Purpose stands as the archive left it. Its requirements, which bind, are the change's. A later OpenSpec change, or the person, rewrites the Purpose.
