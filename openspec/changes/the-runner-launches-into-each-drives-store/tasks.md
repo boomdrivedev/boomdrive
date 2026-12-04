@@ -7,7 +7,7 @@
 
 ## 2. weir's crates at 4ab932d, and weir-attach
 
-- [ ] 2.1 `Cargo.toml` takes `weir-signals`, `weir-capture`, `weir-branch` and `weir-bounded` at `4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3`, and `weir-attach` there too, with its comment; `crates/boomdrive/Cargo.toml` takes `weir-attach`; `Cargo.lock` follows; `crates/boomdrive/tests/inboxes.rs` gives `weir_capture::Capture` its `facts` and `weir_capture::Taken` its `rule_move` (Decision 3). True when `devenv shell -- cargo test -p boomdrive --test inboxes` passes.
+- [x] 2.1 `Cargo.toml` takes `weir-signals`, `weir-capture`, `weir-branch` and `weir-bounded` at `4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3`, and `weir-attach` there too, with its comment; `crates/boomdrive/Cargo.toml` takes `weir-attach`; `Cargo.lock` follows; `crates/boomdrive/tests/inboxes.rs` gives `weir_capture::Capture` its `facts` and `weir_capture::Taken` its `rule_move` (Decision 3). True when `devenv shell -- cargo test -p boomdrive --test inboxes` passes.
 - [ ] 2.2 crew's implementation reads and writes crew's state repository as before at weir `4ab932d` (Decision 3). True when `sluice exec main -- moon run boomdrive-crew:test` passes.
 - [ ] 2.3 `nix/packages/git-crates.nix` holds one entry for each git package of `Cargo.lock`, each at `4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3` with the hash `sha256-gFg8Dv2hCyjL8rcXwFJ5VHV2N4V6MSBH60zRlVyvx8A=` (Decision 3; family-packages, "The runner's git crates are hashed at the revision the lock names"). True when `sluice exec main -- moon run nix:test` passes.
 

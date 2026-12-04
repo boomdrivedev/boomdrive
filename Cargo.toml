@@ -30,7 +30,7 @@ time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 # (design Decision 6).
 serde_json = { version = "1", features = ["raw_value"] }
 # The inbox's layout and records, read by weir's crate at one revision of
-# weir's main, the four moved together by a chore when weir changes
+# weir's main, the five moved together by a chore when weir changes
 # (design Decision 14). weir-capture's capture is what a test takes into an
 # inbox by weir's own write (Task notes 5.2), and crew's records are read
 # and written by its recutils reader and writer. weir-branch reads crew's
@@ -40,12 +40,17 @@ serde_json = { version = "1", features = ["raw_value"] }
 # the runner's own git calls to a remote to the family's limit, or to the
 # runner's halt, which its stop sets, in a process group of its own (weir
 # record 0008 as amended 2026-11-12; record 0042 as amended on 2026-11-11
-# and 2026-11-12; core.58). The revision is 5e3f128 or later, the first on
-# weir's main whose weir-bounded holds the halt.
-weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "5e3f1286d7572a4c70b5e61600f2d50609793820" }
-weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "5e3f1286d7572a4c70b5e61600f2d50609793820" }
-weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "5e3f1286d7572a4c70b5e61600f2d50609793820" }
-weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "5e3f1286d7572a4c70b5e61600f2d50609793820" }
+# and 2026-11-12; core.58). weir-attach reads the drives each account's
+# host.toml names, the one reader of the file each tool of the host reads
+# it through (a-hosts-attachment-lies-in-flumes-configuration-folder; the
+# change the-runner-launches-into-each-drives-store, design Decision 3).
+# The revision is 4ab932d, the one flume v0.41.0 takes, so the runner
+# reads host.toml in the form the set's flume writes.
+weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
+weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
+weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
+weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
+weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
 # The digest an inbox item's brief is carried by (design Decision 14).
 sha2 = "0.10"
 sha1 = "0.11"
