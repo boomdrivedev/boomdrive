@@ -7,7 +7,7 @@
 ## 2. The step tests go
 
 - [x] 2.1 `crates/boomdrive/tests/quick_start.rs` and `crates/boomdrive/tests/stand-in/claude.rs` are removed; `crates/boomdrive/Cargo.toml` loses the feature `stand-in`, the binary `boomdrive-stand-in` and their comments; `crates/boomdrive/moon.yml`'s `test` runs `cargo nextest run -p boomdrive`, its inputs lose `/site/src/start/**/*`, and its comment no longer names the quick start or the stand-in; `tests/common/stand.rs`'s header says setup's tests write the stand-ins, naming no quick start (design Decision 5). True when `sluice exec main -- moon run boomdrive:lint` passes and `devenv shell -- cargo test -p boomdrive --test rules` passes.
-- [ ] 2.2 `nix/tests/quick-start.nix` is removed and `nix/tests/default.nix` imports it no longer; `nix/moon.yml`'s `test` loses the input `/site/src/start/**/*` and its comment names README's examples alone (design Decision 5). True when `sluice exec main -- moon run nix:test` passes.
+- [x] 2.2 `nix/tests/quick-start.nix` is removed and `nix/tests/default.nix` imports it no longer; `nix/moon.yml`'s `test` loses the input `/site/src/start/**/*` and its comment names README's examples alone (design Decision 5). True when `sluice exec main -- moon run nix:test` passes.
 
 ## 3. The site gives the line and publishes the skill
 
