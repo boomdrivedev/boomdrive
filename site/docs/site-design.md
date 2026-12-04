@@ -57,7 +57,7 @@ first publish from Boomdrive's own repository.
 | Uses | The stack we run, by category: harnesses, multiplexer and plugins, worktrees, secrets, toolchain, our own tools | Current; each context records past stacks | Month 2 |
 | Roadmap | Everything we know is coming, by status from idea to released | Current | Month 2 |
 | Tools | The hub of the Boomdrive family, at `/tools/`: the family's loop drawn, a card per member, and how each tool stands alone and the Method joins them (see "The Tools hub" below). Each tool's own documentation is on its own site; the shell, moon and hook configurations we publish join the hub as each is released | Changes when a member joins the family or its status changes | Yes |
-| Start | The quick start, at `/start/`: one line a reader gives their coding agent, naming crew's setup skill, which the site publishes from crew's tree, with what to bring and what the agent asks (see "The quick start" below) | Changes with crew's setup skill | At the first publish from Boomdrive's repository |
+| Start | The quick start, at `/start/`: one line a reader gives their coding agent, naming crew's setup skill, which the site publishes from crew's tree, with what to bring, the agent's steps with what each asks, and a short guide to the drive's first planning cycle (see "The quick start" below) | Changes with crew's setup skill and crew's planning cycle | At the first publish from Boomdrive's repository |
 | About | Who we are, learning in public, how we treat client work | Rarely | Yes |
 
 ## How Home and the Method read
@@ -219,18 +219,32 @@ holds the hub every family site's footer links to,
 One page, `/start/`, gives the reader one line to paste into Claude Code,
 and their agent sets up a drive of crew's on an Apple silicon Mac by crew's
 setup skill, `setting-up-crew` (Boom:
-`the-quick-start-is-one-line-a-person-gives-their-agent`).
+`the-quick-start-is-one-line-a-person-gives-their-agent`). The page then
+says what the agent does and asks, and how the reader takes the drive's
+first planning cycle once it is up.
 
-- **The lede, the line, then the asks.** The page's words are
-  `src/content/pages/start.md`, so Vale reads them. Before their first
-  heading is the lede: what the one line does, and what the reader brings,
-  an Apple silicon Mac, a GitHub account and Claude Code, each with its own
-  link. Then the line, in a block of its own. Then the one section, "What
-  your agent asks of you": the Mac's password in macOS's own dialog, the
-  sign-ins, a Claude plan where the reader has none, and the reader's
-  choices. The page cuts the words at their first heading, as the Tools hub
-  cuts its own. It names no placeholder, no name of ours (site.7) and no
-  command, and has no script and no motion.
+- **The lede, the line, the agent's steps, then the first planning
+  cycle.** The page's words are `src/content/pages/start.md`, so Vale
+  reads them and the content kind keeps them. Before their first heading
+  is the lede: what the one line does, what the reader brings, an Apple
+  silicon Mac, a GitHub account and Claude Code, each with its own link,
+  and, last, what the agent asks: the Mac's password, the sign-ins, a
+  Claude plan where the reader has none, and the reader's choices. Then
+  the line, in a block of its own. Then two sections, each a numbered
+  list: "What your agent does", the skill's steps in their order, one line
+  each, what a step asks of the reader in bold at that step, then a
+  sentence on a Mac that has a nix-darwin flake already; and "Your first
+  planning cycle", from opening the drive's console and telling its agent
+  what to build, through approving the planner's bolt on a card and
+  answering the reviewer's, to the bolt landing on the repository's main
+  branch. The page cuts the words at each heading, as the Tools hub cuts
+  its own, and sets each part after the line in a section of its own,
+  which takes the site's own styles for a heading and a list. The steps
+  are the skill's in the site's words and copy no sentence of the skill's;
+  the console's agent is named for its place, since the glossary's
+  `operator` is the reader. The page names no placeholder, no name of
+  ours (site.7) and no command, sets no word as code, and has no script
+  and no motion.
 - **The line is set by the page.** `src/pages/start.astro` sets it as text,
   one sentence that names the skill by its name, so an agent with crew's
   plugin finds it, and by its full address on the site, so an agent with
@@ -243,9 +257,11 @@ setup skill, `setting-up-crew` (Boom:
   `devenv.yaml`'s input `crew`, given to the build as
   `BOOMDRIVE_CREW_SKILL`, apart from the set's own pin of crew. The
   repository holds no copy of its words, and no task reads them
-  (`no-task-reads-markdown`): `site:test` reads the built page and
-  stylesheet, the skill's size alone and the listing of `src` and `public`.
-  A new skill reaches the site by moving the input's tag.
+  (`no-task-reads-markdown`): `site:test` reads the built page's structure
+  and stylesheet, never a section's words, the skill's size alone and the
+  listing of `src` and `public`. A new skill reaches the site by moving the
+  input's tag; the chore that moves it reads the skill's steps against the
+  page's list, and a step added or taken away is content work.
 - **It reads like the rest of the site.** The line's block takes the page's
   own tokens, so it follows light and dark, and wraps its line, breaking
   the address where it must, so the whole line reads at phone width and the
