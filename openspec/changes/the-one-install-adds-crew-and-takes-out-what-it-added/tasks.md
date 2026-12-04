@@ -29,7 +29,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 6. The specs
 
-- [ ] 6.1 The change's delta passes OpenSpec's strict check. True when `devenv shell -- openspec validate the-one-install-adds-crew-and-takes-out-what-it-added --strict` passes.
+- [x] 6.1 The change's delta passes OpenSpec's strict check. True when `devenv shell -- openspec validate the-one-install-adds-crew-and-takes-out-what-it-added --strict` passes.
 
 ## Workflow follow-up
 
