@@ -237,25 +237,33 @@ for shell in $shells; do
   system='' machine='' substituters='' keys='' tee_exit='' installed_version='' flume_exit='' page=''
   profile='' revision='' loaded='' bootout_exit='' remove_exit=''
 
-  # Scenario: A flag that is not the install's.
-  with="nix"
-  run unknown --yes --control-plane https://plane.example
-  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
-    pass "$shell: a flag that is not the install's exits 2 and runs nothing"
-  else
-    fail "$shell: a flag that is not the install's exits $code, or runs something: $said"
-  fi
-
-  # Scenario: Part of the attach command.
-  run part --yes --cloud "$cloud"
-  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
-    case $said in
-    *--code*) pass "$shell: part of the attach command exits 2, names --code and runs nothing" ;;
-    *) fail "$shell: part of the attach command exits 2 without naming --code: $said" ;;
-    esac
-  else
-    fail "$shell: part of the attach command exits $code, or runs something: $said"
-  fi
+  # The command line's refusals, one case of install-cases/usage/ for
+  # each kind: A flag that is not the install's, Part of the attach
+  # command and The uninstall with an attach command among them. A case's
+  # first line is the flags, as sh words, and the rest the install's
+  # answer, its exit then its words, compared as they are
+  # (wrong-input-is-one-table-of-cases-for-each-input; design Decision 6).
+  with="nix flume boomdrive launchctl id"
+  for case_file in "$tree"/install-cases/usage/*; do
+    name=${case_file##*/}
+    flags=$(sed -n 1p "$case_file")
+    want=$(sed 1d "$case_file")
+    eval "set -- $flags"
+    run "usage-$name" "$@"
+    got=$(printf 'exit %s\n%s' "$code" "$said")
+    if [ "$got" = "$want" ] && [ ! -s "$log" ]; then
+      pass "$shell: install-cases/usage/$name answers as the case gives and runs nothing"
+    elif [ -s "$log" ]; then
+      fail "$shell: install-cases/usage/$name runs a program:
+$(cat "$log")"
+    else
+      fail "$shell: install-cases/usage/$name answers otherwise than the case gives.
+The case gives:
+$want
+The install answers:
+$got"
+    fi
+  done
 
   # Scenario: Linux.
   system=Linux machine=aarch64

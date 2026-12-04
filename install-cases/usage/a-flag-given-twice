@@ -1,0 +1,5 @@
+--cloud https://cloud.example --cloud https://other.example --code a-one-time-code
+exit 2
+install: --cloud is given twice
+usage: install.sh [--yes] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]

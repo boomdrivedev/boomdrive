@@ -1,0 +1,5 @@
+--yes --control-plane https://plane.example
+exit 2
+install: --control-plane is no flag of the install
+usage: install.sh [--yes] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]

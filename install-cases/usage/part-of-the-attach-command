@@ -1,0 +1,5 @@
+--yes --cloud https://cloud.example
+exit 2
+install: the attach command takes --cloud <address> and --code <code> together
+usage: install.sh [--yes] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]
