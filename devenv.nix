@@ -2,6 +2,7 @@
   pkgs,
   lib,
   config,
+  inputs,
   ...
 }:
 
@@ -393,6 +394,13 @@ in
   # The site's packages, given to site:install by their store path
   # (site/scripts/install.sh).
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
+
+  # crew's setup skill, from crew's tree at the tag devenv.yaml's input
+  # `crew` names, given to site:build by its store path: the build publishes
+  # this file, as it stands, at /boomdrive/start/setting-up-crew/SKILL.md
+  # (src/pages/start/setting-up-crew/SKILL.md.ts). A new skill reaches the
+  # site by moving the input's tag and running `devenv update crew`.
+  env.BOOMDRIVE_CREW_SKILL = "${inputs.crew}/plugin/skills/setting-up-crew/SKILL.md";
 
   # The set's Flume and sluice, given to the runner's tests by their paths
   # (crates/boomdrive/tests/family.rs) and on no PATH, so a shell's `sluice

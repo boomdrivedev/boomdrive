@@ -5,170 +5,80 @@ Boomdrive's quick start, the site's page `/start/`, which takes a stranger with 
 
 ## Requirements
 
-### Requirement: The quick start is one page of a Mac's steps and NixOS's
+### Requirement: The quick start names none of ours
 
-The site SHALL serve the quick start at `/boomdrive/start/`, titled `Quick start`, linked from the masthead's sections as `Start`. It SHALL open on the words of `src/content/pages/start.md`, then show the section `On a Mac` and the section `On NixOS`, each holding its steps in their order, numbered from 1. Every step SHALL be on the page with no script, and the page SHALL hold no script of its own.
+Nothing on the quick start SHALL name a drive or a machine of the fleet's contexts, and the page SHALL present no name of ours as the reader's own (site.7; Boom: `our-fleets-names-appear-only-on-measurement-and-field-note-pages`).
 
-#### Scenario: The page and its two ways
+#### Scenario: None of our drives or machines
+
+- **WHEN** `site:test` reads every drive's and machine's name in `site/src/content/contexts/contexts.yaml`
+- **THEN** none appears on the built quick start
+
+### Requirement: The page's blocks follow the reader's theme and width
+
+The line's block SHALL take its colours from the page's own tokens, carrying no colour of its own, so it follows light and dark as the page does. It SHALL wrap the line at the page's width, breaking the address where it must, so the whole line reads at phone width and the page never scrolls sideways.
+
+#### Scenario: No colour of its own
+
+- **WHEN** `site:test` reads the built quick start and the site's built stylesheet
+- **THEN** the line's block carries no `style` attribute, and the stylesheet's rule for it sets no colour but the page's tokens
+
+#### Scenario: A long line at phone width
+
+- **WHEN** `site:test` reads the site's built stylesheet
+- **THEN** the line's block wraps its line, `white-space: pre-wrap`, and breaks a word where it must, `overflow-wrap: anywhere`
+
+### Requirement: The quick start is one line for a coding agent
+
+The site SHALL serve the quick start at `/boomdrive/start/`, titled `Quick start`, linked from the masthead's sections as `Start`. It SHALL open on a lede that says what the reader brings: an Apple silicon Mac, a GitHub account and Claude Code. Then it SHALL show the line in one block of its own, then the agent's steps, then the guide to the drive's first planning cycle, each a section of its own. The page SHALL hold no script.
+
+#### Scenario: The page in its order
 
 - **WHEN** `site:test` reads `site/dist/start/index.html`
-- **THEN** it holds the lede, then the section `On a Mac` with each Mac step numbered in order, then the section `On NixOS` with each NixOS step numbered in order, and no `script` element
+- **THEN** it holds the lede, then the line's block, then two sections, each opening on a heading and holding a numbered list, in that order, and no `script` element
 
 #### Scenario: Reached from the masthead
 
 - **WHEN** `site:test` reads any built page
 - **THEN** its masthead links `/boomdrive/start/` as `Start`
 
-### Requirement: The page shows each step's files as they stand
+### Requirement: The page lists the agent's steps in order, with what each asks
 
-The page SHALL show each file a step names in a block of its own, its text exactly as the file holds it, and SHALL name above the block the path the reader writes it to where the step gives one. No step's file SHALL be shown in any other form, and no block under a step SHALL hold text that is no file under `site/src/start/` as it stands.
+The first section after the line SHALL list, as one numbered list in their order, the steps that crew's setup skill takes. At each step that asks something of the reader, it SHALL say what: their Mac's password in macOS's own dialog, a sign-in, a Claude plan where they have none, or their choices. It SHALL ask the reader to run no command.
 
-#### Scenario: Each file as it stands
-
-- **WHEN** `site:test` reads the built page's steps and each file under `site/src/start/`
-- **THEN** the text of each block under a step is, escaped as HTML, the text of one of those files
-
-### Requirement: The quick start names none of ours
-
-No step's words or files, and nothing on the page, SHALL name a drive or a machine of the fleet's contexts. The reader's own names SHALL be the placeholders `your-github-name`, `your-repository`, `your-host` and `you`, the account `me` and the drive `home` (site.7).
-
-#### Scenario: None of our drives or machines
-
-- **WHEN** `site:test` reads every drive's and machine's name in `site/src/content/contexts/contexts.yaml`
-- **THEN** none appears on the built quick start or in a file under `site/src/start/`
-
-### Requirement: The page's blocks follow the reader's theme and width
-
-A step's block SHALL take its colours from the page's own tokens, carrying no colour of its own, so it follows light and dark as the page does, and SHALL scroll within itself where its lines pass the page's width, so the page never scrolls sideways at phone width.
-
-#### Scenario: No colour of its own
+#### Scenario: The agent's steps as one numbered list
 
 - **WHEN** `site:test` reads the built quick start
-- **THEN** no block of a step's file carries a `style` attribute or a colour of its own
+- **THEN** the first section after the line's block opens on a heading and holds a numbered list and no `code` element
 
-#### Scenario: A long line at phone width
+### Requirement: The page ends on a guide to the drive's first planning cycle
 
-- **WHEN** `site:test` reads the site's built stylesheet
-- **THEN** a step's block scrolls along its own lines, `overflow-x: auto`, and wraps none of them
+The last section SHALL be a short guide, as one numbered list, to the drive's first planning cycle once the drive is up: where the drive's console is, telling it what to build, approving the bolt the drive's planner proposes, answering the review of its units, and the bolt landing on the repository's main branch. It SHALL ask the reader to run no command.
 
-### Requirement: The Mac's install brings the set and what the steps run
+#### Scenario: The first planning cycle as one numbered list
 
-The Mac's install SHALL be one `nix profile add` of installables, each a package for `aarch64-darwin`: the set's `boomdrive`, `flume`, `sluice`, `herdr`, `herdr-plugins` and `crew` from the flake README's install names, and nixpkgs' `git`, `gh` and `nodejs`, which hold every program the later steps and setup run.
+- **WHEN** `site:test` reads the built quick start
+- **THEN** the second section after the line's block is the page's last, and it opens on a heading and holds a numbered list and no `code` element
 
-#### Scenario: The Mac's install
+### Requirement: The line names crew's setup skill at its address on the site
 
-- **WHEN** `nix:test` reads `site/src/start/mac/install.sh`
-- **THEN** it is one `nix profile add` whose installables are exactly those nine, each the flake README's install names or `nixpkgs`, each a package of `aarch64-darwin`
+The line SHALL be one line that the reader pastes into Claude Code, which asks it to set crew up on this Mac by crew's setup skill. It SHALL name the skill, `setting-up-crew`, and the skill's full address on the site, `https://boomdrivedev.github.io/boomdrive/start/setting-up-crew/SKILL.md`, which SHALL be the address where the built site holds the skill.
 
-### Requirement: The sign-ins are those setup names
+#### Scenario: The line and its address
 
-The sign-in step SHALL be one line for each sign-in setup checks, each the fix setup names: `gh auth login`, `claude auth login` and `npx -y pendingyou@latest init`, and nothing else.
+- **WHEN** `site:test` reads the built quick start's line and lists the built site
+- **THEN** the line's block holds one line, which names `setting-up-crew` and `https://boomdrivedev.github.io/boomdrive/start/setting-up-crew/SKILL.md`, and the built site holds `start/setting-up-crew/SKILL.md`
 
-#### Scenario: Each sign-in as setup names it
+### Requirement: The site publishes crew's setup skill as crew's tree holds it
 
-- **WHEN** `boomdrive:test` runs setup over stand-ins where GitHub, Claude Code and Pending You are each signed out, and reads `site/src/start/both/sign-in.sh`
-- **THEN** the file's lines are, in order, the command setup's refusal names for GitHub and the fixes its answer names for Claude Code and Pending You
+The site SHALL publish, at `/boomdrive/start/setting-up-crew/SKILL.md`, the file `plugin/skills/setting-up-crew/SKILL.md` of crew's tree at the release the devenv shell pins, as it stands. The shell SHALL fetch that tree outside the gate's sandbox and give the file's path as `BOOMDRIVE_CREW_SKILL`. The build SHALL fail, naming the variable, where it names no file. The site's sources SHALL hold no copy of the skill.
 
-### Requirement: A Mac's Flume files open agents in herdr, where crew's roles answer
+#### Scenario: Published from the shell's pin
 
-The Mac's Flume step SHALL write `~/.config/flume/config.toml` with the `[host]` keys `multiplexer = "herdr"` and `terminal_app = "terminal"`, the drive's stream `home` and the repository's work in it, and `~/.config/flume/sources/crew.toml` naming crew's kinds folder and roles file as the set's module names them, which the set's Flume SHALL take with no refusal, until Flume has a command that sets them, which setup runs (record 0043; principle 11).
+- **WHEN** `site:test` lists the site that `site:build` built in the devenv shell
+- **THEN** `site/dist/start/setting-up-crew/SKILL.md` stands and is not empty, and the test reads none of its words
 
-#### Scenario: The set's Flume takes the file
+#### Scenario: No copy in the site's sources
 
-- **WHEN** `boomdrive:test` writes `site/src/start/mac/flume.toml` and `site/src/start/mac/crew-source.toml` where the reader writes them in a scratch home, beside crew's roles file as crew writes it, and runs the set's Flume `--json status` there
-- **THEN** Flume answers with no refusal, its default stream and the stream `home` each give the multiplexer `herdr` and the terminal app `terminal`, and its source `crew` names crew's kinds folder and roles file under the home and reads the five roles of `home` from it
-
-#### Scenario: The Mac's source is the set's
-
-- **WHEN** `nix:test` evaluates the NixOS drive's system and reads `site/src/start/mac/crew-source.toml`
-- **THEN** the file's keys are exactly those the set's module gives Flume as the source `crew`
-
-### Requirement: The Mac's setup sets up the drive as written
-
-The Mac's setup step SHALL be one `boomdrive setup` line, which, run as written over stand-ins for gh, crew, herdr, `launchctl` and `hostname`, SHALL set up the account `me`'s drive `home` keeping `your-github-name/your-repository` under crew, with the state repository `your-github-name/drive-state`.
-
-#### Scenario: Setup as written
-
-- **WHEN** `boomdrive:test` runs `site/src/start/mac/setup.sh` through `sh`, its `PATH` the runner built from the tree, then the stand-ins
-- **THEN** it exits 0, and the runner's file it wrote names the account `me`'s drive `home` keeping `your-github-name/your-repository`, and crew's table the partition `home` with `your-github-name/drive-state`
-
-### Requirement: NixOS's flake takes the set's module and the drive's file
-
-The NixOS flake step SHALL give `/etc/nixos/flake.nix`, whose `boomdrive` input is the flake README's install names, and whose outputs give `nixosConfigurations.your-host` from the reader's `./configuration.nix`, the set's `nixosModules.default` and `./boomdrive.nix`, the drive step's file.
-
-#### Scenario: The host's flake
-
-- **WHEN** `nix:test` calls `site/src/start/nixos/flake.nix`'s outputs with this flake as `boomdrive` and a `nixpkgs` whose `lib.nixosSystem` gives back its arguments
-- **THEN** `nixosConfigurations.your-host`'s modules are `./configuration.nix`, the set's `nixosModules.default` and `./boomdrive.nix`, and its `boomdrive` input's address is the one README's install names
-
-### Requirement: NixOS's drive file gives the drive to the runner, crew and Flume
-
-The NixOS drive step SHALL give `/etc/nixos/boomdrive.nix`, a module that trusts the family's cache as the flake's `nixConfig` names it and installs `git`, `gh` and `nodejs`. It SHALL set the account `me`, naming the state repository `your-github-name/drive-state`, whose drive `home` keeps `your-github-name/your-repository` under crew, with crew's host `your-host`. It SHALL give crew's own keys for its drive `home`, and neither its machine nor its state, which the set gives from the account.
-
-#### Scenario: The drive on NixOS
-
-- **WHEN** `nix:test` evaluates a system of `x86_64-linux` with the user `you`, the set's NixOS module and `site/src/start/nixos/boomdrive.nix`
-- **THEN** the runner's file names the account `me`'s drive `home` keeping `your-github-name/your-repository` under crew with host `your-host`, crew's drive `home` names `your-host` and `your-github-name/drive-state`, which the file names only as the account `me`'s `state_repository` and nowhere in crew's settings, Flume's host multiplexer is `herdr`, Flume is given the stream `home` with the repository's work in it and crew's source, and the cache and its key are the flake's `nixConfig`'s
-
-### Requirement: NixOS's switch builds the configuration the flake gives
-
-The NixOS switch step SHALL be one `sudo nixos-rebuild switch --flake /etc/nixos#your-host` line, naming the folder the flake step writes to and the configuration it gives, whose system SHALL evaluate.
-
-#### Scenario: The switch's system
-
-- **WHEN** `nix:test` reads `site/src/start/nixos/switch.sh` and evaluates the system of the drive's file
-- **THEN** the line names `/etc/nixos` and `your-host`, and the system's `system.build.toplevel` evaluates to a derivation
-
-### Requirement: The state repository is made as setup makes it
-
-The NixOS state step SHALL be one line, the `gh` command setup runs on a Mac to make the state repository `your-github-name/drive-state` where none exists.
-
-#### Scenario: Made as setup makes it
-
-- **WHEN** `boomdrive:test` runs setup over stand-ins where gh finds no `your-github-name/drive-state`, and reads `site/src/start/nixos/state.sh`
-- **THEN** the file's one line is the `gh repo create` call setup made, word for word
-
-### Requirement: The landing step's files are the ones sluice and Flume land main by
-
-The landing step SHALL give, for the drive's repository, `.config/sluice.toml`, a policy that lands `main` on `origin` after one command any repository runs, and `.config/flume.toml`, binding sluice as the repository's merge queue, and the lines that commit both and push them to `main`. They SHALL leave a `main` whose policy the set's sluice reads with no refusal, and whose binding the set's Flume reads, so a kind that lands launches there.
-
-#### Scenario: The policy on main
-
-- **WHEN** `boomdrive:test` writes `site/src/start/both/sluice.toml` and `site/src/start/both/flume.toml` into a scratch clone of a bare origin, runs `site/src/start/both/land.sh` there through `sh`, and, in another clone, asks the set's sluice of `main` and launches a fix with the set's Flume, its stage held
-- **THEN** origin's `main` holds both files, sluice reads `main`'s policy and refuses nothing, and Flume launches the fix to land, its base from the merge queue
-
-### Requirement: The drive's agents start as setup says
-
-The start step SHALL be the one line setup's answer gives as `start` for the drive `home`.
-
-#### Scenario: Started as setup says
-
-- **WHEN** `boomdrive:test` runs setup with `--json` over stand-ins for the drive `home`, and reads `site/src/start/both/start.sh`
-- **THEN** the file's one line is the answer's `start`
-
-### Requirement: A change the drive is given lands
-
-A change the drive's control plane gives SHALL land on the drive's repository's `main` through the runner, the set's Flume and the set's sluice, under the landing step's policy and the Mac's Flume files, with sluice's host kept by the `sluice daemon` that setup's agent runs, and the last step's line SHALL open the drive's stream's session through the set's Flume on that host.
-
-#### Scenario: From crew's launch to main
-
-- **WHEN** `boomdrive:test` puts a fix of `main` for `your-github-name/your-repository` in a scratch state repository as crew writes it, then crew's send of it, runs the program line of sluice's daemon's plist that setup wrote in the place of launchd, runs the runner over the set's Flume and sluice under the Mac's Flume files with a stand-in agent that commits one change, the drive's stream printing its agents' commands where the test runs no multiplexer, and runs `site/src/start/both/watch.sh`
-- **THEN** the repository's origin holds the change on `main`, the runner's report carries the place's status as the set's Flume gives it once the change landed, and the set's Flume answers the watch line for the drive's stream with its own refusal under the printed command, which holds no session a window could show
-
-### Requirement: A step is a record its writers keep whole
-
-Each step SHALL be one Markdown record of the collection `start`: its title, its place on a Mac, on NixOS or both, each file it shows under `site/src/start/` with the path the reader writes it to where they write one, and its test, a project, `boomdrive` or `nix`, and a name. The build SHALL refuse a step with no place, no file or no test. Its places' order, and that its test is one its project holds, SHALL be its writers' to keep, since no task reads a step's record (site.8; record 0049).
-
-#### Scenario: Every step is whole
-
-- **WHEN** `site:check` and `site:build` run
-- **THEN** each record under `site/src/content/start/` gives a place on at least one platform, at least one file and a test, and neither reports an error
-
-### Requirement: Every file of the quick start's is on its page
-
-Every file under `site/src/start/` but the folder's shellcheck settings SHALL be a file some step shows, on the built page as it stands (site.8).
-
-#### Scenario: No file is left unshown
-
-- **WHEN** `site:test` lists `site/src/start/` and reads the built page
-- **THEN** every file there but `.shellcheckrc` is, escaped as HTML, the text of a block under a step
+- **WHEN** `site:test` lists `site/src` and `site/public`
+- **THEN** no file there is named `SKILL.md`

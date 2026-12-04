@@ -307,7 +307,7 @@ case "$(uname -s) $(uname -m)" in
   stop 2 "This Mac is not Apple silicon, and the flake gives the set for Apple silicon alone."
   ;;
 "Linux "*)
-  stop 2 "On Linux, the runner runs from the flake's NixOS module, services.boomdrive; the quick start's NixOS steps set it up: https://boomdrivedev.github.io/boomdrive/start/."
+  stop 2 "On Linux, the set runs from the flake's NixOS module, services.boomdrive, which a NixOS machine's own flake imports."
   ;;
 *)
   stop 2 "$(uname -s) is not macOS, and the install is for macOS alone."
