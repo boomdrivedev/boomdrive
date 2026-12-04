@@ -30,7 +30,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 5. The specs
 
-- [ ] 5.1 The change's deltas pass OpenSpec's strict check and archive cleanly. True when `sluice exec main -- moon run root:changes` passes.
+- [x] 5.1 The change's deltas pass OpenSpec's strict check and archive cleanly. True when `sluice exec main -- moon run root:changes` passes.
 
 ## Workflow follow-up
 
