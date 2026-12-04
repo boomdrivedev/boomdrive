@@ -96,7 +96,7 @@ tasks:
   # /bin/sh, bash 3.2.57 (check-install.sh; core.8).
   install:
     command: 'sh check-install.sh'
-    inputs: ['/install.sh', '/check-install.sh', '/devenv.nix', '/devenv.lock']
+    inputs: ['/install.sh', '/check-install.sh', '/install-cases/**/*', '/devenv.nix', '/devenv.lock']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # actionlint over the workflow release, which the root owns; the nix

@@ -1,0 +1,5 @@
+--uninstall --cloud https://cloud.example --code a-one-time-code
+exit 2
+install: --uninstall takes out the set, and takes no attach command, --cloud or --code
+usage: install.sh [--yes] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]

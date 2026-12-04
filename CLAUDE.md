@@ -116,10 +116,18 @@ the reset that version asks
 (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), and each tool of the set, its version and its least version,
 from the flake's `lib.versions` and `nix/least-versions.nix`
 (`each-release-names-each-tools-least-version`). The
-install, `install.sh` at the root, adds the set at its release's tag to
-a Mac's Nix profile, installing Nix at the person's asking, then runs
-the enroll command it was given;
-`root:install` tests its choices. `main`'s tree names `0.0.0`, which `root:versions`
+install, `install.sh` at the root, adds the set, crew among it, at its
+release's tag to a Mac's Nix profile, installing Nix at the person's
+asking, then runs `flume host attach --cloud <address> <code>` from its
+flags `--cloud` and `--code`, or, given neither, names `boomdrive setup`
+for a drive of crew's; `install.sh --uninstall` takes out of the
+profile only the elements that the install adds, and boots out the
+launch agents that `boomdrive setup` loaded, asking first, and keeps
+Nix, the cache's lines, each tool's data and settings, and the
+repositories
+(`the-one-install-is-a-script-that-adds-the-set-from-the-flake`).
+`root:install` tests its choices, the command line's refusals as one
+table of cases in `install-cases/usage/`. `main`'s tree names `0.0.0`, which `root:versions`
 holds it to. `devenv shell -- release-preview` shows what it would
 release.
 

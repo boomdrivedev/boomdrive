@@ -1,24 +1,32 @@
 #!/bin/sh
-# Boomdrive's install (the install spec; record 0012 as amended on
-# 2026-11-27). The workflow release attaches this file to each release,
+# Boomdrive's install (the install spec;
+# the-one-install-is-a-script-that-adds-the-set-from-the-flake). The
+# workflow release attaches this file to each release,
 # its version written in by the release commit (set-version.sh), and
 # GitHub serves it at
 #
 #   https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh
 #   https://github.com/boomdrivedev/boomdrive/releases/download/v<version>/install.sh
 #
-# It adds the set at the release's tag, from Boomdrive's flake through
-# the family's cache, to the person's Nix profile, and installs Nix first
-# where the host has none (core.37, core.47). Then it runs the enroll
-# command it was given, which reads the token on the same standard input:
+# It adds the set, crew among it, at the release's tag, from Boomdrive's
+# flake through the family's cache, to the person's Nix profile, and
+# installs Nix first where the host has none
+# (the-set-reaches-a-host-from-the-familys-cache). Then it runs the
+# attach command of its flags, flume host attach, from the set it added,
+# or names boomdrive setup for a drive of crew's (a-host-has-no-runner):
 #
-#   echo <token> | sh -c "$(curl -fsSL <url>)" install [--yes] \
-#     --control-plane <url> --drive <drive> --repository <owner/name>...
+#   sh -c "$(curl -fsSL <url>)" install [--yes] [--cloud <address> --code <code>]
+#   sh -c "$(curl -fsSL <url>)" install --uninstall [--yes]
 #
 # It asks before it installs Nix or sets Nix to trust the cache, and
-# --yes is the answer yes. Only the enroll command reads its standard
-# input, so the token is in the arguments of no process (core.31). It
-# runs on macOS on Apple silicon, the one Mac the flake gives.
+# --yes is the answer yes. It reads no token: the code is the attach
+# command's own argument, as flume takes it and the cloud's page shows
+# it, and no other program the install runs has it. flume checks the
+# host before it sends the code
+# (an-enrollment-checks-the-host-before-it-sends-the-token). With
+# --uninstall, it takes out of the profile only the elements it adds,
+# and boots out setup's launch agents, asking first. It runs on macOS on
+# Apple silicon, the one Mac the flake gives.
 set -eu
 
 # The release's version, which set-version.sh writes; main gives 0.0.0.
@@ -41,21 +49,22 @@ say() {
 }
 
 # Stops with the exit code $1 and the words after it. Where the install
-# was given an enroll command, it says that the token is not spent.
+# was given an attach command, it says that the code is not spent.
 stop() {
-  code=$1
+  status=$1
   shift
-  if [ "$enrolling" = yes ]; then
-    say "$* The token is not spent."
+  if [ "$attaching" = yes ]; then
+    say "$* The code is not spent."
   else
     say "$*"
   fi
-  exit "$code"
+  exit "$status"
 }
 
 usage() {
   say "$1"
-  echo "usage: install.sh [--yes] [--control-plane <url> --drive <drive> --repository <owner/name>...]" >&2
+  echo "usage: install.sh [--yes] [--cloud <address> --code <code>]" >&2
+  echo "       install.sh --uninstall [--yes]" >&2
   exit 2
 }
 
@@ -81,47 +90,215 @@ ask() {
   return 1
 }
 
-# The flags. The enroll command's flags stay in "$@", in their order.
+# The lines of the profile's elements, one for each, its name,
+# originalUrl, attrPath and url separated by tabs, each empty field "-",
+# from the JSON of nix profile list --json on the standard input: Nix is
+# the one reader of JSON that every Mac the uninstall serves has (design
+# Decision 3 of the change the-one-install-adds-crew-and-takes-out-what-it-added).
+# A manifest before version 3, whose elements are a list, fails it.
+# shellcheck disable=SC2016 # its ${ } are Nix's, which the eval expands.
+profile_lines='let
+  manifest = builtins.fromJSON (builtins.readFile "/dev/stdin");
+  field = value: if value == null || value == "" then "-" else value;
+  line = name: element:
+    "${name}\t${field (element.originalUrl or null)}\t${field (element.attrPath or null)}\t${field (element.url or null)}\n";
+in
+builtins.concatStringsSep "" (builtins.attrValues (builtins.mapAttrs line manifest.elements))'
+
+# The launch agents of the login that boomdrive setup writes and loads,
+# the runner's and sluice's daemon's, each a plist named by its label.
+setup_labels="io.github.agentplot.boomdrive io.github.agentplot.sluice"
+launch_agents=$HOME/Library/LaunchAgents
+
+# Whether the profile line's url $1 names the nixpkgs revision of one of
+# the lines of $revisions.
+locks() {
+  while read -r revision _; do
+    [ -n "$revision" ] || continue
+    case $1 in
+    *"$revision"*) return 0 ;;
+    esac
+  done <<EOF
+$revisions
+EOF
+  return 1
+}
+
+# The uninstall: it finds each element of the profile that the install
+# adds, by its source, and each of setup's agents, names them, and asks
+# (design Decisions 3 to 5 of the change
+# the-one-install-adds-crew-and-takes-out-what-it-added).
+uninstall() {
+  tab=$(printf '\t')
+  names=
+  listing=
+  flakes=
+  gits=
+  have nix || PATH=$PATH:/nix/var/nix/profiles/default/bin
+  if have nix; then
+    json=$(nixx profile list --json </dev/null) ||
+      stop 1 "nix profile list failed, and nothing is taken out."
+    lines=$(printf '%s\n' "$json" | nixx eval --impure --raw --expr "$profile_lines") ||
+      stop 1 "nix eval could not read the JSON of nix profile list, and nothing is taken out."
+    while IFS=$tab read -r name original attr url; do
+      [ -n "$name" ] || continue
+      case $original in
+      github:boomdrivedev/boomdrive/v[0-9]*)
+        case $attr in
+        packages.aarch64-darwin.boomdrive | packages.aarch64-darwin.crew | \
+          packages.aarch64-darwin.flume | packages.aarch64-darwin.sluice | \
+          packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins)
+          names="$names $name"
+          listing="$listing
+  $name, from $original"
+          flakes="$flakes
+$url"
+          ;;
+        esac
+        ;;
+      flake:nixpkgs)
+        [ "$attr" != legacyPackages.aarch64-darwin.git ] || gits="$gits
+$name$tab$url"
+        ;;
+      esac
+    done <<EOF
+$lines
+EOF
+  fi
+
+  # git is the install's where its nixpkgs is the one that the flake of a
+  # set's element locks, read by one pure nix eval for each flake.
+  revisions=
+  unread=
+  seen=
+  if [ -n "$flakes" ] && [ -n "$gits" ]; then
+    while read -r flake_url; do
+      [ -n "$flake_url" ] || continue
+      case " $seen " in
+      *" $flake_url "*) continue ;;
+      esac
+      seen="$seen $flake_url"
+      revision=
+      case $flake_url in
+      *\"* | *\\* | *\$*) ;;
+      *) revision=$(nixx eval --raw --expr "(builtins.getFlake \"$flake_url\").inputs.nixpkgs.rev" </dev/null 2>/dev/null) || revision= ;;
+      esac
+      if [ "${#revision}" -eq 40 ]; then
+        revisions="$revisions
+$revision $flake_url"
+      else
+        unread="$unread $flake_url"
+      fi
+    done <<EOF
+$flakes
+EOF
+  fi
+  while IFS=$tab read -r name url; do
+    [ -n "$name" ] || continue
+    if [ -z "$flakes" ]; then
+      say "It keeps $name, from $url: no element of the set is in your Nix profile, so the install did not add it."
+    elif locks "$url"; then
+      names="$names $name"
+      listing="$listing
+  $name, from nixpkgs at the revision that the set's flake locks"
+    elif [ -z "$revisions" ]; then
+      say "It keeps $name, from $url: the set's flake,$unread, cannot be read, so the uninstall cannot tell whether the install added it."
+    else
+      say "It keeps $name, from $url: its nixpkgs is not the one that the set's flake locks, so the install did not add it."
+    fi
+  done <<EOF
+$gits
+EOF
+
+  agents=
+  for label in $setup_labels; do
+    plist=$launch_agents/$label.plist
+    if [ -f "$plist" ] && [ ! -L "$plist" ]; then
+      agents="$agents $label"
+      listing="$listing
+  the launch agent $label, $plist"
+    fi
+  done
+
+  if [ -z "$names" ] && [ -z "$agents" ]; then
+    say "Nothing is to take out: your Nix profile holds no element that the install adds, and $launch_agents no agent that boomdrive setup loaded."
+    exit 0
+  fi
+  ask "The uninstall will take these out of your Nix profile and your login's launch agents:$listing
+It keeps Nix, the cache's lines in Nix's configuration, each tool's data and settings, and your repositories." ||
+    stop 2 "Nothing is taken out. Run install.sh --uninstall --yes to take these out."
+
+  # Each of setup's agents goes before the programs it runs: an agent left
+  # loaded after its program leaves the profile fails, and launchd starts
+  # it again. It is ended by launchd's name for the job alone
+  # (an-agent-ends-only-the-processes-it-started; design Decision 4).
+  if [ -n "$agents" ]; then
+    uid=$(id -u)
+    for label in $agents; do
+      plist=$launch_agents/$label.plist
+      if launchctl print "gui/$uid/$label" >/dev/null 2>&1 </dev/null; then
+        launchctl bootout "gui/$uid/$label" </dev/null ||
+          stop 1 "launchctl bootout gui/$uid/$label failed, so $plist and the profile's elements stay."
+      fi
+      rm -f "$plist" || stop 1 "$plist cannot be removed, so the profile's elements stay."
+      say "Took out the launch agent $label and its plist, $plist."
+    done
+  fi
+  if [ -n "$names" ]; then
+    # shellcheck disable=SC2086 # $names is a list of the elements' names.
+    nixx profile remove $names </dev/null ||
+      stop 1 "nix profile remove$names failed."
+    say "Took out of your Nix profile:$names."
+  fi
+  say "The uninstall kept Nix, the cache's lines in Nix's configuration, each tool's data and settings, and your repositories."
+  exit 0
+}
+
+# The flags, each checked before the install runs anything. --cloud and
+# --code are flume host attach's, taken together or not at all (design
+# Decision 2 of the change the-one-install-adds-crew-and-takes-out-what-it-added).
 yes=no
-enrolling=no
-plane=
-drive=
-repositories=0
-left=$#
-while [ "$left" -gt 0 ]; do
+uninstalling=no
+attaching=no
+cloud=
+code=
+while [ $# -gt 0 ]; do
   flag=$1
   shift
-  left=$((left - 1))
   case $flag in
-  --yes) yes=yes ;;
-  --control-plane | --drive | --repository)
-    [ "$left" -gt 0 ] || usage "$flag takes a value"
+  --yes)
+    [ "$yes" = no ] || usage "--yes is given twice"
+    yes=yes
+    ;;
+  --uninstall)
+    [ "$uninstalling" = no ] || usage "--uninstall is given twice"
+    uninstalling=yes
+    ;;
+  --cloud | --code)
+    [ $# -gt 0 ] || usage "$flag takes a value"
     value=$1
     shift
-    left=$((left - 1))
     case $value in
     '' | -*) usage "$flag takes a value" ;;
     esac
-    case $flag in
-    --control-plane)
-      [ -z "$plane" ] || usage "--control-plane is given twice"
-      plane=$value
-      ;;
-    --drive)
-      [ -z "$drive" ] || usage "--drive is given twice"
-      drive=$value
-      ;;
-    --repository) repositories=$((repositories + 1)) ;;
-    esac
-    set -- "$@" "$flag" "$value"
+    if [ "$flag" = --cloud ]; then
+      [ -z "$cloud" ] || usage "--cloud is given twice"
+      cloud=$value
+    else
+      [ -z "$code" ] || usage "--code is given twice"
+      code=$value
+    fi
     ;;
   *) usage "$flag is no flag of the install" ;;
   esac
 done
-if [ -n "$plane" ] || [ -n "$drive" ] || [ "$repositories" -gt 0 ]; then
-  [ -n "$plane" ] && [ -n "$drive" ] && [ "$repositories" -gt 0 ] ||
-    usage "the enroll command takes --control-plane, --drive and one --repository or more"
-  enrolling=yes
+if [ "$uninstalling" = yes ] && { [ -n "$cloud" ] || [ -n "$code" ]; }; then
+  usage "--uninstall takes out the set, and takes no attach command, --cloud or --code"
+fi
+if [ -n "$cloud" ] || [ -n "$code" ]; then
+  [ -n "$cloud" ] && [ -n "$code" ] ||
+    usage "the attach command takes --cloud <address> and --code <code> together"
+  attaching=yes
 fi
 
 case "$(uname -s) $(uname -m)" in
@@ -137,21 +314,26 @@ case "$(uname -s) $(uname -m)" in
   ;;
 esac
 
+# The uninstall takes out the set that an install added, whatever else
+# gives a runner, so the checks of the runner's file and of boomdrive on
+# the PATH are the install's alone (design Decision 5).
+[ "$uninstalling" = no ] || uninstall
+
 # The runner's file, which Nix links into the store where the host's
 # configuration sets up the runner.
 file=${XDG_CONFIG_HOME:-$HOME/.config}/boomdrive/config.toml
 if [ -L "$file" ]; then
   case $(readlink "$file") in
   /nix/store/*)
-    if [ "$enrolling" = yes ]; then
-      stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the runner, and the install changes nothing. Give the token to the enroll command alone: echo <token> | boomdrive enroll $*. It names what to add to the configuration."
+    if [ "$attaching" = yes ]; then
+      stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the set, and the install changes nothing. Attach the host with the set's own flume alone: flume host attach --cloud $cloud $code."
     fi
     stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the runner, and the install changes nothing."
     ;;
   esac
 fi
 
-# A runner on the PATH already: this release's goes on to enroll, and any
+# A runner on the PATH already: this release's goes on to attach, and any
 # other stops, since it came from elsewhere.
 installed=no
 if have boomdrive; then
@@ -160,8 +342,12 @@ if have boomdrive; then
     installed=yes
     say "$(command -v boomdrive) is boomdrive $version already."
   else
-    stop 2 "$(command -v boomdrive) is ${said:-a boomdrive that gives no version}, and this install is of $version. Upgrade it or remove it where it came from, then run the same command again."
+    stop 2 "$(command -v boomdrive) is ${said:-a boomdrive that gives no version}, and this install is of $version. Where an earlier release's install added it, install.sh --uninstall takes that set out; otherwise remove it where it came from. Then run the same command again."
   fi
+fi
+
+if [ "$installed" = no ]; then
+  say "The install adds the set at v$version to your Nix profile, from Boomdrive's cache: the runner, crew, flume, sluice, herdr with its plugins, and git."
 fi
 
 if [ "$installed" = no ] && ! have nix; then
@@ -225,16 +411,23 @@ $lines" ||
 fi
 
 if [ "$installed" = no ]; then
-  say "Adding the set at v$version to your Nix profile: the runner, flume, sluice, herdr with its plugins, and git."
-  nixx profile add --inputs-from "$flake" "$flake#boomdrive" "$flake#flume" "$flake#sluice" \
-    "$flake#herdr" "$flake#herdr-plugins" nixpkgs#git </dev/null ||
+  say "Adding the set at v$version to your Nix profile."
+  nixx profile add --inputs-from "$flake" "$flake#boomdrive" "$flake#crew" "$flake#flume" \
+    "$flake#sluice" "$flake#herdr" "$flake#herdr-plugins" nixpkgs#git </dev/null ||
     stop 1 "nix profile add failed."
   PATH=$PATH:$HOME/.nix-profile/bin:${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin
   have boomdrive || stop 1 "nix profile add ended, and no boomdrive is in your Nix profile."
 fi
 
-if [ "$enrolling" = yes ]; then
-  say "Enrolling the host: boomdrive enroll $*"
-  exec boomdrive enroll "$@"
+if [ "$attaching" = yes ]; then
+  # The set's own flume, beside the runner the install added or found at
+  # its version, never another flume earlier on the PATH. Its exit is the
+  # install's.
+  runner=$(command -v boomdrive)
+  bin=${runner%/*}
+  [ -x "$bin/flume" ] ||
+    stop 1 "$bin holds boomdrive $version and no flume, so the host cannot be attached from the set."
+  say "Attaching the host to $cloud with flume host attach."
+  exec "$bin/flume" host attach --cloud "$cloud" "$code"
 fi
-say "The set at v$version is installed. Enroll the host with the command its control plane gives, or run boomdrive setup for a drive of crew's."
+say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows, or run boomdrive setup for a drive of crew's."
