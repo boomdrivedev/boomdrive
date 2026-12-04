@@ -2,8 +2,9 @@
 # Decisions 3 to 6 of the change
 # an-agents-checks-share-the-hosts-caches-with-the-merge-queue): the
 # switch, `services.boomdrive.caches.enable`, the caches' folder, the
-# two compiler cache servers' jobs and sluice's `[[caches]]` entries, read
-# from each platform's system. Each case runs on nix-darwin and on NixOS,
+# two compiler cache servers' jobs, sluice's `[[caches]]` entries and the
+# refusal of a host's own entry for them, read from each platform's
+# system. Each case runs on nix-darwin and on NixOS,
 # unless it names a platform.
 t:
 let
@@ -330,6 +331,41 @@ let
     ++ t.expect (
       builtins.isList read && builtins.length read == 3
     ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
+
+  # A host's own entry whose `env` sets `variable`, refused with the
+  # caches on (design Decision 5).
+  ownEntry = variable: {
+    dir = "/home/alice/.cache/own";
+    env.${variable} = "own";
+  };
+  refuses =
+    variable: platform:
+    { system, ... }:
+    failsNaming "a ${platform} system with an entry of its own setting ${variable}"
+      (system { services.sluice.settings.caches = [ (ownEntry variable) ]; })
+      [
+        variable
+        "services.boomdrive.caches.enable"
+      ];
+
+  switchedOff =
+    platform:
+    { system, ... }:
+    let
+      what = "a ${platform} system with the caches off and an entry of its own setting RUSTC_WRAPPER";
+      evaluated = system {
+        services = {
+          boomdrive.caches.enable = false;
+          sluice.settings.caches = [ (ownEntry "RUSTC_WRAPPER") ];
+        };
+      };
+      read = cachesOf evaluated;
+      expected = [ ({ socket = null; } // ownEntry "RUSTC_WRAPPER") ];
+    in
+    failsNone what evaluated
+    ++ t.expect (
+      read == expected
+    ) "${what} has sluice caches ${builtins.toJSON read}, not its own entry alone";
 in
 onEach "The caches kept with the runner" kept
 // onEach "A host that keeps its caches its own" ownCaches
@@ -339,6 +375,9 @@ onEach "The caches kept with the runner" kept
 // onEach "The compiler cache's entry" compilerEntry
 // onEach "moon's cache's entry" moonEntry
 // onEach "A host's other caches beside the set's" beside
+// onEach "A host's own compiler cache" (refuses "RUSTC_WRAPPER")
+// onEach "A host's own moon cache" (refuses "MOON_CACHE_SHARED_WORKTREE_CACHE")
+// onEach "The host's own caches with the switch off" switchedOff
 // {
   "The queue's server on nix-darwin" = queueOnDarwin;
   "The queue's server on NixOS" = queueOnNixos;

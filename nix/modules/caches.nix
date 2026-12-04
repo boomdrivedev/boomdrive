@@ -17,7 +17,9 @@
 # 3). With the caches on, the module adds sluice's two `[[caches]]` entries,
 # `entriesOf`'s, to `services.sluice.settings.caches` at the module's
 # normal priority, so a host's own entries merge beside them (design
-# Decision 5). This file writes nothing.
+# Decision 5), and fails evaluation where another entry sets a variable
+# that the set's entries set, naming the variable and the switch. This
+# file writes nothing.
 { lib }:
 let
   inherit (lib) mkOption types;
@@ -113,6 +115,17 @@ let
       }
     ];
 
+  # Each variable that sluice's entries and the login lines set, by the
+  # cache whose entry sets it (design Decision 5).
+  variables = {
+    RUSTC_WRAPPER = "compiler cache";
+    SCCACHE_DIR = "compiler cache";
+    SCCACHE_SERVER_UDS = "compiler cache";
+    SCCACHE_LOCAL_RW_MODE = "compiler cache";
+    MOON_CACHE = "moon cache";
+    MOON_CACHE_SHARED_WORKTREE_CACHE = "moon cache";
+  };
+
   module =
     {
       home,
@@ -127,6 +140,28 @@ let
         paths.queue
         paths.places
       ];
+      entries = entriesOf {
+        caches = cfg;
+        inherit home;
+      };
+
+      # The host's own entries: each of sluice's caches but the set's two,
+      # as sluice's module merges them, `socket` null where unset.
+      set = map (entry: { socket = null; } // entry) entries;
+      own = lib.filter (
+        entry:
+        !builtins.elem {
+          inherit (entry) dir socket env;
+        } set
+      ) config.services.sluice.settings.caches;
+
+      # No entry of the host's own sets `variable`: a second definition
+      # would leave the winner to the order of the entries, which no host
+      # reads (design Decision 5).
+      notOwn = variable: cache: {
+        assertion = !lib.any (entry: entry.env != null && entry.env ? ${variable}) own;
+        message = "services.sluice.settings.caches holds an entry of the host's own whose env sets ${variable}, which the set's entry for the host's ${cache} sets: with services.boomdrive.caches.enable on, the set keeps the host's compiler cache and moon cache, and every run of sluice writes them. Drop that entry, or set services.boomdrive.caches.enable = false to keep both caches the host's own.";
+      };
     in
     {
       _file = ./caches.nix;
@@ -190,10 +225,7 @@ let
       };
 
       config = lib.mkIf cfg.enable {
-        services.sluice.settings.caches = entriesOf {
-          caches = cfg;
-          inherit home;
-        };
+        services.sluice.settings.caches = entries;
 
         # The folder named by its absolute path, with room for each socket's
         # path (design Decision 6).
@@ -206,7 +238,8 @@ let
             assertion = lib.all (socket: builtins.stringLength socket <= socketBytes) sockets;
             message = "services.boomdrive.caches.dir is ${builtins.toJSON cfg.dir}, whose compiler cache socket ${paths.places} is longer than ${toString socketBytes} bytes, the most a socket's path holds on macOS: name a shorter folder in services.boomdrive.caches.dir.";
           }
-        ];
+        ]
+        ++ lib.mapAttrsToList notOwn variables;
       };
     };
 in
