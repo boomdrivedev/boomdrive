@@ -55,11 +55,16 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
+    # crew's flake takes Boomdrive's set at a release tag, for its host
+    # module, boomdrive-crew, which the set does not import; it follows
+    # this flake, so the lock holds one set and each tool once, and crit,
+    # which follows its nixpkgs, follows the set's.
     crew = {
-      url = "github:boomdrivedev/crew/v0.68.13";
+      url = "github:boomdrivedev/crew/v0.69.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nix-darwin.follows = "nix-darwin";
+        boomdrive.follows = "";
       };
     };
     # The herdr Flume's tree pins at its tag, which Flume's terminal profile

@@ -78,6 +78,8 @@
     },
     "crew": {
       "inputs": {
+        "boomdrive": [],
+        "crit": "crit",
         "nix-darwin": [
           "nix-darwin"
         ],
@@ -86,17 +88,40 @@
         ]
       },
       "locked": {
-        "lastModified": 1796421369,
-        "narHash": "sha256-r1R4zFgFRjXntklodY6py7/Rzf+JIA1mST2MF04J1AY=",
+        "lastModified": 1796425268,
+        "narHash": "sha256-sWe8FhBG3FHVdBtt/b/osi3gHXOy+BLTrtwjNi/b/vo=",
         "owner": "boomdrivedev",
         "repo": "crew",
-        "rev": "b2c3feac4283992ae9ded3009a93fcdb639e1318",
+        "rev": "f828a8f1bdd6fb8ecbb04f4d08536dc425faed5a",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.68.13",
+        "ref": "v0.69.0",
         "repo": "crew",
+        "type": "github"
+      }
+    },
+    "crit": {
+      "inputs": {
+        "nixpkgs": [
+          "crew",
+          "boomdrive",
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1794596355,
+        "narHash": "sha256-Ej8In4XSX2aRWTLUZrsDDCfw9OIMwD+WaC9x8O0swXU=",
+        "owner": "tomasz-tomczyk",
+        "repo": "crit",
+        "rev": "bfce56ffc935a15c4f99cc526f1085cd5450aeeb",
+        "type": "github"
+      },
+      "original": {
+        "owner": "tomasz-tomczyk",
+        "ref": "v0.23.3",
+        "repo": "crit",
         "type": "github"
       }
     },
