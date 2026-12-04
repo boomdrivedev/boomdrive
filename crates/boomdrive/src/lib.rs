@@ -4,6 +4,7 @@
 //! partition of its control plane once (`boomdrive enroll`), and sets up
 //! a person's drive on a Mac Nix does not manage (`boomdrive setup`).
 
+pub mod attached;
 pub mod carry;
 pub mod clone;
 pub mod code_workspace;

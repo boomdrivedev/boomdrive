@@ -283,6 +283,8 @@ fn a_units_launch() {
             "change",
             "--name",
             "a",
+            "--drive",
+            "local",
             "--base",
             "bolt/x",
             "--stream",
@@ -325,7 +327,7 @@ fn a_launch_naming_no_stream_priority_or_intent() {
         assert!(!call.iter().any(|arg| arg == flag), "{flag} in {call:?}");
     }
     assert_eq!(
-        call[..8],
+        call[..10],
         argv(&[
             "--json",
             "launch",
@@ -334,8 +336,99 @@ fn a_launch_naming_no_stream_priority_or_intent() {
             "--kind",
             "fix",
             "--name",
-            "b"
+            "b",
+            "--drive",
+            "local",
         ])
+    );
+}
+
+/// The line said of several attached drives, `drv-a` and `drv-b`.
+const SEVERAL: &str = "boomdrive: home: the host's attachments name the drives drv-a, drv-b, \
+     so each place goes to the drive local";
+
+/// Each launch's name and drive, as the fake Flume was asked them.
+fn drives(bench: &Bench) -> Vec<(String, String)> {
+    bench
+        .flume
+        .launches()
+        .into_iter()
+        .map(|args| (args.name, args.drive))
+        .collect()
+}
+
+/// The work-into-flume spec's "A host attached to one drive", over Flume's
+/// own command line: the launch names `--drive drv-a` after its name.
+#[test]
+fn a_host_attached_to_one_drive() {
+    let bench = Bench::new();
+    bench.attach("acct-1", &["drv-a"]);
+    let stub = Stub::new();
+    stub.answers("launch", "launch.json", 0);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("home/12", "a"))]);
+    let lines = bench.pass_over(&Cli::new(stub.program()), &mut plane).1;
+    let n = stub.call_of("launch").expect("a launch");
+    let call = &stub.calls()[n - 1];
+    assert_eq!(
+        call[6..10],
+        argv(&["--name", "a", "--drive", "drv-a"]),
+        "{call:?}"
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("drives")),
+        "{lines:?}"
+    );
+}
+
+/// The work-into-flume spec's "A host attached to two drives": each
+/// launch names `local`, and the line naming both is said once while they
+/// stand ("Said once while they stand").
+#[test]
+fn a_host_attached_to_two_drives() {
+    let bench = Bench::new();
+    bench.attach("acct-1", &["drv-a"]);
+    bench.attach("acct-2", &["drv-b"]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    let (_, first) = bench.pass(&mut plane);
+    plane.set_wants(vec![
+        Want::Offer(offer("a", "a")),
+        Want::Offer(offer("b", "b")),
+    ]);
+    let (_, second) = bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "local".to_string()),
+            ("b".to_string(), "local".to_string()),
+        ]
+    );
+    assert_eq!(
+        first.iter().filter(|line| *line == SEVERAL).count(),
+        1,
+        "{first:?}"
+    );
+    assert!(!second.iter().any(|line| line == SEVERAL), "{second:?}");
+}
+
+/// The work-into-flume spec's "An attachment made while the runner runs":
+/// the attachments are read at each launch's turn.
+#[test]
+fn an_attachment_made_while_the_runner_runs() {
+    let bench = Bench::new();
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    bench.pass(&mut plane);
+    bench.attach("acct-1", &["drv-a"]);
+    plane.set_wants(vec![
+        Want::Offer(offer("a", "a")),
+        Want::Offer(offer("b", "b")),
+    ]);
+    bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "local".to_string()),
+            ("b".to_string(), "drv-a".to_string()),
+        ]
     );
 }
 
@@ -379,11 +472,11 @@ fn the_runner_is_one_more_recipient() {
     );
 }
 
-/// The words said, once, of a Flume that says `flume 0.20.0` for
+/// The words said, once, of a Flume that says `flume 0.38.3` for
 /// `--version` (design Decision 7).
-const BELOW_THE_LEAST: &str = "boomdrive: home: flume --version says \"flume 0.20.0\": \
-     boomdrive launches with Flume 0.21.0 or later, \
-     the first whose ends a recipient confirms by key";
+const BELOW_THE_LEAST: &str = "boomdrive: home: flume --version says \"flume 0.38.3\": \
+     boomdrive launches with Flume 0.41.0 or later, \
+     the first whose launch takes a drive and whose flume host speaks protocol 4";
 
 /// The work-into-flume spec's "A Flume older than the least": an offer
 /// pulled with room for it is not launched, and has no answer in the
@@ -391,7 +484,7 @@ const BELOW_THE_LEAST: &str = "boomdrive: home: flume --version says \"flume 0.2
 #[test]
 fn a_flume_older_than_the_least() {
     let bench = Bench::new();
-    bench.tools.prints("flume", "flume 0.20.0");
+    bench.tools.prints("flume", "flume 0.38.3");
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     let (passed, lines) = bench.pass(&mut plane);
     assert!(passed.reported);
@@ -405,11 +498,11 @@ fn a_flume_older_than_the_least() {
 #[test]
 fn a_flume_at_the_least() {
     let bench = Bench::new();
-    bench.tools.prints("flume", "flume 0.20.0");
+    bench.tools.prints("flume", "flume 0.38.3");
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), None);
-    bench.tools.prints("flume", "flume 0.21.0");
+    bench.tools.prints("flume", "flume 0.41.0");
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), Some(Outcome::Launched));
     let names: Vec<_> = bench.flume.launches().into_iter().map(|a| a.name).collect();
@@ -418,12 +511,12 @@ fn a_flume_at_the_least() {
 }
 
 /// The work-into-flume spec's "Said once while it lasts": two passes in
-/// turn read `flume 0.20.0`, an offer pulled at each, and only the first
+/// turn read `flume 0.38.3`, an offer pulled at each, and only the first
 /// says so (Task notes 6.1).
 #[test]
 fn said_once_while_it_lasts() {
     let bench = Bench::new();
-    bench.tools.prints("flume", "flume 0.20.0");
+    bench.tools.prints("flume", "flume 0.38.3");
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(lines, [BELOW_THE_LEAST]);

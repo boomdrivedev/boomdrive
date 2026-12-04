@@ -11,6 +11,7 @@
 
 #![allow(dead_code)]
 
+use boomdrive::attached::{Attachments, Several};
 use boomdrive::carry::{Carrier, Clones, Elsewhere, Keeping, Least, Passed, Reach};
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
@@ -879,6 +880,13 @@ pub struct Bench {
     /// What was last said of Flume's version, kept across the bench's
     /// passes as the loop keeps it.
     least: Least,
+    /// The host's attachments, in a scratch accounts folder of the
+    /// bench's own, missing until a test attaches the host
+    /// ([`Bench::attach`]).
+    pub attachments: Attachments,
+    /// What was last said of several attached drives, kept across the
+    /// bench's passes as a part's thread keeps it.
+    several: Several,
     elsewhere: Elsewhere,
     notices: Notices,
     events: Receiver<Event>,
@@ -931,6 +939,7 @@ impl Bench {
         let report_file = ReportFile::new(&report::control_dir(&dir.path().join("data")));
         let pauses = Arc::new(Pauses::default());
         let paused = Arc::clone(&pauses);
+        let attachments = Attachments::At(dir.path().join("accounts"));
         let bench = Bench {
             relays,
             relay_lines,
@@ -945,6 +954,8 @@ impl Bench {
             report_file,
             reach: Reach::default(),
             least: Least::default(),
+            attachments,
+            several: Several::default(),
             elsewhere: Elsewhere::default(),
             notices: Notices::new(events),
             events: received,
@@ -975,6 +986,16 @@ impl Bench {
     /// The container `address`'s clone is made in.
     pub fn container(&self, address: &str) -> PathBuf {
         self.data().join("repositories").join(address)
+    }
+
+    /// Attaches the host to `drives` for `account`: its `host.toml` in the
+    /// bench's accounts folder, written by weir's own write.
+    pub fn attach(&self, account: &str, drives: &[&str]) {
+        let folder = self
+            .attachments
+            .folder()
+            .expect("the bench's accounts folder");
+        attach(&folder, account, drives);
     }
 
     /// One control pass against `plane` over the fake Flume, and the lines
@@ -1028,6 +1049,8 @@ impl Bench {
             relays: &self.relays,
             reach: &self.reach,
             least: &self.least,
+            attachments: &self.attachments,
+            several: &self.several,
             elsewhere: &self.elsewhere,
             pause: self.pause(),
         }
@@ -1876,7 +1899,7 @@ impl Drop for HeldFetch {
 
 /// A stub flume host on a scratch socket (the change
 /// the-runner-hears-flume-by-subscription, Decision 7): it answers each
-/// hello with protocol 1, and each `{"ask":"status"}` and
+/// hello with protocol 4, and each `{"ask":"status"}` and
 /// `{"ask":"subscribe"}` from the status answer of the stub `flume` in
 /// `answers`, as the stub's `status` would print it, each document on one
 /// line; a subscription is sent a new document each time that answer
@@ -2028,7 +2051,7 @@ fn serve(
     if reader.read_line(&mut line).is_err() || line.is_empty() {
         return;
     }
-    let hello = r#"{"version":"0.0.0","protocol":1,"pid":1,"since":"2026-11-24T00:00:00Z"}"#;
+    let hello = r#"{"version":"0.0.0","protocol":4,"pid":1,"since":"2026-11-24T00:00:00Z"}"#;
     if writeln!(writer, "{hello}").is_err() {
         return;
     }
@@ -2067,4 +2090,27 @@ fn serve(
             let _ = writeln!(writer, "{{\"error\":\"the stub cannot answer {ask}\"}}");
         }
     }
+}
+
+/// `account`'s `host.toml` under the accounts folder `accounts`, written
+/// by weir's own write, naming `drives` at a cloud origin where nothing
+/// answers (a-hosts-attachment-lies-in-flumes-configuration-folder).
+pub fn attach(accounts: &Path, account: &str, drives: &[&str]) {
+    let folder = accounts.join(account);
+    fs::create_dir_all(&folder).expect("the account's folder");
+    let attachment = weir_attach::Attachment {
+        host_id: format!("hst-{}", "0".repeat(32)),
+        account_id: account.to_string(),
+        cloud_origin: weir_attach::Origin::read("http://127.0.0.1:9").expect("the origin"),
+        drives: drives
+            .iter()
+            .map(|id| weir_attach::Drive {
+                id: (*id).to_string(),
+                name: None,
+            })
+            .collect(),
+        tools: toml::Table::new(),
+    };
+    weir_attach::write_attachment(&folder.join("host.toml"), &attachment)
+        .expect("host.toml written");
 }

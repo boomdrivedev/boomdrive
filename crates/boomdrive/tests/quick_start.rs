@@ -504,6 +504,12 @@ fn sluices_file_lands_on_main() {
     assert_eq!(answer["revision"], origin.tip("main"), "{answer}");
     assert!(answer.get("refused").is_none(), "{answer}");
 
+    // From Flume 0.41.0 a launch is refused where flume host has never
+    // run as this user, so the set's flume host runs on the scratch host
+    // first.
+    let mut flume_host = on_scratch(&scratch, set_program("flume"), &set_path(&["sluice"]));
+    flume_host.arg("host");
+    let _flume_host = Resident::start(flume_host, &scratch.root.join("flume"));
     let output = on_scratch(&scratch, set_program("flume"), &set_path(&["sluice"]))
         .args([
             "--json",
@@ -787,6 +793,15 @@ fn a_change_the_drive_is_given_lands() {
     let mut flume_host = on_scratch(scratch, set_program("flume"), &path);
     flume_host.arg("host");
     let _flume_host = Resident::start(flume_host, &scratch.root.join("flume"));
+    // The runner's passes read the fix's submission from sluice host. From
+    // sluice 0.116.3 a read starts no sluice host and `sluice host` ends
+    // once idle, so the set's sluice runs as `sluice daemon` on the scratch
+    // host for the whole test, as a host's service manager keeps it. Its
+    // socket is the one the place's steps reach too: sluice keys it by its
+    // state folder, `$HOME/.local/state/sluice` in both environments.
+    let mut sluice_host = on_scratch(scratch, set_program("sluice"), &path);
+    sluice_host.arg("daemon");
+    let _sluice_host = Resident::start(sluice_host, &scratch.root.join("sluice"));
     let began = std::time::Instant::now();
     let mut said_last = String::new();
     let mut ran: Vec<String> = Vec::new();

@@ -1,6 +1,6 @@
 //! flume host's socket as the runner asks it (the change
 //! the-runner-hears-flume-by-subscription): a status ask, a subscription,
-//! another protocol, an error line and no flume host, each against a
+//! another protocol, protocol 4, an error line and no flume host, each against a
 //! flume host of the test's own on a scratch socket. It lives here, and not
 //! beside the module, so that no source of the runner's names a listener
 //! (core.3).
@@ -57,7 +57,7 @@ fn a_status_ask() {
     let served = host(
         &socket,
         vec![
-            r#"{"version":"0.36.0","protocol":1,"pid":1,"since":"x"}"#.to_string(),
+            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
             format!(r#"{{"document":{document}}}"#),
         ],
     );
@@ -72,7 +72,8 @@ fn a_status_ask() {
     );
 }
 
-/// The running spec's "Another protocol".
+/// The running spec's "Another protocol": flume host 0.38.3's hello,
+/// naming protocol 1.
 #[test]
 fn another_protocol() {
     let dir = tempfile::tempdir().unwrap();
@@ -85,20 +86,47 @@ fn another_protocol() {
         reader.read_line(&mut hello).unwrap();
         let mut writer = stream;
         writer
-            .write_all(b"{\"version\":\"9\",\"protocol\":2,\"pid\":1,\"since\":\"x\"}\n")
+            .write_all(b"{\"version\":\"0.38.3\",\"protocol\":1,\"pid\":1,\"since\":\"x\"}\n")
             .unwrap();
         let mut more = String::new();
         reader.read_line(&mut more).unwrap();
         more
     });
     let Err(Unrun(words)) = status(&socket, &[]) else {
-        panic!("a status from protocol 2");
+        panic!("a status from protocol 1");
     };
-    assert!(words.contains("speaks protocol 2"), "{words}");
+    assert!(words.contains("speaks protocol 1"), "{words}");
+    assert!(words.contains("the runner speaks protocol 4"), "{words}");
     assert_eq!(
         served.join().unwrap(),
         "",
         "the runner asked on the connection"
+    );
+}
+
+/// The running spec's "Protocol 4": a hello naming protocol 4, then a
+/// document, which the runner reads as Flume's status after its ask.
+#[test]
+fn protocol_4() {
+    let dir = tempfile::tempdir().unwrap();
+    let socket = dir.path().join("host.sock");
+    let document = r#"{"status":{"places":[],"host":{"room":1}}}"#;
+    let served = host(
+        &socket,
+        vec![
+            r#"{"version":"0.41.0","protocol":4,"pid":7,"since":"2026-12-04T00:00:00Z"}"#
+                .to_string(),
+            format!(r#"{{"document":{document}}}"#),
+        ],
+    );
+    assert_eq!(
+        status(&socket, &["/r".to_string()]),
+        Ok(Reply::Given(document.to_string()))
+    );
+    assert_eq!(
+        served.join().unwrap()[1],
+        r#"{"ask":"status","repositories":["/r"]}"#,
+        "the runner asked its status on the connection"
     );
 }
 
@@ -119,7 +147,7 @@ fn an_error_line() {
     let _served = host(
         &socket,
         vec![
-            r#"{"version":"0.36.0","protocol":1,"pid":1,"since":"x"}"#.to_string(),
+            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
             r#"{"error":"unknown variant `x`"}"#.to_string(),
         ],
     );
@@ -144,7 +172,7 @@ fn a_subscription() {
     let served = host_until(
         &socket,
         vec![
-            r#"{"version":"0.36.0","protocol":1,"pid":1,"since":"x"}"#.to_string(),
+            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
             format!(r#"{{"document":{one}}}"#),
             format!(r#"{{"document":{one}}}"#),
             format!(r#"{{"document":{two}}}"#),
@@ -218,7 +246,7 @@ fn a_subscription() {
 fn the_asks_name_the_folders_read() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("host.sock");
-    let hello = r#"{"version":"0.37.0","protocol":1,"pid":1,"since":"x"}"#;
+    let hello = r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#;
     let document = r#"{"status":{"places":[],"host":{}}}"#;
     let served = host(
         &socket,

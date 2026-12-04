@@ -17,6 +17,7 @@ mod fakes;
 #[path = "../../boomdrive-crew/tests/common/mod.rs"]
 mod records;
 
+use boomdrive::attached::{Attachments, Several};
 use boomdrive::carry::{Carrier, Configured, Elsewhere, Least, Passed, Reach};
 use boomdrive::locks::Locks;
 use boomdrive::report::ReportFile;
@@ -158,6 +159,9 @@ impl Host {
         let relays = Relays::new(flume::Cli::new(self.flume.program()), |_| {});
         let reach = Reach::default();
         let least = Least::default();
+        // The scratch host's attachments, none.
+        let attachments = Attachments::At(self.scratch.root.join("accounts"));
+        let several = Several::default();
         let elsewhere = Elsewhere::default();
         let report = ReportFile::new(&control_dir);
         let locks = Locks::new();
@@ -175,6 +179,8 @@ impl Host {
             relays: &relays,
             reach: &reach,
             least: &least,
+            attachments: &attachments,
+            several: &several,
             elsewhere: &elsewhere,
             pause: &|_| true,
         };

@@ -17,6 +17,7 @@
 //! (core.13; one-resident-per-tool). The runner opens no listening
 //! socket: every connection it makes is outgoing (core.3).
 
+use crate::attached::{Attachments, Several};
 use crate::carry::{Carrier, Configured, Elsewhere, Least, Passed, Reach};
 use crate::config::{self, Address, Config, ControlPlaneTable, Env, LocalLayer};
 use crate::flume::Flume;
@@ -471,6 +472,10 @@ pub struct Runner {
     /// Where flume host's socket is, by the environment the runner started
     /// in unless a test puts its own in place.
     flume_socket: Where,
+    /// Where the host's attachments are, by the environment the runner
+    /// started in unless a test puts its own in place (the change
+    /// the-runner-launches-into-each-drives-store, design Decision 3).
+    attachments: Attachments,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
     ticker: Ticker,
@@ -523,6 +528,8 @@ struct Host<'a> {
     ticker: &'a Ticker,
     /// Where flume host's socket is.
     flume_socket: &'a Where,
+    /// Where the host's attachments are.
+    attachments: &'a Attachments,
     /// The runner's subscription to flume host, which each pass reads
     /// Flume's status from; none for `run --once`, whose passes ask flume
     /// host once for each read.
@@ -620,6 +627,7 @@ impl Runner {
         keeper: impl FnOnce(&Config, &Path, &Path, &Halt) -> Box<dyn Keeper>,
     ) -> Result<Runner, String> {
         let flume_socket = Where::from_env(&var);
+        let attachments = Attachments::from_env(&var);
         let env = Env::read(var)?;
         let file = config::config_path(file, &env);
         let local = config::local_path(&env);
@@ -655,6 +663,7 @@ impl Runner {
             toolset: Box::new(Clis::from(Programs::on_path())),
             control,
             flume_socket,
+            attachments,
             ticker,
             notices,
             waiting,
@@ -714,6 +723,13 @@ impl Runner {
     /// runner's environment names: a test's stub flume host.
     pub fn flume_socket(&mut self, socket: PathBuf) {
         self.flume_socket = Where::At(socket);
+    }
+
+    /// Reads the host's attachments in the accounts folder `folder`, in
+    /// place of the one the runner's environment names: a test's scratch
+    /// attachments.
+    pub fn attachments(&mut self, folder: PathBuf) {
+        self.attachments = Attachments::At(folder);
     }
 
     /// What tells the runner of landings.
@@ -805,6 +821,7 @@ impl Runner {
             report: &self.report,
             ticker: &self.ticker,
             flume_socket: &self.flume_socket,
+            attachments: &self.attachments,
             subscription: None,
         })
     }
@@ -849,13 +866,17 @@ impl Runner {
                             let (host, config) = (&host, config.clone());
                             scope.spawn(move || {
                                 let relays = host.toolset.relays();
-                                let (reach, least, elsewhere) =
-                                    (Reach::default(), Least::default(), Elsewhere::default());
+                                let (reach, least, several, elsewhere) = (
+                                    Reach::default(),
+                                    Least::default(),
+                                    Several::default(),
+                                    Elsewhere::default(),
+                                );
                                 host.carry_once(
                                     part,
                                     Ok(config),
                                     &relays,
-                                    (&reach, &least, &elsewhere),
+                                    (&reach, &least, &several, &elsewhere),
                                     say,
                                 )
                             })
@@ -1120,7 +1141,12 @@ impl Host<'_> {
     /// to end, taking and sending their answers.
     fn carry_on(&self, part: &mut Part, bell: &Bell, say: Say<'_>) {
         let relays = self.toolset.relays();
-        let (reach, least, elsewhere) = (Reach::default(), Least::default(), Elsewhere::default());
+        let (reach, least, several, elsewhere) = (
+            Reach::default(),
+            Least::default(),
+            Several::default(),
+            Elsewhere::default(),
+        );
         hands::carried(
             self.toolset.flume(),
             self.toolset.sluice(),
@@ -1138,7 +1164,7 @@ impl Host<'_> {
                                 part,
                                 read,
                                 &relays,
-                                (&reach, &least, &elsewhere),
+                                (&reach, &least, &several, &elsewhere),
                                 say,
                                 |carrier, plane| {
                                     carrier.collect(plane, underway, &mut |line| say(line));
@@ -1155,7 +1181,7 @@ impl Host<'_> {
                                 part,
                                 read,
                                 &relays,
-                                (&reach, &least, &elsewhere),
+                                (&reach, &least, &several, &elsewhere),
                                 say,
                                 |carrier, plane| {
                                     Some(carrier.carry_pass(plane, underway, &mut |line| say(line)))
@@ -1177,7 +1203,7 @@ impl Host<'_> {
                         part,
                         read,
                         &relays,
-                        (&reach, &least, &elsewhere),
+                        (&reach, &least, &several, &elsewhere),
                         say,
                         |carrier, plane| {
                             carrier.finish(plane, underway, &mut |line| say(line));
@@ -1199,14 +1225,14 @@ impl Host<'_> {
         part: &mut Part,
         read: Result<Config, String>,
         relays: &Relays,
-        (reach, least, elsewhere): (&Reach, &Least, &Elsewhere),
+        (reach, least, several, elsewhere): (&Reach, &Least, &Several, &Elsewhere),
         say: Say<'_>,
     ) -> Passed {
         self.carry(
             part,
             read,
             relays,
-            (reach, least, elsewhere),
+            (reach, least, several, elsewhere),
             say,
             |carrier, plane| Some(carrier.pass(plane, &mut |line| say(line))),
         )
@@ -1222,7 +1248,7 @@ impl Host<'_> {
         part: &mut Part,
         read: Result<Config, String>,
         relays: &Relays,
-        (reach, least, elsewhere): (&Reach, &Least, &Elsewhere),
+        (reach, least, several, elsewhere): (&Reach, &Least, &Several, &Elsewhere),
         say: Say<'_>,
         body: impl FnOnce(&Carrier, &mut dyn ControlPlane) -> Option<Passed>,
     ) -> Passed {
@@ -1270,6 +1296,8 @@ impl Host<'_> {
             relays,
             reach,
             least,
+            attachments: self.attachments,
+            several,
             elsewhere,
             pause: &pause,
         };

@@ -68,6 +68,11 @@ weir-signals.workspace = true
 # by weir's crate (weir record 0008; record 0042 as amended on 2026-11-11;
 # core.58).
 weir-bounded.workspace = true
+# The drives the host's attachments name, read from each account's
+# host.toml by weir's reader, the one flume reads them by
+# (a-hosts-attachment-lies-in-flumes-configuration-folder; the change
+# the-runner-launches-into-each-drives-store, design Decision 3).
+weir-attach.workspace = true
 # The runner's edge: the runtime `main` chooses, whose clock and timers
 # every wait of the loop and of each part's thread is on, its passes
 # synchronous on the runner's threads
