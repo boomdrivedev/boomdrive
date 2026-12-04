@@ -1,0 +1,5 @@
+--yes --code a-one-time-code --cloud
+exit 2
+install: --cloud takes a value
+usage: install.sh [--yes] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]

@@ -36,6 +36,11 @@ in
     # nix:test holds the renderer to each byte, so no formatter may change
     # one (design Decision 9).
     "nix/tests/files/**"
+    # The install's answers to its command line, as it gives them:
+    # root:install compares each answer with its case's bytes, so no
+    # formatter may change one (design Decision 6 of the change
+    # the-one-install-adds-crew-and-takes-out-what-it-added).
+    "install-cases/usage/**"
     # Drawn diagrams; no formatter keeps them stable.
     "*.svg"
     # The site's components: Biome formats only an .astro file's

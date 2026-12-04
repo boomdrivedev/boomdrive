@@ -2,11 +2,18 @@
 # shellcheck disable=SC2016 # the stubs' bodies expand at their run.
 # root:install: the install spec's scenarios, each run of install.sh on
 # a scratch home whose PATH holds stubs of the programs it runs (uname,
-# curl, sudo, nix, Nix's installer and boomdrive), each of which writes
-# its arguments, and boomdrive its standard input, to a log. Each
-# scenario runs under the devenv shell's sh and, where BOOMDRIVE_MAC_SH
-# is set, under macOS's /bin/sh, bash 3.2.57 in POSIX mode (core.8).
-# Each line is one scenario, pass or fail.
+# curl, sudo, nix, Nix's installer, boomdrive, flume, launchctl and id),
+# each of which writes its arguments to a log. The nix stub gives the
+# uninstall a profile of install-cases/profiles/ for nix profile list,
+# and reads it with the shell's own nix (design Decision 7 of the change
+# the-one-install-adds-crew-and-takes-out-what-it-added). Each scenario runs under the devenv
+# shell's sh and, where BOOMDRIVE_MAC_SH is set, under macOS's /bin/sh,
+# bash 3.2.57 in POSIX mode (the-gate-reads-each-mac-script-with-macos-bin-sh).
+# Each line is one scenario, pass or fail: the scenarios are those of the
+# install spec, which holds
+# the-one-install-is-a-script-that-adds-the-set-from-the-flake, and the
+# command line's refusals are one table of cases
+# (wrong-input-is-one-table-of-cases-for-each-input).
 #
 #   sh check-install.sh
 set -u
@@ -23,8 +30,12 @@ pass() {
   echo "install: pass: $*"
 }
 
-token=a-one-time-token
 version=$(sed -n 's/^version=//p' "$tree/install.sh")
+
+# The shell's own nix, found before a case narrows the PATH: the nix stub
+# runs it for the uninstall's eval of the profile's JSON, which fetches
+# nothing.
+real_nix=$(command -v nix 2>/dev/null || true)
 flake=github:boomdrivedev/boomdrive/v$version
 
 # The real programs the install and the stubs run, each linked into one
@@ -94,7 +105,12 @@ case "$*" in
 *"profile add"*)
   mkdir -p "$HOME/.nix-profile/bin"
   cp "$STUB_BOOMDRIVE" "$HOME/.nix-profile/bin/boomdrive"
+  cp "$STUB_FLUME" "$HOME/.nix-profile/bin/flume"
   ;;
+*"profile list --json") cat "$STUB_PROFILE" ;;
+*"profile remove"*) exit "${STUB_REMOVE_EXIT:-0}" ;;
+*getFlake*) printf '%s' "$STUB_REVISION" ;;
+*" eval "*) exec "$STUB_REAL_NIX" "$@" ;;
 esac
 EOF
 cat >"$stubs/boomdrive" <<'EOF'
@@ -104,7 +120,29 @@ if [ "$1" = --version ]; then
   exit 0
 fi
 echo "boomdrive $*" >>"$STUB_LOG"
-cat >"$STUB_LOG.stdin"
+EOF
+cat >"$stubs/flume" <<'EOF'
+#!/bin/sh
+echo "flume $*" >>"$STUB_LOG"
+exit "${STUB_FLUME_EXIT:-0}"
+EOF
+cat >"$stubs/launchctl" <<'EOF'
+#!/bin/sh
+echo "launchctl $*" >>"$STUB_LOG"
+case $1 in
+print)
+  for label in $STUB_LOADED; do
+    [ "$2" = "gui/501/$label" ] && exit 0
+  done
+  exit 113
+  ;;
+bootout) exit "${STUB_BOOTOUT_EXIT:-0}" ;;
+esac
+EOF
+cat >"$stubs/id" <<'EOF'
+#!/bin/sh
+echo "id $*" >>"$STUB_LOG"
+echo 501
 EOF
 cat >"$stubs/determinate-nixd" <<'EOF'
 #!/bin/sh
@@ -116,8 +154,10 @@ shells="sh"
 [ -n "${BOOMDRIVE_MAC_SH:-}" ] && shells="sh mac"
 
 # Runs the install `$script` under the shell `$shell` for the case `$1`,
-# with the stubs the case names in $with and the flags after it, the
-# token on its standard input. Sets $code, $said, $log and $home.
+# with the stubs the case names in $with and the flags after it, and no
+# terminal on its standard input. Where $page is yes, it runs the script
+# as the page's command does, as the argument of `sh -c`. Sets $code,
+# $said, $log and $home.
 run() {
   case_dir=$scratch/$shell/$1
   shift
@@ -134,14 +174,22 @@ run() {
   else
     runner="sh"
   fi
+  if [ "${page:-}" = yes ]; then
+    set -- -c "$(cat "$script")" install "$@"
+  else
+    set -- "$script" "$@"
+  fi
   code=0
   # shellcheck disable=SC2086 # $runner is a shell and its flag.
-  said=$(printf '%s\n' "$token" | env -i HOME="$home" PATH="$bin:$tools" TMPDIR="$case_dir" \
+  said=$(env -i HOME="$home" PATH="$bin:$tools" TMPDIR="$case_dir" \
     STUB_LOG="$log" STUB_BIN="$bin" STUB_NIX="$stubs/nix" STUB_BOOMDRIVE="$stubs/boomdrive" \
+    STUB_FLUME="$stubs/flume" STUB_FLUME_EXIT="${flume_exit:-0}" \
     STUB_INSTALLER="$installer" STUB_SYSTEM="${system:-Darwin}" STUB_MACHINE="${machine:-arm64}" \
     STUB_SUBSTITUTERS="${substituters:-}" STUB_KEYS="${keys:-}" STUB_TEE_EXIT="${tee_exit:-0}" \
-    STUB_VERSION="${installed_version:-$version}" \
-    $runner "$script" "$@" 2>&1) || code=$?
+    STUB_VERSION="${installed_version:-$version}" STUB_REAL_NIX="$real_nix" \
+    STUB_PROFILE="$tree/install-cases/profiles/${profile:-set}.json" STUB_REVISION="${revision:-}" \
+    STUB_LOADED="${loaded:-}" STUB_BOOTOUT_EXIT="${bootout_exit:-0}" STUB_REMOVE_EXIT="${remove_exit:-0}" \
+    $runner "$@" 2>&1 </dev/null) || code=$?
 }
 
 # Whether the log holds a line equal to $1.
@@ -149,52 +197,86 @@ logged() {
   grep -qxF -- "$1" "$log"
 }
 
-enroll="--control-plane https://plane.example --drive home --repository owner/one --repository owner/two"
+cloud=https://cloud.example
+one_time=a-one-time-code
+attach="--cloud $cloud --code $one_time"
 cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
-add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#boomdrive $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
+add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#boomdrive $flake#crew $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
 
-# Whether the token reached boomdrive enroll on its standard input alone,
-# with the enroll command's flags, and is in no line of the log.
-enrolled() {
-  logged "boomdrive enroll $enroll" &&
-    [ "$(cat "$log.stdin" 2>/dev/null)" = "$token" ] &&
-    ! grep -qF "$token" "$log"
+# The nixpkgs revision that the set's flake in install-cases/profiles/
+# locks, and the labels of setup's agents.
+set_nixpkgs=9a1c3e5b7d2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c
+labels="io.github.agentplot.boomdrive io.github.agentplot.sluice"
+
+# Writes a plist of each label after $2 into the LaunchAgents of the
+# case $1's home.
+plists() {
+  dir=$scratch/$shell/$1/home/Library/LaunchAgents
+  shift
+  mkdir -p "$dir"
+  for label in "$@"; do
+    printf '<plist version="1.0"><dict><key>Label</key><string>%s</string></dict></plist>\n' "$label" >"$dir/$label.plist"
+  done
+}
+
+# Whether $said names each element of the set and git as one the
+# uninstall takes out, and not ripgrep.
+names_the_set() {
+  for name in boomdrive crew flume sluice herdr herdr-plugins git; do
+    printf '%s\n' "$said" | grep -qF "  $name, from" || return 1
+  done
+  ! printf '%s\n' "$said" | grep -qF "  ripgrep, from"
+}
+
+# Whether the attach command is the last line of the log, and no line
+# before it holds the code (design Decision 7).
+attached() {
+  [ "$(sed -n '$p' "$log")" = "flume host attach --cloud $cloud $one_time" ] &&
+    ! sed '$d' "$log" | grep -qF "$one_time"
 }
 
 for shell in $shells; do
   script=$tree/install.sh
-  system='' machine='' substituters='' keys='' tee_exit='' installed_version=''
+  system='' machine='' substituters='' keys='' tee_exit='' installed_version='' flume_exit='' page=''
+  profile='' revision='' loaded='' bootout_exit='' remove_exit=''
 
-  # Scenario: A flag that is not the install's.
-  with="nix"
-  # shellcheck disable=SC2086
-  run unknown --yes --token "$token"
-  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
-    pass "$shell: a flag that is not the install's exits 2 and runs nothing"
-  else
-    fail "$shell: a flag that is not the install's exits $code, or runs something: $said"
-  fi
-
-  # Scenario: Part of the enroll command.
-  run part --yes --drive home
-  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
-    case $said in
-    *--control-plane*--repository*) pass "$shell: part of the enroll command exits 2, names the flags it takes and runs nothing" ;;
-    *) fail "$shell: part of the enroll command exits 2 without naming the flags: $said" ;;
-    esac
-  else
-    fail "$shell: part of the enroll command exits $code, or runs something: $said"
-  fi
+  # The command line's refusals, one case of install-cases/usage/ for
+  # each kind: A flag that is not the install's, Part of the attach
+  # command and The uninstall with an attach command among them. A case's
+  # first line is the flags, as sh words, and the rest the install's
+  # answer, its exit then its words, compared as they are
+  # (wrong-input-is-one-table-of-cases-for-each-input; design Decision 6).
+  with="nix flume boomdrive launchctl id"
+  for case_file in "$tree"/install-cases/usage/*; do
+    name=${case_file##*/}
+    flags=$(sed -n 1p "$case_file")
+    want=$(sed 1d "$case_file")
+    eval "set -- $flags"
+    run "usage-$name" "$@"
+    got=$(printf 'exit %s\n%s' "$code" "$said")
+    if [ "$got" = "$want" ] && [ ! -s "$log" ]; then
+      pass "$shell: install-cases/usage/$name answers as the case gives and runs nothing"
+    elif [ -s "$log" ]; then
+      fail "$shell: install-cases/usage/$name runs a program:
+$(cat "$log")"
+    else
+      fail "$shell: install-cases/usage/$name answers otherwise than the case gives.
+The case gives:
+$want
+The install answers:
+$got"
+    fi
+  done
 
   # Scenario: Linux.
   system=Linux machine=aarch64
   # shellcheck disable=SC2086
-  run linux --yes $enroll
+  run linux --yes $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
-    *services.boomdrive*"token is not spent"*) pass "$shell: Linux exits 2, naming services.boomdrive and that the token is not spent, and installs nothing" ;;
-    *) fail "$shell: Linux exits 2 without naming services.boomdrive and the token: $said" ;;
+    *services.boomdrive*"code is not spent"*) pass "$shell: Linux exits 2, naming services.boomdrive and that the code is not spent, and installs nothing" ;;
+    *) fail "$shell: Linux exits 2 without naming services.boomdrive and the code: $said" ;;
     esac
   else
     fail "$shell: Linux exits $code, or installs something: $said"
@@ -203,7 +285,7 @@ for shell in $shells; do
   # Scenario: A Mac that is not Apple silicon.
   system=Darwin machine=x86_64
   # shellcheck disable=SC2086
-  run intel --yes $enroll
+  run intel --yes $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
     *"Apple silicon"*) pass "$shell: an Intel Mac exits 2, naming Apple silicon, and installs nothing" ;;
@@ -220,11 +302,11 @@ for shell in $shells; do
   ln -s /nix/store/0000000000000000000000000000000-boomdrive-config.toml \
     "$scratch/$shell/nix-runner/home/.config/boomdrive/config.toml"
   # shellcheck disable=SC2086
-  run nix-runner --yes $enroll
+  run nix-runner --yes $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
-    *"Nix store"*"boomdrive enroll $enroll"*"token is not spent"*) pass "$shell: a runner's file that links into the store exits 2, names the enroll command alone and installs nothing" ;;
-    *) fail "$shell: a runner's file that links into the store exits 2 without naming the enroll command alone: $said" ;;
+    *"Nix store"*"flume host attach --cloud $cloud $one_time"*"code is not spent"*) pass "$shell: a runner's file that links into the store exits 2, names the attach command alone and installs nothing" ;;
+    *) fail "$shell: a runner's file that links into the store exits 2 without naming the attach command alone: $said" ;;
     esac
   else
     fail "$shell: a runner's file that links into the store exits $code, or installs something: $said"
@@ -234,11 +316,11 @@ for shell in $shells; do
   with="nix boomdrive"
   installed_version=0.1.0
   # shellcheck disable=SC2086
-  run other-runner --yes $enroll
+  run other-runner --yes $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
-    *"boomdrive 0.1.0"*"$version"*) pass "$shell: another runner on the PATH exits 2, naming both versions, and installs nothing" ;;
-    *) fail "$shell: another runner on the PATH exits 2 without naming both versions: $said" ;;
+    *"boomdrive 0.1.0"*"$version"*"install.sh --uninstall"*) pass "$shell: another runner on the PATH exits 2, naming both versions and install.sh --uninstall, and installs nothing" ;;
+    *) fail "$shell: another runner on the PATH exits 2 without naming both versions and install.sh --uninstall: $said" ;;
     esac
   else
     fail "$shell: another runner on the PATH exits $code, or installs something: $said"
@@ -246,21 +328,22 @@ for shell in $shells; do
   installed_version=
 
   # Scenario: This release's runner on the PATH.
+  with="nix boomdrive flume"
   # shellcheck disable=SC2086
-  run this-runner $enroll
-  if [ "$code" -eq 0 ] && enrolled && ! grep -q '^nix ' "$log"; then
-    pass "$shell: this release's runner on the PATH adds nothing and enrolls with the token on its standard input"
+  run this-runner $attach
+  if [ "$code" -eq 0 ] && attached && ! grep -q '^nix ' "$log"; then
+    pass "$shell: this release's runner on the PATH adds nothing and runs the attach command"
   else
-    fail "$shell: this release's runner on the PATH exits $code, adds something or does not enroll: $said"
+    fail "$shell: this release's runner on the PATH exits $code, adds something or does not attach: $said"
   fi
 
   # Scenario: No Nix, and no answer.
   with=""
   # shellcheck disable=SC2086
-  run no-answer $enroll
+  run no-answer $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
-    *"Nix 2."*"$cache"*"--yes"*"token is not spent"*) pass "$shell: no Nix and no --yes off a terminal names Nix, the cache and --yes, exits 2 and fetches nothing" ;;
+    *"Nix 2."*"$cache"*"--yes"*"code is not spent"*) pass "$shell: no Nix and no --yes off a terminal names Nix, the cache and --yes, exits 2 and fetches nothing" ;;
     *) fail "$shell: no Nix and no --yes exits 2 without naming Nix, the cache and --yes: $said" ;;
     esac
   else
@@ -269,8 +352,8 @@ for shell in $shells; do
 
   # Scenario: Nix's installer whose digest is not the pinned one.
   # shellcheck disable=SC2086
-  run digest --yes $enroll
-  if [ "$code" -eq 1 ] && ! grep -q '^installer ' "$log" && ! grep -q '^boomdrive ' "$log"; then
+  run digest --yes $attach
+  if [ "$code" -eq 1 ] && ! grep -q '^installer ' "$log" && ! grep -q '^flume ' "$log"; then
     case $said in
     *"$stub_digest"*"is not run"*) pass "$shell: an installer whose digest is not the pinned one exits 1, naming its digest, and is not run" ;;
     *) fail "$shell: an installer whose digest is not the pinned one exits 1 without naming its digest: $said" ;;
@@ -279,10 +362,10 @@ for shell in $shells; do
     fail "$shell: an installer whose digest is not the pinned one exits $code, or is run: $said"
   fi
 
-  # Scenario: No Nix, and --yes.
+  # Scenario: No Nix, and yes.
   script=$pinned
   # shellcheck disable=SC2086
-  run no-nix --yes $enroll
+  run no-nix --yes $attach
   conf=$(cat "$log.nix-conf" 2>/dev/null)
   want_conf="experimental-features = nix-command flakes
 extra-substituters = $cache
@@ -290,10 +373,10 @@ extra-trusted-public-keys = $key"
   if [ "$code" -eq 0 ] &&
     grep -q '^curl .*https://releases\.nixos\.org/nix/nix-[0-9.]*/install$' "$log" &&
     grep -q '^installer --daemon --yes --nix-extra-conf-file ' "$log" &&
-    [ "$conf" = "$want_conf" ] && logged "$add" && enrolled; then
-    pass "$shell: no Nix and --yes installs Nix with the cache in its configuration, adds the set at v$version and enrolls"
+    [ "$conf" = "$want_conf" ] && logged "$add" && attached; then
+    pass "$shell: no Nix and --yes installs Nix with the cache in its configuration, adds the set at v$version and runs the attach command"
   else
-    fail "$shell: no Nix and --yes exits $code, or does not install Nix with the cache, add the set and enroll: $said
+    fail "$shell: no Nix and --yes exits $code, or does not install Nix with the cache, add the set and attach: $said
 $(cat "$log")"
   fi
   script=$tree/install.sh
@@ -303,18 +386,74 @@ $(cat "$log")"
   substituters="https://cache.nixos.org/ $cache"
   keys="cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= $key"
   # shellcheck disable=SC2086
-  run uses-cache $enroll
-  if [ "$code" -eq 0 ] && ! grep -Eq '^(sudo|curl) ' "$log" && logged "$add" && enrolled; then
-    pass "$shell: Nix that uses the cache asks nothing, adds the set and enrolls"
+  run uses-cache $attach
+  if [ "$code" -eq 0 ] && ! grep -Eq '^(sudo|curl) ' "$log" && logged "$add" && attached; then
+    pass "$shell: Nix that uses the cache asks nothing, adds the set and runs the attach command"
   else
-    fail "$shell: Nix that uses the cache exits $code, or runs sudo or curl, or does not add the set and enroll: $said"
+    fail "$shell: Nix that uses the cache exits $code, or runs sudo or curl, or does not add the set and attach: $said"
+  fi
+
+  # Scenario: The command the page copies.
+  page=yes
+  # shellcheck disable=SC2086
+  run page --yes $attach
+  if [ "$code" -eq 0 ] && logged "$add" && attached; then
+    pass "$shell: the command the page copies, run as sh -c's argument, adds the set and runs the attach command"
+  else
+    fail "$shell: the command the page copies exits $code, or does not add the set and attach: $said"
+  fi
+  page=''
+
+  # Scenario: The set added.
+  # shellcheck disable=SC2086
+  run set-added --yes $attach
+  if [ "$code" -eq 0 ] && logged "$add" && [ "$(grep -c 'profile add' "$log")" -eq 1 ]; then
+    case $said in
+    *"the runner, crew, flume, sluice, herdr with its plugins, and git"*) pass "$shell: the set added is one nix profile add of the runner, crew, flume, sluice, herdr, its plugins and git" ;;
+    *) fail "$shell: the set added is not named before the install asks: $said" ;;
+    esac
+  else
+    fail "$shell: the set added exits $code, or is not one nix profile add of the set with crew: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: An attach command.
+  # shellcheck disable=SC2086
+  run attach --yes $attach
+  if [ "$code" -eq 0 ] && attached; then
+    pass "$shell: an attach command is the install's last command, and no program before it has the code"
+  else
+    fail "$shell: an attach command exits $code, is not the last command, or an earlier program has the code: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: A refused attach.
+  flume_exit=1
+  # shellcheck disable=SC2086
+  run refused --yes $attach
+  if [ "$code" -eq 1 ] && attached; then
+    pass "$shell: a refused attach exits 1, the attach's exit"
+  else
+    fail "$shell: a refused attach exits $code, or does not run the attach command: $said"
+  fi
+  flume_exit=''
+
+  # Scenario: No attach command.
+  run install-only --yes
+  if [ "$code" -eq 0 ] && logged "$add" && ! grep -q '^flume ' "$log"; then
+    case $said in
+    *"boomdrive setup"*) pass "$shell: no attach command adds the set, attaches nothing and names boomdrive setup" ;;
+    *) fail "$shell: no attach command does not name boomdrive setup: $said" ;;
+    esac
+  else
+    fail "$shell: no attach command exits $code, or does not add the set, or attaches: $said"
   fi
 
   # Scenario: Nix that does not use the cache, and no answer.
   substituters="https://cache.nixos.org/"
   keys="cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
   # shellcheck disable=SC2086
-  run no-cache $enroll
+  run no-cache $attach
   if [ "$code" -eq 2 ] && ! grep -Eq '^sudo |profile add' "$log"; then
     case $said in
     *"/etc/nix/nix.conf"*"extra-substituters = $cache"*"extra-trusted-public-keys = $key"*"--yes"*) pass "$shell: Nix that does not use the cache, with no --yes, names the file and its lines, exits 2 and changes nothing" ;;
@@ -324,25 +463,25 @@ $(cat "$log")"
     fail "$shell: Nix that does not use the cache, with no --yes, exits $code, or changes something: $said"
   fi
 
-  # Scenario: Nix that does not use the cache, and --yes.
+  # Scenario: Nix that does not use the cache, and yes.
   # shellcheck disable=SC2086
-  run add-cache --yes $enroll
+  run add-cache --yes $attach
   if [ "$code" -eq 0 ] && logged "sudo tee -a /etc/nix/nix.conf" &&
     [ "$(cat "$log.sudo-tee")" = "extra-substituters = $cache
 extra-trusted-public-keys = $key" ] &&
     logged "sudo launchctl kickstart -k system/org.nixos.nix-daemon" &&
-    logged "$add" && enrolled; then
-    pass "$shell: Nix that does not use the cache, with --yes, adds its lines to /etc/nix/nix.conf, restarts the daemon, adds the set and enrolls"
+    logged "$add" && attached; then
+    pass "$shell: Nix that does not use the cache, with --yes, adds its lines to /etc/nix/nix.conf, restarts the daemon, adds the set and runs the attach command"
   else
-    fail "$shell: Nix that does not use the cache, with --yes, exits $code, or does not add the lines, restart the daemon, add the set and enroll: $said"
+    fail "$shell: Nix that does not use the cache, with --yes, exits $code, or does not add the lines, restart the daemon, add the set and attach: $said"
   fi
 
   # Scenario: Determinate's Nix.
   with="nix determinate-nixd"
   # shellcheck disable=SC2086
-  run determinate --yes $enroll
+  run determinate --yes $attach
   if [ "$code" -eq 0 ] && logged "sudo tee -a /etc/nix/nix.custom.conf" &&
-    logged "sudo launchctl kickstart -k system/systems.determinate.nix-daemon" && enrolled; then
+    logged "sudo launchctl kickstart -k system/systems.determinate.nix-daemon" && attached; then
     pass "$shell: Determinate's Nix takes the lines in /etc/nix/nix.custom.conf and restarts its own daemon"
   else
     fail "$shell: Determinate's Nix exits $code, or does not take the lines in nix.custom.conf and restart its daemon: $said"
@@ -352,23 +491,171 @@ extra-trusted-public-keys = $key" ] &&
   with="nix"
   tee_exit=1
   # shellcheck disable=SC2086
-  run read-only --yes $enroll
-  if [ "$code" -eq 2 ] && ! grep -Eq 'launchctl|profile add' "$log" && ! grep -q '^boomdrive ' "$log"; then
+  run read-only --yes $attach
+  if [ "$code" -eq 2 ] && ! grep -Eq 'launchctl|profile add' "$log" && ! grep -q '^flume ' "$log"; then
     pass "$shell: a Nix configuration the install cannot write exits 2 and adds nothing"
   else
     fail "$shell: a Nix configuration the install cannot write exits $code, or adds something: $said"
   fi
-  tee_exit=
-
-  # Scenario: No enroll command.
-  substituters="$cache" keys="$key"
-  run install-only --yes
-  if [ "$code" -eq 0 ] && logged "$add" && ! grep -q '^boomdrive ' "$log"; then
-    pass "$shell: no enroll command adds the set and enrolls nothing"
-  else
-    fail "$shell: no enroll command exits $code, or does not add the set, or enrolls: $said"
-  fi
+  tee_exit=''
   substituters='' keys=''
+
+  # Scenario: The uninstall on Linux.
+  with="nix launchctl id"
+  system=Linux machine=aarch64
+  run uninstall-linux --uninstall --yes
+  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
+    case $said in
+    *services.boomdrive*) pass "$shell: the uninstall on Linux exits 2, naming services.boomdrive, and runs no nix and no launchctl" ;;
+    *) fail "$shell: the uninstall on Linux exits 2 without naming services.boomdrive: $said" ;;
+    esac
+  else
+    fail "$shell: the uninstall on Linux exits $code, or runs something: $said"
+  fi
+  system='' machine=''
+
+  # Scenario: No answer.
+  revision=$set_nixpkgs
+  # shellcheck disable=SC2086 # $labels is a list of labels.
+  plists no-answer-uninstall $labels
+  run no-answer-uninstall --uninstall
+  if [ "$code" -eq 2 ] && names_the_set && ! grep -Eq 'profile remove|launchctl bootout' "$log"; then
+    case $said in
+    *"--yes"*) pass "$shell: the uninstall with no --yes off a terminal names each of the set's elements and --yes, exits 2 and takes nothing out" ;;
+    *) fail "$shell: the uninstall with no --yes exits 2 without naming --yes: $said" ;;
+    esac
+  else
+    fail "$shell: the uninstall with no --yes exits $code, does not name each of the set's elements, or takes something out: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: Nothing to take out.
+  profile=none
+  run nothing --uninstall
+  if [ "$code" -eq 0 ] && ! grep -q 'profile remove' "$log"; then
+    case $said in
+    *"Nothing is to take out"*) pass "$shell: the uninstall with nothing to take out says so and exits 0" ;;
+    *) fail "$shell: the uninstall with nothing to take out does not say so: $said" ;;
+    esac
+  else
+    fail "$shell: the uninstall with nothing to take out exits $code, or takes something out: $said
+$(cat "$log")"
+  fi
+  profile=''
+
+  # Scenario: The set beside the person's own packages.
+  run beside --uninstall --yes
+  remove="nix --extra-experimental-features nix-command flakes profile remove boomdrive crew flume herdr herdr-plugins sluice git"
+  if [ "$code" -eq 0 ] && logged "$remove" && [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
+    pass "$shell: the uninstall takes out the set's six elements and git with one nix profile remove, and ripgrep stays"
+  else
+    fail "$shell: the uninstall beside the person's own packages exits $code, or does not remove the seven elements alone: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: A git that the install did not add.
+  revision=1111111111111111111111111111111111111111
+  run other-git --uninstall --yes
+  if [ "$code" -eq 0 ] && logged "${remove% git}" && [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
+    case $said in
+    *"keeps git"*) pass "$shell: a git that the install did not add stays, and the uninstall says so" ;;
+    *) fail "$shell: a git that the install did not add stays, and the uninstall does not say so: $said" ;;
+    esac
+  else
+    fail "$shell: a git that the install did not add exits $code, or is taken out: $said
+$(cat "$log")"
+  fi
+  revision=$set_nixpkgs
+
+  # Scenario: A remove that fails.
+  remove_exit=1
+  run remove-fails --uninstall --yes
+  if [ "$code" -eq 1 ]; then
+    case $said in
+    *"nix profile remove"*) pass "$shell: a nix profile remove that fails exits 1, naming nix profile remove" ;;
+    *) fail "$shell: a nix profile remove that fails exits 1 without naming it: $said" ;;
+    esac
+  else
+    fail "$shell: a nix profile remove that fails exits $code: $said"
+  fi
+  remove_exit=''
+
+  # Scenario: Setup's agents loaded.
+  loaded=$labels
+  # shellcheck disable=SC2086 # $labels is a list of labels.
+  plists agents-loaded $labels
+  run agents-loaded --uninstall --yes
+  agents_dir=$home/Library/LaunchAgents
+  booted=$(grep -n '^launchctl bootout ' "$log" | sed -n '$s/:.*//p')
+  removed=$(grep -n 'profile remove' "$log" | sed 's/:.*//')
+  if [ "$code" -eq 0 ] &&
+    logged "launchctl bootout gui/501/io.github.agentplot.boomdrive" &&
+    logged "launchctl bootout gui/501/io.github.agentplot.sluice" &&
+    [ ! -e "$agents_dir/io.github.agentplot.boomdrive.plist" ] &&
+    [ ! -e "$agents_dir/io.github.agentplot.sluice.plist" ] &&
+    [ -n "$booted" ] && [ -n "$removed" ] && [ "$booted" -lt "$removed" ]; then
+    pass "$shell: setup's loaded agents are booted out and their plists removed before nix profile remove"
+  else
+    fail "$shell: setup's loaded agents exit $code, or are not booted out and removed before nix profile remove: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: An agent that setup did not load.
+  plists not-setups org.example.other
+  ln -s /nix/store/0000000000000000000000000000000-io.github.agentplot.boomdrive.plist \
+    "$scratch/$shell/not-setups/home/Library/LaunchAgents/io.github.agentplot.boomdrive.plist"
+  run not-setups --uninstall --yes
+  agents_dir=$home/Library/LaunchAgents
+  if [ "$code" -eq 0 ] && ! grep -q '^launchctl bootout ' "$log" &&
+    [ -f "$agents_dir/org.example.other.plist" ] && [ -L "$agents_dir/io.github.agentplot.boomdrive.plist" ]; then
+    pass "$shell: an agent that setup did not load, and setup's plist as a link, are not booted out and stay"
+  else
+    fail "$shell: an agent that setup did not load exits $code, is booted out, or does not stay: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: A boot-out that fails.
+  loaded=io.github.agentplot.boomdrive
+  bootout_exit=1
+  plists bootout-fails io.github.agentplot.boomdrive
+  run bootout-fails --uninstall --yes
+  if [ "$code" -eq 1 ] && [ -f "$home/Library/LaunchAgents/io.github.agentplot.boomdrive.plist" ] &&
+    ! grep -q 'profile remove' "$log"; then
+    pass "$shell: a boot-out that fails exits 1, keeps the plist and runs no nix profile remove"
+  else
+    fail "$shell: a boot-out that fails exits $code, removes the plist or runs nix profile remove: $said
+$(cat "$log")"
+  fi
+  bootout_exit=''
+
+  # Scenario: Taken out. The home holds each tool's data and settings, a
+  # repository and another agent beside setup's two plists.
+  loaded=$labels
+  # shellcheck disable=SC2086 # $labels is a list of labels.
+  plists taken-out org.example.other $labels
+  taken=$scratch/$shell/taken-out/home
+  mkdir -p "$taken/.config/boomdrive" "$taken/.local/share/flume" "$taken/Code/app/.git"
+  echo 'poll_interval = "1m"' >"$taken/.config/boomdrive/config.toml"
+  echo '{}' >"$taken/.local/share/flume/store.json"
+  echo 'ref: refs/heads/main' >"$taken/Code/app/.git/HEAD"
+  before=$(cd "$taken" && find . ! -type d | grep -v '/io\.github\.agentplot\.[a-z]*\.plist$' | sort)
+  run taken-out --uninstall --yes
+  after=$(cd "$taken" && find . ! -type d | sort)
+  lost=$(printf '%s\n' "$before" | while read -r kept; do
+    printf '%s\n' "$after" | grep -qxF -- "$kept" || echo "$kept"
+  done)
+  if [ "$code" -eq 0 ] && [ -z "$lost" ] && ! grep -Eq '^(sudo|curl) ' "$log" &&
+    [ ! -e "$taken/Library/LaunchAgents/io.github.agentplot.boomdrive.plist" ] &&
+    [ ! -e "$taken/Library/LaunchAgents/io.github.agentplot.sluice.plist" ]; then
+    case $said in
+    *"kept Nix, the cache's lines"*"each tool's data and settings"*"repositories"*) pass "$shell: taken out, every file of the home but setup's two plists stays, with no sudo and no curl, and the uninstall says what it kept" ;;
+    *) fail "$shell: taken out, the uninstall does not say what it kept: $said" ;;
+    esac
+  else
+    fail "$shell: taken out exits $code, runs sudo or curl, or removes more than setup's two plists:$lost
+$said"
+  fi
+  loaded='' revision=''
 done
 
 exit "$status"
