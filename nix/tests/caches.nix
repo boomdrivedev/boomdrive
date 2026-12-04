@@ -1,8 +1,9 @@
 # The service-modules spec's cases on the host's check caches (design
 # Decisions 3 to 6 of the change
 # an-agents-checks-share-the-hosts-caches-with-the-merge-queue): the
-# switch, `services.boomdrive.caches.enable`, the caches' folder and the
-# two compiler cache servers' jobs, read from each platform's system. Each case runs on nix-darwin and on NixOS,
+# switch, `services.boomdrive.caches.enable`, the caches' folder, the
+# two compiler cache servers' jobs and sluice's `[[caches]]` entries, read
+# from each platform's system. Each case runs on nix-darwin and on NixOS,
 # unless it names a platform.
 t:
 let
@@ -252,12 +253,92 @@ let
     runs platform (system { }) "boomdrive-sccache-places" (
       serverOf dir "sccache-places.sock" "READ_ONLY" { }
     );
+
+  # sluice's caches in `evaluated`, each entry as sluice's module merges
+  # it, or the string "unread".
+  cachesOf = readOf (config: config.services.sluice.settings.caches);
+
+  # The set's two entries, as sluice's module merges them (design Decision
+  # 5).
+  compilerOf = evaluated: dir: {
+    dir = "${dir}/sccache";
+    socket = "${dir}/sccache-queue.sock";
+    env = {
+      RUSTC_WRAPPER = lib.getExe' evaluated.pkgs.sccache "sccache";
+      SCCACHE_DIR = "${dir}/sccache";
+      SCCACHE_SERVER_UDS = "${dir}/sccache-queue.sock";
+      SCCACHE_LOCAL_RW_MODE = "READ_WRITE";
+    };
+  };
+  moonOf = home: {
+    dir = "${home}/.moon/cache/shared";
+    socket = null;
+    env = {
+      MOON_CACHE_SHARED_WORKTREE_CACHE = "true";
+      MOON_CACHE = "read-write";
+    };
+  };
+
+  # sluice's caches in `evaluated` hold `entry`.
+  holds =
+    what: evaluated: entry:
+    let
+      read = cachesOf evaluated;
+    in
+    t.expect (
+      builtins.isList read && builtins.elem entry read
+    ) "${what}'s sluice caches ${builtins.toJSON read} hold no ${builtins.toJSON entry}";
+
+  compilerEntry =
+    platform:
+    { system, dir, ... }:
+    let
+      evaluated = system { };
+    in
+    holds "the ${platform} system" evaluated (compilerOf evaluated dir);
+
+  moonEntry =
+    platform:
+    { system, home, ... }:
+    holds "the ${platform} system" (system { }) (moonOf home);
+
+  # A host's own cache, beside the set's two.
+  cargo = {
+    dir = "/home/alice/.cargo";
+    socket = null;
+    env = { };
+  };
+  beside =
+    platform:
+    {
+      system,
+      dir,
+      home,
+      ...
+    }:
+    let
+      what = "the ${platform} system with a cache of its own";
+      evaluated = system { services.sluice.settings.caches = [ { inherit (cargo) dir env; } ]; };
+      read = cachesOf evaluated;
+    in
+    failsNone what evaluated
+    ++ lib.concatMap (holds what evaluated) [
+      cargo
+      (compilerOf evaluated dir)
+      (moonOf home)
+    ]
+    ++ t.expect (
+      builtins.isList read && builtins.length read == 3
+    ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
 in
 onEach "The caches kept with the runner" kept
 // onEach "A host that keeps its caches its own" ownCaches
 // onEach "No caches without the runner or sluice" noRunnerOrSluice
 // onEach "A folder too deep for a socket" tooDeep
 // onEach "The places' server" places
+// onEach "The compiler cache's entry" compilerEntry
+// onEach "moon's cache's entry" moonEntry
+// onEach "A host's other caches beside the set's" beside
 // {
   "The queue's server on nix-darwin" = queueOnDarwin;
   "The queue's server on NixOS" = queueOnNixos;

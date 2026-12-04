@@ -203,9 +203,11 @@ in
     ./collector.nix
     claudeCode.module
     sessions.module
-    # The caches' folder under the primary user's home; a primary user with
-    # no home fails evaluation by the assertion below, naming it.
+    # The check caches, from the primary user's home and the caches' folder
+    # under it; a primary user with no home fails evaluation by the
+    # assertion below, naming it.
     (caches.module {
+      home = toString home;
       dir = "${toString home}/Library/Caches/boomdrive";
       dirText = lib.literalExpression ''"''${config.users.users.''${config.system.primaryUser}.home}/Library/Caches/boomdrive"'';
     })

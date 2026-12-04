@@ -14,7 +14,10 @@
 # `serversOf` gives, from the option's value, each compiler cache server's
 # environment and program, from which darwin.nix declares a launchd user
 # agent and nixos.nix a systemd user service of each name (design Decision
-# 3). This file writes nothing.
+# 3). With the caches on, the module adds sluice's two `[[caches]]` entries,
+# `entriesOf`'s, to `services.sluice.settings.caches` at the module's
+# normal priority, so a host's own entries merge beside them (design
+# Decision 5). This file writes nothing.
 { lib }:
 let
   inherit (lib) mkOption types;
@@ -76,8 +79,46 @@ let
       };
     };
 
+  # sluice's entries, which every run of sluice, a candidate's or a
+  # session's, gets exactly as written, so every such run reads and writes
+  # both caches (design Decisions 1 and 5): the compiler cache through the
+  # queue's server, and moon's shared worktree cache in moon's
+  # `read-write` mode. Each names every variable that the login lines set,
+  # so whatever environment a run starts from, these decide where its
+  # caches are and that it writes them. moon's `dir` is moon's own store
+  # where a toolchain leaves moon's home where it is; sluice opens moon's
+  # store wherever moon finds it.
+  entriesOf =
+    { caches, home }:
+    let
+      paths = pathsOf caches.dir;
+    in
+    [
+      {
+        dir = paths.sccache;
+        socket = paths.queue;
+        env = {
+          RUSTC_WRAPPER = lib.getExe' caches.sccache.package "sccache";
+          SCCACHE_DIR = paths.sccache;
+          SCCACHE_SERVER_UDS = paths.queue;
+          SCCACHE_LOCAL_RW_MODE = "READ_WRITE";
+        };
+      }
+      {
+        dir = "${home}/.moon/cache/shared";
+        env = {
+          MOON_CACHE_SHARED_WORKTREE_CACHE = "true";
+          MOON_CACHE = "read-write";
+        };
+      }
+    ];
+
   module =
-    { dir, dirText }:
+    {
+      home,
+      dir,
+      dirText,
+    }:
     { config, pkgs, ... }:
     let
       cfg = config.services.boomdrive.caches;
@@ -149,6 +190,11 @@ let
       };
 
       config = lib.mkIf cfg.enable {
+        services.sluice.settings.caches = entriesOf {
+          caches = cfg;
+          inherit home;
+        };
+
         # The folder named by its absolute path, with room for each socket's
         # path (design Decision 6).
         assertions = [
@@ -165,5 +211,10 @@ let
     };
 in
 {
-  inherit module pathsOf serversOf;
+  inherit
+    entriesOf
+    module
+    pathsOf
+    serversOf
+    ;
 }

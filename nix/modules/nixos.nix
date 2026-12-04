@@ -194,6 +194,7 @@ in
     claudeCode.module
     sessions.module
     (caches.module {
+      inherit home;
       dir = "${home}/.cache/boomdrive";
       dirText = lib.literalExpression ''"''${config.users.users.''${config.services.boomdrive.user}.home}/.cache/boomdrive"'';
     })
