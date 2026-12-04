@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "1:landed", "readers": ["change/the-runner-reports-each-places-own-status"], "message": "[sluice] #1 landed on bolt/the-runners-record-of-places-stays-small as cd1c428.", "recorded_at": "2026-12-04T18:21:52Z", "expires_at": "2026-12-11T18:21:52Z"}
+{"format": "weir-handover/1", "key": "1:landed", "reader": "change/the-runner-reports-each-places-own-status", "by": "inbox", "at": "2026-12-04T18:22:01Z"}
+{"format": "weir-confirmation/1", "key": "1:landed", "reader": "change/the-runner-reports-each-places-own-status", "at": "2026-12-04T18:22:05Z"}
+{"format": "weir-known/1", "reader": "change/the-runner-reports-each-places-own-status", "known_at": "2026-12-04T18:22:05Z"}

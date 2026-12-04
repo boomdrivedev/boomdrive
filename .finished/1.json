@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 1,
+  "branch": "bolt/the-runners-record-of-places-stays-small",
+  "head": "485057a64c71022d725c32e99017c1762a064d3d",
+  "from": {
+    "agent": "change/the-runner-reports-each-places-own-status",
+    "worktree": "change/the-runner-reports-each-places-own-status",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runner-reports-each-places-own-status",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-04T18:20:27Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "31d8b98477ef1fe6ddc1b5f9dfc39b82c906a6b4",
+    "on": "7cbb172f74f90fcfa96ecf17e7d668c2411fffec",
+    "submissions": [
+      1
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cd1c428921ca746c52089aa2c892beb26b4ec529",
+  "drive": "local",
+  "under_test_ms": 65000
+}

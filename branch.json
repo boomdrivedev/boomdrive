@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runners-record-of-places-stays-small",
+  "log": "sluice/log@1",
+  "base": "cd1c428921ca746c52089aa2c892beb26b4ec529",
+  "verified": true,
+  "covered_by": {
+    "at": "cd1c428921ca746c52089aa2c892beb26b4ec529",
+    "result": "passed",
+    "ran": 15,
+    "replayed": 5
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "cd1c428921ca746c52089aa2c892beb26b4ec529",
+  "kept": "2026-12-04T18:22:05Z"
+}
