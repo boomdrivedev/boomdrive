@@ -9,16 +9,16 @@
 #
 # It adds the set at the release's tag, from Boomdrive's flake through
 # the family's cache, to the person's Nix profile, and installs Nix first
-# where the host has none (core.37, core.47). Then it runs the enroll
-# command it was given, which reads the token on the same standard input:
+# where the host has none (core.37, core.47). Then it runs the attach
+# command of its flags, flume host attach, from the set it added:
 #
-#   echo <token> | sh -c "$(curl -fsSL <url>)" install [--yes] \
-#     --control-plane <url> --drive <drive> --repository <owner/name>...
+#   sh -c "$(curl -fsSL <url>)" install [--yes] [--cloud <address> --code <code>]
 #
 # It asks before it installs Nix or sets Nix to trust the cache, and
-# --yes is the answer yes. Only the enroll command reads its standard
-# input, so the token is in the arguments of no process (core.31). It
-# runs on macOS on Apple silicon, the one Mac the flake gives.
+# --yes is the answer yes. It reads no token: the code is the attach
+# command's own argument, as flume takes it and the cloud's page shows
+# it, and no other program the install runs has it. It runs on macOS on
+# Apple silicon, the one Mac the flake gives.
 set -eu
 
 # The release's version, which set-version.sh writes; main gives 0.0.0.
@@ -41,21 +41,21 @@ say() {
 }
 
 # Stops with the exit code $1 and the words after it. Where the install
-# was given an enroll command, it says that the token is not spent.
+# was given an attach command, it says that the code is not spent.
 stop() {
-  code=$1
+  status=$1
   shift
-  if [ "$enrolling" = yes ]; then
-    say "$* The token is not spent."
+  if [ "$attaching" = yes ]; then
+    say "$* The code is not spent."
   else
     say "$*"
   fi
-  exit "$code"
+  exit "$status"
 }
 
 usage() {
   say "$1"
-  echo "usage: install.sh [--yes] [--control-plane <url> --drive <drive> --repository <owner/name>...]" >&2
+  echo "usage: install.sh [--yes] [--cloud <address> --code <code>]" >&2
   exit 2
 }
 
@@ -81,47 +81,43 @@ ask() {
   return 1
 }
 
-# The flags. The enroll command's flags stay in "$@", in their order.
+# The flags, each checked before the install runs anything. --cloud and
+# --code are flume host attach's, taken together or not at all (design
+# Decision 2 of the change the-one-install-adds-crew-and-takes-out-what-it-added).
 yes=no
-enrolling=no
-plane=
-drive=
-repositories=0
-left=$#
-while [ "$left" -gt 0 ]; do
+attaching=no
+cloud=
+code=
+while [ $# -gt 0 ]; do
   flag=$1
   shift
-  left=$((left - 1))
   case $flag in
-  --yes) yes=yes ;;
-  --control-plane | --drive | --repository)
-    [ "$left" -gt 0 ] || usage "$flag takes a value"
+  --yes)
+    [ "$yes" = no ] || usage "--yes is given twice"
+    yes=yes
+    ;;
+  --cloud | --code)
+    [ $# -gt 0 ] || usage "$flag takes a value"
     value=$1
     shift
-    left=$((left - 1))
     case $value in
     '' | -*) usage "$flag takes a value" ;;
     esac
-    case $flag in
-    --control-plane)
-      [ -z "$plane" ] || usage "--control-plane is given twice"
-      plane=$value
-      ;;
-    --drive)
-      [ -z "$drive" ] || usage "--drive is given twice"
-      drive=$value
-      ;;
-    --repository) repositories=$((repositories + 1)) ;;
-    esac
-    set -- "$@" "$flag" "$value"
+    if [ "$flag" = --cloud ]; then
+      [ -z "$cloud" ] || usage "--cloud is given twice"
+      cloud=$value
+    else
+      [ -z "$code" ] || usage "--code is given twice"
+      code=$value
+    fi
     ;;
   *) usage "$flag is no flag of the install" ;;
   esac
 done
-if [ -n "$plane" ] || [ -n "$drive" ] || [ "$repositories" -gt 0 ]; then
-  [ -n "$plane" ] && [ -n "$drive" ] && [ "$repositories" -gt 0 ] ||
-    usage "the enroll command takes --control-plane, --drive and one --repository or more"
-  enrolling=yes
+if [ -n "$cloud" ] || [ -n "$code" ]; then
+  [ -n "$cloud" ] && [ -n "$code" ] ||
+    usage "the attach command takes --cloud <address> and --code <code> together"
+  attaching=yes
 fi
 
 case "$(uname -s) $(uname -m)" in
@@ -143,15 +139,15 @@ file=${XDG_CONFIG_HOME:-$HOME/.config}/boomdrive/config.toml
 if [ -L "$file" ]; then
   case $(readlink "$file") in
   /nix/store/*)
-    if [ "$enrolling" = yes ]; then
-      stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the runner, and the install changes nothing. Give the token to the enroll command alone: echo <token> | boomdrive enroll $*. It names what to add to the configuration."
+    if [ "$attaching" = yes ]; then
+      stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the set, and the install changes nothing. Attach the host with the set's own flume alone: flume host attach --cloud $cloud $code."
     fi
     stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the runner, and the install changes nothing."
     ;;
   esac
 fi
 
-# A runner on the PATH already: this release's goes on to enroll, and any
+# A runner on the PATH already: this release's goes on to attach, and any
 # other stops, since it came from elsewhere.
 installed=no
 if have boomdrive; then
@@ -237,8 +233,15 @@ if [ "$installed" = no ]; then
   have boomdrive || stop 1 "nix profile add ended, and no boomdrive is in your Nix profile."
 fi
 
-if [ "$enrolling" = yes ]; then
-  say "Enrolling the host: boomdrive enroll $*"
-  exec boomdrive enroll "$@"
+if [ "$attaching" = yes ]; then
+  # The set's own flume, beside the runner the install added or found at
+  # its version, never another flume earlier on the PATH. Its exit is the
+  # install's.
+  runner=$(command -v boomdrive)
+  bin=${runner%/*}
+  [ -x "$bin/flume" ] ||
+    stop 1 "$bin holds boomdrive $version and no flume, so the host cannot be attached from the set."
+  say "Attaching the host to $cloud with flume host attach."
+  exec "$bin/flume" host attach --cloud "$cloud" "$code"
 fi
-say "The set at v$version is installed. Enroll the host with the command its control plane gives, or run boomdrive setup for a drive of crew's."
+say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows, or run boomdrive setup for a drive of crew's."
