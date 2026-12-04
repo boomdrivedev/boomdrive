@@ -45,6 +45,12 @@ boom's, `services.boom.enable`, is the host's alone, with the runner or
 without, and boom's own module loads its plugin on each login's
 `CLAUDE_CODE_PLUGIN_DIRS`, which the set's marketplace does not list.
 With the runner,
+the modules turn on sluice's daemon, `services.sluice.daemon.enable`, a
+host's own value winning, so sluice's own module keeps `sluice daemon`
+running and Flume reads each submission from it
+(`the-service-manager-starts-each-resident`); `boomdrive setup` loads
+the same daemon as a launchd agent of the login, before the runner's.
+With the runner,
 the modules install herdr, Rex, Ghostty, portless, worktrunk, timber,
 millpond, whose host configuration and the runner's `inboxes` they write
 from `services.boomdrive.millpond.settings`, and
