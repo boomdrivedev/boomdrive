@@ -10,8 +10,10 @@
 //! reached through `planes` alone (core.2; Decision 11), then writes the
 //! runner's managed layer by the keys Nix's module writes (Decision 6),
 //! links the set's herdr plugins from the person's profile with herdr's
-//! own command (Decision 8; core.29), and loads the runner as a launchd
-//! agent of the login, as nix-darwin's (Decision 9). It answers in one
+//! own command (Decision 8; core.29), and loads sluice's daemon, then the
+//! runner, each as a launchd agent of the login, as nix-darwin's (Decision
+//! 9; design Decision 2 of the change
+//! a-runner-host-keeps-sluices-daemon-running). It answers in one
 //! JSON object with `--json`, and exits 0 answered, 1 refused by a tool or
 //! on a host Nix manages, and 2 for a usage error or a host to fix
 //! (core.39).
@@ -32,6 +34,11 @@ pub const FIRST_LINE: &str = "# Written by boomdrive setup; a change goes throug
 /// The agent's label, under the project's own public address (design
 /// Decision 9).
 pub const LABEL: &str = "io.github.agentplot.boomdrive";
+
+/// sluice's daemon's agent's label, under the runner's agent's address,
+/// so one setup's agents are named alike (design Decision 2 of the change
+/// a-runner-host-keeps-sluices-daemon-running).
+pub const SLUICE_LABEL: &str = "io.github.agentplot.sluice";
 
 /// Where a person's own runner file is moved, beside it, once.
 pub const ASIDE: &str = "config.toml.before-setup";
@@ -287,15 +294,22 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     }
     missing.extend(plugins_missing);
 
-    // The agent (design Decision 9).
+    // The agents (design Decision 9): sluice's daemon's first, so the
+    // runner starts with sluice's host kept, as the service manager starts
+    // each resident where Boomdrive runs
+    // (the-service-manager-starts-each-resident; design Decision 2 of the
+    // change a-runner-host-keeps-sluices-daemon-running).
     let launchctl =
         find("launchctl").ok_or_else(|| host("`launchctl` is not on setup's PATH".to_string()))?;
+    let sluice_daemon = load_sluice_agent(&home, &launchctl)?;
     let service = load_agent(&home, &managed, &launchctl, false)?;
-    say(&format!(
-        "{}: {}",
-        service["file"].as_str().unwrap_or_default(),
-        service["outcome"].as_str().unwrap_or_default()
-    ));
+    for loaded in [&sluice_daemon, &service] {
+        say(&format!(
+            "{}: {}",
+            loaded["file"].as_str().unwrap_or_default(),
+            loaded["outcome"].as_str().unwrap_or_default()
+        ));
+    }
 
     for gap in &missing {
         say(&format!("missing: {}; {}", gap.what, gap.fix));
@@ -307,6 +321,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         "repositories": repositories,
         "control_plane": done.answer,
         "config": config,
+        "sluice_daemon": sluice_daemon,
         "service": service,
         "plugins": plugins,
         "missing": missing.iter().map(Missing::json).collect::<Vec<_>>(),
@@ -1059,6 +1074,60 @@ fn herdr_run<S: AsRef<std::ffi::OsStr>>(herdr: &Path, args: &[S]) -> Result<Outp
 /// `boomdrive` by name, which the fixed `PATH` finds in the person's
 /// profile.
 pub fn agent(home: &Path, config_file: &Path) -> String {
+    let command = format!(
+        "/bin/wait4path /nix/store && exec boomdrive run --config {}",
+        shell_quoted(&config_file.display().to_string())
+    );
+    launch_agent(
+        home,
+        &Launched {
+            label: LABEL,
+            command: &command,
+            log: "boomdrive.log",
+            abandon_process_group: true,
+            exit_timeout: None,
+        },
+    )
+}
+
+/// sluice's daemon's agent's plist for the home `home`: sluice's
+/// nix-darwin agent's keys under setup's label, its program waiting on
+/// `/bin/wait4path /nix/store` and then running `sluice daemon` by name,
+/// which the runner's agent's `PATH` finds in the person's profile. A stop
+/// ends its process group, so the daemon's runs end with it
+/// (`sluices-runs-end-with-its-host-process`), and it is given 75 seconds
+/// to finish its rounds (design Decision 2 of the change
+/// a-runner-host-keeps-sluices-daemon-running).
+pub fn sluice_agent(home: &Path) -> String {
+    launch_agent(
+        home,
+        &Launched {
+            label: SLUICE_LABEL,
+            command: "/bin/wait4path /nix/store && exec sluice daemon",
+            log: "sluice-daemon.log",
+            abandon_process_group: false,
+            exit_timeout: Some(75),
+        },
+    )
+}
+
+/// What tells one of setup's agents from another.
+struct Launched<'a> {
+    label: &'a str,
+    /// The line `/bin/sh -c` runs.
+    command: &'a str,
+    /// The log's name under `~/Library/Logs`.
+    log: &'a str,
+    abandon_process_group: bool,
+    /// The seconds the job is given to exit once stopped, where given.
+    exit_timeout: Option<u32>,
+}
+
+/// A launchd agent of the login for the home `home`, as nix-darwin
+/// renders one, its keys in order: started at load, kept alive at most
+/// once in 30 seconds, run as interactive, with `HOME` and a fixed `PATH`
+/// of the person's profiles and then the system's folders.
+fn launch_agent(home: &Path, launched: &Launched<'_>) -> String {
     let home_text = home.display().to_string();
     let path = [
         format!("{home_text}/.nix-profile/bin"),
@@ -1073,18 +1142,23 @@ pub fn agent(home: &Path, config_file: &Path) -> String {
         "/sbin".to_string(),
     ]
     .join(":");
-    let command = format!(
-        "/bin/wait4path /nix/store && exec boomdrive run --config {}",
-        shell_quoted(&config_file.display().to_string())
-    );
-    let log = format!("{home_text}/Library/Logs/boomdrive.log");
+    let log = format!("{home_text}/Library/Logs/{}", launched.log);
+    let abandon = if launched.abandon_process_group {
+        "<true/>"
+    } else {
+        "<false/>"
+    };
+    let exit_timeout = launched
+        .exit_timeout
+        .map(|seconds| format!("\t<key>ExitTimeOut</key>\n\t<integer>{seconds}</integer>\n"))
+        .unwrap_or_default();
     format!(
         r#"<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>AbandonProcessGroup</key>
-	<true/>
+	{abandon}
 	<key>EnvironmentVariables</key>
 	<dict>
 		<key>HOME</key>
@@ -1092,10 +1166,10 @@ pub fn agent(home: &Path, config_file: &Path) -> String {
 		<key>PATH</key>
 		<string>{path}</string>
 	</dict>
-	<key>KeepAlive</key>
+{exit_timeout}	<key>KeepAlive</key>
 	<true/>
 	<key>Label</key>
-	<string>{LABEL}</string>
+	<string>{label}</string>
 	<key>ProcessType</key>
 	<string>Interactive</string>
 	<key>ProgramArguments</key>
@@ -1117,7 +1191,8 @@ pub fn agent(home: &Path, config_file: &Path) -> String {
 "#,
         home = xml(&home_text),
         path = xml(&path),
-        command = xml(&command),
+        label = xml(launched.label),
+        command = xml(launched.command),
         log = xml(&log),
     )
 }
@@ -1160,17 +1235,37 @@ pub(crate) fn load_agent(
     launchctl: &Path,
     restart: bool,
 ) -> Result<Value, Refusal> {
+    load(home, LABEL, &agent(home, config_file), launchctl, restart)
+}
+
+/// Writes sluice's daemon's agent's plist and loads it as
+/// [`load_agent`] loads the runner's, never restarting it: a newer
+/// sluice's command has the daemon start afresh as that sluice (design
+/// Decision 2 of the change a-runner-host-keeps-sluices-daemon-running).
+pub(crate) fn load_sluice_agent(home: &Path, launchctl: &Path) -> Result<Value, Refusal> {
+    load(home, SLUICE_LABEL, &sluice_agent(home), launchctl, false)
+}
+
+/// Writes the plist `text` of the agent `label` to
+/// `~/Library/LaunchAgents` only where its bytes differ, then loads it as
+/// [`load_agent`] says.
+fn load(
+    home: &Path,
+    label: &str,
+    text: &str,
+    launchctl: &Path,
+    restart: bool,
+) -> Result<Value, Refusal> {
     let plist = home
         .join("Library/LaunchAgents")
-        .join(format!("{LABEL}.plist"));
+        .join(format!("{label}.plist"));
     let unwritten = |e: std::io::Error| host(format!("{}: {e}", plist.display()));
     std::fs::create_dir_all(plist.parent().expect("the plist's folder")).map_err(unwritten)?;
-    let changed =
-        write_if_changed(&plist, agent(home, config_file).as_bytes()).map_err(unwritten)?;
+    let changed = write_if_changed(&plist, text.as_bytes()).map_err(unwritten)?;
     // SAFETY: getuid has no preconditions and cannot fail.
     let uid = unsafe { libc::getuid() };
     let domain = format!("gui/{uid}");
-    let service = format!("{domain}/{LABEL}");
+    let service = format!("{domain}/{label}");
     let tool = |words: String| refused(words);
     let loaded = run(launchctl, &["print", service.as_str()], &[])
         .map_err(tool)?
@@ -1714,4 +1809,53 @@ fn the_agent_is_nix_darwins_under_setups_label() {
         "exec boomdrive run --config '/Users/A Person/.config/boomdrive/config.toml'</string>"
     ));
     assert_eq!(shell_quoted("it's"), r#"'it'\''s'"#);
+}
+
+/// The setup spec's "The daemon's agent": sluice's nix-darwin agent's
+/// keys under setup's label, for the home `/h` (design Decision 2 of the
+/// change a-runner-host-keeps-sluices-daemon-running).
+#[cfg(test)]
+#[test]
+fn sluices_daemons_agent_is_sluices_own_under_setups_label() {
+    assert_eq!(
+        sluice_agent(Path::new("/h")),
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>AbandonProcessGroup</key>
+	<false/>
+	<key>EnvironmentVariables</key>
+	<dict>
+		<key>HOME</key>
+		<string>/h</string>
+		<key>PATH</key>
+		<string>/h/.nix-profile/bin:/h/.local/state/nix/profile/bin:/nix/var/nix/profiles/default/bin:/h/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+	</dict>
+	<key>ExitTimeOut</key>
+	<integer>75</integer>
+	<key>KeepAlive</key>
+	<true/>
+	<key>Label</key>
+	<string>io.github.agentplot.sluice</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/bin/sh</string>
+		<string>-c</string>
+		<string>/bin/wait4path /nix/store &amp;&amp; exec sluice daemon</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>StandardErrorPath</key>
+	<string>/h/Library/Logs/sluice-daemon.log</string>
+	<key>StandardOutPath</key>
+	<string>/h/Library/Logs/sluice-daemon.log</string>
+	<key>ThrottleInterval</key>
+	<integer>30</integer>
+</dict>
+</plist>
+"#
+    );
 }

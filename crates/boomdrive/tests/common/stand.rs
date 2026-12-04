@@ -132,6 +132,13 @@ impl Stand {
             .join("Library/LaunchAgents/io.github.agentplot.boomdrive.plist")
     }
 
+    /// sluice's daemon's agent's plist, which setup writes beside the
+    /// runner's.
+    pub fn sluice_plist(&self) -> PathBuf {
+        self.home()
+            .join("Library/LaunchAgents/io.github.agentplot.sluice.plist")
+    }
+
     pub fn teams(&self) -> PathBuf {
         self.home().join(".config/crew/teams.json")
     }
@@ -171,7 +178,7 @@ impl Stand {
         self.answer("herdr", Some("plugin-list"), &format!("{listed}\n"), "", 0);
     }
 
-    /// `launchctl print` finding the agent.
+    /// `launchctl print` finding each agent.
     pub fn loaded(&self) {
         self.answer("launchctl", Some("print-gui"), "state = running\n", "", 0);
     }

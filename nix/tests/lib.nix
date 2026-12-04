@@ -83,8 +83,12 @@ let
               roles = "~/.local/state/crew/flume/roles.toml";
             };
           };
+          # sluice's daemon on, as the runner's switch turns it on (design
+          # Decision 1 of the change
+          # a-runner-host-keeps-sluices-daemon-running).
           sluice = {
             enable = true;
+            daemon.enable = true;
             package = set.sluice;
           };
           crew = {

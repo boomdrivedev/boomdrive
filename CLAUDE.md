@@ -45,6 +45,12 @@ boom's, `services.boom.enable`, is the host's alone, with the runner or
 without, and boom's own module loads its plugin on each login's
 `CLAUDE_CODE_PLUGIN_DIRS`, which the set's marketplace does not list.
 With the runner,
+the modules turn on sluice's daemon, `services.sluice.daemon.enable`, a
+host's own value winning, so sluice's own module keeps `sluice daemon`
+running and Flume reads each submission from it
+(`the-service-manager-starts-each-resident`); `boomdrive setup` loads
+the same daemon as a launchd agent of the login, before the runner's.
+With the runner,
 the modules install herdr, Rex, Ghostty, portless, worktrunk, timber,
 millpond, whose host configuration and the runner's `inboxes` they write
 from `services.boomdrive.millpond.settings`, and
@@ -105,7 +111,9 @@ GitHub release with git-cliff's notes and the release commit's
 release's notes name, after git-cliff's groups, each step that a host
 takes by hand to move to it, from the commits' footer
 `Host-move: <the step>`, which keeps a commit in the release whatever
-its type, and each tool of the set, its version and its least version,
+its type, a change that moves sluice's or Flume's version always naming
+the reset that version asks
+(`an-upgrade-of-flume-or-sluice-starts-with-no-state`), and each tool of the set, its version and its least version,
 from the flake's `lib.versions` and `nix/least-versions.nix`
 (`each-release-names-each-tools-least-version`). The
 install, `install.sh` at the root, adds the set at its release's tag to
