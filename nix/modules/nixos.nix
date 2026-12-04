@@ -71,6 +71,7 @@ let
   keptOf = import ./kept.nix { inherit lib; };
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
+  caches = import ./caches.nix { inherit lib; };
   telemetry = cfg.claude-code.telemetry;
   file = pkgs.writeText "boomdrive-config.toml" (render (fileOf cfg));
 
@@ -189,6 +190,10 @@ in
     ./collector.nix
     claudeCode.module
     sessions.module
+    (caches.module {
+      dir = "${home}/.cache/boomdrive";
+      dirText = lib.literalExpression ''"''${config.users.users.''${config.services.boomdrive.user}.home}/.cache/boomdrive"'';
+    })
   ];
 
   options.services.boomdrive.user = lib.mkOption {

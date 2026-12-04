@@ -75,6 +75,7 @@ let
   keptOf = import ./kept.nix { inherit lib; };
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
+  caches = import ./caches.nix { inherit lib; };
   file = pkgs.writeText "boomdrive-config.toml" (render (fileOf cfg));
 
   # Claude Code's managed telemetry document, written where the runner is
@@ -199,6 +200,12 @@ in
     ./collector.nix
     claudeCode.module
     sessions.module
+    # The caches' folder under the primary user's home; a primary user with
+    # no home fails evaluation by the assertion below, naming it.
+    (caches.module {
+      dir = "${toString home}/Library/Caches/boomdrive";
+      dirText = lib.literalExpression ''"''${config.users.users.''${config.system.primaryUser}.home}/Library/Caches/boomdrive"'';
+    })
   ];
 
   options.services.boomdrive.logFile = lib.mkOption {

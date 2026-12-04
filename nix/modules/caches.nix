@@ -1,0 +1,122 @@
+# The host's check caches (a-places-checks-share-the-hosts-caches-with-the-merge-queue;
+# design Decisions 3 to 6 of the change
+# an-agents-checks-share-the-hosts-caches-with-the-merge-queue), shared by
+# both platforms as claude-code.nix is. `module`, which darwin.nix and
+# nixos.nix import with the set's user's home and their own default folder,
+# declares `services.boomdrive.caches`: `enable`, on by default with the
+# runner and sluice's module on with a package, a host's own value winning;
+# `dir`, the folder under the set's user's home that holds the compiler
+# cache, `<dir>/sccache`, and the sockets of its two servers beside it;
+# `sccache.package`, the system's `pkgs.sccache` by default; and
+# `sccache.size`, the most the compiler cache holds. With the caches on, a
+# `dir` that is not absolute, or whose sockets' paths are longer than a
+# socket's path holds on macOS, fails evaluation (design Decision 6). This
+# file writes nothing.
+{ lib }:
+let
+  inherit (lib) mkOption types;
+
+  # The most bytes a socket's path holds: macOS's `sun_path` of 104, less
+  # its end byte (design Decision 6).
+  socketBytes = 103;
+
+  # The compiler cache and its two servers' sockets, beside it and not in
+  # it, so sccache's folder holds only its entries (design Decisions 3 and
+  # 6).
+  pathsOf = dir: {
+    sccache = "${dir}/sccache";
+    queue = "${dir}/sccache-queue.sock";
+    places = "${dir}/sccache-places.sock";
+  };
+
+  module =
+    { dir, dirText }:
+    { config, pkgs, ... }:
+    let
+      cfg = config.services.boomdrive.caches;
+      paths = pathsOf cfg.dir;
+      sockets = [
+        paths.queue
+        paths.places
+      ];
+    in
+    {
+      _file = ./caches.nix;
+
+      options.services.boomdrive.caches = {
+        enable = mkOption {
+          type = types.bool;
+          default =
+            config.services.boomdrive.enable
+            && config.services.sluice.enable
+            && config.services.sluice.package != null;
+          defaultText = lib.literalExpression "config.services.boomdrive.enable && config.services.sluice.enable && config.services.sluice.package != null";
+          example = false;
+          description = ''
+            Whether the set keeps the host's check caches: two sccache
+            servers over one compiler cache, `<dir>/sccache`, run by the
+            host's service manager as the set's user, the merge queue's,
+            which reads and writes it, and the places', which only reads
+            it; sluice's `[[caches]]` entries for that cache and for moon's,
+            through `services.sluice.settings.caches`, which every run of
+            sluice writes; and lines in every login's environment, which
+            point the checks run outside sluice at both caches to read and
+            write none of them. On by default with the runner and sluice's
+            module on with a package. Set it `false` to keep the host's
+            compiler cache and moon's cache the host's own.
+          '';
+        };
+
+        dir = mkOption {
+          type = types.str;
+          default = dir;
+          defaultText = dirText;
+          example = "/var/cache/boomdrive";
+          description = ''
+            The folder of the host's check caches, an absolute path: the
+            compiler cache, `<dir>/sccache`, and beside it the sockets of
+            its servers, `<dir>/sccache-queue.sock` and
+            `<dir>/sccache-places.sock`. A socket's path holds at most 103
+            bytes, so a folder whose sockets' paths are longer fails
+            evaluation. Under the set's user's home by default:
+            `~/Library/Caches/boomdrive` on nix-darwin and
+            `~/.cache/boomdrive` on NixOS.
+          '';
+        };
+
+        sccache = {
+          package = mkOption {
+            type = types.package;
+            default = pkgs.sccache;
+            defaultText = lib.literalExpression "pkgs.sccache";
+            description = "The sccache that runs both compiler cache servers and that every client of theirs runs as rustc's wrapper.";
+          };
+
+          size = mkOption {
+            type = types.str;
+            default = "20G";
+            example = "50G";
+            description = "The most the compiler cache holds, sccache's own `SCCACHE_CACHE_SIZE`, which the merge queue's server keeps it to.";
+          };
+        };
+      };
+
+      config = lib.mkIf cfg.enable {
+        # The folder named by its absolute path, with room for each socket's
+        # path (design Decision 6).
+        assertions = [
+          {
+            assertion = lib.hasPrefix "/" cfg.dir;
+            message = "services.boomdrive.caches.dir is ${builtins.toJSON cfg.dir}, which is not an absolute path: name the folder of the host's check caches by its absolute path, or set services.boomdrive.caches.enable = false.";
+          }
+          {
+            assertion = lib.all (socket: builtins.stringLength socket <= socketBytes) sockets;
+            message = "services.boomdrive.caches.dir is ${builtins.toJSON cfg.dir}, whose compiler cache socket ${paths.places} is longer than ${toString socketBytes} bytes, the most a socket's path holds on macOS: name a shorter folder in services.boomdrive.caches.dir.";
+          }
+        ];
+      };
+    };
+in
+{
+  inherit module pathsOf;
+}
