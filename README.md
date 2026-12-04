@@ -374,6 +374,51 @@ yet give it `boomdrive forge-token` and the App's id. Once it does, a
 host writes no credential command of its own (core.57). Until then a
 host keeps sluice's own `[forge] key`.
 
+## Installing on a Mac in one command
+
+Each release attaches `install.sh`, which GitHub serves at
+`https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh`
+and at `releases/download/v<version>/install.sh` for one release. The
+cloud's page shows its command, with the cloud's address and a one-time
+code:
+
+    sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --yes --cloud <address> --code <code>
+
+It runs on macOS on Apple silicon. Where the host has no Nix, it
+installs Nix with Nix's own installer, at the release and digest it
+pins, and sets Nix to use the family's cache; where Nix does not use the
+cache, it adds the cache's two lines to Nix's configuration and restarts
+Nix's daemon. It says first what it adds, asks before each, and `--yes`
+answers yes. It then adds the set at the release's tag to the person's
+Nix profile with one `nix profile add`: the runner, crew, flume, sluice,
+herdr with its plugins, and git. Given `--cloud` and `--code`, which it
+takes together or not at all, its last command is
+`flume host attach --cloud <address> <code>`, from the set it added, and
+its exit is the attach's; no other program it runs has the code. Given
+neither, it attaches nothing, and names `flume host attach` for the
+cloud and `boomdrive setup` for a drive of crew's. It stops, installing
+nothing and spending no code, on Linux, where `services.boomdrive` sets
+up the set, where the runner's file links into the Nix store, and where
+another version of `boomdrive` is on the `PATH`.
+
+`install.sh --uninstall` takes out what the install added, and nothing
+else:
+
+    sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --uninstall
+
+It takes out of the person's Nix profile, with one `nix profile remove`,
+each element of `github:boomdrivedev/boomdrive/v<version>`, of any
+release, that is one of the set's six packages, and the git whose
+nixpkgs is the one that the set's flake locks; a git or a crew from any
+other source stays. Before any element, it boots out each launch agent
+that `boomdrive setup` loaded, the runner's and sluice's daemon's, and
+removes its plist. It names each element and agent first, and asks, as
+the install does, `--yes` answering yes. It keeps Nix, the cache's
+lines in Nix's configuration, each tool's data and settings, and the
+person's repositories, and says so. A host that an earlier release's
+install set up takes a new release by the new release's
+`install.sh --uninstall`, then its install.
+
 ## Installing with nix
 
 A stranger's way from nothing of the family installed to a working
@@ -1539,26 +1584,6 @@ Each partition is enrolled once, by the one whole command the control
 plane's page gives, the token piped to it:
 
     echo <token> | boomdrive enroll --control-plane <url> --drive <drive> --repository <owner/name>... [--config <file>] [--json]
-
-On a Mac with no runner yet, the page gives the install's command in
-its place. Each release attaches `install.sh`, which GitHub serves at
-`https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh`
-and at `releases/download/v<version>/install.sh` for one release:
-
-    echo <token> | sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --yes --control-plane <url> --drive <drive> --repository <owner/name>...
-
-It runs on macOS on Apple silicon. Where the host has no Nix, it
-installs Nix with Nix's own installer, at the release and digest it
-pins, and sets Nix to use the family's cache; where Nix does not use the
-cache, it adds the cache's two lines to Nix's configuration and restarts
-Nix's daemon. It asks before each, and `--yes` answers yes. It then adds
-the runner, flume, sluice, herdr with its plugins, and git, at the
-release's tag, to the person's Nix profile, and runs `boomdrive enroll`
-with the flags after `--yes` and the token on its standard input, which
-no other program it runs reads. It stops, installing nothing and
-spending no token, on Linux, where `services.boomdrive` sets up the
-runner, where the runner's file links into the Nix store, and where
-another version of `boomdrive` is on the `PATH`.
 
 The drive's name is the partition's label and its account's name, so no
 one picks a label. `enroll` reads the configuration as `run` does and

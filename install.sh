@@ -1,23 +1,31 @@
 #!/bin/sh
-# Boomdrive's install (the install spec; record 0012 as amended on
-# 2026-11-27). The workflow release attaches this file to each release,
+# Boomdrive's install (the install spec;
+# the-one-install-is-a-script-that-adds-the-set-from-the-flake). The
+# workflow release attaches this file to each release,
 # its version written in by the release commit (set-version.sh), and
 # GitHub serves it at
 #
 #   https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh
 #   https://github.com/boomdrivedev/boomdrive/releases/download/v<version>/install.sh
 #
-# It adds the set at the release's tag, from Boomdrive's flake through
-# the family's cache, to the person's Nix profile, and installs Nix first
-# where the host has none (core.37, core.47). Then it runs the attach
-# command of its flags, flume host attach, from the set it added:
+# It adds the set, crew among it, at the release's tag, from Boomdrive's
+# flake through the family's cache, to the person's Nix profile, and
+# installs Nix first where the host has none
+# (the-set-reaches-a-host-from-the-familys-cache). Then it runs the
+# attach command of its flags, flume host attach, from the set it added,
+# or names boomdrive setup for a drive of crew's (a-host-has-no-runner):
 #
 #   sh -c "$(curl -fsSL <url>)" install [--yes] [--cloud <address> --code <code>]
+#   sh -c "$(curl -fsSL <url>)" install --uninstall [--yes]
 #
 # It asks before it installs Nix or sets Nix to trust the cache, and
 # --yes is the answer yes. It reads no token: the code is the attach
 # command's own argument, as flume takes it and the cloud's page shows
-# it, and no other program the install runs has it. It runs on macOS on
+# it, and no other program the install runs has it. flume checks the
+# host before it sends the code
+# (an-enrollment-checks-the-host-before-it-sends-the-token). With
+# --uninstall, it takes out of the profile only the elements it adds,
+# and boots out setup's launch agents, asking first. It runs on macOS on
 # Apple silicon, the one Mac the flake gives.
 set -eu
 

@@ -25,7 +25,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 5. The words
 
-- [ ] 5.1 README's install section shows `sh -c "$(curl -fsSL <address>)" install --yes --cloud <address> --code <code>`, says that the install adds crew with the rest of the set and runs `flume host attach` from its flags or names `boomdrive setup`, and says what `install.sh --uninstall` takes out, asking first, and what it keeps. `CLAUDE.md`'s sentence on the install says the same. `install.sh`'s and `check-install.sh`'s headers cite the claims they rely on by their names, `the-one-install-is-a-script-that-adds-the-set-from-the-flake` among them, and no record or rule by number (design Decision 8). True when `sluice exec main -- moon run root:format` passes.
+- [x] 5.1 README's install section shows `sh -c "$(curl -fsSL <address>)" install --yes --cloud <address> --code <code>`, says that the install adds crew with the rest of the set and runs `flume host attach` from its flags or names `boomdrive setup`, and says what `install.sh --uninstall` takes out, asking first, and what it keeps. `CLAUDE.md`'s sentence on the install says the same. `install.sh`'s and `check-install.sh`'s headers cite the claims they rely on by their names, `the-one-install-is-a-script-that-adds-the-set-from-the-flake` among them, and no record or rule by number (design Decision 8). True when `sluice exec main -- moon run root:format` passes.
 
 ## 6. The specs
 

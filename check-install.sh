@@ -8,8 +8,12 @@
 # and reads it with the shell's own nix (design Decision 7 of the change
 # the-one-install-adds-crew-and-takes-out-what-it-added). Each scenario runs under the devenv
 # shell's sh and, where BOOMDRIVE_MAC_SH is set, under macOS's /bin/sh,
-# bash 3.2.57 in POSIX mode (core.8). Each line is one scenario, pass or
-# fail.
+# bash 3.2.57 in POSIX mode (the-gate-reads-each-mac-script-with-macos-bin-sh).
+# Each line is one scenario, pass or fail: the scenarios are those of the
+# install spec, which holds
+# the-one-install-is-a-script-that-adds-the-set-from-the-flake, and the
+# command line's refusals are one table of cases
+# (wrong-input-is-one-table-of-cases-for-each-input).
 #
 #   sh check-install.sh
 set -u
