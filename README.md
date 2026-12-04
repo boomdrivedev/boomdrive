@@ -562,7 +562,7 @@ link to its commit:
 
 A change that moves a tool's tag names in such a footer each step that
 the tool's release asks of a host. A change that moves sluice or
-Flume to a release that changes what a kept file means names one: with
+Flume to a breaking release names one: with
 no submission queued and no place open, the host removes the earlier
 release's state, then installs,
 and every host that serves the same repositories through sluice moves
