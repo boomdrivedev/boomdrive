@@ -1639,8 +1639,13 @@ impl Work<'_> {
     }
 
     /// Carries Flume's status of each launch's place (design Decision 12;
-    /// core.11): `flume --json status --repository <container> <place>`'s
-    /// whole answer, as the one line Flume printed. A place is followed
+    /// core.11): the place's own status of `flume --json status
+    /// --repository <container> <place>`'s answer, on one line,
+    /// `{"status":{"places":<places>}}`, `<places>` its `status.places` as
+    /// Flume printed them and no part of the host's, or the line Flume
+    /// printed where it holds no `status.places` (design Decision 2 of the
+    /// change the-runner-reports-each-places-own-status;
+    /// the-runners-report-holds-each-places-own-status). A place is followed
     /// only through its repository's clone, named or dropped, which the
     /// keeper drains while the place has not ended; where no clone stands,
     /// Flume is asked nothing, and the status last carried stands (record
@@ -1684,8 +1689,10 @@ impl Work<'_> {
             match self.carrier.flume.status_of(Some(&container), &place) {
                 Ok(Reply::Given(text)) => {
                     let line = text.strip_suffix('\n').unwrap_or(&text);
+                    let own = facts::own_status(line);
+                    let carried = own.as_deref().unwrap_or(line);
                     self.report
-                        .carry(id, Carrying::Status, line, listed.is_some(), At::now());
+                        .carry(id, Carrying::Status, carried, listed.is_some(), At::now());
                 }
                 Ok(Reply::Refused(_)) => {
                     self.relist(id, Carrying::Status, listed.is_some());
