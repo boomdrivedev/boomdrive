@@ -5,21 +5,22 @@ import { url } from "../lib/url";
 
 // The quick start (Boom: the-quick-start-is-one-line-a-person-gives-their-agent):
 // the words of src/content/pages/start.md before their first heading, the
-// lede, which says what the reader brings; then the one line the reader
-// pastes into Claude Code, set here as text, naming crew's setup skill and
-// the address where the site publishes it
+// lede, which says what the reader brings and what the agent asks; then the
+// one line the reader pastes into Claude Code, set here as text, naming
+// crew's setup skill and the address where the site publishes it
 // (src/pages/start/setting-up-crew/SKILL.md.ts), built from the site's own
-// address and base; then the rest of the words, which say what the agent
-// asks of the reader. The page cuts the words at their first heading, as
-// the Tools hub cuts its own. The page has no script.
+// address and base; then the rest of the words, cut again at each heading,
+// each part a section of its own: the agent's steps, then the drive's first
+// planning cycle. The page cuts the words at their headings, as the Tools
+// hub cuts its own. The page has no script.
 
 const page = await getEntry("pages", "start");
 if (!page) throw new Error("the quick start reads src/content/pages/start.md, which is missing");
 const html = page.rendered?.html ?? "";
 const cut = html.search(/<h2[\s>]/);
-if (cut < 0) throw new Error("the quick start's words have no heading: src/content/pages/start.md says what the agent asks under one");
+if (cut < 0) throw new Error("the quick start's words have no heading: src/content/pages/start.md gives the agent's steps and the first planning cycle each under one");
 const lede = html.slice(0, cut);
-const asks = html.slice(cut);
+const sections = html.slice(cut).split(/(?=<h2[\s>])/);
 
 const skill = new URL(url("/start/setting-up-crew/SKILL.md"), Astro.site).href;
 const line = `Set up crew on this Mac with crew's setup skill, setting-up-crew, at ${skill}`;
@@ -29,5 +30,5 @@ const line = `Set up crew on this Mac with crew's setup skill, setting-up-crew, 
   <h1>{page.data.title}</h1>
   <div class="start-lede" set:html={lede} />
   <figure class="start-line"><pre set:text={line} /></figure>
-  <section class="start-asks" set:html={asks} />
+  {sections.map((s) => <section class="start-section" set:html={s} />)}
 </Base>
