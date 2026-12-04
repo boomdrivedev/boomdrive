@@ -504,6 +504,12 @@ fn sluices_file_lands_on_main() {
     assert_eq!(answer["revision"], origin.tip("main"), "{answer}");
     assert!(answer.get("refused").is_none(), "{answer}");
 
+    // From Flume 0.41.0 a launch is refused where flume host has never
+    // run as this user, so the set's flume host runs on the scratch host
+    // first.
+    let mut flume_host = on_scratch(&scratch, set_program("flume"), &set_path(&["sluice"]));
+    flume_host.arg("host");
+    let _flume_host = Resident::start(flume_host, &scratch.root.join("flume"));
     let output = on_scratch(&scratch, set_program("flume"), &set_path(&["sluice"]))
         .args([
             "--json",

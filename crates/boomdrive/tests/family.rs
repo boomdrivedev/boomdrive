@@ -253,12 +253,14 @@ impl Family {
         self.scratch.root.join("u")
     }
 
-    /// The set's `sluice host` on the scratch host, which sluice's
-    /// commands ask, and whose group, the runs it starts among it, ends
-    /// with the test.
+    /// The set's sluice host on the scratch host, which sluice's commands
+    /// ask, and whose group, the runs it starts among it, ends with the
+    /// test. It runs as `sluice daemon`, which never ends for being idle,
+    /// as a host's service manager keeps it: `sluice host` ends once idle,
+    /// and from sluice 0.116.3 a read starts none.
     fn sluice_host(&self) -> Resident {
         let mut command = std::process::Command::new(self.set("sluice"));
-        command.arg("host").current_dir(&self.scratch.home);
+        command.arg("daemon").current_dir(&self.scratch.home);
         Resident::start(command, &self.sluice_scratch())
     }
 
@@ -419,9 +421,9 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
 /// set's sluice, asked in the runner's clone of a scratch repository for
 /// an entry it never recorded, refuses with its `not_found` answer, which
 /// `sluice::Cli` reads as a refused entry in sluice's own words. The set's
-/// sluice host runs on the scratch host first: from sluice 0.116.3 a read
-/// starts no host, and with none running sluice cannot say what it
-/// recorded.
+/// sluice host runs on the scratch host first, [`Family::sluice_host`]:
+/// from sluice 0.116.3 a read starts no host, and with none running sluice
+/// cannot say what it recorded.
 #[test]
 fn a_submission_sluice_has_no_record_of() {
     let family = Family::new();
