@@ -334,7 +334,7 @@ if have boomdrive; then
     installed=yes
     say "$(command -v boomdrive) is boomdrive $version already."
   else
-    stop 2 "$(command -v boomdrive) is ${said:-a boomdrive that gives no version}, and this install is of $version. Upgrade it or remove it where it came from, then run the same command again."
+    stop 2 "$(command -v boomdrive) is ${said:-a boomdrive that gives no version}, and this install is of $version. Where an earlier release's install added it, install.sh --uninstall takes that set out; otherwise remove it where it came from. Then run the same command again."
   fi
 fi
 

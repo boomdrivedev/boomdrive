@@ -307,8 +307,8 @@ for shell in $shells; do
   run other-runner --yes $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
-    *"boomdrive 0.1.0"*"$version"*) pass "$shell: another runner on the PATH exits 2, naming both versions, and installs nothing" ;;
-    *) fail "$shell: another runner on the PATH exits 2 without naming both versions: $said" ;;
+    *"boomdrive 0.1.0"*"$version"*"install.sh --uninstall"*) pass "$shell: another runner on the PATH exits 2, naming both versions and install.sh --uninstall, and installs nothing" ;;
+    *) fail "$shell: another runner on the PATH exits 2 without naming both versions and install.sh --uninstall: $said" ;;
     esac
   else
     fail "$shell: another runner on the PATH exits $code, or installs something: $said"
