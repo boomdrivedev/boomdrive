@@ -14,21 +14,21 @@ tasks:
   format:
     script: 'nixfmt --check flake.nix $(find nix -name "*.nix" | sort)'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # statix and deadnix over the flake's own files, and actionlint over the
   # cache's workflow, which the project owns.
   lint:
     script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix && actionlint .github/workflows/cache.yml'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/.github/workflows/**/*']
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # Every package of every system evaluates, each module in a system of its
   # platform, and each tag in flake.nix is the lock's.
   typecheck:
     command: 'sh nix/check.sh typecheck'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # Every script of the modules and the packages, which a Mac runs by its
   # /bin/sh, is one macOS's /bin/sh reads: bash 3.2.57, which devenv.nix

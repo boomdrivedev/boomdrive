@@ -72,8 +72,11 @@ context: |
   with its layer; every crate is a moon project of its own in
   .moon/workspace.yml (each-part-is-a-moon-project), and every tool a
   task runs is the version the tree pins (tools-at-their-pinned-versions).
-  sluice gates every merge onto main on the
-  layers .config/sluice.toml requires.
+  sluice gates every merge onto main and into a bolt on the tasks
+  .config/sluice.toml requires, those tagged check-static alone, each
+  project's format, lint and type check: no test and no build runs in a
+  gate, and agents and people run the layers by hand (the merge-gate
+  spec).
 
   The site is site/, the Method, its field notes and the fleet's
   measurements: an Astro site on bun, the moon project site, whose
@@ -103,8 +106,8 @@ rules:
     - "For the site's specs and changes: name each section of site/docs/site-design.md the design relies on. Where it departs from a decision there, name the decision and say why."
     - "For the site's specs and changes: a new page type is a collection with a schema in site/src/content.config.ts, and a reference between types is one the build checks."
   tasks:
-    - "Each task says what must be true and names the narrowest check that shows that task done, one of the gate's: one test by name of a crate's test task, run as `devenv shell -- cargo test -p <crate> <test>`, as CLAUDE.md has a quick, narrow call run directly, where a test shows it; else one project's task, its tests or the lint of what the task touched, run as `sluice exec main -- moon run <project>:<task>` (flume's one-agent-codes-a-change-and-its-whole-checks-run-once-at-verify). No task is a step done by hand, a deploy or work after the landing."
-    - "A task that adds a crate adds it to the cargo workspace's `members` and as a moon project of its own in .moon/workspace.yml, with its language declared and check-fast tasks for format, lint, type check and test, one task per check, each declaring its inputs, /devenv.nix, /devenv.lock and /.prototools among them (each-part-is-a-moon-project, one-task-per-check)."
+    - "Each task says what must be true and names the narrowest check that shows that task done: one test by name of a crate's test task, run as `devenv shell -- cargo test -p <crate> <test>`, as CLAUDE.md has a quick, narrow call run directly, where a test shows it; else one project's task, its tests or the lint of what the task touched, run as `sluice exec main -- moon run <project>:<task>` (flume's one-agent-codes-a-change-and-its-whole-checks-run-once-at-verify). No task is a step done by hand, a deploy or work after the landing."
+    - "A task that adds a crate adds it to the cargo workspace's `members` and as a moon project of its own in .moon/workspace.yml, with its language declared and check-fast tasks for format, lint, type check and test, one task per check, its format, lint and type check also tagged check-static (the merge-gate spec), each declaring its inputs, /devenv.nix, /devenv.lock and /.prototools among them (each-part-is-a-moon-project, one-task-per-check)."
     - "A task that adds a tool pins its version in devenv.nix or .prototools, never a range, and runs it from there in every task (tools-at-their-pinned-versions)."
     - "A task that adds a file type has treefmt.nix claim it with a formatter or name it in an exclude, with its reason, in the same task (each-tracked-file-has-a-formatter)."
     - "No task runs the repository's whole checks, `sluice exec main` or a layer of them, and no task checks a task group or the projects the change touches: a group is a heading, for reading, and the change's verify runs the repository's whole checks once, before sluice runs its gate at the merge (flume's one-agent-codes-a-change-and-its-whole-checks-run-once-at-verify)."

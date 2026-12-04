@@ -79,7 +79,7 @@ The workflow `release` SHALL run on a push to `main` alone, one run at a time. G
 
 ### Requirement: Every commit since the newest release is conventional
 
-The gate's `root:commits` SHALL fail where a commit since the newest release tag `v<major>.<minor>.<patch>` by version, every commit where there is none, is not a Conventional Commit under `.versionrc`, naming it, and SHALL pass otherwise. A merge commit, and a commit whose subject opens `Revert "`, SHALL not be checked. A scope SHALL be allowed to name several parts of the tree, separated by commas.
+`root:commits` SHALL fail where a commit since the newest release tag `v<major>.<minor>.<patch>` by version, every commit where there is none, is not a Conventional Commit under `.versionrc`, naming it, and SHALL pass otherwise. A merge commit, and a commit whose subject opens `Revert "`, SHALL not be checked. A scope SHALL be allowed to name several parts of the tree, separated by commas.
 
 #### Scenario: A commit that is not conventional
 
@@ -151,7 +151,7 @@ A commit that changes only the site's paths, `site/` and `.github/workflows/page
 
 ### Requirement: main's tree names 0.0.0
 
-The gate's `root:versions` SHALL fail where `Cargo.toml`'s `[workspace.package]` gives a version other than `0.0.0`, or none, where a workspace crate does not take the workspace's version, or where a crate's entry in `Cargo.lock` gives another, naming the file or the crate and both versions, and SHALL pass otherwise.
+`root:versions` SHALL fail where `Cargo.toml`'s `[workspace.package]` gives a version other than `0.0.0`, or none, where a workspace crate does not take the workspace's version, or where a crate's entry in `Cargo.lock` gives another, naming the file or the crate and both versions, and SHALL pass otherwise.
 
 #### Scenario: main's tree
 
@@ -189,7 +189,7 @@ The gate's `root:versions` SHALL fail where `Cargo.toml`'s `[workspace.package]`
 
 ### Requirement: install.sh carries Boomdrive's version
 
-`install.sh`'s `version=` SHALL carry Boomdrive's version. `set-version.sh` SHALL write it and change no other line of the file. The gate's `root:versions` SHALL fail where it gives a version other than `0.0.0`, or none, naming `install.sh` and both versions (the install spec).
+`install.sh`'s `version=` SHALL carry Boomdrive's version. `set-version.sh` SHALL write it and change no other line of the file. `root:versions` SHALL fail where it gives a version other than `0.0.0`, or none, naming `install.sh` and both versions (the install spec).
 
 #### Scenario: The install's version written
 

@@ -159,24 +159,29 @@ Boom. No one writes a rule or a decision as a file.
 Every tool runs through the shell, one command at a time:
 `devenv shell -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers each
-branch requires:
+branch requires. No test, and no cargo, nix or site build, runs in any
+gate (the user, 2026-12-03): every branch requires `check-static` alone,
+for the projects a candidate affects, and `check-fast` is for agents and
+people to run by hand.
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint) | main |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the models' check (allium) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint) | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
 `sluice exec main -- moon run <project>:<task>`, then submit. The merge
-queue runs the full gate one time. Do not run `sluice exec main` alone
-before you submit. The projects are those `.moon/workspace.yml` lists:
+queue runs the gate, `#check-static`, one time. Do not run
+`sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `nix` (`nix/`, which
 owns the flake and `.github/workflows/cache.yml`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`) and `root`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly.
-`devenv shell -- moon run :#check-fast` runs the fast layer.
+`devenv shell -- moon run :#check-static` runs the gate's layer, and
+`devenv shell -- moon run :#check-fast` the fast layer.
 
 ## Commits
 

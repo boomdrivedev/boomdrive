@@ -13,17 +13,17 @@ tasks:
   format:
     command: 'cargo fmt --check -p boomdrive-hosted'
     inputs: ['/crates/boomdrive-hosted/**/*', '/crates/boomdrive-control/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   lint:
     command: 'cargo clippy -p boomdrive-hosted --all-targets --all-features -- -D warnings'
     inputs: ['/crates/boomdrive-hosted/**/*', '/crates/boomdrive-control/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   typecheck:
     command: 'cargo check -p boomdrive-hosted --all-targets --all-features'
     inputs: ['/crates/boomdrive-hosted/**/*', '/crates/boomdrive-control/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   test:
     command: 'cargo nextest run -p boomdrive-hosted'

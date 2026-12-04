@@ -152,7 +152,7 @@ A change the drive's control plane gives SHALL land on the drive's repository's 
 
 #### Scenario: From crew's launch to main
 
-- **WHEN** `boomdrive:test` puts a fix of `main` for `your-github-name/your-repository` in a scratch state repository as crew writes it, then crew's send of it, runs the runner over the set's Flume and sluice under the Mac's Flume files with a stand-in agent that commits one change, the drive's stream printing its agents' commands where the gate runs no multiplexer, and runs `site/src/start/both/watch.sh`
+- **WHEN** `boomdrive:test` puts a fix of `main` for `your-github-name/your-repository` in a scratch state repository as crew writes it, then crew's send of it, runs the runner over the set's Flume and sluice under the Mac's Flume files with a stand-in agent that commits one change, the drive's stream printing its agents' commands where the test runs no multiplexer, and runs `site/src/start/both/watch.sh`
 - **THEN** the repository's origin holds the change on `main`, the runner's report carries the place's status as the set's Flume gives it once the change landed, and the set's Flume answers the watch line for the drive's stream with its own refusal under the printed command, which holds no session a window could show
 
 ### Requirement: A step is a record its writers keep whole

@@ -1693,7 +1693,7 @@ The README's **Installing with nix** SHALL say that the collector the host names
 
 ### Requirement: A Mac's /bin/sh reads every script the modules and packages give it
 
-Every script under `nix/modules` and `nix/packages`, which a Mac runs by its `/bin/sh`, `activate.sh`, which the nix-darwin module's activation runs as `/bin/sh activate.sh`, and `launcher.sh`, the launcher's script, run by its `#!/bin/sh`, SHALL be one macOS's `/bin/sh`, bash 3.2.57 in POSIX mode, reads. The gate SHALL read each with that bash, as the tree pins it, on every host that runs the gate, and SHALL fail for a script it cannot read, naming the script and bash's words.
+Every script under `nix/modules` and `nix/packages`, which a Mac runs by its `/bin/sh`, `activate.sh`, which the nix-darwin module's activation runs as `/bin/sh activate.sh`, and `launcher.sh`, the launcher's script, run by its `#!/bin/sh`, SHALL be one macOS's `/bin/sh`, bash 3.2.57 in POSIX mode, reads. `nix:mac-sh` SHALL read each with that bash, as the tree pins it, on every host that runs it, and SHALL fail for a script it cannot read, naming the script and bash's words.
 
 #### Scenario: Each script read by macOS's /bin/sh
 
