@@ -418,7 +418,10 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
 /// The family-packages spec's "A submission sluice has no record of": the
 /// set's sluice, asked in the runner's clone of a scratch repository for
 /// an entry it never recorded, refuses with its `not_found` answer, which
-/// `sluice::Cli` reads as a refused entry in sluice's own words.
+/// `sluice::Cli` reads as a refused entry in sluice's own words. The set's
+/// sluice host runs on the scratch host first: from sluice 0.116.3 a read
+/// starts no host, and with none running sluice cannot say what it
+/// recorded.
 #[test]
 fn a_submission_sluice_has_no_record_of() {
     let family = Family::new();
@@ -428,6 +431,7 @@ fn a_submission_sluice_has_no_record_of() {
     let (outcome, lines) = scratch.pass(&common::keeping(&["example/widgets"]));
     assert_eq!(outcome, Outcome::Kept, "the clone made: {lines:?}");
     let container = scratch.container("example/widgets");
+    let _host = family.sluice_host();
 
     let set = family.set("sluice");
     let reply = sluice::Cli::new(&set).entry(&container, "99", "main");
