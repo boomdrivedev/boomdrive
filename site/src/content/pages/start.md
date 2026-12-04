@@ -1,14 +1,17 @@
 ---
 title: Quick start
-description: From nothing of the family installed to a drive whose agents build and land a change, on an Apple silicon Mac or a NixOS machine.
+description: One line for your coding agent, which sets a drive of crew's up on your Apple silicon Mac and asks you only to sign in, pay or choose.
 ---
 
-These steps take you from nothing of the Boomdrive family installed to a working drive. Its agents build a change you ask for and land it on your repository's main branch. Each step's text is the files below it, and a test of the repository's gate runs each file as it stands.
+Give your coding agent one line, and it sets a drive of crew's up on your Mac. It installs Nix and the family's tools, writes the Mac's own flake, makes the drive's state repository and starts the drive's agents. Later, the same agent adds a repository, changes an account or takes a new release by changing that flake.
 
-Bring these:
+Bring an Apple silicon Mac, a [GitHub account](https://github.com/signup) and [Claude Code](https://docs.claude.com/en/docs/claude-code/setup). Paste the line below into Claude Code.
 
-- an Apple silicon Mac with [Nix](https://nixos.org/download/) and its [flakes](https://nix.dev/concepts/flakes) on, or a [NixOS](https://nixos.org/manual/nixos/stable/) machine whose configuration is a flake;
-- a [GitHub account](https://github.com/signup);
-- [Claude Code](https://docs.claude.com/en/docs/claude-code/setup).
+## What your agent asks of you
 
-The steps name what is yours with placeholders. `your-github-name` is your GitHub account, and `your-repository` the repository the drive works on. `your-github-name/drive-state` holds the drive's state. `your-host` and `you` are a NixOS machine and its user, and `me` and `home` the account and its drive. Put your own names in their place wherever they appear.
+- **Your Mac's password**, in macOS's own dialog, each time it installs or switches the Mac's flake.
+- **Your sign-ins** to GitHub, Pending You and Claude Code.
+- **A Claude plan**, where you have none.
+- **Your choices**: the repositories the drive works on, the drive's name, its state repository, your Claude account's name and the host that review links open on.
+
+Everything else, the agent does.

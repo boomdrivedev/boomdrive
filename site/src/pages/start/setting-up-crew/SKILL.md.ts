@@ -17,7 +17,7 @@ export const GET: APIRoute = () => {
       "the quick start publishes crew's setup skill from BOOMDRIVE_CREW_SKILL, which is unset: build in the devenv shell",
     );
   }
-  let bytes: Uint8Array;
+  let bytes: Uint8Array<ArrayBuffer>;
   try {
     bytes = new Uint8Array(readFileSync(path));
   } catch (cause) {
