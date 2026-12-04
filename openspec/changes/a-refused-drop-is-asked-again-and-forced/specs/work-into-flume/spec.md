@@ -2,7 +2,7 @@
 
 ### Requirement: A retry, a land, a drop, a priority and a done are Flume's own commands on the launch's place
 
-The runner SHALL act on the place its report holds for the act's launch, passing `--force` only to a drop that it asks again after Flume refused it as its agent not quiet:
+The runner SHALL act on the place its report holds for the act's launch, forcing only a drop asked again:
 
 - a retry is `flume retry <place>`, with `--stage` and `--words` where the act names them, and `--submission` where it asks for the submission;
 - a land is `flume retry <place> --submission`, naming no stage and no words, whatever the launch's kind (core.53; Flume's 203);
