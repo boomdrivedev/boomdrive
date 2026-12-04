@@ -107,6 +107,10 @@ pub struct LaunchArgs {
     /// the control plane gave it (design Decision 10).
     pub kind: String,
     pub name: String,
+    /// The drive the place goes to, `--drive`: the one drive the host's
+    /// attachments name, else `local` (the change
+    /// the-runner-launches-into-each-drives-store, design Decision 2).
+    pub drive: String,
     pub base: Option<String>,
     /// Flume's stream, where the launch names one.
     pub stream: Option<String>,
@@ -309,9 +313,9 @@ impl Flume for Cli {
     }
 }
 
-/// `flume launch`'s arguments, in design Decision 9's order, the
-/// runner's own name after the launch's recipients, and the brief named
-/// by `brief_file`.
+/// `flume launch`'s arguments, in design Decision 9's order, the drive
+/// after the name, the runner's own name after the launch's recipients,
+/// and the brief named by `brief_file`.
 fn launch_args(args: &LaunchArgs, brief_file: Option<&Path>) -> Vec<OsString> {
     let mut words: Vec<OsString> = vec![
         "launch".into(),
@@ -321,6 +325,8 @@ fn launch_args(args: &LaunchArgs, brief_file: Option<&Path>) -> Vec<OsString> {
         args.kind.clone().into(),
         "--name".into(),
         args.name.clone().into(),
+        "--drive".into(),
+        args.drive.clone().into(),
     ];
     let mut flag = |name: &str, value: String| {
         words.push(name.into());

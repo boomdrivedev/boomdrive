@@ -114,6 +114,7 @@ fn every_flag(container_dir: &Path) -> LaunchArgs {
         container_dir: container_dir.to_path_buf(),
         kind: "change".into(),
         name: "a".into(),
+        drive: "local".into(),
         base: Some("bolt/x".into()),
         stream: Some("home".into()),
         priority: Some(4),
@@ -158,6 +159,8 @@ fn a_launch_with_every_flag() {
             "change",
             "--name",
             "a",
+            "--drive",
+            "local",
             "--base",
             "bolt/x",
             "--stream",
@@ -199,6 +202,7 @@ fn a_launch_naming_no_stream_priority_or_intent() {
         container_dir: "/d/repositories/agentplot/flume".into(),
         kind: "fix".into(),
         name: "b".into(),
+        drive: "local".into(),
         mark: "boomdrive:home/13".into(),
         ..LaunchArgs::default()
     };
@@ -216,11 +220,49 @@ fn a_launch_naming_no_stream_priority_or_intent() {
             "fix",
             "--name",
             "b",
+            "--drive",
+            "local",
             "--mark",
             "boomdrive:home/13",
         ])]
     );
     assert!(!stub.brief_dir().exists(), "a folder made for no brief");
+}
+
+/// The work-into-flume spec's "A host attached to one drive", at the
+/// command line: the launch names the drive it is given, after its name.
+#[test]
+fn a_launch_naming_an_attached_drive() {
+    let stub = Stub::new();
+    stub.answers(Some("launch.json"), None, 0);
+    let args = LaunchArgs {
+        container_dir: "/d/repositories/example/crew".into(),
+        kind: "change".into(),
+        name: "a".into(),
+        drive: "drv-a".into(),
+        mark: "boomdrive:home/12".into(),
+        ..LaunchArgs::default()
+    };
+    stub.cli()
+        .launch(&args, &stub.brief_dir())
+        .expect("flume answers");
+    assert_eq!(
+        stub.calls(),
+        [argv(&[
+            "--json",
+            "launch",
+            "--repository",
+            "/d/repositories/example/crew",
+            "--kind",
+            "change",
+            "--name",
+            "a",
+            "--drive",
+            "drv-a",
+            "--mark",
+            "boomdrive:home/12",
+        ])]
+    );
 }
 
 /// The work-into-flume spec's "The runner is one more recipient", at the
@@ -236,6 +278,7 @@ fn the_runner_is_one_more_recipient() {
         container_dir: "/d/repositories/example/crew".into(),
         kind: "change".into(),
         name: "a".into(),
+        drive: "local".into(),
         recipients: vec!["home/planner".into()],
         mark: "boomdrive:home/12".into(),
         ..LaunchArgs::default()
@@ -269,6 +312,8 @@ fn the_runner_is_one_more_recipient() {
             "change",
             "--name",
             "a",
+            "--drive",
+            "local",
             "--recipient",
             "home/planner",
             "--recipient",
@@ -293,6 +338,7 @@ fn a_launch_read_through_the_runner_alone() {
         container_dir: "/d/repositories/example/crew".into(),
         kind: "fix".into(),
         name: "a".into(),
+        drive: "local".into(),
         read_through_the_runner: true,
         mark: "boomdrive:home/12".into(),
         ..LaunchArgs::default()
@@ -309,6 +355,8 @@ fn a_launch_read_through_the_runner_alone() {
             "fix",
             "--name",
             "a",
+            "--drive",
+            "local",
             "--recipient",
             "boomdrive",
             "--mark",
@@ -365,6 +413,7 @@ fn a_kind_named_by_its_identity_is_passed_whole() {
         container_dir: "/d/repositories/example/home-blueprints".into(),
         kind: "crew/crew-planner".into(),
         name: "home".into(),
+        drive: "local".into(),
         stream: Some("home".into()),
         agent_settings: vec![("model".into(), "opus".into())],
         mark: "boomdrive:home/planner/1".into(),

@@ -391,6 +391,7 @@ fn a_land_of_a_held_launch() {
             container_dir: launches[0].container_dir.clone(),
             kind: "change".to_string(),
             name: "b".to_string(),
+            drive: "local".to_string(),
             hold_submission: true,
             mark: "boomdrive:b".to_string(),
             ..LaunchArgs::default()
