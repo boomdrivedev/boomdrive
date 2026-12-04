@@ -28,7 +28,7 @@ use boomdrive_control::ToolVersion;
 use boomdrive_crew::config::{Config, Partition, StateRepository};
 use boomdrive_crew::Crew;
 use common::{keeping, Scratch};
-use fakes::{fixture, printed, FakeTools, SluiceStub, Stub};
+use fakes::{fixture, own_status, printed, FakeTools, SluiceStub, Stub};
 use serde_json::{json, Value};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, Once};
@@ -291,13 +291,12 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     let places = host.branch_file(BRANCH, "places.rec");
     let a_place = request(&places, 1);
     assert!(a_place.contains(&format!("Place: {place}")), "{a_place}");
+    // The place's own status of Flume's answer, with no host part.
     assert!(
-        a_place.contains(&format!(
-            "Status: {}",
-            status_of_launched.trim_end_matches('\n')
-        )),
+        a_place.contains(&format!("Status: {}", own_status(&status_of_launched))),
         "{a_place}"
     );
+    assert!(!a_place.contains(r#""host""#), "{a_place}");
     assert!(
         records_of(&places)
             .iter()

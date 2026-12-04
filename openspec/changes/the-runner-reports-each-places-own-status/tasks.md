@@ -8,7 +8,7 @@
 ## 2. The runner carries each place's own status
 
 - [x] 2.1 `carry_statuses` in `crates/boomdrive/src/carry.rs` carries each answer Flume gives as `facts::own_status` of its line, or as the line where that gives none, and its doc names the place's own status in place of the whole answer (Decision 2; work-into-flume, "Flume's status of each place is carried as Flume gave it"). `statuses.rs`'s `the_status_byte_for_byte` expects, for `status-answer.json` and for its stalled answer, `{"status":{"places":`, the answer's `status.places` as the fixture prints it, and `}}`, with no `"host"`; its doc names the scenario "The status byte for byte". True when `devenv shell -- cargo test -p boomdrive --test statuses the_status_byte_for_byte` passes.
-- [ ] 2.2 `pass.rs`'s `a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands` expects `places.rec`'s `Status` of request 1 to be the place's own status of `status_of_launched`, with no `"host"` (Decision 2). True when `devenv shell -- cargo test -p boomdrive --test pass a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands` passes.
+- [x] 2.2 `pass.rs`'s `a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands` expects `places.rec`'s `Status` of request 1 to be the place's own status of `status_of_launched`, with no `"host"` (Decision 2). True when `devenv shell -- cargo test -p boomdrive --test pass a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands` passes.
 
 ## 3. A status held with its host part is cut at the next pass
 
