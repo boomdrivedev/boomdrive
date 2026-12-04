@@ -36,7 +36,7 @@
 
 ## 6. The words
 
-- [ ] 6.1 `README.md` says each launch names `--drive`, the one drive the host's attachments name else `local`, with the line for several drives; that the runner runs with Flume 0.41.0 or later, the first whose launch takes a drive and whose flume host speaks protocol 4; and that the runner speaks protocol 4 with flume host. True when `sluice exec main -- moon run root:format` passes.
+- [x] 6.1 `README.md` says each launch names `--drive`, the one drive the host's attachments name else `local`, with the line for several drives; that the runner runs with Flume 0.41.0 or later, the first whose launch takes a drive and whose flume host speaks protocol 4; and that the runner speaks protocol 4 with flume host. True when `sluice exec main -- moon run root:format` passes.
 
 ## 7. The specs
 
