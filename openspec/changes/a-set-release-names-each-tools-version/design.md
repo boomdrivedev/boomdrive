@@ -142,4 +142,4 @@ The headers of `cliff.toml`, `release.sh` and the workflow say what the notes ho
 
 ## Claims proposed
 
-- A new version of `each-release-names-each-tools-least-version`, which names each tool's version, its least version from `nix/least-versions.nix`, and each step that a host takes by hand from the footer `Host-move`.
+- `each-release-names-each-tools-least-version@f082b967efe4`, a new version of the claim, which names each tool's version, its least version from `nix/least-versions.nix`, and each step that a host takes by hand from the footer `Host-move`.
