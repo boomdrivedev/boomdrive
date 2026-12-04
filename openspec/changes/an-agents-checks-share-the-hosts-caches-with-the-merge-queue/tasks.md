@@ -30,7 +30,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 5. The specs
 
-- [ ] 5.1 The change's delta passes OpenSpec's strict check. True when `devenv shell -- openspec validate an-agents-checks-share-the-hosts-caches-with-the-merge-queue --strict` passes.
+- [x] 5.1 The change's delta passes OpenSpec's strict check. True when `devenv shell -- openspec validate an-agents-checks-share-the-hosts-caches-with-the-merge-queue --strict` passes.
 
 ## Workflow follow-up
 
