@@ -18,7 +18,7 @@ ports = ["web"]
 [executor]
 kind = "sandbox"
 # The checks may reach past the host: boomdrive-hosted:cloud-protocol,
-# which no gate requires and `sluice exec main -- moon run` runs by hand,
+# which is in no layer and `sluice exec main -- moon run` runs by its name,
 # reads boomdrive-cloud's main as GitHub holds it, so it finds a change
 # that would leave the runner and the cloud no protocol version in common
 # (record 0056, point 5; core.42). Every other check reaches nothing past
@@ -38,8 +38,9 @@ ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxT
 # boomdrive kit; nix:typecheck evaluates the flake read-only and builds
 # nothing. The user, 2026-12-03, through afterthought-design and
 # boomdrive-design: "We still want Crew, Flume, and Sluice running but we
-# do not want the slow tests running anywhere." Every task keeps its
-# layer's tag, check-fast, for agents and people to run by hand.
+# do not want the slow tests running anywhere." Every task but
+# boomdrive-hosted:cloud-protocol keeps its layer's tag, check-fast, for
+# agents and people to run by hand.
 #
 # A bolt is held to main's bar: its replay counts only when a run deneb
 # signed recorded a pass for its key, since the cache also holds what open
