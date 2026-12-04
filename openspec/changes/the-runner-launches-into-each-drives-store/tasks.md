@@ -2,8 +2,8 @@
 
 ## 1. The set takes flume v0.41.0
 
-- [ ] 1.1 `flake.nix`'s input `flume` names `github:boomdrivedev/flume/v0.41.0`, and `flake.lock` locks it by `devenv shell -- nix flake update flume`; nothing else of the lock moves (Decision 1). True when `devenv shell -- cargo test -p boomdrive --test family each_tools_version_is_its_tags` passes, the set's Flume saying `flume 0.41.0`.
-- [ ] 1.2 The commit of 1.1 carries the `BREAKING CHANGE:` footer of design Decision 5, which names the host's move: no work in flight, the runner then flume host stopped, flume's state reset as flume v0.41.0's release asks, and `<data>/control/report.json` removed. True when `devenv shell -- release-preview` lists that commit under its breaking changes, with the move's words.
+- [x] 1.1 `flake.nix`'s input `flume` names `github:boomdrivedev/flume/v0.41.0`, and `flake.lock` locks it by `devenv shell -- nix flake update flume`; nothing else of the lock moves (Decision 1). True when `devenv shell -- cargo test -p boomdrive --test family each_tools_version_is_its_tags` passes, the set's Flume saying `flume 0.41.0`.
+- [x] 1.2 The commit of 1.1 carries the `BREAKING CHANGE:` footer of design Decision 5, which names the host's move: no work in flight, the runner then flume host stopped, flume's state reset as flume v0.41.0's release asks, and `<data>/control/report.json` removed. True when `devenv shell -- release-preview` lists that commit under its breaking changes, with the move's words.
 
 ## 2. weir's crates at 4ab932d, and weir-attach
 
