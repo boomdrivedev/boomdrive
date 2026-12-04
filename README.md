@@ -561,9 +561,10 @@ link to its commit:
     Host-move: Run flume host attach again on each host.
 
 A change that moves a tool's tag names in such a footer each step that
-the tool's release asks of a host. A change that moves sluice's or
-Flume's version always names one: with no submission queued and no
-place open, the host removes the earlier release's state, then installs,
+the tool's release asks of a host. A change that moves sluice or
+Flume to a release that changes what a kept file means names one: with
+no submission queued and no place open, the host removes the earlier
+release's state, then installs,
 and every host that serves the same repositories through sluice moves
 with it (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). sluice's
 state is `~/.local/state/sluice`, each repository's `<repository>.git/sluice`
