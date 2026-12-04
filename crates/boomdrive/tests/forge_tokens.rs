@@ -600,12 +600,18 @@ fn run(scratch: &Scratch, args: &[&str], input: &str) -> std::process::Output {
         .stderr(Stdio::piped())
         .spawn()
         .expect("the runner run");
-    child
+    // A refusal can end the runner before it reads its input, which closes
+    // the pipe: the test reads the answer, so that write's failure is not
+    // one.
+    match child
         .stdin
         .take()
         .expect("its standard input")
         .write_all(input.as_bytes())
-        .expect("the request written");
+    {
+        Err(e) if e.kind() == std::io::ErrorKind::BrokenPipe => {}
+        written => written.expect("the request written"),
+    }
     child.wait_with_output().expect("its answer")
 }
 
