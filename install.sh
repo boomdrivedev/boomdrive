@@ -219,6 +219,30 @@ EOF
   ask "The uninstall will take these out of your Nix profile and your login's launch agents:$listing
 It keeps Nix, the cache's lines in Nix's configuration, each tool's data and settings, and your repositories." ||
     stop 2 "Nothing is taken out. Run install.sh --uninstall --yes to take these out."
+
+  # Each of setup's agents goes before the programs it runs: an agent left
+  # loaded after its program leaves the profile fails, and launchd starts
+  # it again. It is ended by launchd's name for the job alone
+  # (an-agent-ends-only-the-processes-it-started; design Decision 4).
+  if [ -n "$agents" ]; then
+    uid=$(id -u)
+    for label in $agents; do
+      plist=$launch_agents/$label.plist
+      if launchctl print "gui/$uid/$label" >/dev/null 2>&1 </dev/null; then
+        launchctl bootout "gui/$uid/$label" </dev/null ||
+          stop 1 "launchctl bootout gui/$uid/$label failed, so $plist and the profile's elements stay."
+      fi
+      rm -f "$plist" || stop 1 "$plist cannot be removed, so the profile's elements stay."
+      say "Took out the launch agent $label and its plist, $plist."
+    done
+  fi
+  if [ -n "$names" ]; then
+    # shellcheck disable=SC2086 # $names is a list of the elements' names.
+    nixx profile remove $names </dev/null ||
+      stop 1 "nix profile remove$names failed."
+    say "Took out of your Nix profile:$names."
+  fi
+  say "The uninstall kept Nix, the cache's lines in Nix's configuration, each tool's data and settings, and your repositories."
   exit 0
 }
 

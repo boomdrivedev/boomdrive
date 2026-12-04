@@ -529,7 +529,121 @@ $(cat "$log")"
     fail "$shell: the uninstall with nothing to take out exits $code, or takes something out: $said
 $(cat "$log")"
   fi
-  profile='' revision=''
+  profile=''
+
+  # Scenario: The set beside the person's own packages.
+  run beside --uninstall --yes
+  remove="nix --extra-experimental-features nix-command flakes profile remove boomdrive crew flume herdr herdr-plugins sluice git"
+  if [ "$code" -eq 0 ] && logged "$remove" && [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
+    pass "$shell: the uninstall takes out the set's six elements and git with one nix profile remove, and ripgrep stays"
+  else
+    fail "$shell: the uninstall beside the person's own packages exits $code, or does not remove the seven elements alone: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: A git that the install did not add.
+  revision=1111111111111111111111111111111111111111
+  run other-git --uninstall --yes
+  if [ "$code" -eq 0 ] && logged "${remove% git}" && [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
+    case $said in
+    *"keeps git"*) pass "$shell: a git that the install did not add stays, and the uninstall says so" ;;
+    *) fail "$shell: a git that the install did not add stays, and the uninstall does not say so: $said" ;;
+    esac
+  else
+    fail "$shell: a git that the install did not add exits $code, or is taken out: $said
+$(cat "$log")"
+  fi
+  revision=$set_nixpkgs
+
+  # Scenario: A remove that fails.
+  remove_exit=1
+  run remove-fails --uninstall --yes
+  if [ "$code" -eq 1 ]; then
+    case $said in
+    *"nix profile remove"*) pass "$shell: a nix profile remove that fails exits 1, naming nix profile remove" ;;
+    *) fail "$shell: a nix profile remove that fails exits 1 without naming it: $said" ;;
+    esac
+  else
+    fail "$shell: a nix profile remove that fails exits $code: $said"
+  fi
+  remove_exit=''
+
+  # Scenario: Setup's agents loaded.
+  loaded=$labels
+  # shellcheck disable=SC2086 # $labels is a list of labels.
+  plists agents-loaded $labels
+  run agents-loaded --uninstall --yes
+  agents_dir=$home/Library/LaunchAgents
+  booted=$(grep -n '^launchctl bootout ' "$log" | sed -n '$s/:.*//p')
+  removed=$(grep -n 'profile remove' "$log" | sed 's/:.*//')
+  if [ "$code" -eq 0 ] &&
+    logged "launchctl bootout gui/501/io.github.agentplot.boomdrive" &&
+    logged "launchctl bootout gui/501/io.github.agentplot.sluice" &&
+    [ ! -e "$agents_dir/io.github.agentplot.boomdrive.plist" ] &&
+    [ ! -e "$agents_dir/io.github.agentplot.sluice.plist" ] &&
+    [ -n "$booted" ] && [ -n "$removed" ] && [ "$booted" -lt "$removed" ]; then
+    pass "$shell: setup's loaded agents are booted out and their plists removed before nix profile remove"
+  else
+    fail "$shell: setup's loaded agents exit $code, or are not booted out and removed before nix profile remove: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: An agent that setup did not load.
+  plists not-setups org.example.other
+  ln -s /nix/store/0000000000000000000000000000000-io.github.agentplot.boomdrive.plist \
+    "$scratch/$shell/not-setups/home/Library/LaunchAgents/io.github.agentplot.boomdrive.plist"
+  run not-setups --uninstall --yes
+  agents_dir=$home/Library/LaunchAgents
+  if [ "$code" -eq 0 ] && ! grep -q '^launchctl bootout ' "$log" &&
+    [ -f "$agents_dir/org.example.other.plist" ] && [ -L "$agents_dir/io.github.agentplot.boomdrive.plist" ]; then
+    pass "$shell: an agent that setup did not load, and setup's plist as a link, are not booted out and stay"
+  else
+    fail "$shell: an agent that setup did not load exits $code, is booted out, or does not stay: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: A boot-out that fails.
+  loaded=io.github.agentplot.boomdrive
+  bootout_exit=1
+  plists bootout-fails io.github.agentplot.boomdrive
+  run bootout-fails --uninstall --yes
+  if [ "$code" -eq 1 ] && [ -f "$home/Library/LaunchAgents/io.github.agentplot.boomdrive.plist" ] &&
+    ! grep -q 'profile remove' "$log"; then
+    pass "$shell: a boot-out that fails exits 1, keeps the plist and runs no nix profile remove"
+  else
+    fail "$shell: a boot-out that fails exits $code, removes the plist or runs nix profile remove: $said
+$(cat "$log")"
+  fi
+  bootout_exit=''
+
+  # Scenario: Taken out. The home holds each tool's data and settings, a
+  # repository and another agent beside setup's two plists.
+  loaded=$labels
+  # shellcheck disable=SC2086 # $labels is a list of labels.
+  plists taken-out org.example.other $labels
+  taken=$scratch/$shell/taken-out/home
+  mkdir -p "$taken/.config/boomdrive" "$taken/.local/share/flume" "$taken/Code/app/.git"
+  echo 'poll_interval = "1m"' >"$taken/.config/boomdrive/config.toml"
+  echo '{}' >"$taken/.local/share/flume/store.json"
+  echo 'ref: refs/heads/main' >"$taken/Code/app/.git/HEAD"
+  before=$(cd "$taken" && find . ! -type d | grep -v '/io\.github\.agentplot\.[a-z]*\.plist$' | sort)
+  run taken-out --uninstall --yes
+  after=$(cd "$taken" && find . ! -type d | sort)
+  lost=$(printf '%s\n' "$before" | while read -r kept; do
+    printf '%s\n' "$after" | grep -qxF -- "$kept" || echo "$kept"
+  done)
+  if [ "$code" -eq 0 ] && [ -z "$lost" ] && ! grep -Eq '^(sudo|curl) ' "$log" &&
+    [ ! -e "$taken/Library/LaunchAgents/io.github.agentplot.boomdrive.plist" ] &&
+    [ ! -e "$taken/Library/LaunchAgents/io.github.agentplot.sluice.plist" ]; then
+    case $said in
+    *"kept Nix, the cache's lines"*"each tool's data and settings"*"repositories"*) pass "$shell: taken out, every file of the home but setup's two plists stays, with no sudo and no curl, and the uninstall says what it kept" ;;
+    *) fail "$shell: taken out, the uninstall does not say what it kept: $said" ;;
+    esac
+  else
+    fail "$shell: taken out exits $code, runs sudo or curl, or removes more than setup's two plists:$lost
+$said"
+  fi
+  loaded='' revision=''
 done
 
 exit "$status"
