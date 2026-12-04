@@ -725,7 +725,9 @@ line_of() {
 }
 # The workflow's own lines, whose $ the shell of its step expands.
 # shellcheck disable=SC2016
-notes_line='^          nix shell --inputs-from \. nixpkgs#git-cliff -c sh release\.sh notes "\$TAG" >"\$RUNNER_TEMP/notes\.md"$'
+versions_line='^          nix eval --json \.#lib\.versions\.x86_64-linux >"\$RUNNER_TEMP/versions\.json"$'
+# shellcheck disable=SC2016
+notes_line='^          nix shell --inputs-from \. nixpkgs#git-cliff nixpkgs#jq -c sh release\.sh notes "\$TAG" "\$RUNNER_TEMP/versions\.json" >"\$RUNNER_TEMP/notes\.md"$'
 # shellcheck disable=SC2016
 commit_line='^          sh release\.sh commit "\$TAG"$'
 # shellcheck disable=SC2016
@@ -739,16 +741,17 @@ cache_line='^          gh workflow run cache\.yml --ref "\$TAG"$'
 # shellcheck disable=SC2016
 if once '^          tag=$(nix shell --inputs-from \. nixpkgs#git-cliff -c sh release\.sh next)$' &&
   once "^        if: steps\.next\.outputs\.tag != ''$" &&
-  once "$notes_line" && once "$commit_line" && once "$push_line" &&
+  once "$versions_line" && once "$notes_line" && once "$commit_line" && once "$push_line" &&
   once "$install_line" && once "$create_line" && once "$cache_line" &&
+  [ "$(line_of "$versions_line")" -lt "$(line_of "$notes_line")" ] &&
   [ "$(line_of "$notes_line")" -lt "$(line_of "$commit_line")" ] &&
   [ "$(line_of "$commit_line")" -lt "$(line_of "$install_line")" ] &&
   [ "$(line_of "$install_line")" -lt "$(line_of "$push_line")" ] &&
   [ "$(line_of "$push_line")" -lt "$(line_of "$create_line")" ] &&
   [ "$(line_of "$create_line")" -lt "$(line_of "$cache_line")" ]; then
-  pass "the workflow release writes release.sh's notes, makes the release commit of its tag, takes install.sh from it, pushes the tag, publishes it with its notes and that file, then runs cache at it"
+  pass "the workflow release writes the set's versions, then release.sh's notes with them, makes the release commit of its tag, takes install.sh from it, pushes the tag, publishes it with its notes and that file, then runs cache at it"
 else
-  fail "the workflow release does not write release.sh's notes, make the release commit of its tag, take install.sh from it, push the tag, publish it with its notes and that file, then run cache at it, in that order"
+  fail "the workflow release does not write the set's versions, then release.sh's notes with them, make the release commit of its tag, take install.sh from it, push the tag, publish it with its notes and that file, then run cache at it, in that order"
 fi
 if once '^          persist-credentials: false$' &&
   once '^          GIT_AUTHOR_NAME: github-actions\[bot\]$' &&

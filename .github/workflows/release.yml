@@ -8,7 +8,11 @@
 # through gh's credential helper given to that one push, and publishes the
 # tag's GitHub release with git-cliff's notes and one file, install.sh
 # as the release commit writes it, which GitHub then serves under the
-# release (the install spec; record 0012 as amended on 2026-11-27). main
+# release (the install spec; record 0012 as amended on 2026-11-27). The
+# notes name the set's versions, the flake's lib.versions of x86_64-linux,
+# the system the job runs on, which `nix eval` evaluates and does not
+# build (each-release-names-each-tools-least-version; design Decision 6 of
+# the change a-set-release-names-each-tools-version). main
 # holds only what the gate passed, so it tests nothing; it builds
 # nothing, the binaries being the workflow cache's (record 0020). GitHub runs no workflow on a tag this
 # workflow's token pushed, so it runs cache at the tag itself.
@@ -71,9 +75,11 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: 41898282+github-actions[bot]@users.noreply.github.com
         # The notes first, since once the release commit is tagged
-        # git-cliff's range starts at it.
+        # git-cliff's range starts at it, with the set's versions, which
+        # nix eval evaluates and does not build.
         run: |
-          nix shell --inputs-from . nixpkgs#git-cliff -c sh release.sh notes "$TAG" >"$RUNNER_TEMP/notes.md"
+          nix eval --json .#lib.versions.x86_64-linux >"$RUNNER_TEMP/versions.json"
+          nix shell --inputs-from . nixpkgs#git-cliff nixpkgs#jq -c sh release.sh notes "$TAG" "$RUNNER_TEMP/versions.json" >"$RUNNER_TEMP/notes.md"
           sh release.sh commit "$TAG"
           git cat-file blob "$TAG:install.sh" >"$RUNNER_TEMP/install.sh"
           git -c credential.helper= -c 'credential.helper=!gh auth git-credential' push origin "refs/tags/$TAG"

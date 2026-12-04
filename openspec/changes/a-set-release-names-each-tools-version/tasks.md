@@ -26,7 +26,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The workflow
 
-- [ ] 4.1 The workflow `release`'s step **Release it** writes `nix eval --json .#lib.versions.x86_64-linux` to `"$RUNNER_TEMP/versions.json"` before its notes line, and its notes line is `nix shell --inputs-from . nixpkgs#git-cliff nixpkgs#jq -c sh release.sh notes "$TAG" "$RUNNER_TEMP/versions.json" >"$RUNNER_TEMP/notes.md"`. Its header says that the notes name the set's versions, which `nix eval` evaluates and does not build (design Decision 6). `check-releases.sh` holds the versions' line once, before the notes line, and the new notes line once, in the scenario *A release*. True when `sluice exec main -- moon run root:releases root:workflow` passes, proving "A release" and "Nothing built, committed or pushed but the tag".
+- [x] 4.1 The workflow `release`'s step **Release it** writes `nix eval --json .#lib.versions.x86_64-linux` to `"$RUNNER_TEMP/versions.json"` before its notes line, and its notes line is `nix shell --inputs-from . nixpkgs#git-cliff nixpkgs#jq -c sh release.sh notes "$TAG" "$RUNNER_TEMP/versions.json" >"$RUNNER_TEMP/notes.md"`. Its header says that the notes name the set's versions, which `nix eval` evaluates and does not build (design Decision 6). `check-releases.sh` holds the versions' line once, before the notes line, and the new notes line once, in the scenario *A release*. True when `sluice exec main -- moon run root:releases root:workflow` passes, proving "A release" and "Nothing built, committed or pushed but the tag".
 
 ## 5. The specs
 
