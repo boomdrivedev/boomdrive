@@ -4,7 +4,7 @@
 # switch, `services.boomdrive.caches.enable`, the caches' folder, the
 # two compiler cache servers' jobs, sluice's `[[caches]]` entries and the
 # refusal of a host's own entry for them, read from each platform's
-# system. Each case runs on nix-darwin and on NixOS,
+# system, and README's example of them, examples/caches.nix. Each case runs on nix-darwin and on NixOS,
 # unless it names a platform.
 t:
 let
@@ -366,6 +366,40 @@ let
     ++ t.expect (
       read == expected
     ) "${what} has sluice caches ${builtins.toJSON read}, not its own entry alone";
+
+  # README's example, beside the set's modules (record 0049).
+  example =
+    platform:
+    {
+      system,
+      dir,
+      home,
+      ...
+    }:
+    let
+      what = "a ${platform} system of examples/caches.nix";
+      evaluated = system (import ./examples/caches.nix);
+      queue = jobOf platform evaluated "boomdrive-sccache-queue";
+      size = if queue == null then null else queue.sccache.SCCACHE_CACHE_SIZE or null;
+      read = cachesOf evaluated;
+    in
+    failsNone what evaluated
+    ++ switched what evaluated true
+    ++ t.expect (
+      size == "50G"
+    ) "${what}'s queue's server keeps the compiler cache to ${builtins.toJSON size}, not 50G"
+    ++ lib.concatMap (holds what evaluated) [
+      {
+        dir = "~/.cargo/registry";
+        socket = null;
+        env = null;
+      }
+      (compilerOf evaluated dir)
+      (moonOf home)
+    ]
+    ++ t.expect (
+      builtins.isList read && builtins.length read == 3
+    ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
 in
 onEach "The caches kept with the runner" kept
 // onEach "A host that keeps its caches its own" ownCaches
@@ -378,6 +412,7 @@ onEach "The caches kept with the runner" kept
 // onEach "A host's own compiler cache" (refuses "RUSTC_WRAPPER")
 // onEach "A host's own moon cache" (refuses "MOON_CACHE_SHARED_WORKTREE_CACHE")
 // onEach "The host's own caches with the switch off" switchedOff
+// onEach "The example evaluates" example
 // {
   "The queue's server on nix-darwin" = queueOnDarwin;
   "The queue's server on NixOS" = queueOnNixos;

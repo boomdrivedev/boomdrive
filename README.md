@@ -1212,6 +1212,43 @@ by default. Each job makes the compiler cache's folder where it is
 missing and removes a socket left at its path, so no client starts a
 server of its own.
 
+With the caches on, the modules add two entries to sluice's
+`[[caches]]`, through `services.sluice.settings.caches`, and every run of
+sluice, a candidate's or a session's through `sluice exec`, takes each
+entry's `env` exactly as written, so it reads and writes both caches:
+the compiler cache, `<dir>/sccache`, through the queue's server, with
+`RUSTC_WRAPPER` the package's `sccache`, `SCCACHE_DIR`,
+`SCCACHE_SERVER_UDS` the queue's socket and
+`SCCACHE_LOCAL_RW_MODE=READ_WRITE`; and moon's shared worktree cache,
+`~/.moon/cache/shared`, with `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
+`MOON_CACHE=read-write`. A host's own entries merge beside the set's. A
+host that keeps a larger compiler cache, and keeps one cache of its own
+beside the set's:
+
+```nix
+{
+  services.boomdrive.caches.sccache.size = "50G";
+  # cargo's registry, which every run of sluice may then write.
+  services.sluice.settings.caches = [ { dir = "~/.cargo/registry"; } ];
+}
+```
+
+With the caches on, an entry of the host's own whose `env` sets
+`RUSTC_WRAPPER`, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS`,
+`SCCACHE_LOCAL_RW_MODE`, `MOON_CACHE` or
+`MOON_CACHE_SHARED_WORKTREE_CACHE` fails evaluation, naming the variable
+and `services.boomdrive.caches.enable`, since the set's entries set each
+of them.
+
+A host whose own configuration declared sluice's compiler cache or
+moon's cache moves by hand. It drops those entries from
+`services.sluice.settings.caches`, or sets
+`services.boomdrive.caches.enable = false` to keep them its own. After
+the switch, it stops the compiler cache server that its clients started,
+`SCCACHE_SERVER_UDS=<its old socket> sccache --stop-server`, and its old
+folder can go. The set's folder starts empty: the first runs of sluice
+fill it, and the places read it from then on.
+
 The flake also gives a shell, its `PATH` the set's runner, Flume,
 sluice, crew, timber, boom, herdr, Rex, portless, worktrunk, Pending You,
 Plannotator and plannotator-tui, that starts herdr on entering and
