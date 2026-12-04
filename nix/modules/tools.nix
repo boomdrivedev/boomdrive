@@ -12,7 +12,14 @@
 # change the-set-turns-boom-on-with-its-own-switch). With the runner
 # enabled, Flume's, sluice's and timber's modules are turned on, since the
 # runner runs Flume and sluice, and timber comes with the runner whether
-# or not crew is on, a host's `enable = false` winning; crew's is the
+# or not crew is on, a host's `enable = false` winning; sluice's daemon is
+# turned on too, so sluice's own module keeps `sluice daemon` running and
+# Flume reads each submission from a sluice host that answers, since
+# where Boomdrive runs the service manager starts each resident
+# (the-service-manager-starts-each-resident; design Decision 1 of the
+# change a-runner-host-keeps-sluices-daemon-running), a host's
+# `daemon.enable = false` winning, and without the runner the daemon is
+# the host's to turn on, as sluice's own default leaves it; crew's is the
 # host's to turn on, with its `host`, its drives and its hosts. boom's is
 # the host's to turn on too, with the runner or without: a tool that joins
 # the set joins by its own switch alone, since
@@ -61,7 +68,10 @@ in
     (lib.mkIf config.services.boomdrive.enable {
       services = {
         flume.enable = lib.mkDefault true;
-        sluice.enable = lib.mkDefault true;
+        sluice = {
+          enable = lib.mkDefault true;
+          daemon.enable = lib.mkDefault true;
+        };
         timber.enable = lib.mkDefault true;
       };
     })

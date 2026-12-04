@@ -407,7 +407,8 @@ fn no_plugin_in_the_profile() {
     );
 }
 
-/// The setup spec's "First loaded".
+/// The setup spec's "First loaded": sluice's daemon's agent, then the
+/// runner's.
 #[test]
 fn first_loaded() {
     let stand = Stand::new();
@@ -416,9 +417,19 @@ fn first_loaded() {
     assert_eq!(
         stand.calls("launchctl"),
         [
+            format!("print gui/{uid}/io.github.agentplot.sluice"),
+            format!("bootstrap gui/{uid} {}", stand.sluice_plist().display()),
             format!("print gui/{uid}/io.github.agentplot.boomdrive"),
             format!("bootstrap gui/{uid} {}", stand.plist().display()),
         ]
+    );
+    assert_eq!(
+        answer["sluice_daemon"],
+        json!({
+            "file": stand.sluice_plist().display().to_string(),
+            "plist": "written",
+            "outcome": "loaded",
+        })
     );
     assert_eq!(
         answer["service"],
@@ -430,6 +441,9 @@ fn first_loaded() {
     );
     let plist = std::fs::read_to_string(stand.plist()).unwrap();
     assert!(plist.contains("<string>io.github.agentplot.boomdrive</string>"));
+    let plist = std::fs::read_to_string(stand.sluice_plist()).unwrap();
+    assert!(plist.contains("<string>io.github.agentplot.sluice</string>"));
+    assert!(plist.contains("exec sluice daemon</string>"));
 }
 
 /// The setup spec's "Loaded and unchanged".
@@ -437,26 +451,25 @@ fn first_loaded() {
 fn loaded_and_unchanged() {
     let stand = Stand::new();
     stand.set_up(&EVERY);
-    let modified = std::fs::metadata(stand.plist())
-        .unwrap()
-        .modified()
-        .unwrap();
+    let modified = |path: PathBuf| std::fs::metadata(path).unwrap().modified().unwrap();
+    let (plist, sluice_plist) = (modified(stand.plist()), modified(stand.sluice_plist()));
     stand.loaded();
     stand.forget();
     let answer = stand.set_up(&EVERY);
+    let uid = uid();
     assert_eq!(
         stand.calls("launchctl"),
-        [format!("print gui/{}/io.github.agentplot.boomdrive", uid())]
+        [
+            format!("print gui/{uid}/io.github.agentplot.sluice"),
+            format!("print gui/{uid}/io.github.agentplot.boomdrive"),
+        ]
     );
-    assert_eq!(answer["service"]["plist"], json!("unchanged"));
-    assert_eq!(answer["service"]["outcome"], json!("running"));
-    assert_eq!(
-        std::fs::metadata(stand.plist())
-            .unwrap()
-            .modified()
-            .unwrap(),
-        modified
-    );
+    for agent in ["sluice_daemon", "service"] {
+        assert_eq!(answer[agent]["plist"], json!("unchanged"), "{agent}");
+        assert_eq!(answer[agent]["outcome"], json!("running"), "{agent}");
+    }
+    assert_eq!(modified(stand.plist()), plist);
+    assert_eq!(modified(stand.sluice_plist()), sluice_plist);
 }
 
 /// The setup spec's "Changed and loaded", and a `launchctl` refusal
@@ -466,17 +479,24 @@ fn a_changed_plist_is_booted_out_first() {
     let stand = Stand::new();
     std::fs::create_dir_all(stand.plist().parent().unwrap()).unwrap();
     std::fs::write(stand.plist(), "an older agent\n").unwrap();
+    std::fs::write(
+        stand.sluice_plist(),
+        boomdrive::setup::sluice_agent(stand.home()),
+    )
+    .unwrap();
     stand.loaded();
     let answer = stand.set_up(&EVERY);
     let uid = uid();
     assert_eq!(
         stand.calls("launchctl"),
         [
+            format!("print gui/{uid}/io.github.agentplot.sluice"),
             format!("print gui/{uid}/io.github.agentplot.boomdrive"),
             format!("bootout gui/{uid}/io.github.agentplot.boomdrive"),
             format!("bootstrap gui/{uid} {}", stand.plist().display()),
         ]
     );
+    assert_eq!(answer["sluice_daemon"]["outcome"], json!("running"));
     assert_eq!(answer["service"]["outcome"], json!("reloaded"));
 
     let stand = Stand::new();
@@ -514,6 +534,11 @@ fn the_answer() {
                 "outcome": "written",
                 "aside": null,
             },
+            "sluice_daemon": {
+                "file": stand.sluice_plist().display().to_string(),
+                "plist": "written",
+                "outcome": "loaded",
+            },
             "service": {
                 "file": stand.plist().display().to_string(),
                 "plist": "written",
@@ -542,7 +567,11 @@ fn run_again_changes_nothing() {
     stand.set_up(&EVERY);
     let first_crew = stand.calls("crew");
     let modified = |path: PathBuf| std::fs::metadata(path).unwrap().modified().unwrap();
-    let (config, plist) = (modified(stand.config()), modified(stand.plist()));
+    let (config, plist, sluice_plist) = (
+        modified(stand.config()),
+        modified(stand.plist()),
+        modified(stand.sluice_plist()),
+    );
     stand.answer("gh", Some("repo-view"), "{\"name\":\"state\"}\n", "", 0);
     stand.listing(&[&stand.plugin("flume"), &stand.plugin("sluice")]);
     stand.loaded();
@@ -557,17 +586,23 @@ fn run_again_changes_nothing() {
     );
     assert_eq!(stand.calls("crew"), first_crew);
     assert_eq!(stand.calls("herdr"), ["plugin list --json"]);
+    let uid = uid();
     assert_eq!(
         stand.calls("launchctl"),
-        [format!("print gui/{}/io.github.agentplot.boomdrive", uid())]
+        [
+            format!("print gui/{uid}/io.github.agentplot.sluice"),
+            format!("print gui/{uid}/io.github.agentplot.boomdrive"),
+        ]
     );
     assert_eq!(modified(stand.config()), config);
     assert_eq!(modified(stand.plist()), plist);
+    assert_eq!(modified(stand.sluice_plist()), sluice_plist);
     assert_eq!(
         answer["control_plane"]["state_repository"]["outcome"],
         json!("there")
     );
     assert_eq!(answer["config"]["outcome"], json!("unchanged"));
+    assert_eq!(answer["sluice_daemon"]["outcome"], json!("running"));
     assert_eq!(answer["service"]["outcome"], json!("running"));
 }
 
