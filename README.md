@@ -563,7 +563,7 @@ link to its commit:
 A change that moves a tool's tag names in such a footer each step that
 the tool's release asks of a host. A change that moves sluice or
 Flume to a breaking release names one: with
-no submission queued and no place open, the host removes the earlier
+no submission queued and no place open, the host empties the earlier
 release's state, then installs,
 and every host that serves the same repositories through sluice moves
 with it (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). sluice's
@@ -571,7 +571,9 @@ state is `~/.local/state/sluice`, each repository's `<repository>.git/sluice`
 folder and its `refs/sluice/*`, and the `checks/` and `servers/`
 folders of its herdr plugin under
 `~/.local/state/herdr/plugins/agentplot.sluice/`; Flume's is `~/.local/state/flume` and its
-places under `~/.local/share/flume/places`. A reset keeps the runner's
+places under `~/.local/share/flume/places`. A reset empties each of
+these folders and keeps the folder itself, which a host's layout can make
+a link to another disk, and deletes the `refs/sluice/*` refs. It keeps the runner's
 own record, `<data>/control/report.json`, from which it writes
 `answers.rec` and `places.rec` on each `<label>/runner/<host>` branch:
 a runner without it launches every earlier request again, and crew
