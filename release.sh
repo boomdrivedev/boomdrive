@@ -3,12 +3,27 @@
 # release commit, in the repository it runs in (record 0024, core.48), so
 # root:releases tests what the workflow runs:
 #
-#   release.sh next          the tag of the next version, from the commits
-#                            since the newest v* tag, or nothing where that
-#                            version is tagged already
-#   release.sh notes <tag>   the notes of the same commits, released as <tag>
-#   release.sh commit <tag>  the release commit of <tag>, cut from HEAD,
-#                            tagged <tag>
+#   release.sh next                    the tag of the next version, from
+#                                      the commits since the newest v*
+#                                      tag, or nothing where that version
+#                                      is tagged already
+#   release.sh notes <tag> <versions>  the notes of the same commits,
+#                                      released as <tag>, naming the set's
+#                                      versions
+#   release.sh commit <tag>            the release commit of <tag>, cut
+#                                      from HEAD, tagged <tag>
+#
+# notes names each tool of the set, its version and its least version,
+# from <versions>: a JSON object of each tool's `version` and `least`, as
+# `nix eval --json .#lib.versions.<system>` prints it. It asks git-cliff
+# for its context of the release, sets the release's extra.tools to an
+# array of { name, version, least } sorted by name with jq, and has
+# git-cliff render that context under cliff.toml, so the notes stay
+# git-cliff's (each-release-names-each-tools-least-version; design
+# Decision 4 of the change a-set-release-names-each-tools-version). It
+# refuses a versions file that is missing, is not a JSON object, names no
+# tool, or has a tool whose version or least is not a string (exit 1),
+# naming it and printing no notes.
 #
 # next and notes ask with --unreleased. A release's tag names its release
 # commit, cut from a commit of main, off main's history, so git-cliff's
@@ -30,8 +45,33 @@
 set -eu
 
 usage() {
-  echo "usage: release.sh next | release.sh notes <tag> | release.sh commit <tag>" >&2
+  echo "usage: release.sh next | release.sh notes <tag> <versions> | release.sh commit <tag>" >&2
   exit 2
+}
+
+# The notes of the commits since the newest tag, released as the tag $1,
+# with the tools of the versions file $2.
+release_notes() {
+  tag=$1
+  versions=$2
+  if ! [ -f "$versions" ]; then
+    echo "release: $versions: no such versions file" >&2
+    exit 1
+  fi
+  if ! jq -e -s '
+    length == 1 and (.[0] | type == "object" and length > 0 and all(.[];
+      type == "object" and (.version | type) == "string" and (.least | type) == "string"))
+  ' "$versions" >/dev/null 2>&1; then
+    echo "release: $versions is not a versions file: a JSON object of each tool's version and least, each a string" >&2
+    exit 1
+  fi
+  context=$(git-cliff --unreleased --tag "$tag" --context)
+  context=$(printf '%s\n' "$context" | jq --slurpfile versions "$versions" '
+    ($versions[0] | to_entries | sort_by(.key)
+      | map({ name: .key, version: .value.version, least: .value.least })) as $tools
+    | map(.extra = ((.extra // {}) + { tools: $tools }))
+  ')
+  printf '%s\n' "$context" | git-cliff --from-context - --strip all
 }
 
 # The release commit of the tag $1, cut from HEAD.
@@ -75,8 +115,8 @@ next)
   fi
   ;;
 notes)
-  [ $# -eq 2 ] || usage
-  git-cliff --unreleased --tag "$2" --strip all
+  [ $# -eq 3 ] || usage
+  release_notes "$2" "$3"
   ;;
 commit)
   [ $# -eq 2 ] || usage
