@@ -7,6 +7,13 @@
 # the history never reaches, so only --unreleased starts the range at it,
 # as release.sh and release-preview ask. `devenv shell -- release-preview`
 # shows what it would release. sluice's, with boomdrive's links.
+#
+# After git-cliff's groups, the notes end with `### Tools`: a table of
+# each tool of the set, its version and its least version, by name, from
+# the release's extra.tools, which `release.sh notes` sets in git-cliff's
+# context from the flake's lib.versions
+# (each-release-names-each-tools-least-version; design Decision 4 of the
+# change a-set-release-names-each-tools-version).
 
 [changelog]
 header = ""
@@ -24,6 +31,15 @@ body = """
 ([{{ commit.id | truncate(length=7, end="") }}](https://github.com/boomdrivedev/boomdrive/commit/{{ commit.id }}))\
 {% endfor %}
 {% endfor %}
+{% if extra.tools %}\
+### Tools
+
+| Tool | Version | Least version |
+| --- | --- | --- |
+{% for tool in extra.tools %}\
+| {{ tool.name }} | {{ tool.version }} | {{ tool.least }} |
+{% endfor %}\
+{% endif %}\
 """
 footer = ""
 trim = true

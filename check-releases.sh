@@ -32,6 +32,11 @@ pass() {
   echo "check-releases: $*"
 }
 
+# The set's versions each `release.sh notes` here is given, flume before
+# crew, so the order of the notes' table is the names' and not the file's.
+versions="$scratch/versions.json"
+printf '%s\n' '{"flume": {"version": "0.38.3", "least": "0.38.3"}, "crew": {"version": "0.68.1", "least": "0.68.0"}}' >"$versions"
+
 # A scratch repository `$1` on main, holding the tree's cliff.toml,
 # .versionrc and scripts, untracked, and no commit yet. It is `$dir`.
 repo() {
@@ -155,7 +160,7 @@ commit "feat(boomdrive): a feature" "Co-Authored-By: Someone <someone@example.co
 commit "fix(nix): a fix"
 commit "docs(adr, architecture): a record"
 commit "chore: a chore"
-notes=$(cd "$dir" && sh release.sh notes v0.2.0 2>>"$dir.log")
+notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$versions" 2>>"$dir.log")
 # The line of each, in the notes.
 at() {
   printf '%s\n' "$notes" | grep -n -F -x -e "$1" | head -n 1 | cut -d : -f 1
@@ -186,12 +191,49 @@ else
   pass "the notes hold nothing of the chore or the trailer"
 fi
 
+# The notes' table of the tools: crew's row, then flume's, and no other.
+tools=$(printf '%s\n' "$notes" | sed -n '/^### Tools$/,$p' | grep '^|' || true)
+want_tools="| Tool | Version | Least version |
+| --- | --- | --- |
+| crew | 0.68.1 | 0.68.0 |
+| flume | 0.38.3 | 0.38.3 |"
+if [ "$tools" = "$want_tools" ]; then
+  pass "the notes' Tools table holds crew's row, then flume's, and no other"
+else
+  fail "the notes' Tools table does not hold crew's row, then flume's, and no other:
+$notes"
+fi
+
+# Scenario: No versions file.
+code=0
+said=$(cd "$dir" && sh release.sh notes v0.2.0 2>"$dir.err") || code=$?
+if [ "$code" -eq 2 ] && [ -z "$said" ] && grep -q '^usage: ' "$dir.err"; then
+  pass "release.sh notes v0.2.0 with no versions file exits 2 with its usage and prints no notes"
+else
+  fail "release.sh notes v0.2.0 with no versions file exits $code, prints no usage, or prints notes: $said$(cat "$dir.err")"
+fi
+
+# Scenario: What is not a versions file, and one that is missing.
+for held in '[]' '{}' '{"crew": {"version": "0.68.1"}}' missing; do
+  unreadable="$scratch/unreadable.json"
+  rm -f "$unreadable"
+  [ "$held" = missing ] || printf '%s\n' "$held" >"$unreadable"
+  code=0
+  said=$(cd "$dir" && sh release.sh notes v0.2.0 "$unreadable" 2>"$dir.err") || code=$?
+  if [ "$code" -eq 1 ] && [ -z "$said" ] && grep -q -F "$unreadable" "$dir.err"; then
+    pass "release.sh notes refuses a versions file of $held, exiting 1, naming it and printing no notes"
+  else
+    fail "release.sh notes given a versions file of $held exits $code, does not name it, or prints notes: $said$(cat "$dir.err")"
+  fi
+done
+
 # release-preview, devenv.nix's, shows the notes the release would make,
-# under the same heading but for its date.
+# under the same heading but for its date, less the tools, which it does
+# not read.
 if command -v release-preview >/dev/null; then
   preview=$(cd "$dir" && release-preview 2>>"$dir.log")
   if [ "$(printf '%s\n' "$preview" | head -n 1 | cut -d ' ' -f 1-2)" = "## v0.2.0" ] &&
-    [ "$(printf '%s\n' "$preview" | sed 1d)" = "$(printf '%s\n' "$notes" | sed 1d)" ]; then
+    [ "$(printf '%s\n' "$preview" | sed 1d)" = "$(printf '%s\n' "$notes" | sed -e 1d -e '/^### Tools$/,$d')" ]; then
     pass "release-preview shows the notes release.sh makes for v0.2.0"
   else
     fail "release-preview shows other notes than release.sh makes for v0.2.0:
@@ -207,7 +249,7 @@ commit "feat: a start"
 git -C "$dir" tag v0.1.0
 commit "fix(nix): a fix"
 site_commit alone "feat(site): a page"
-site_notes=$(cd "$dir" && sh release.sh notes v0.1.1 2>>"$dir.log")
+site_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
 fixes=$(printf '%s\n' "$site_notes" | grep -n -F -x -e "### Fixes" | head -n 1 | cut -d : -f 1)
 fix=$(printf '%s\n' "$site_notes" | grep -n '^- \*\*nix\*\*: A fix (\[' | head -n 1 | cut -d : -f 1)
 if [ -n "$fixes" ] && [ -n "$fix" ] && [ "$fixes" -lt "$fix" ] &&
@@ -261,7 +303,7 @@ repo cutnotes
 commit "feat: a start"
 cut_release v0.1.0
 commit "fix(nix): a fix"
-cut_notes=$(cd "$dir" && sh release.sh notes v0.1.1 2>>"$dir.log")
+cut_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
 fixes=$(printf '%s\n' "$cut_notes" | grep -n -F -x -e "### Fixes" | head -n 1 | cut -d : -f 1)
 fix=$(printf '%s\n' "$cut_notes" | grep -n '^- \*\*nix\*\*: A fix (\[' | head -n 1 | cut -d : -f 1)
 if [ -n "$fixes" ] && [ -n "$fix" ] && [ "$fixes" -lt "$fix" ] &&
