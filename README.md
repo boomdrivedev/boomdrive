@@ -567,7 +567,8 @@ place open, the host removes the earlier release's state, then installs,
 and every host that serves the same repositories through sluice moves
 with it (`an-upgrade-of-flume-or-sluice-starts-with-no-state`). sluice's
 state is `~/.local/state/sluice`, each repository's `<repository>.git/sluice`
-folder and its `refs/sluice/*`; Flume's is `~/.local/state/flume` and its
+folder and its `refs/sluice/*`, and its herdr plugin's
+`~/.local/state/herdr/plugins/agentplot.sluice`; Flume's is `~/.local/state/flume` and its
 places under `~/.local/share/flume/places`. A reset keeps the runner's
 own record, `<data>/control/report.json`, from which it writes
 `answers.rec` and `places.rec` on each `<label>/runner/<host>` branch:
