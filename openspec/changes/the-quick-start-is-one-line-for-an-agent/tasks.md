@@ -24,7 +24,7 @@
 
 ## 5. The specs
 
-- [ ] 5.1 The change's delta passes OpenSpec's strict check. True when `devenv shell -- openspec validate the-quick-start-is-one-line-for-an-agent --strict` passes.
+- [x] 5.1 The change's delta passes OpenSpec's strict check. True when `devenv shell -- openspec validate the-quick-start-is-one-line-for-an-agent --strict` passes.
 
 ## Workflow follow-up
 
