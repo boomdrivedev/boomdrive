@@ -101,6 +101,27 @@ fn on_scratch(scratch: &Scratch, program: impl AsRef<std::ffi::OsStr>, path: &st
     command
 }
 
+/// The line `/bin/sh -c` runs in the agent's plist at `plist`, as setup
+/// wrote it: the third string of its `ProgramArguments`, after `-c`, its
+/// XML escapes read.
+#[cfg(target_os = "macos")]
+fn agents_line(plist: &Path) -> String {
+    let text = std::fs::read_to_string(plist)
+        .unwrap_or_else(|error| panic!("the agent's plist {}: {error}", plist.display()));
+    let after = text
+        .split_once("<string>-c</string>")
+        .unwrap_or_else(|| panic!("{} runs no `/bin/sh -c`: {text}", plist.display()))
+        .1;
+    let line = after
+        .split_once("<string>")
+        .and_then(|(_, rest)| rest.split_once("</string>"))
+        .unwrap_or_else(|| panic!("{} gives `-c` no line: {text}", plist.display()))
+        .0;
+    line.replace("&lt;", "<")
+        .replace("&gt;", ">")
+        .replace("&amp;", "&")
+}
+
 /// What a run said, for a failing assertion.
 fn said(output: &Output) -> String {
     format!(
@@ -699,6 +720,8 @@ fn sent_back(scratch: &Scratch, place: &Value, path: &str) -> Option<String> {
 /// 6): setup writes the runner's file for the quick start's answers over
 /// the stand-ins; origin's `main` is as the landing step leaves it; crew's
 /// state repository holds, on `home/main`, a fix of `main` for this host.
+/// sluice's host is the `sluice daemon` that setup's agent runs, started
+/// by the program line of the plist setup wrote, in the place of launchd.
 /// The runner's passes, over the set's Flume and sluice, launch it; the
 /// test runs each agent command Flume prints, whose `claude` is the
 /// stand-in; once the runner's branch carries the fix's code delivered
@@ -780,6 +803,20 @@ fn a_change_the_drive_is_given_lands() {
         &format!("[include]\n\tpath = {}\n", scratch.gitconfig.display()),
         &scratch.home.join(".gitconfig"),
     );
+
+    // sluice's host is the `sluice daemon` that setup's agent keeps, run
+    // here by the agent's own program line in the place of launchd, which
+    // the gate cannot reach, under the login PATH the person's profile
+    // gives (design Decision 3 of the change
+    // a-runner-host-keeps-sluices-daemon-running). Flume reads each
+    // submission from it, and a read starts no host process of sluice's.
+    let mut sluice_daemon = on_scratch(
+        scratch,
+        "/bin/sh",
+        &format!("{}:{}", login_bin.display(), set_path(&["flume", "sluice"])),
+    );
+    sluice_daemon.args(["-c", &agents_line(&stand.sluice_plist())]);
+    let _sluice_daemon = Resident::start(sluice_daemon, &scratch.root.join("sluice"));
 
     // Flume's status is flume host's, which the runner's passes and the
     // test's own `flume status` ask (the change
