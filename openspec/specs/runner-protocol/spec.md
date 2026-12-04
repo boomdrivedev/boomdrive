@@ -578,25 +578,6 @@ Every file under `protocol/v4/`, its schemas and its examples, SHALL stay as rel
 - **WHEN** the crate's test reads `spoken.json`
 - **THEN** it marks one version spoken, `protocol::spoken()`, which is version 5, 6 or 7, and the upgrade offers its subprotocol
 
-### Requirement: The gate refuses a runner that offers a version the cloud's main does not speak
-
-The gate's check `boomdrive-hosted:cloud-protocol` SHALL read `workers/control-plane/runner-protocol/pin.json` from boomdrive-cloud's `main` as the forge holds it, never from a cache, and SHALL fail where `spoken.json` marks spoken none, or a version the pin does not mark spoken, naming both lists. Where it cannot read the pin, it SHALL fail naming what it could not read (Boom: `the-cloud-leads-the-runners-protocol`; core.42).
-
-#### Scenario: A runner whose versions the cloud speaks passes
-
-- **WHEN** the check runs against a cloud whose `main` pins versions 4 and 5 spoken, the runner marking 5 alone, or 4 and 5, spoken
-- **THEN** it passes, saying the cloud speaks each version the runner offers
-
-#### Scenario: A runner that offers a version the cloud does not speak is refused
-
-- **WHEN** the runner marks version 5 spoken and the cloud's `main` pins 3 and 4 spoken, whether or not the runner also marks 4, or the runner marks 4 alone and the cloud's `main` pins 5 alone, or the runner marks none
-- **THEN** the check fails, naming the versions each side speaks and each version the runner offers that the cloud does not speak
-
-#### Scenario: A pin that cannot be read is refused
-
-- **WHEN** the cloud's repository cannot be fetched, its `main` holds no pin, or its pin is not JSON or does not list versions
-- **THEN** the check fails, naming `workers/control-plane/runner-protocol/pin.json` and what it could not read
-
 ### Requirement: Version 6 is version 5 whole, but for the newest release
 
 Version 6's files SHALL be version 5's but for three things. Each `$id` is under `…/protocol/v6/`. Each message names `protocol_version` 6. `to-runner.schema.json` holds `newest_release`, a branch of the body and its definition. Its examples SHALL be version 5's, each naming `protocol_version` 6, and `to-runner/newest_release.json` (core.42, Boom: `the-cloud-leads-the-runners-protocol`).
