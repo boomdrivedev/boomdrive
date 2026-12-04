@@ -19,7 +19,7 @@
 
 ## 4. What else names the steps
 
-- [ ] 4.1 README's "Installing with nix" says the quick start, `https://boomdrivedev.github.io/boomdrive/start/`, is one line a person gives their coding agent, naming crew's setup skill, for an Apple silicon Mac, and no longer says a test of the gate runs its every step (design Decision 6). True when `git grep -n -E 'whose every step|a NixOS machine, is the quick start' -- README.md` prints nothing.
+- [x] 4.1 README's "Installing with nix" says the quick start, `https://boomdrivedev.github.io/boomdrive/start/`, is one line a person gives their coding agent, naming crew's setup skill, for an Apple silicon Mac, and no longer says a test of the gate runs its every step (design Decision 6). True when `git grep -n -E 'whose every step|a NixOS machine, is the quick start' -- README.md` prints nothing.
 - [ ] 4.2 `install.sh`'s stop on Linux names `services.boomdrive` as the module a NixOS machine's own flake imports, and names no quick start and no NixOS steps (design Decision 6; the install spec's *Linux*). True when `sluice exec main -- moon run root:install` passes.
 
 ## 5. The specs
