@@ -4,17 +4,35 @@
 
 ### Requirement: The quick start is one line for a coding agent
 
-The site SHALL serve the quick start at `/boomdrive/start/`, titled `Quick start`, linked from the masthead's sections as `Start`. It SHALL open on the words of `src/content/pages/start.md` before their first section, which say what the reader brings: an Apple silicon Mac, a GitHub account and Claude Code. Then it SHALL show the line in one block of its own, then those words' sections, which say what the agent asks of the reader. The page SHALL hold no script.
+The site SHALL serve the quick start at `/boomdrive/start/`, titled `Quick start`, linked from the masthead's sections as `Start`. It SHALL open on a lede that says what the reader brings: an Apple silicon Mac, a GitHub account and Claude Code. Then it SHALL show the line in one block of its own, then the agent's steps, then the guide to the drive's first planning cycle, each a section of its own. The page SHALL hold no script.
 
 #### Scenario: The page in its order
 
 - **WHEN** `site:test` reads `site/dist/start/index.html`
-- **THEN** it holds the lede, then the line's block, then a section with a heading, in that order, and no `script` element
+- **THEN** it holds the lede, then the line's block, then two sections, each opening on a heading and holding a numbered list, in that order, and no `script` element
 
 #### Scenario: Reached from the masthead
 
 - **WHEN** `site:test` reads any built page
 - **THEN** its masthead links `/boomdrive/start/` as `Start`
+
+### Requirement: The page lists the agent's steps in order, with what each asks
+
+The first section after the line SHALL list, as one numbered list in their order, the steps that crew's setup skill takes. At each step that asks something of the reader, it SHALL say what: their Mac's password in macOS's own dialog, a sign-in, a Claude plan where they have none, or their choices. It SHALL ask the reader to run no command.
+
+#### Scenario: The agent's steps as one numbered list
+
+- **WHEN** `site:test` reads the built quick start
+- **THEN** the first section after the line's block opens on a heading and holds a numbered list and no `code` element
+
+### Requirement: The page ends on a guide to the drive's first planning cycle
+
+The last section SHALL be a short guide, as one numbered list, to the drive's first planning cycle once the drive is up: where the drive's console is, telling it what to build, approving the bolt the drive's planner proposes, answering the review of its units, and the bolt landing on the repository's main branch. It SHALL ask the reader to run no command.
+
+#### Scenario: The first planning cycle as one numbered list
+
+- **WHEN** `site:test` reads the built quick start
+- **THEN** the second section after the line's block is the page's last, and it opens on a heading and holds a numbered list and no `code` element
 
 ### Requirement: The line names crew's setup skill at its address on the site
 
@@ -69,7 +87,7 @@ The line's block SHALL take its colours from the page's own tokens, carrying no 
 ### Requirement: The quick start is one page of a Mac's steps and NixOS's
 
 **Reason**: The quick start is one line that a person gives their coding agent (Boom: `the-quick-start-is-one-line-a-person-gives-their-agent`), so the page has no steps and no section for each platform.
-**Migration**: The page is what the reader brings, the line and what the agent asks, under *The quick start is one line for a coding agent*.
+**Migration**: The page is what the reader brings, the line, the agent's steps and the guide to the drive's first planning cycle, under *The quick start is one line for a coding agent*.
 
 ### Requirement: The page shows each step's files as they stand
 
@@ -84,7 +102,7 @@ The line's block SHALL take its colours from the page's own tokens, carrying no 
 ### Requirement: The sign-ins are those setup names
 
 **Reason**: The agent runs each sign-in and asks the reader only for the sign-in itself, as crew's setup skill says.
-**Migration**: The page says what the agent asks, under *The quick start is one line for a coding agent*.
+**Migration**: The page says what the agent asks at each step, under *The page lists the agent's steps in order, with what each asks*.
 
 ### Requirement: A Mac's Flume files open agents in herdr, where crew's roles answer
 
