@@ -205,11 +205,9 @@ let
   jqVersion = "1.8.2";
   flakePkgs = flakeInputs.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
-  # The set the runner's tests prove (record 0020, core.45, design
-  # Decision 6): the flake's own packages for this shell's system, its
-  # outputs called with the lock's inputs as nix/tests calls them, so they
-  # are the paths the family's cache holds.
-  set =
+  # The flake's outputs, called with the lock's inputs as nix/tests calls
+  # them.
+  setOutputs =
     let
       outputs = (import ./flake.nix).outputs (flakeInputs.inputs // { inherit self; });
       self = outputs // {
@@ -219,7 +217,20 @@ let
         _type = "flake";
       };
     in
-    outputs.packages.${pkgs.stdenv.hostPlatform.system};
+    outputs;
+
+  # The set the runner's tests prove (record 0020, core.45, design
+  # Decision 6): the flake's own packages for this shell's system, so they
+  # are the paths the family's cache holds.
+  set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
+
+  # The set's versions for this shell's system, the flake's lib.versions,
+  # as `nix eval --json` prints them, which release-preview gives
+  # `release.sh notes` (design Decision 6 of the change
+  # a-set-release-names-each-tools-version).
+  setVersions = pkgs.writeText "boomdrive-set-versions.json" (
+    builtins.toJSON setOutputs.lib.versions.${pkgs.stdenv.hostPlatform.system}
+  );
 
   # The packages site/bun.lock locks, as bun's install cache holds them,
   # fetched by this shell outside the gate's sandbox, from which
@@ -393,6 +404,10 @@ in
   env.BOOMDRIVE_SET_FLUME = lib.getExe set.flume;
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
 
+  # The set's versions, given to release-preview and root:releases by
+  # their store path.
+  env.BOOMDRIVE_SET_VERSIONS = "${setVersions}";
+
   # macOS's /bin/sh, given to nix:mac-sh by its path and on no PATH.
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;
   cachix.pull = [ "boomdrive" ];
@@ -496,14 +511,18 @@ in
     ];
   };
 
-  # What the workflow release would release from here: the next version
-  # and its notes, by its git-cliff (record 0024). It writes nothing.
+  # What the workflow release would release from here: the notes
+  # `release.sh notes` makes for the version git-cliff bumps to, with the
+  # set's versions of this shell's system (record 0024; design Decision 6
+  # of the change a-set-release-names-each-tools-version). It writes
+  # nothing.
   scripts.release-preview = {
-    description = "The next release's version and notes: git-cliff --unreleased --bump";
+    description = "The next release's notes: release.sh notes of git-cliff's bumped version and the shell's BOOMDRIVE_SET_VERSIONS";
     exec = ''
       set -euo pipefail
       cd "$(git rev-parse --show-toplevel)"
-      exec git-cliff --unreleased --bump --strip all "$@"
+      tag=$(git-cliff --unreleased --bumped-version)
+      exec sh release.sh notes "$tag" "$BOOMDRIVE_SET_VERSIONS"
     '';
   };
 

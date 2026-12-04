@@ -247,20 +247,24 @@ for held in '[]' '{}' '{"crew": {"version": "0.68.1"}}' missing; do
   fi
 done
 
-# release-preview, devenv.nix's, shows the notes the release would make,
-# under the same heading but for its date, less the tools, which it does
-# not read.
-if command -v release-preview >/dev/null; then
-  preview=$(cd "$dir" && release-preview 2>>"$dir.log")
+# Scenario: The preview of a release. release-preview, devenv.nix's, shows
+# the notes release.sh makes with the shell's versions, under the same
+# heading but for its date, and writes nothing.
+if ! command -v release-preview >/dev/null || [ -z "${BOOMDRIVE_SET_VERSIONS:-}" ]; then
+  fail "release-preview is not on PATH, or BOOMDRIVE_SET_VERSIONS is not set: run this in the devenv shell"
+elif shell_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$BOOMDRIVE_SET_VERSIONS" 2>>"$dir.log"); then
+  status_before=$(git -C "$dir" status --porcelain --untracked-files=all)
+  preview=$(cd "$dir" && release-preview 2>>"$dir.log" || true)
   if [ "$(printf '%s\n' "$preview" | head -n 1 | cut -d ' ' -f 1-2)" = "## v0.2.0" ] &&
-    [ "$(printf '%s\n' "$preview" | sed 1d)" = "$(printf '%s\n' "$notes" | sed -e 1d -e '/^### Tools$/,$d')" ]; then
-    pass "release-preview shows the notes release.sh makes for v0.2.0"
+    [ "$(printf '%s\n' "$preview" | sed 1d)" = "$(printf '%s\n' "$shell_notes" | sed 1d)" ] &&
+    [ "$(git -C "$dir" status --porcelain --untracked-files=all)" = "$status_before" ]; then
+    pass "release-preview shows the notes release.sh makes for v0.2.0 with the shell's versions, and writes nothing"
   else
-    fail "release-preview shows other notes than release.sh makes for v0.2.0:
+    fail "release-preview shows other notes than release.sh makes for v0.2.0 with the shell's versions, or writes something:
 $preview"
   fi
 else
-  fail "release-preview is not on PATH: run this in the devenv shell"
+  fail "release.sh notes v0.2.0 refuses the shell's versions, $BOOMDRIVE_SET_VERSIONS: $(cat "$dir.log")"
 fi
 
 # Scenario: Two steps.
