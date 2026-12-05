@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 9,
+  "branch": "bolt/the-runner-links-each-drive-to-its-cloud-drive",
+  "head": "fdf67d1c30f7e7fa876a59176b7278e538ee889b",
+  "from": {
+    "agent": "change/the-runner-links-drives-and-gives-flume-their-repositories",
+    "worktree": "change/the-runner-links-drives-and-gives-flume-their-repositories",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runner-links-drives-and-gives-flume-their-repositories",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-05T22:56:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "dae888e744e70d5fba5573efdaa9f54026e7af5f",
+    "on": "778d91b21c07e4f4d74f90ca7f9bf86fa360a0f2",
+    "submissions": [
+      9
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e8567782697c93f69be419ce053f9732bd34b78a",
+  "drive": "local",
+  "under_test_ms": 62000
+}
