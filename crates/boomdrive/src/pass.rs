@@ -27,8 +27,9 @@
 //! pass leaves away from origin's default branch is named in one line,
 //! once while it stays at one commit, and the pass keeps the runner's
 //! status of each view it leaves, `<data>/status.json`, as it keeps each
-//! repository (the views spec; the status spec; design Decisions 3 and 4
-//! of the change the-runner-names-a-view-it-leaves). git's own
+//! repository, each entry of a repository let go leaving it at the pass's
+//! end (the views spec; the status spec; design Decisions 3 and 4 of the
+//! change the-runner-names-a-view-it-leaves). git's own
 //! collection is off in every clone the pass keeps, and once it has kept
 //! and let go of every repository, kept the workspaces and cleared partial
 //! clones, the pass packs each kept clone past git's own bounds, holding
@@ -258,6 +259,9 @@ pub fn pass(
         drop(lock);
         between();
     }
+    if !holds_back(config) && !stop.load(Ordering::SeqCst) {
+        outcome = outcome.and(forget_dropped(data, config, say));
+    }
     if let Some(workspaces) = &workspaces {
         if !stop.load(Ordering::SeqCst) {
             outcome = outcome.and(keep_workspaces(workspaces, say));
@@ -476,6 +480,20 @@ fn with_entry(config: &Config, mut read: Status, address: &Address, entry: Optio
             .unwrap_or(usize::MAX)
     });
     read
+}
+
+/// Removes from the runner's status in `data` the entry of each
+/// repository `config` no longer keeps, whether or not its view is
+/// removed, and writes it where it differs: at the end of a pass that was
+/// not stopped and whose configuration's local layer was taken, as the
+/// workspaces are kept (the status spec's "The runner's status follows
+/// each repository it keeps"; design Decision 4 of the change
+/// the-runner-names-a-view-it-leaves).
+fn forget_dropped(data: &Path, config: &Config, say: &mut dyn FnMut(String)) -> Outcome {
+    let mut read = read_status(data, say);
+    read.left
+        .retain(|left| config.repositories().any(|kept| is_of(left, kept)));
+    write_status(data, &read, say)
 }
 
 /// Writes the runner's status `kept` in `data` where it differs from the

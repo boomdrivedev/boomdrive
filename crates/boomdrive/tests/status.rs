@@ -279,3 +279,29 @@ fn a_status_that_cannot_be_written() {
     assert!(lines[1].starts_with(&not_written), "{lines:#?}");
     assert_eq!(status(&scratch), before);
 }
+
+/// The status spec's "A repository dropped": flume's entry leaves the
+/// status at the next pass once it is dropped, whether its view is clean
+/// and removed or holds a change and is left.
+#[test]
+fn a_repository_dropped() {
+    for changed in [false, true] {
+        let scratch = Scratch::new();
+        let (_, c1) = flume_moved(&scratch);
+        let flume = view(&scratch, "agentplot/flume");
+        if changed {
+            fs::write(flume.join("README"), "mine\n").expect("a change in the view");
+        }
+        scratch.pass(&both());
+        assert_eq!(
+            status(&scratch),
+            holding(&[entry("agentplot/flume", &flume, &c1, 1)])
+        );
+
+        let (outcome, lines) = scratch.pass(&keeping(&["agentplot/sluice"]));
+
+        assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+        assert_eq!(status(&scratch), holding(&[]), "changed: {changed}");
+        assert_eq!(flume.exists(), changed, "{lines:#?}");
+    }
+}
