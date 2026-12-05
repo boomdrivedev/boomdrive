@@ -9,6 +9,8 @@
 mod common;
 
 use boomdrive::attached::Attachments;
+use boomdrive::carry::{Clones, Configured};
+use boomdrive::config;
 use boomdrive::facts::{self, Room, StreamRoom};
 use boomdrive::flume::{self, Flume};
 use boomdrive::flume_host::{self, Subscription, Where};
@@ -811,19 +813,40 @@ fn widgets(family: &Family) -> PathBuf {
     scratch.container("example/widgets")
 }
 
+/// The runner's configuration on the scratch host: its drive `home` keeps
+/// the scratch repository `example/widgets` and names the drive in the
+/// cloud `drv-a`.
+const WIDGETS_IN_DRV_A: &str = "\
+[accounts.own.drives.home]
+repositories = [\"example/widgets\"]
+cloud_id = \"drv-a\"
+";
+
 /// The place the runner's launch of `note` named `x` in `container`
-/// makes through the set's Flume, with the drive the host's attachments
-/// give, as `launch_args` builds a launch: its `flume launch`'s drive,
-/// and the place's entry in the runner's status ask of the set's flume
-/// host, naming the container, found by the runner's mark, and the
-/// document's item of the container.
+/// makes through the set's Flume, with the drive the runner gives from
+/// the scratch repository's configured drive, which names `drv-a`, and
+/// the host's attachments, as the carrier reads it at an offer's turn and
+/// `launch_args` builds a launch: its `flume launch`'s drive, and the
+/// place's entry in the runner's status ask of the set's flume host,
+/// naming the container, found by the runner's mark, and the document's
+/// item of the container
+/// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
 fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
-    let drive = family.attachments().drive();
+    let configured = config::parse(
+        WIDGETS_IN_DRV_A,
+        &family.scratch.root.join("config.toml"),
+        &family.scratch.home,
+    )
+    .expect("the runner's configuration reads");
+    let clones = Configured::new(&configured, vec![]);
+    let target = family
+        .attachments()
+        .target(clones.cloud_drive("example/widgets"));
     let launch = flume::LaunchArgs {
         container_dir: container.to_path_buf(),
         kind: "note".into(),
         name: "x".into(),
-        drive: drive.id().to_string(),
+        drive: target.id().to_string(),
         base: Some("main".into()),
         read_through_the_runner: true,
         mark: "boomdrive:home/1".into(),
@@ -884,11 +907,12 @@ fn stores(family: &Family) -> (BTreeMap<String, Vec<String>>, Value) {
 }
 
 /// The family-packages spec's "A place in the attached drive's store":
-/// on a scratch host whose `acct-1/host.toml` names `drv-a`, the runner's
-/// launch through the set's Flume names `--drive drv-a`, the place is in
-/// the store `flume_drv-a` alone, and the runner's status ask of the set's
-/// flume host gives it with `drive` `drv-a` and that store's id of it
-/// (a-places-drive-is-the-one-its-launch-names).
+/// on a scratch host whose `acct-1/host.toml` names `drv-a`, where the
+/// scratch repository's configured drive says `cloud_id = "drv-a"`, the
+/// runner's launch through the set's Flume names `--drive drv-a`, the
+/// place is in the store `flume_drv-a` alone, and the runner's status ask
+/// of the set's flume host gives it with `drive` `drv-a` and that store's
+/// id of it (a-places-drive-is-the-one-its-launch-names).
 #[test]
 fn a_place_the_runner_launches_goes_to_the_attached_drives_store() {
     let family = Family::new();
@@ -922,7 +946,8 @@ fn a_place_the_runner_launches_goes_to_the_attached_drives_store() {
 }
 
 /// The family-packages spec's "A place in the host's own store": on a
-/// scratch host with no attachment, the runner's launch names
+/// scratch host with no attachment, where the scratch repository's
+/// configured drive names `drv-a` all the same, the runner's launch names
 /// `--drive local`, the place is in the store `flume_local` alone, and
 /// the runner's status ask gives it with `drive` `local`
 /// (a-host-that-is-not-attached-serves-one-drive-named-local).
