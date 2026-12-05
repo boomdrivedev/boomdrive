@@ -1,11 +1,16 @@
 //! The drives in the cloud that the runner's drives name, by their
-//! `cloud_id` or by a link the runner makes, read at each keeping pass:
-//! the runner runs in the test's process over a scratch home, its keeper
-//! keeping nothing, and reads the host's attachments in a scratch accounts
-//! folder (the change
+//! `cloud_id` or by a link the runner makes, read at each keeping pass,
+//! and their repositories given to flume host: the runner runs in the
+//! test's process over a scratch home, its keeper keeping nothing, reads
+//! the host's attachments in a scratch accounts folder, and asks a stub
+//! flume host on a scratch socket (the change
 //! the-runner-links-drives-and-gives-flume-their-repositories, design
-//! Decision 2; the work-into-flume spec's "A drive linked by its name" and
-//! "Nothing of the configuration or of flume's is written").
+//! Decisions 2 and 4; the work-into-flume spec's "A drive linked by its
+//! name" and "Nothing of the configuration or of flume's is written"; the
+//! running spec's "A runner that carries no part", "A runner that carries
+//! no part gives a linked drive's repositories", "Given at each keeping
+//! pass", "A repository the configuration no longer gives", "boomdrive run
+//! --once gives them once" and "Nothing of flume's is written").
 
 mod fakes;
 
@@ -14,15 +19,27 @@ use boomdrive::config::{Address, Config};
 use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{self, Between, Keeper};
-use boomdrive::run::{Edge, Runner};
-use fakes::attach_named;
+use boomdrive::run::{Edge, Runner, Stopper};
+use fakes::{attach_named, StubHost};
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
+use std::sync::mpsc::{self, Receiver};
 use std::sync::Mutex;
+use std::thread::{self, JoinHandle};
+use std::time::Duration;
 use tempfile::TempDir;
+
+/// How long a test waits, in real time, for the runner's thread to do
+/// what its clock has made due: a guard against a hang, never a bound a
+/// test asserts.
+const PATIENCE: Duration = Duration::from_secs(60);
+
+/// A second of the edge's clock.
+const SECOND: Duration = Duration::from_secs(1);
 
 /// A keeper that keeps nothing.
 struct Quiet;
@@ -109,6 +126,107 @@ impl Home {
         runner
     }
 }
+
+impl Home {
+    /// A stub flume host, and a runner started over the home as
+    /// [`Home::runner`] starts it, asking that flume host on its socket.
+    fn runner_and_host(&self, edge: Edge) -> (Runner, StubHost) {
+        let host = StubHost::new(self.dir.path());
+        let mut runner = self.runner(edge);
+        runner.flume_socket(host.socket.clone());
+        (runner, host)
+    }
+
+    /// Writes `text` as the runner's local layer.
+    fn local(&self, text: &str) {
+        fs::write(self.config_file().with_file_name("config.local.toml"), text)
+            .expect("the local layer");
+    }
+}
+
+/// The runner's loop, on a thread of the test's, on a paused clock.
+struct Looping {
+    stopper: Stopper,
+    thread: JoinHandle<()>,
+    lines: Receiver<String>,
+    runtime: tokio::runtime::Runtime,
+}
+
+impl Looping {
+    /// Starts `runner`'s loop, its edge on `runtime`'s paused clock.
+    fn start(mut runner: Runner, runtime: tokio::runtime::Runtime) -> Looping {
+        let stopper = runner.stopper();
+        let (said, lines) = mpsc::channel();
+        let thread = thread::spawn(move || {
+            runner.keep(&|line| {
+                let _ = said.send(line);
+            })
+        });
+        Looping {
+            stopper,
+            thread,
+            lines,
+            runtime,
+        }
+    }
+
+    /// Moves the edge's clock on by `by`, ending each wait it makes due.
+    fn advance(&self, by: Duration) {
+        self.runtime.block_on(tokio::time::advance(by));
+    }
+
+    /// Stops the loop, and gives every line it said.
+    fn stop(self) -> Vec<String> {
+        self.stopper.stop();
+        self.thread.join().expect("the loop ends");
+        self.lines.try_iter().collect()
+    }
+}
+
+/// Whether `holds` comes to hold within [`PATIENCE`], in real time.
+fn patiently(holds: impl Fn() -> bool) -> bool {
+    let deadline = std::time::Instant::now() + PATIENCE;
+    while !holds() {
+        if std::time::Instant::now() >= deadline {
+            return false;
+        }
+        thread::sleep(Duration::from_millis(10));
+    }
+    true
+}
+
+/// Runs `passes` keeping passes of `looping`, one at once and one each
+/// second after, waiting after each until `host` has been given as many
+/// asks.
+fn keeping_passes(looping: &Looping, host: &StubHost, passes: usize) {
+    for pass in 1..=passes {
+        if pass > 1 {
+            looping.advance(SECOND);
+        }
+        assert!(
+            patiently(|| host.given().len() >= pass),
+            "the pass {pass} gives flume host the drives; asked: {:#?}",
+            host.asks()
+        );
+    }
+}
+
+/// The asks of `host` that are no repositories ask.
+fn other_asks(host: &StubHost) -> Vec<String> {
+    host.asks()
+        .into_iter()
+        .filter(|ask| !ask.starts_with(r#"{"ask":"repositories""#))
+        .collect()
+}
+
+/// The drive `home`, keeping `agentplot/flume` and naming `drv-a` as its
+/// `cloud_id`, fetched each second, naming no control plane.
+const HOME_DRV_A: &str = "\
+fetch_interval = \"1s\"
+[accounts.own.drives.home]
+repositories = [\"agentplot/flume\"]
+cloud_id = \"drv-a\"
+";
 
 /// A runtime whose clock is paused, and its edge.
 fn paused() -> (tokio::runtime::Runtime, Edge) {
@@ -227,4 +345,107 @@ fn nothing_of_the_configuration_or_of_flumes_is_written_for_a_link() {
         configuration
     );
     assert_eq!(listing(&home.dir.path().join(".config/flume")), flumes);
+}
+
+/// The running spec's "A runner that carries no part": no drive names a
+/// cloud drive, and the runner's keeping pass asks flume host nothing.
+#[test]
+fn a_runner_that_carries_no_part() {
+    let home = Home::new(TWO_DRIVES);
+    let (_runtime, edge) = paused();
+    let (mut runner, host) = home.runner_and_host(edge);
+    let lines = once(&mut runner);
+    assert_eq!(host.asks(), [] as [String; 0], "{lines:#?}");
+}
+
+/// The running spec's "A runner that carries no part gives a linked
+/// drive's repositories": the loop's keeping passes each give `drv-a`'s
+/// repositories, and ask no subscription and no status.
+#[test]
+fn a_runner_that_carries_no_part_gives_a_linked_drives_repositories() {
+    let home = Home::new(HOME_DRV_A);
+    let (runtime, edge) = paused();
+    let (runner, host) = home.runner_and_host(edge);
+    let looping = Looping::start(runner, runtime);
+    keeping_passes(&looping, &host, 2);
+    looping.stop();
+    assert_eq!(host.given(), vec![json!({"drv-a": ["agentplot/flume"]}); 2]);
+    assert_eq!(other_asks(&host), [] as [String; 0]);
+}
+
+/// The running spec's "Given at each keeping pass": three keeping passes
+/// with no change to the configuration each give `drv-a`'s repositories.
+#[test]
+fn given_at_each_keeping_pass() {
+    let home = Home::new(HOME_DRV_A);
+    let (runtime, edge) = paused();
+    let (runner, host) = home.runner_and_host(edge);
+    let looping = Looping::start(runner, runtime);
+    keeping_passes(&looping, &host, 3);
+    let lines = looping.stop();
+    assert_eq!(
+        host.given(),
+        vec![json!({"drv-a": ["agentplot/flume"]}); 3],
+        "{lines:#?}"
+    );
+}
+
+/// The running spec's "A repository the configuration no longer gives":
+/// the local layer that named `agentplot/sluice` removed, the next pass
+/// gives `drv-a` with `agentplot/flume` alone.
+#[test]
+fn a_repository_the_configuration_no_longer_gives() {
+    let home = Home::new(HOME_DRV_A);
+    home.local("[accounts.own.drives.home]\nrepositories = [\"agentplot/sluice\"]\n");
+    let (runtime, edge) = paused();
+    let (runner, host) = home.runner_and_host(edge);
+    let looping = Looping::start(runner, runtime);
+    keeping_passes(&looping, &host, 1);
+    fs::remove_file(home.config_file().with_file_name("config.local.toml"))
+        .expect("the local layer removed");
+    looping.advance(SECOND);
+    assert!(patiently(|| host.given().len() >= 2), "the second pass");
+    looping.stop();
+    assert_eq!(
+        host.given(),
+        [
+            json!({"drv-a": ["agentplot/flume", "agentplot/sluice"]}),
+            json!({"drv-a": ["agentplot/flume"]}),
+        ]
+    );
+}
+
+/// The running spec's "boomdrive run --once gives them once".
+#[test]
+fn boomdrive_run_once_gives_them_once() {
+    let home = Home::new(HOME_DRV_A);
+    let (_runtime, edge) = paused();
+    let (mut runner, host) = home.runner_and_host(edge);
+    once(&mut runner);
+    assert_eq!(host.given(), [json!({"drv-a": ["agentplot/flume"]})]);
+    assert_eq!(other_asks(&host), [] as [String; 0]);
+}
+
+/// The running spec's "Nothing of flume's is written": a keeping pass
+/// gives flume host `drv-a`'s repositories, and flume's configuration
+/// folder and state folder are byte for byte as they were.
+#[test]
+fn nothing_of_flumes_is_written() {
+    let home = Home::new(HOME_DRV_A);
+    home.attach("acct-1", &[("drv-a", "Home")]);
+    let state = home.dir.path().join(".local/state/flume");
+    fs::create_dir_all(&state).expect("flume's state folder");
+    fs::write(state.join("repositories.json"), r#"{"drives":{}}"#).expect("a file of flume's");
+    let configuration = listing(&home.dir.path().join(".config/flume"));
+    let states = listing(&state);
+    let (_runtime, edge) = paused();
+    let (mut runner, host) = home.runner_and_host(edge);
+    once(&mut runner);
+
+    assert_eq!(host.given(), [json!({"drv-a": ["agentplot/flume"]})]);
+    assert_eq!(
+        listing(&home.dir.path().join(".config/flume")),
+        configuration
+    );
+    assert_eq!(listing(&state), states);
 }

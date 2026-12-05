@@ -24,6 +24,7 @@ use crate::flume::Flume;
 use crate::flume_host::{self, Source, Subscription, Where};
 use crate::forge::Forge;
 use crate::git::Git;
+use crate::given::{self, Given};
 use crate::links::Links;
 use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
@@ -486,6 +487,11 @@ pub struct Runner {
     /// The start's line of a links file that did not read, where it did
     /// not.
     links_unread: Option<String>,
+    /// The give of the drives' repositories to flume host across the
+    /// run's keeping passes (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 4).
+    given: Mutex<Given>,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
     ticker: Ticker,
@@ -679,6 +685,7 @@ impl Runner {
             attachments,
             links,
             links_unread,
+            given: Mutex::new(Given::default()),
             ticker,
             notices,
             waiting,
@@ -867,6 +874,7 @@ impl Runner {
     pub fn once(&mut self, say: Say<'_>) -> Outcome {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
         self.link(&self.config, say);
+        self.give(&self.config, say);
         let kept = self.keeper.pass(
             &self.config,
             &self.locks,
@@ -1005,6 +1013,7 @@ impl Runner {
                             fetch_interval = config.fetch_interval;
                             this.ticker.read(&config.inboxes);
                             this.link(&config, say);
+                            this.give(&config, say);
                             this.keeper.pass(
                                 &config,
                                 &this.locks,
@@ -1089,6 +1098,22 @@ impl Runner {
                 &mut |line| say(line),
             );
         }
+    }
+
+    /// Gives flume host, on the socket that [`Where`] finds, the
+    /// repositories of each drive of `config` that names a cloud drive by
+    /// its `cloud_id` or its link, after the links and before the keeper's
+    /// pass, saying each line of the give; a give not taken stops nothing
+    /// of the pass (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 4).
+    fn give(&self, config: &Config, say: Say<'_>) {
+        let drives = given::drives(config, &self.links);
+        self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
+            &drives,
+            &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives),
+            &mut |line| say(line),
+        );
     }
 
     /// The configuration as it stands, both its layers read again (design
