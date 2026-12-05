@@ -103,14 +103,21 @@ impl Attachments {
     /// repository's configured drive names, `cloud_drive`, none where it
     /// names none, and the drives the attachments name, read now.
     pub fn target(&self, cloud_drive: Option<CloudDrive>) -> Target {
-        let Some(CloudDrive { drive, id }) = cloud_drive else {
-            return Target::Local;
-        };
-        if self.drives().contains(&id) {
-            Target::Cloud { drive, id }
-        } else {
-            Target::Unattached { drive, id }
-        }
+        target_in(&self.named(), cloud_drive)
+    }
+}
+
+/// The drive a launch names, from the drive in the cloud its repository's
+/// configured drive names, `cloud_drive`, none where it names none, and
+/// the drives the attachments name, `named`, as one read gave them.
+pub fn target_in(named: &[Named], cloud_drive: Option<CloudDrive>) -> Target {
+    let Some(CloudDrive { drive, id }) = cloud_drive else {
+        return Target::Local;
+    };
+    if named.iter().any(|attached| attached.id == id) {
+        Target::Cloud { drive, id }
+    } else {
+        Target::Unattached { drive, id }
     }
 }
 

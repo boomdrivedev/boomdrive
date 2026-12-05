@@ -24,6 +24,7 @@ use crate::flume::Flume;
 use crate::flume_host::{self, Source, Subscription, Where};
 use crate::forge::Forge;
 use crate::git::Git;
+use crate::links::Links;
 use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
 use crate::pass::{Keeper, Keeping, Outcome};
@@ -476,6 +477,15 @@ pub struct Runner {
     /// started in unless a test puts its own in place (the change
     /// the-runner-launches-into-each-drives-store, design Decision 3).
     attachments: Attachments,
+    /// The links of the runner's drives to drives in the cloud, read from
+    /// its data directory at its start and shared by the loop and every
+    /// part's thread (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decisions 2 and 3).
+    links: Links,
+    /// The start's line of a links file that did not read, where it did
+    /// not.
+    links_unread: Option<String>,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
     ticker: Ticker,
@@ -530,6 +540,8 @@ struct Host<'a> {
     flume_socket: &'a Where,
     /// Where the host's attachments are.
     attachments: &'a Attachments,
+    /// The links of the runner's drives, shared by every part.
+    links: &'a Links,
     /// The runner's subscription to flume host, which each pass reads
     /// Flume's status from; none for `run --once`, whose passes ask flume
     /// host once for each read.
@@ -643,6 +655,7 @@ impl Runner {
             )
         })?;
         let lock = lock(&data)?;
+        let (links, links_unread) = Links::read(&data);
         let git = git.halted_by(halt.clone());
         let (events, waiting) = mpsc::channel();
         let notices = Notices::new(events);
@@ -664,6 +677,8 @@ impl Runner {
             control,
             flume_socket,
             attachments,
+            links,
+            links_unread,
             ticker,
             notices,
             waiting,
@@ -687,6 +702,14 @@ impl Runner {
             }) => Some(why),
             _ => None,
         }
+    }
+
+    /// The start's line of `<data>/drive-links.json` where it is there and
+    /// does not read: no drive is then linked in the run (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 3).
+    pub fn links_unread(&self) -> Option<&str> {
+        self.links_unread.as_deref()
     }
 
     /// Carries the work of the parts `open` makes, handed the wake of
@@ -822,6 +845,7 @@ impl Runner {
             ticker: &self.ticker,
             flume_socket: &self.flume_socket,
             attachments: &self.attachments,
+            links: &self.links,
             subscription: None,
         })
     }
@@ -1298,6 +1322,7 @@ impl Host<'_> {
             least,
             attachments: self.attachments,
             unattached,
+            links: self.links,
             elsewhere,
             pause: &pause,
         };
@@ -1368,6 +1393,9 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
     eprintln!("{}", runner.started());
     if let Some(why) = runner.unopened() {
         eprintln!("boomdrive: {why}: no control pass runs");
+    }
+    if let Some(line) = runner.links_unread() {
+        eprintln!("{line}");
     }
     let say = |line: String| eprintln!("{line}");
     if !once {
