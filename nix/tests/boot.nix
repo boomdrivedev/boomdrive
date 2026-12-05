@@ -251,6 +251,29 @@ let
   carried = lib.filter (line: line != "") (
     lib.splitString "\n" (bare (kindsFolder.buildCommand or ""))
   );
+  # The making of the box's repository, as the boot passes it through, the
+  # lines it runs, and the call of the script that runs it as alice
+  # (design Decision 6).
+  repository = boot.repository or null;
+  makes = [
+    "git config --global user.name \"The boot\""
+    "git config --global user.email boot@example.invalid"
+    "git init --quiet --bare --initial-branch=main ~/boot/origin.git"
+    "git init --quiet --initial-branch=main ~/boot/repo"
+    "mkdir ~/boot/repo/.config"
+    "cp ${
+      (pkgs.formats.toml { }).generate "flume.toml" { profiles.place = "git-worktree"; }
+    } ~/boot/repo/.config/flume.toml"
+    "git -C ~/boot/repo add .config/flume.toml"
+    "git -C ~/boot/repo commit --quiet -m \"the boot's repository\""
+    "git -C ~/boot/repo remote add origin ~/boot/origin.git"
+    "git -C ~/boot/repo push --quiet --set-upstream origin main"
+  ];
+  making = lib.splitString "\n" (bare (repository.text or ""));
+  makingLine = "box.succeed(\"su -l alice -c \" + shlex.quote(\"${bare (lib.getExe repository)}\"))";
+  # Where the last tool's answer is: the answers' raise, the last line of
+  # their loop.
+  lastAnswer = firstAt "raise Exception(\n            f\"{answer['command']} answers";
   # zsh's init options, each of which the boot's machine leaves at
   # nixpkgs' default (design Decision 5).
   zshInits = [
@@ -538,4 +561,19 @@ in
     ++ t.expect (
       !lib.hasInfix "{{" (kindsFolder.prompt or "")
     ) "the boot's prompt asks for a value of the launch's: ${kindsFolder.prompt or ""}";
+
+  "The boot's repository" =
+    t.expect (repository != null) "the boot passes no making of its repository through"
+    ++
+      t.expect
+        (
+          lib.all (line: lib.elem line making) (map bare makes)
+          && lib.length (lib.filter (lib.hasPrefix "git ") making) == 8
+        )
+        "the boot's making of its repository is not the identity under example.invalid, the bare ~/boot/origin.git as origin of ~/boot/repo on main, its upstream, and the binding of place = \"git-worktree\" alone: ${builtins.toJSON making}"
+    ++ t.expect (lib.elem makingLine lines) "the script does not run the boot's making of its repository as alice: no line ${makingLine}"
+    ++ t.expect (inOrder [
+      lastAnswer
+      (firstAt makingLine)
+    ]) "the script makes the repository before the last tool's answer";
 }

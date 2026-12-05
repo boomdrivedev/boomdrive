@@ -110,6 +110,29 @@ let
         cp ${(pkgs.formats.toml { }).generate "kinds.toml" kinds} $out/kinds.toml
         cp "$promptPath" $out/prompts/boot.md
       '';
+
+  # The box's repository (design Decision 6), made as alice by the boot's
+  # script: a git identity of the boot's own, no person's; the bare
+  # ~/boot/origin.git; and ~/boot/repo on main, its one commit binding the
+  # place profile git-worktree alone, its origin that bare repository, a
+  # path on the box, no forge and no cloud.
+  binding = (pkgs.formats.toml { }).generate "flume.toml" { profiles.place = "git-worktree"; };
+  repository = pkgs.writeShellApplication {
+    name = "boot-repository";
+    runtimeInputs = [ pkgs.git ];
+    text = ''
+      git config --global user.name "The boot"
+      git config --global user.email boot@example.invalid
+      git init --quiet --bare --initial-branch=main ~/boot/origin.git
+      git init --quiet --initial-branch=main ~/boot/repo
+      mkdir ~/boot/repo/.config
+      cp ${binding} ~/boot/repo/.config/flume.toml
+      git -C ~/boot/repo add .config/flume.toml
+      git -C ~/boot/repo commit --quiet -m "the boot's repository"
+      git -C ~/boot/repo remote add origin ~/boot/origin.git
+      git -C ~/boot/repo push --quiet --set-upstream origin main
+    '';
+  };
 in
 pkgs.testers.runNixOSTest {
   name = "boomdrive-boot";
@@ -129,6 +152,7 @@ pkgs.testers.runNixOSTest {
       otherClaude
       kinds
       kindsFolder
+      repository
       ;
   };
 
@@ -215,6 +239,9 @@ pkgs.testers.runNixOSTest {
             raise Exception(
                 f"{answer['command']} answers {said!r}, which holds no {answer['version']}"
             )
+
+    # The box's repository, made as alice (design Decision 6).
+    box.succeed("su -l alice -c " + shlex.quote("${pkgs.lib.getExe repository}"))
 
     box.succeed("systemctl --user --machine=alice@.host is-active boomdrive.service")
     restarts = box.succeed(
