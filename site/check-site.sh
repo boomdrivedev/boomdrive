@@ -10,13 +10,16 @@ fail() {
   status=1
 }
 
-# Every link under the base, and boomdrive-web's name gone (site.6): each
-# page's own links and assets are under /boomdrive/, the one repository a
-# page links is boomdrive's, and nothing the site writes names
-# boomdrive-web. The family's entries @agentplot/site-theme draws, its
-# Boomdrive member's site and its hub, stand as the theme gives them
-# (record 0040), read here from the theme itself, so they move with its
-# release at the opening.
+# Every link at the root, the old address and boomdrive-web's name gone
+# (the-site-is-served-at-boomdrive-dev-and-links-through-url; site.6):
+# no page's own link or asset is under /boomdrive/, a base left behind,
+# or protocol-relative, which leaves the site's host at the root of
+# boomdrive.dev; the one repository a page links is boomdrive's; and
+# nothing the site writes names its old address,
+# boomdrivedev.github.io/boomdrive, or boomdrive-web. The family's entries
+# @agentplot/site-theme draws, its Boomdrive member's site and its hub,
+# stand as the theme gives them (record 0040), read here from the theme
+# itself, so they move with its release at the opening.
 theme=$(bun -e 'import { member, hub } from "@agentplot/site-theme/family"; console.log(member("boomdrive").site); console.log(hub);') ||
   fail "@agentplot/site-theme gave no Boomdrive site or hub"
 pages=$(find dist -name '*.html' | sort)
@@ -25,22 +28,22 @@ for page in $pages; do
   links=$(grep -oE '(href|src)="[^"]*"' "$page" | sed -E 's/^(href|src)="(.*)"$/\2/' | sort -u)
   for link in $links; do
     case $link in
-    /boomdrive/*) ;;
-    /*) fail "$page links $link, outside /boomdrive/" ;;
+    /boomdrive | /boomdrive/*) fail "$page links $link, under /boomdrive/ and not at the root of boomdrive.dev" ;;
+    //*) fail "$page links $link, protocol-relative and not at the root of boomdrive.dev" ;;
     esac
     case $link in
     https://github.com/boomdrivedev/boomdrive | https://github.com/boomdrivedev/boomdrive/*) ;;
     https://github.com/*/*) fail "$page links the repository $link, not https://github.com/boomdrivedev/boomdrive" ;;
     esac
   done
-  named=$(grep -oE "[^\"' <>()]*boomdrive-web[^\"' <>()]*" "$page" | sort -u || true)
+  named=$(grep -oE "[^\"' <>()]*(boomdrive-web|boomdrivedev\.github\.io/boomdrive)[^\"' <>()]*" "$page" | sort -u || true)
   for name in $named; do
     if ! printf '%s\n' "$theme" | grep -qxF "$name"; then
       fail "$page names $name"
     fi
   done
 done
-[ "$status" -ne 0 ] || echo "check-site: $(printf '%s\n' "$pages" | wc -l | tr -d ' ') pages, every link under /boomdrive/ and none of boomdrive-web's but the theme's"
+[ "$status" -ne 0 ] || echo "check-site: $(printf '%s\n' "$pages" | wc -l | tr -d ' ') pages, every link at the root of boomdrive.dev, none under /boomdrive/ or protocol-relative, and none of the old address's or boomdrive-web's but the theme's"
 
 # The workflow's trigger, The workflow's build: the workflow pages read
 # line by line, as check-releases.sh reads the workflow release, and as
@@ -267,10 +270,10 @@ else if (!/(?:^|;)overflow-x:auto(?:;|$)/.test(rule) || /white-space:pre-(?:wrap
 // Reached from the masthead.
 const pages = files("dist").filter((path) => path.endsWith(".html"));
 const unlinked = pages.filter(
-  (path) => !/<a href="\/boomdrive\/start\/"[^>]*>\s*Start\s*<\/a>/.test(readFileSync(join("dist", path), "utf8")),
+  (path) => !/<a href="\/start\/"[^>]*>\s*Start\s*<\/a>/.test(readFileSync(join("dist", path), "utf8")),
 );
-if (unlinked.length === 0) said(`every page's masthead links /boomdrive/start/ as Start, ${pages.length} pages`);
-else fail(`${unlinked.join(", ")} link no Start at /boomdrive/start/`);
+if (unlinked.length === 0) said(`every page's masthead links /start/ at the root of boomdrive.dev as Start, ${pages.length} pages`);
+else fail(`${unlinked.join(", ")} link no Start at /start/, the root of boomdrive.dev`);
 
 // None of our drives or machines.
 const contexts = parse(readFileSync("src/content/contexts/contexts.yaml", "utf8")) as {
