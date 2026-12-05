@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-dev-serves-the-site",
+  "log": "sluice/log@1",
+  "base": "3b88b28c0ba5d724b0d89e3ee228d5447a3ba7a8",
+  "verified": true,
+  "covered_by": {
+    "at": "3b88b28c0ba5d724b0d89e3ee228d5447a3ba7a8",
+    "result": "passed",
+    "ran": 23,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "3b88b28c0ba5d724b0d89e3ee228d5447a3ba7a8",
+  "kept": "2026-12-05T02:13:38Z"
+}
