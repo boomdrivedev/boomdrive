@@ -771,6 +771,7 @@ services.boomdrive.accounts.own.drives.home = {
     labels.review.owed = 1;         # beside operation 1 and planning 2
   };
   repositories.boomdrivedev = [ "flume" "sluice" ];
+  cloud_id = "01937c3e-0000-7000-8000-000000000001"; # none where unset
 };
 ```
 
@@ -794,6 +795,17 @@ where `services.crew.host` is not set fails evaluation. With crew's
 module on, the module gives the drive's `machine` to crew's drive of
 that name too, where crew's settings set the drive up, under an account
 that names its `state_repository`.
+
+A drive names its drive in the cloud by
+`services.boomdrive.accounts.<account>.drives.<drive>.cloud_id`, the id
+`host.toml` names that drive by, and the module writes it into the
+drive's table of the runner's file as its `cloud_id` where it is set,
+and leaves it out where it is not. Each launch in one of the drive's
+repositories goes to that drive in the cloud where an attachment of the
+host names it, and each place of a drive that sets none stays on the
+host. A `cloud_id` that is empty fails evaluation. A host that names a
+drive's cloud drive with no rebuild writes it in `config.local.toml`
+instead (see [The configuration](#the-configuration)).
 
 On nix-darwin the runner is a launchd agent of `system.primaryUser`'s
 login, `org.nixos.boomdrive`, writing to `services.boomdrive.logFile`,
