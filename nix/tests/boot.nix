@@ -451,4 +451,46 @@ in
     ++ t.expect (
       otherClaude.drvPath != wrapper.drvPath && !lib.elem otherClaude.drvPath packaged
     ) "alice's own claude is the stand-in's wrapper or one of the flake's packages";
+
+  "The host's pool" =
+    let
+      flume = box.services.flume.settings;
+      pools = if flume.pools or null == null then { } else flume.pools;
+      # A value with every key Flume's module leaves unset, null, taken out.
+      setOnly =
+        value:
+        if builtins.isAttrs value then
+          lib.mapAttrs (_: setOnly) (lib.filterAttrs (_: v: v != null) value)
+        else if builtins.isList value then
+          map setOnly value
+        else
+          value;
+      expectedPool = {
+        strategy = "fill-first";
+        accounts = [
+          {
+            name = "boot";
+            program = "claude";
+            env = {
+              CLAUDE_CONFIG_DIR = "~/.claude-boot";
+              PATH = "${wrapper}/bin:$PATH";
+            };
+          }
+        ];
+      };
+    in
+    t.expect (flume.host.pool or null == "boot")
+      "Flume's host.pool is ${builtins.toJSON (flume.host.pool or null)}, not boot"
+    ++
+      t.expect (flume.host.multiplexer or null == "herdr")
+        "Flume's host.multiplexer is ${builtins.toJSON (flume.host.multiplexer or null)}, not herdr"
+    ++ t.expect (
+      builtins.attrNames pools == [ "boot" ]
+    ) "Flume's pools are ${builtins.toJSON (builtins.attrNames pools)}, not the host's pool alone"
+    ++
+      t.expect
+        (bare (builtins.toJSON (setOnly (pools.boot or null))) == bare (builtins.toJSON expectedPool))
+        "Flume's pool boot is ${
+          bare (builtins.toJSON (setOnly (pools.boot or null)))
+        }, not one account of the program claude whose env is CLAUDE_CONFIG_DIR under ~ and PATH led by the stand-in's wrapper";
 }

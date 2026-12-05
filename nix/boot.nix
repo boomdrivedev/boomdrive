@@ -97,9 +97,15 @@ pkgs.testers.runNixOSTest {
       ;
   };
 
-  # A box that takes no work (design Decision 3): the module on for alice,
-  # crew's module on for host-a with the gate's own crewModule, no control
-  # plane and no repository, and git, the host's own.
+  # A box whose runner takes no work (design Decision 3 of the change
+  # a-booted-nixos-system-proves-the-set): the module on for alice, crew's
+  # module on for host-a with the gate's own crewModule, no control plane,
+  # and no repository the runner keeps, and git, the host's own. Its Flume
+  # has the host's pool alone, of one account whose program is `claude`,
+  # as a host's account names Claude Code: the stand-in's wrapper first on
+  # the account's PATH, and its own configuration home (the change
+  # the-boot-starts-a-place-with-the-sets-flume, design Decision 3). Its
+  # multiplexer is the module's herdr.
   nodes.box =
     { pkgs, ... }:
     {
@@ -112,6 +118,22 @@ pkgs.testers.runNixOSTest {
         enable = true;
         host = "host-a";
         settings = settings.crewModule;
+      };
+      services.flume.settings = {
+        host.pool = "boot";
+        pools.boot = {
+          strategy = "fill-first";
+          accounts = [
+            {
+              name = "boot";
+              program = "claude";
+              env = {
+                CLAUDE_CONFIG_DIR = "~/.claude-boot";
+                PATH = "${wrapper}/bin:$PATH";
+              };
+            }
+          ];
+        };
       };
       users.users.alice = {
         isNormalUser = true;
