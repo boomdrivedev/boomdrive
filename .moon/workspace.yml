@@ -10,14 +10,18 @@
 #                     modules and the cache's workflow (record 0020)
 #   site               the site: the Method, its field notes and the
 #                     fleet's measurements (record 0038)
+#   site-address       the Alchemy program that declares where the site
+#                     is served, boomdrive.dev's records and the Pages
+#                     site's custom domain
 # A branch's policy requires checks by tag (.config/sluice.toml):
 #   check-static  each project's format, lint and typecheck, which run no
 #                 test and build nothing: each crate's format, lint and
 #                 type check, the flake's format, lint and type check
 #                 (an evaluation), the root's format and its workflow's
 #                 lint, the site's type check and its workflow's lint,
-#                 and the models' check. Every branch requires it alone
-#                 (the user, 2026-12-03)
+#                 the site's address's format, lint and type check, and
+#                 the models' check. Every branch requires it alone (the
+#                 user, 2026-12-03)
 # Each check is tagged with its layer too, which agents and people run by
 # hand and no gate requires:
 #   check-fast    each crate's and the flake's format, lint, type check
@@ -25,7 +29,8 @@
 #                 /bin/sh; the root's format, toolchain, specs,
 #                 changes, commits since the newest release, the
 #                 release's tests and its workflow's lint; the site's
-#                 type check, build, tests and workflow's lint
+#                 type check, build, tests and workflow's lint; the site's
+#                 address's format, lint, type check and tests
 # A task whose inputs are identical to a run that passed on this host, in
 # any worktree, replays from .moon/cache/outputs (a link into the git common
 # dir, made by devenv.nix) instead of running again.
@@ -38,6 +43,7 @@ projects:
   boomdrive-hosted: 'crates/boomdrive-hosted'
   nix: 'nix'
   site: 'site'
+  site-address: 'site-address'
   models: 'models'
   root: '.'
 

@@ -480,6 +480,9 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "nix:typecheck",
         "site:check",
         "site:workflow",
+        "site-address:format",
+        "site-address:lint",
+        "site-address:typecheck",
         "models:typecheck",
     ]
     .iter()

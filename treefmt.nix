@@ -103,16 +103,18 @@ in
   # values, never as bytes, so its layout changes nothing they hold.
   programs.jsonfmt.enable = true;
 
-  # Biome formats the site's TypeScript, JavaScript and CSS (record 0038):
-  # `biome format`, not `biome check`, since a lint of the site's code
-  # would be a check of its own, not a formatter's side effect. jsonfmt
-  # keeps the site's JSON, as it keeps the tree's. Its settings are here,
-  # not in a biome.json, since treefmt-nix hands Biome a generated one;
-  # its package is the shell's, which devenv.nix pins.
+  # Biome formats the site's TypeScript, JavaScript and CSS (record 0038),
+  # and the site's address's TypeScript (site-address/): `biome format`,
+  # not `biome check`, since a lint of their code is a check of its own,
+  # not a formatter's side effect. jsonfmt keeps their JSON, as it keeps
+  # the tree's. Its settings are here, not in a biome.json, since
+  # treefmt-nix hands Biome a generated one; site-address/biome.json holds
+  # the same for the project's own format and lint tasks. Its package is
+  # the shell's, which devenv.nix pins.
   programs.biome.enable = true;
   programs.biome.formatCommand = "format";
-  # treefmt's `**/` needs a folder between, so the site's root has its
-  # own patterns, for astro.config.mjs.
+  # treefmt's `**/` needs a folder between, so each project's root has its
+  # own patterns, for astro.config.mjs and alchemy.run.ts.
   programs.biome.includes = [
     "site/**/*.ts"
     "site/**/*.mjs"
@@ -120,6 +122,8 @@ in
     "site/*.ts"
     "site/*.mjs"
     "site/*.css"
+    "site-address/**/*.ts"
+    "site-address/*.ts"
   ];
   programs.biome.settings.formatter = {
     indentStyle = "space";
