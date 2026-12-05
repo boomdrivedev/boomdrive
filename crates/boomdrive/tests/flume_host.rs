@@ -1,14 +1,20 @@
 //! flume host's socket as the runner asks it (the change
 //! the-runner-hears-flume-by-subscription): a status ask, a subscription,
-//! another protocol, the least Flume's protocol, an error line and no
-//! flume host, each against a flume host of the test's own on a scratch
-//! socket. It lives here, and not
-//! beside the module, so that no source of the runner's names a listener
-//! (core.3).
+//! another protocol, the least Flume's protocol, an error line, no flume
+//! host, and the repositories ask taken and refused (the change
+//! the-runner-links-drives-and-gives-flume-their-repositories), each
+//! against a flume host of the test's own on a scratch socket. It lives
+//! here, and not beside the module, so that no source of the runner's
+//! names a listener (core.3).
 
+mod fakes;
+
+use boomdrive::config::Address;
 use boomdrive::flume::{Reply, Unrun};
-use boomdrive::flume_host::{status, Subscription, Where, PROTOCOL};
+use boomdrive::flume_host::{give, status, Subscription, Where, PROTOCOL};
+use boomdrive::given::GivenDrive;
 use boomdrive::run::Edge;
+use fakes::StubHost;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::Path;
@@ -345,4 +351,51 @@ fn the_asks_name_the_folders_read() {
         ]
     );
     assert_eq!(wakes.load(Ordering::SeqCst), 0);
+}
+
+/// `id` with `repositories`, as a keeping pass gives them.
+fn given(id: &str, repositories: &[&str]) -> GivenDrive {
+    GivenDrive {
+        id: id.to_string(),
+        repositories: repositories
+            .iter()
+            .map(|address| Address::parse(address).expect("an address"))
+            .collect(),
+    }
+}
+
+/// The repositories ask in the form flume's `drive-repositories` spec
+/// gives it at Flume 0.45.0, each drive in order with its repositories,
+/// taken by the stub flume host, and one ask naming no drive.
+#[test]
+fn the_drives_repositories_asked_in_flumes_form() {
+    let answers = tempfile::tempdir().unwrap();
+    let host = StubHost::new(answers.path());
+    let drives = [
+        given("drv-b", &["boomdrivedev/flume", "boomdrivedev/sluice"]),
+        given("drv-a", &["madswan-dev/website"]),
+    ];
+    assert_eq!(give(&host.socket, &drives), Ok(()));
+    assert_eq!(give(&host.socket, &[]), Ok(()));
+    assert_eq!(
+        host.asks(),
+        [
+            r#"{"ask":"repositories","drives":{"drv-b":["boomdrivedev/flume","boomdrivedev/sluice"],"drv-a":["madswan-dev/website"]}}"#,
+            r#"{"ask":"repositories","drives":{}}"#,
+        ]
+    );
+}
+
+/// The running spec's "A flume host that refuses the ask": its words are
+/// the give's error.
+#[test]
+fn a_flume_host_that_refuses_the_ask() {
+    let answers = tempfile::tempdir().unwrap();
+    let host = StubHost::new(answers.path());
+    host.refuse_repositories(Some("unknown ask"));
+    assert_eq!(
+        give(&host.socket, &[given("drv-a", &["agentplot/flume"])]),
+        Err("unknown ask".to_string())
+    );
+    assert_eq!(host.given().len(), 1);
 }

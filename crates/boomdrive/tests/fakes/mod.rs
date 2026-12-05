@@ -1957,15 +1957,20 @@ impl Drop for HeldFetch {
 
 /// A stub flume host on a scratch socket (the change
 /// the-runner-hears-flume-by-subscription, Decision 7): it answers each
-/// hello with the runner's protocol, `flume_host::PROTOCOL`, and each `{"ask":"status"}` and
-/// `{"ask":"subscribe"}` from the status answer of the stub `flume` in
-/// `answers`, as the stub's `status` would print it, each document on one
-/// line; a subscription is sent a new document each time that answer
-/// changes. It records each ask, and stops serving when dropped.
+/// hello with the runner's protocol, `flume_host::PROTOCOL`, and each
+/// `{"ask":"status"}` and `{"ask":"subscribe"}` from the status answer of
+/// the stub `flume` in `answers`, as the stub's `status` would print it,
+/// each document on one line; a subscription is sent a new document each
+/// time that answer changes. Each `{"ask":"repositories",…}` it answers `{"taken":true}`,
+/// as flume host at Flume 0.45.0 does, or, told to refuse it, with an
+/// `error` line of the test's words. It records each ask, and stops
+/// serving when dropped.
 pub struct StubHost {
     pub dir: TempDir,
     pub socket: PathBuf,
     asks: Arc<Mutex<Vec<String>>>,
+    /// The words each repositories ask is refused with, where any.
+    refusing: Arc<Mutex<Option<String>>>,
     answers: PathBuf,
     stop: Arc<std::sync::atomic::AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -2001,6 +2006,7 @@ impl StubHost {
             dir,
             socket,
             asks: Arc::new(Mutex::new(Vec::new())),
+            refusing: Arc::new(Mutex::new(None)),
             answers: answers.to_path_buf(),
             stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             thread: None,
@@ -2017,8 +2023,9 @@ impl StubHost {
             .set_nonblocking(true)
             .expect("a listener that does not block");
         self.stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let (asks, stop, answers) = (
+        let (asks, refusing, stop, answers) = (
             Arc::clone(&self.asks),
+            Arc::clone(&self.refusing),
             Arc::clone(&self.stop),
             self.answers.clone(),
         );
@@ -2027,8 +2034,9 @@ impl StubHost {
                 while !stop.load(std::sync::atomic::Ordering::SeqCst) {
                     match listener.accept() {
                         Ok((stream, _)) => {
-                            let (asks, stop, answers) = (&asks, &stop, &answers);
-                            scope.spawn(move || serve(stream, answers, asks, stop));
+                            let (asks, refusing, stop, answers) =
+                                (&asks, &refusing, &stop, &answers);
+                            scope.spawn(move || serve(stream, answers, asks, refusing, stop));
                         }
                         Err(_) => std::thread::sleep(Duration::from_millis(25)),
                     }
@@ -2040,6 +2048,23 @@ impl StubHost {
     /// Each ask, as its line read, in order.
     pub fn asks(&self) -> Vec<String> {
         self.asks.lock().unwrap().clone()
+    }
+
+    /// The drives of each repositories ask, in order, as the ask gave
+    /// them.
+    pub fn given(&self) -> Vec<Value> {
+        self.asks()
+            .iter()
+            .filter_map(|ask| serde_json::from_str::<Value>(ask).ok())
+            .filter(|ask| ask["ask"] == "repositories")
+            .map(|ask| ask["drives"].clone())
+            .collect()
+    }
+
+    /// Refuses each repositories ask from now with `words`, or, given
+    /// none, takes each.
+    pub fn refuse_repositories(&self, words: Option<&str>) {
+        *self.refusing.lock().unwrap() = words.map(str::to_string);
     }
 
     /// Stops serving: every connection is closed.
@@ -2098,6 +2123,7 @@ fn serve(
     stream: std::os::unix::net::UnixStream,
     answers: &Path,
     asks: &Mutex<Vec<String>>,
+    refusing: &Mutex<Option<String>>,
     stop: &std::sync::atomic::AtomicBool,
 ) {
     use std::io::{BufRead, BufReader, Write};
@@ -2146,6 +2172,13 @@ fn serve(
                 }
                 std::thread::sleep(Duration::from_millis(50));
             }
+        }
+        Some("repositories") => {
+            let answer = match refusing.lock().unwrap().clone() {
+                Some(words) => json!({ "error": words }),
+                None => json!({ "taken": true }),
+            };
+            let _ = writeln!(writer, "{answer}");
         }
         _ => {
             let _ = writeln!(writer, "{{\"error\":\"the stub cannot answer {ask}\"}}");
