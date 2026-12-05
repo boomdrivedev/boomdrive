@@ -143,11 +143,17 @@ release.
 
 Boomdrive's site is `site/`: the Method, its field notes and the
 fleet's measurements, an Astro site on bun, the moon project `site`,
-served at `https://boomdrivedev.github.io/boomdrive/` and published from
-`main` by the workflow `.github/workflows/pages.yml` at each push that
-changes it. Its rules are claims in Boom, as boomdrive's are, and its
-working rules are `site/CLAUDE.md`. A commit that changes only the site
-is in no release's notes and bumps no version.
+served at `https://boomdrive.dev` and published from `main` by the
+workflow `.github/workflows/pages.yml` at each push that changes it. Its
+rules are claims in Boom, as boomdrive's are, and its working rules are
+`site/CLAUDE.md`. Its address is `site-address/`, the moon project
+`site-address`: an Alchemy program that declares `boomdrive.dev`'s
+records in Cloudflare and the Pages site's custom domain on GitHub
+(`boomdrive-dev-serves-the-site-at-its-apex-and-each-live-stage-at-a-name-under-it`).
+Its apply, `devenv shell -- moon run site-address:apply`, is the user's
+alone, from their Mac, signed in by their own logins: no agent, gate or
+workflow runs it. A commit that changes only the site or its address is
+in no release's notes and bumps no version.
 
 ## The family
 
@@ -198,8 +204,8 @@ people to run by hand.
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the models' check (allium) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint) | none: run by hand |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
@@ -210,7 +216,8 @@ queue runs the gate, `#check-static`, one time. Do not run
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `nix` (`nix/`, which
 owns the flake and `.github/workflows/cache.yml`), `site` (`site/`,
-which owns `.github/workflows/pages.yml`) and `root`. A quick, narrow call,
+which owns `.github/workflows/pages.yml`), `site-address`
+(`site-address/`) and `root`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly.
 `devenv shell -- moon run :#check-static` runs the gate's layer, and
 `devenv shell -- moon run :#check-fast` the fast layer.
