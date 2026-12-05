@@ -1572,9 +1572,10 @@ be read, and once that it is read again.
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
 `host-<key>.sock` in `$FLUME_USER_SCRATCH` or `/tmp/flume-<uid>`,
-speaking protocol 4 with it, and takes its answer only where it names
-protocol 4; it keeps the latest status flume host sends; it runs no `flume --json
-status` of its own. Each status that differs from the one held wakes
+speaking with it the protocol of flume host at Flume 0.45.0, number 4,
+and takes its answer only where it names that protocol; it keeps the
+latest status flume host sends; it runs no `flume --json status` of its
+own. Each status that differs from the one held wakes
 every part. `--once` asks flume host for the status once for each read.
 Where no flume host answers, Flume's status cannot be read, and a pass
 launches nothing; the runner tries again after a second, doubling up to
@@ -1696,11 +1697,11 @@ pending for the runner. A launch that names no recipient is given none
 of the runner's, so Flume's default is its recipient, and Flume owes the
 runner nothing of it.
 
-The runner runs with Flume 0.41.0 or later, the first whose launch
-takes a drive and whose flume host speaks protocol 4. Where `flume --version` names an older
-version, or none, no offer is launched and nothing is confirmed, and the
-runner says so once until Flume's version changes; acts and statuses go
-on.
+The runner runs with Flume 0.45.0 or later, the first whose flume host
+takes the drives' repositories, its socket's protocol number 4. Where
+`flume --version` names an older version, or none, no offer is launched
+and nothing is confirmed, and the runner says so once until Flume's
+version changes; acts and statuses go on.
 
 Each launch, act and preview is carried out once, and each command
 answered once, across a restart: the runner's report is kept at
