@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 4,
+  "branch": "bolt/the-site-shows-flume-and-timber-in-use",
+  "head": "4063453b55b69f96076f77eb8505baef3ebdaa6c",
+  "from": {
+    "agent": "chore/the-site-pins-the-themes-current-commit",
+    "worktree": "chore/the-site-pins-the-themes-current-commit",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--the-site-pins-the-themes-current-commit",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-05T01:55:05Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "196bb190b27a0907f8f1ae7b166e28961d05a1e4",
+    "on": "6a67b46e218bfa18537fb679effa88494892bc1f",
+    "submissions": [
+      4
+    ]
+  },
+  "result": "passed",
+  "landed_as": "68610f77dcfc467a5e545adeffda6a91620d7d1e",
+  "drive": "local",
+  "under_test_ms": 36000
+}

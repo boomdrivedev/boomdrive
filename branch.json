@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-site-shows-flume-and-timber-in-use",
+  "log": "sluice/log@1",
+  "base": "68610f77dcfc467a5e545adeffda6a91620d7d1e",
+  "verified": true,
+  "covered_by": {
+    "at": "68610f77dcfc467a5e545adeffda6a91620d7d1e",
+    "result": "passed",
+    "ran": 2,
+    "replayed": 18
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "68610f77dcfc467a5e545adeffda6a91620d7d1e",
+  "kept": "2026-12-05T01:56:18Z"
+}
