@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "8:landed", "readers": ["change/the-runner-names-a-view-it-leaves"], "message": "[sluice] #8 landed on bolt/the-runner-names-each-checkout-it-leaves as e626f00.", "recorded_at": "2026-12-05T15:41:00Z", "expires_at": "2026-12-12T15:41:00Z"}
+{"format": "weir-handover/1", "key": "8:landed", "reader": "change/the-runner-names-a-view-it-leaves", "by": "inbox", "at": "2026-12-05T15:41:12Z"}
+{"format": "weir-confirmation/1", "key": "8:landed", "reader": "change/the-runner-names-a-view-it-leaves", "at": "2026-12-05T15:41:20Z"}
+{"format": "weir-known/1", "reader": "change/the-runner-names-a-view-it-leaves", "known_at": "2026-12-05T15:41:20Z"}

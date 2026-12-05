@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runner-names-each-checkout-it-leaves",
+  "log": "sluice/log@1",
+  "base": "e626f0027341d4b318060fbcf53d21fc88055299",
+  "verified": true,
+  "covered_by": {
+    "at": "e626f0027341d4b318060fbcf53d21fc88055299",
+    "result": "passed",
+    "ran": 5,
+    "replayed": 18
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "e626f0027341d4b318060fbcf53d21fc88055299",
+  "kept": "2026-12-05T15:41:20Z"
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 8,
+  "branch": "bolt/the-runner-names-each-checkout-it-leaves",
+  "head": "443a1d46c1642dcf0828259dfd0cd1fba34af223",
+  "from": {
+    "agent": "change/the-runner-names-a-view-it-leaves",
+    "worktree": "change/the-runner-names-a-view-it-leaves",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runner-names-a-view-it-leaves",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-05T15:39:47Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "f04684f70ff851609fb7b16504de960b03108526",
+    "on": "051e3620e770cb0208a15fd599f85e396215c2cc",
+    "submissions": [
+      8
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e626f0027341d4b318060fbcf53d21fc88055299",
+  "drive": "local",
+  "under_test_ms": 46000
+}
