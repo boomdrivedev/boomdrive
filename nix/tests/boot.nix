@@ -235,6 +235,8 @@ let
       );
   credential =
     name: builtins.match ".*(TOKEN|KEY|CREDENTIAL|SECRET|PASSWORD|AUTH).*" (lib.toUpper name) != null;
+  # alice's own claude, as the boot passes it through (design Decision 4).
+  otherClaude = boot.otherClaude or null;
   # zsh's init options, each of which the boot's machine leaves at
   # nixpkgs' default (design Decision 5).
   zshInits = [
@@ -434,4 +436,19 @@ in
         box.programs.zsh.${option} == zshDefaults.${option}.default
       ) "the boot's machine sets programs.zsh.${option}: ${builtins.toJSON box.programs.zsh.${option}}"
     ) zshInits;
+
+  "The other claude" =
+    t.expect (otherClaude != null) "the boot passes no other claude through"
+    ++ t.expect (
+      map (p: p.outPath) box.users.users.alice.packages == [ otherClaude.outPath ]
+    ) "users.users.alice.packages is not alice's own claude alone"
+    ++ t.expect (
+      otherClaude.meta.mainProgram or null == "claude" && otherClaude.destination or null == "/bin/claude"
+    ) "alice's own package has no bin/claude"
+    ++ t.expect (
+      lib.hasInfix ">&2" (otherClaude.text or "") && lib.hasInfix "exit 1" (otherClaude.text or "")
+    ) "alice's own claude does not say on standard error that it is not the account's and exit 1"
+    ++ t.expect (
+      otherClaude.drvPath != wrapper.drvPath && !lib.elem otherClaude.drvPath packaged
+    ) "alice's own claude is the stand-in's wrapper or one of the flake's packages";
 }

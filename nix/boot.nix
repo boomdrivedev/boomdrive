@@ -70,6 +70,13 @@ let
     standIn
     wrapper
     ;
+  # alice's own `claude`, found first on her login PATH, as the account
+  # shim is on a host: no wrapper of the stand-in and none of the set, so
+  # Flume reads it as another program (design Decision 4).
+  otherClaude = pkgs.writeShellScriptBin "claude" ''
+    echo "claude: this is alice's own claude, not the account's" >&2
+    exit 1
+  '';
 in
 pkgs.testers.runNixOSTest {
   name = "boomdrive-boot";
@@ -86,6 +93,7 @@ pkgs.testers.runNixOSTest {
       acts
       standIn
       wrapper
+      otherClaude
       ;
   };
 
@@ -111,6 +119,7 @@ pkgs.testers.runNixOSTest {
         # /etc/zshenv setting the system's environment, PATH among it
         # (design Decision 5): the boot sets none of zsh's init options.
         shell = pkgs.zsh;
+        packages = [ otherClaude ];
       };
       programs.zsh.enable = true;
       environment.systemPackages = [ pkgs.git ];
