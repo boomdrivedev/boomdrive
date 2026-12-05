@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/each-drives-work-goes-to-its-own-cloud-drive",
+  "log": "sluice/log@1",
+  "base": "b0f59143ca1af90edd44ee507b4a85a247067db4",
+  "verified": true,
+  "covered_by": {
+    "at": "b0f59143ca1af90edd44ee507b4a85a247067db4",
+    "result": "passed",
+    "ran": 7,
+    "replayed": 13
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "b0f59143ca1af90edd44ee507b4a85a247067db4",
+  "kept": "2026-12-05T02:51:59Z"
+}

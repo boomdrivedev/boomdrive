@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 6,
+  "branch": "bolt/each-drives-work-goes-to-its-own-cloud-drive",
+  "head": "f53ec3a4aeb31cfa9cb9da0fd8ed264d8cde9121",
+  "from": {
+    "agent": "change/each-drive-of-the-runners-configuration-names-its-cloud-drive",
+    "worktree": "change/each-drive-of-the-runners-configuration-names-its-cloud-drive",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--each-drive-of-the-runners-configuration-names-its-cloud-drive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-05T02:50:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "683097cd7d231d44888d0e08a289f96f77eb1aa0",
+    "on": "88e95d75811fc4eb776cdecbcfa9fb8e8ec4bb16",
+    "submissions": [
+      6
+    ]
+  },
+  "result": "passed",
+  "landed_as": "b0f59143ca1af90edd44ee507b4a85a247067db4",
+  "drive": "local",
+  "under_test_ms": 51000
+}
