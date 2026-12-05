@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+agentplot/flume: view left at /h/Code/agentplot/flume, at c1c1c1c, 1 commit behind origin/main
+--- stderr

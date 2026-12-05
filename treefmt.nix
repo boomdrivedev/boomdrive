@@ -41,6 +41,11 @@ in
     # formatter may change one (design Decision 6 of the change
     # the-one-install-adds-crew-and-takes-out-what-it-added).
     "install-cases/usage/**"
+    # What boomdrive status answers from each status it reads, as it
+    # gives it: status_cases compares each answer with its case's bytes,
+    # so no formatter may change one (design Decision 6 of the change
+    # the-runner-names-a-view-it-leaves).
+    "crates/boomdrive/tests/status-cases/**"
     # The site's address's apply's refusals, as it gives them:
     # site-address:test compares each refusal with its case's bytes, so no
     # formatter may change one (design Decision 6 of the change

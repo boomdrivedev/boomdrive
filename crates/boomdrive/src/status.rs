@@ -255,4 +255,65 @@ mod tests {
             .collect();
         assert_eq!(names, ["status.json"], "a partial file is left");
     }
+
+    /// The table of cases of what `boomdrive status` answers from the
+    /// status it reads, `tests/status-cases/` (the status spec;
+    /// wrong-input-is-one-table-of-cases-for-each-input,
+    /// an-example-a-test-checks-is-a-file-of-its-own; design Decision 6 of
+    /// the change the-runner-names-a-view-it-leaves): each case's
+    /// `status.json`, missing in one, in a data directory of its own, its
+    /// `args`, and its `answer`, `exit <n>`, then `--- stdout` and standard
+    /// output's words, then `--- stderr` and standard error's words, the
+    /// data directory written `<data>`, compared byte for byte.
+    #[test]
+    fn status_cases() {
+        let table = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/status-cases");
+        let mut cases: Vec<PathBuf> = fs::read_dir(&table)
+            .expect("the table of cases")
+            .map(|entry| entry.expect("a case").path())
+            .collect();
+        cases.sort();
+        let names: Vec<_> = cases
+            .iter()
+            .map(|case| case.file_name().expect("a case's name").to_owned())
+            .collect();
+        assert_eq!(
+            names,
+            [
+                "no-status",
+                "no-view-left",
+                "not-json",
+                "not-the-runners-form",
+                "one-view-left",
+                "one-view-left-as-json",
+            ]
+        );
+        for case in cases {
+            let data = tempfile::tempdir().expect("a data directory");
+            let held = case.join("status.json");
+            if held.exists() {
+                fs::copy(&held, file(data.path())).expect("the case's status");
+            }
+            let args = fs::read_to_string(case.join("args")).expect("the case's args");
+            let json = match args.split_whitespace().collect::<Vec<_>>()[..] {
+                [] => false,
+                ["--json"] => true,
+                ref other => panic!("{}: args {other:?}", case.display()),
+            };
+
+            let answered = answer(data.path(), json);
+
+            let shown = format!(
+                "exit {}\n--- stdout\n{}--- stderr\n{}",
+                answered.code, answered.stdout, answered.stderr
+            )
+            .replace(&data.path().display().to_string(), "<data>");
+            assert_eq!(
+                shown,
+                fs::read_to_string(case.join("answer")).expect("the case's answer"),
+                "{}",
+                case.display()
+            );
+        }
+    }
 }

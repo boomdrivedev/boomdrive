@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+{"left":[{"address":"agentplot/flume","view":"/h/Code/agentplot/flume","at":"c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1","behind":1,"default":"main"}]}
+--- stderr
