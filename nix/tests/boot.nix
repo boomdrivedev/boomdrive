@@ -287,6 +287,11 @@ let
   findsAt = map (line: firstAt "\n${line}\n") (lib.init finds) ++ [
     (firstAt "\n    ${lib.last finds}\n        f\"alice's login shell finds claude")
   ];
+  # The wait for Flume's resident in alice's manager, and the launch of the
+  # place as alice in the box's repository (design Decisions 7 and 8).
+  flumeHost = "systemctl --user --machine=alice@.host is-active flume-host.service";
+  launchLine = "launch = \"cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${bare "${kindsFolder}"}/kinds.toml --recipient boot\"";
+  launchAt = firstAt "\nbox.succeed(\"su -l alice -c \" + shlex.quote(launch))\n";
   # zsh's init options, each of which the boot's machine leaves at
   # nixpkgs' default (design Decision 5).
   zshInits = [
@@ -591,6 +596,21 @@ in
     ]) "the script makes the repository before the last tool's answer";
 
   "Found first by alice" =
-    t.expect (inOrder ([ lastAnswer ] ++ findsAt))
-      "the script does not find, after the last tool's answer, that alice's login shell resolves claude to her own claude, failing otherwise: no lines ${builtins.toJSON finds}";
+    t.expect (inOrder ([ lastAnswer ] ++ findsAt ++ [ launchAt ]))
+      "the script does not find, after the last tool's answer and before the launch, that alice's login shell resolves claude to her own claude, failing otherwise: no lines ${builtins.toJSON finds}";
+
+  "The launch" =
+    t.expect (
+      callAt "wait_until_succeeds" [ flumeHost ] != null
+    ) "the script does not wait for flume-host.service active in alice's manager"
+    ++ t.expect (lib.elem launchLine lines) "the script does not launch the kind boot as first on main, carried by the boot's kinds file, in the box's repository: no line ${launchLine}"
+    ++
+      t.expect
+        (inOrder [
+          (firstAt makingLine)
+          (callAt "wait_until_succeeds" [ flumeHost ])
+          (firstAt "\n${launchLine}\n")
+          launchAt
+        ])
+        "the script does not launch the place as alice once the repository is made and flume-host.service is active";
 }

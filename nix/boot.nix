@@ -253,6 +253,17 @@ pkgs.testers.runNixOSTest {
     # The box's repository, made as alice (design Decision 6).
     box.succeed("su -l alice -c " + shlex.quote("${pkgs.lib.getExe repository}"))
 
+    # Flume's resident active in alice's manager, since Flume's commands ask
+    # its socket; then the place, launched as alice in the box's repository,
+    # its kind carried from the store and its recipient a session no pane
+    # holds (design Decisions 7 and 8).
+    box.wait_until_succeeds(
+        "systemctl --user --machine=alice@.host is-active flume-host.service",
+        timeout=wait,
+    )
+    launch = "cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${kindsFolder}/kinds.toml --recipient boot"
+    box.succeed("su -l alice -c " + shlex.quote(launch))
+
     box.succeed("systemctl --user --machine=alice@.host is-active boomdrive.service")
     restarts = box.succeed(
         "systemctl --user --machine=alice@.host show boomdrive.service --property=NRestarts"
