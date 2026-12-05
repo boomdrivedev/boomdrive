@@ -47,8 +47,8 @@
 //! prefixed with its id, which is the part's own, and a pass that changes
 //! nothing says nothing.
 
-use crate::attached::{Attachments, Several};
-use crate::config::{Address, Config};
+use crate::attached::{Attachments, CloudDrive, Several};
+use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
 use crate::hands::{self, ActRan, Done, Flight, Job, Ran, Underway};
@@ -114,29 +114,31 @@ pub trait Clones {
     /// Each address whose clone stands, named or dropped, with its clone's
     /// container, as its clone is found.
     fn containers(&self) -> Vec<(String, PathBuf)>;
+    /// The drive in the cloud that the configured drive keeping `address`
+    /// names: that drive's name and its `cloud_id`, where it names one;
+    /// none where it names none, or no drive keeps `address`
+    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+    fn cloud_drive(&self, address: &str) -> Option<CloudDrive>;
 }
 
 /// The runner's clones against its configuration: `Clones` on a host.
 #[derive(Clone, Debug)]
 pub struct Configured {
     named: Vec<Address>,
-    /// Each drive of the configuration, by its name, with its addresses
-    /// in the file's order.
-    drives: Vec<(String, Vec<Address>)>,
+    /// Each drive of the configuration, with its addresses in the file's
+    /// order and the drive in the cloud it names.
+    drives: Vec<Drive>,
     clones: Vec<(Address, PathBuf)>,
 }
 
 impl Configured {
     /// `clones`, as `clone::find` gives them, against `config`.
     pub fn new(config: &Config, clones: Vec<clone::Found>) -> Configured {
-        let drives: Vec<(String, Vec<Address>)> = config
-            .drives()
-            .map(|drive| (drive.name.clone(), drive.repositories.clone()))
-            .collect();
+        let drives: Vec<Drive> = config.drives().cloned().collect();
         Configured {
             named: drives
                 .iter()
-                .flat_map(|(_, repositories)| repositories.iter().cloned())
+                .flat_map(|drive| drive.repositories.iter().cloned())
                 .collect(),
             drives,
             clones: clones
@@ -190,8 +192,9 @@ impl Clones for Configured {
     fn drives(&self) -> BTreeMap<String, Vec<KeptRepository>> {
         self.drives
             .iter()
-            .map(|(name, repositories)| {
-                let kept = repositories
+            .map(|drive| {
+                let kept = drive
+                    .repositories
                     .iter()
                     .filter_map(|address| {
                         self.container(address).map(|container| KeptRepository {
@@ -200,7 +203,7 @@ impl Clones for Configured {
                         })
                     })
                     .collect();
-                (name.clone(), kept)
+                (drive.name.clone(), kept)
             })
             .collect()
     }
@@ -210,6 +213,18 @@ impl Clones for Configured {
             .iter()
             .map(|(address, container)| (address.to_string(), container.clone()))
             .collect()
+    }
+
+    fn cloud_drive(&self, address: &str) -> Option<CloudDrive> {
+        let address = Address::parse(address).ok()?;
+        let drive = self
+            .drives
+            .iter()
+            .find(|drive| drive.repositories.contains(&address))?;
+        Some(CloudDrive {
+            drive: drive.name.clone(),
+            id: drive.cloud_id.clone()?,
+        })
     }
 }
 
@@ -2712,6 +2727,41 @@ mod tests {
             .values()
             .flatten()
             .all(|kept| kept.address != "example/kit"));
+    }
+
+    /// The work-into-flume spec's "A cloud id written while the runner
+    /// runs", as the clones of two passes read it: a drive that names no
+    /// `cloud_id` gives none, and the same drive once the local layer
+    /// names one gives it, read from the pass's configuration.
+    #[test]
+    fn a_cloud_id_written_while_the_runner_runs() {
+        let managed = "[accounts.own.drives.home]\nrepositories = [\"agentplot/flume\"]\n";
+        let pass = |local: Option<&str>| {
+            let config = crate::config::parse_layers(
+                managed,
+                Path::new("/c/config.toml"),
+                local,
+                Path::new("/c/config.local.toml"),
+                Path::new("/h"),
+            )
+            .unwrap();
+            Configured::new(&config, vec![])
+        };
+        assert_eq!(pass(None).cloud_drive("agentplot/flume"), None);
+        assert_eq!(
+            pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
+                .cloud_drive("agentplot/flume"),
+            Some(CloudDrive {
+                drive: "home".to_string(),
+                id: "drv-a".to_string(),
+            })
+        );
+        assert_eq!(
+            pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
+                .cloud_drive("example/crew"),
+            None,
+            "an address no drive keeps"
+        );
     }
 
     #[test]

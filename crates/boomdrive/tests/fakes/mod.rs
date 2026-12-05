@@ -11,7 +11,7 @@
 
 #![allow(dead_code)]
 
-use boomdrive::attached::{Attachments, Several};
+use boomdrive::attached::{Attachments, CloudDrive, Several};
 use boomdrive::carry::{Carrier, Clones, Elsewhere, Keeping, Least, Passed, Reach};
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
@@ -716,13 +716,24 @@ impl Flume for FakeFlume {
 
 /// The runner's clones, as a test sets them: each address with how it is
 /// kept and the drive that names it, `home` but where a test names
-/// another.
+/// another, and each drive's `cloud_id` where a test sets one.
 #[derive(Default)]
 pub struct FakeClones {
     kept: RefCell<Vec<(String, Keeping, String)>>,
+    cloud_ids: RefCell<BTreeMap<String, String>>,
 }
 
 impl FakeClones {
+    /// The drive `drive` naming the drive in the cloud `id`, or none, as
+    /// a configuration read at a later pass would.
+    pub fn cloud_id(&self, drive: &str, id: Option<&str>) {
+        let mut cloud_ids = self.cloud_ids.borrow_mut();
+        match id {
+            Some(id) => cloud_ids.insert(drive.to_string(), id.to_string()),
+            None => cloud_ids.remove(drive),
+        };
+    }
+
     /// `address` named, its clone made in `container`, which is made
     /// where it is not there, so a launch finds the clone again.
     pub fn ready(&self, address: &str, container: &Path) {
@@ -822,6 +833,21 @@ impl Clones for FakeClones {
                 _ => None,
             })
             .collect()
+    }
+
+    /// The `cloud_id` set for the drive that names `address`, where it is
+    /// named: a dropped address is in no drive.
+    fn cloud_drive(&self, address: &str) -> Option<CloudDrive> {
+        let kept = self.kept.borrow();
+        let (_, _, drive) = kept.iter().find(|(named, keeping, _)| {
+            named.eq_ignore_ascii_case(address)
+                && matches!(keeping, Keeping::Ready(_) | Keeping::NotYet)
+        })?;
+        let id = self.cloud_ids.borrow().get(drive)?.clone();
+        Some(CloudDrive {
+            drive: drive.clone(),
+            id,
+        })
     }
 }
 

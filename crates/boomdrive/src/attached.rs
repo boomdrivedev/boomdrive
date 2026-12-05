@@ -33,6 +33,18 @@ const FILE: &str = "host.toml";
 /// host's own (a-host-that-is-not-attached-serves-one-drive-named-local).
 pub const LOCAL: &str = "local";
 
+/// The drive in the cloud that a launch's own drive names: the configured
+/// drive that keeps the launch's repository, by its name, and its
+/// `cloud_id` (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CloudDrive {
+    /// The configured drive's name.
+    pub drive: String,
+    /// Its `cloud_id`, the id of its drive in the cloud as `host.toml`
+    /// names it.
+    pub id: String,
+}
+
 /// Where the runner finds the host's attachments: the accounts folder by
 /// the rule of [`accounts_from`] over the environment it started in, found
 /// again at each read, as [`crate::flume_host::Where`] keeps the variables
