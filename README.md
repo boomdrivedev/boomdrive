@@ -548,8 +548,15 @@ whose `cache` run passed:
 That run's job `boot (aarch64-linux)` boots a NixOS system with the
 module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
 the service's user lingers, the runner's unit starts with no login, and
-each tool of the set answers its version. A NixOS host pins a tag
-whose boot passed.
+each tool of the set answers its version. The boot also starts one
+place with the set's Flume, on a repository of the box's own: its agent
+is Flume's stand-in for Claude Code, under an account that names it as
+a host's account names Claude Code, a Nix wrapper first on the
+account's `PATH`, while the user's own `PATH` finds another `claude`
+first, and the user logs in by zsh under NixOS's own startup files. The
+boot passes only once the place's one stage ends delivered at its first
+start (`the-boot-starts-a-place-before-a-set-reaches-a-box`). A NixOS
+host pins a tag whose boot passed.
 
 A release's notes name, after git-cliff's groups of its commits, each
 step that a host takes by hand to move to it, under **Moving a host**,
