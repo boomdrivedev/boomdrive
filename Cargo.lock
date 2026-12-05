@@ -165,7 +165,7 @@ dependencies = [
 
 [[package]]
 name = "boomdrive"
-version = "0.0.0"
+version = "0.48.0"
 dependencies = [
  "base64 0.22.1",
  "boomdrive-control",
@@ -199,7 +199,7 @@ dependencies = [
 
 [[package]]
 name = "boomdrive-control"
-version = "0.0.0"
+version = "0.48.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -208,7 +208,7 @@ dependencies = [
 
 [[package]]
 name = "boomdrive-crew"
-version = "0.0.0"
+version = "0.48.0"
 dependencies = [
  "boomdrive-control",
  "libc",
@@ -223,7 +223,7 @@ dependencies = [
 
 [[package]]
 name = "boomdrive-hosted"
-version = "0.0.0"
+version = "0.48.0"
 dependencies = [
  "base64 0.22.1",
  "boomdrive-control",
