@@ -72,6 +72,21 @@ fn moved(commit: &str, view: bool) -> Vec<String> {
     lines
 }
 
+/// The one line a pass says of `path`'s view of `agentplot/flume`, left
+/// at `commit`, `count` commits behind `origin/main` (the views spec's "A
+/// left view's line names its commit and how far behind origin it is").
+fn left(path: &Path, commit: &str, count: u64) -> String {
+    let count = match count {
+        1 => "1 commit".to_string(),
+        count => format!("{count} commits"),
+    };
+    format!(
+        "agentplot/flume: view left at {}, at {}, {count} behind origin/main",
+        path.display(),
+        &commit[..7]
+    )
+}
+
 #[test]
 fn the_first_view() {
     let scratch = Scratch::new();
@@ -232,14 +247,21 @@ fn the_user_moved_it() {
     scratch.pass(&config);
     let view = view(&scratch);
     scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
-    let commit = origin.commit("main", "README", "three\n");
+    origin.commit("main", "README", "three\n");
 
     let (outcome, lines) = scratch.pass(&config);
 
     assert_eq!(outcome, Outcome::Kept);
-    assert_eq!(lines, moved(&commit, false));
+    assert_eq!(lines, [left(&view, &first, 2)]);
     assert_eq!(head(&scratch, &view), first);
     assert!(detached(&scratch, &view), "the view is on a branch");
+
+    origin.commit("main", "README", "four\n");
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, Vec::<String>::new(), "a left view is named again");
+    assert_eq!(head(&scratch, &view), first);
 }
 
 #[test]
@@ -255,8 +277,10 @@ fn back_where_the_runner_put_it() {
     scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
     let commit = origin.commit("main", "README", "three\n");
     let (_, lines) = scratch.pass(&config);
-    assert_eq!(lines, moved(&commit, false));
+    assert_eq!(lines, [left(&view, &away, 2)]);
     assert_eq!(head(&scratch, &view), away);
+    let (_, lines) = scratch.pass(&config);
+    assert_eq!(lines, Vec::<String>::new(), "a left view is named again");
 
     scratch.git(&view, &["switch", "--quiet", "--detach", &put]);
     let (outcome, lines) = scratch.pass(&config);
@@ -282,12 +306,19 @@ fn an_uncommitted_change() {
     let view = view(&scratch);
     let put = head(&scratch, &view);
     std::fs::write(view.join("README"), "mine\n").expect("a change in the view");
-    let commit = origin.commit("main", "README", "two\n");
+    origin.commit("main", "README", "two\n");
 
     let (outcome, lines) = scratch.pass(&config);
 
     assert_eq!(outcome, Outcome::Kept);
-    assert_eq!(lines, moved(&commit, false));
+    assert_eq!(lines, [left(&view, &put, 1)]);
+    assert_eq!(head(&scratch, &view), put);
+    assert_eq!(read(&view.join("README")), "mine\n");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, Vec::<String>::new(), "a left view is named again");
     assert_eq!(head(&scratch, &view), put);
     assert_eq!(read(&view.join("README")), "mine\n");
 }
@@ -302,12 +333,12 @@ fn on_a_branch() {
     let put = head(&scratch, &view);
     scratch.git(&view, &["switch", "--quiet", "--create", "mine"]);
 
-    for text in ["two\n", "three\n"] {
-        let commit = origin.commit("main", "README", text);
+    for (text, said) in [("two\n", vec![left(&view, &put, 1)]), ("three\n", vec![])] {
+        origin.commit("main", "README", text);
         let (outcome, lines) = scratch.pass(&config);
 
         assert_eq!(outcome, Outcome::Kept);
-        assert_eq!(lines, moved(&commit, false));
+        assert_eq!(lines, said);
         assert_eq!(
             scratch.git(&view, &["symbolic-ref", "HEAD"]),
             "refs/heads/mine"
@@ -649,4 +680,302 @@ fn a_new_root_an_owners_workspace_from_before() {
     let (outcome, lines) = scratch.pass(&asking("~/src"));
     assert_eq!(outcome, Outcome::Kept);
     assert_eq!(lines, Vec::<String>::new());
+}
+
+/// Commits `text` at `file` in the view at `view`, on whatever its HEAD
+/// names, as the user would, and gives the commit.
+fn commit_in_view(scratch: &Scratch, view: &Path, file: &str, text: &str) -> String {
+    std::fs::write(view.join(file), text).expect("a file of the user's");
+    scratch.git(view, &["add", file]);
+    scratch.git(view, &["commit", "--quiet", "-m", "the user's"]);
+    head(scratch, view)
+}
+
+/// The views spec's "On a branch of the user's": the view on `mine` at
+/// the user's commit is named left two commits behind, and stays on
+/// `mine` with that commit.
+#[test]
+fn on_a_branch_of_the_users() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    scratch.git(&view, &["switch", "--quiet", "--create", "mine"]);
+    let mine = commit_in_view(&scratch, &view, "notes", "mine\n");
+    origin.commit("main", "README", "two\n");
+    origin.commit("main", "README", "three\n");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, [left(&view, &mine, 2)]);
+    assert_eq!(
+        scratch.git(&view, &["symbolic-ref", "HEAD"]),
+        "refs/heads/mine"
+    );
+    assert_eq!(head(&scratch, &view), mine);
+    assert_eq!(read(&view.join("notes")), "mine\n");
+    assert_eq!(read(&view.join("README")), "a scratch repository\n");
+}
+
+/// The views spec's "Never recorded as the runner's": with no commit
+/// recorded, the view is left where it was and named one commit behind.
+#[test]
+fn never_recorded_as_the_runners() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    let put = head(&scratch, &view);
+    let bare = scratch.clone_of("agentplot/flume");
+    scratch.git(&bare, &["update-ref", "-d", "refs/boomdrive/view"]);
+    origin.commit("main", "README", "two\n");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, [left(&view, &put, 1)]);
+    assert_eq!(head(&scratch, &view), put);
+    assert!(detached(&scratch, &view), "the view is on a branch");
+    assert_eq!(read(&view.join("README")), "a scratch repository\n");
+}
+
+/// The views spec's "Left with an uncommitted change": the view held
+/// where the runner put it by a tracked change is named one commit
+/// behind, and the change is as it was.
+#[test]
+fn left_with_an_uncommitted_change() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    let put = head(&scratch, &view);
+    std::fs::write(view.join("README"), "mine\n").expect("a change in the view");
+    origin.commit("main", "README", "two\n");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, [left(&view, &put, 1)]);
+    assert_eq!(head(&scratch, &view), put);
+    assert!(detached(&scratch, &view), "the view is on a branch");
+    assert_eq!(read(&view.join("README")), "mine\n");
+}
+
+/// The views spec's "A view at origin's tip is not left": a branch of the
+/// user's at origin's tip is said nothing of.
+#[test]
+fn a_view_at_origins_tip_is_not_left() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    let put = head(&scratch, &view);
+    scratch.git(&view, &["switch", "--quiet", "--create", "mine"]);
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, Vec::<String>::new());
+    assert_eq!(
+        scratch.git(&view, &["symbolic-ref", "HEAD"]),
+        "refs/heads/mine"
+    );
+    assert_eq!(head(&scratch, &view), put);
+}
+
+/// The views spec's "Moved by the user": the view the runner put at
+/// origin's tip `c2`, moved by the user to `c1`, is named in exactly its
+/// line and stays detached at `c1`.
+#[test]
+fn moved_by_the_user() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let c1 = origin.tip("main");
+    origin.commit("main", "README", "two\n");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(
+        lines,
+        [format!(
+            "agentplot/flume: view left at {}, at {}, 1 commit behind origin/main",
+            view.display(),
+            &c1[..7]
+        )]
+    );
+    assert_eq!(head(&scratch, &view), c1);
+    assert!(detached(&scratch, &view), "the view is on a branch");
+    assert_eq!(read(&view.join("README")), "a scratch repository\n");
+}
+
+/// The views spec's "Ahead of origin": a commit of the user's on origin's
+/// tip is named `0 commits behind origin/main`.
+#[test]
+fn ahead_of_origin() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    scratch.git(&view, &["switch", "--quiet", "--create", "mine"]);
+    let mine = commit_in_view(&scratch, &view, "notes", "mine\n");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(
+        lines,
+        [format!(
+            "agentplot/flume: view left at {}, at {}, 0 commits behind origin/main",
+            view.display(),
+            &mine[..7]
+        )]
+    );
+    assert_eq!(
+        scratch.git(&view, &["symbolic-ref", "HEAD"]),
+        "refs/heads/mine"
+    );
+    assert_eq!(head(&scratch, &view), mine);
+    assert_eq!(read(&view.join("notes")), "mine\n");
+}
+
+/// The views spec's "Origin moves on past a left view": a view named left
+/// at `c1` is said nothing of at the next two passes, origin gaining a
+/// commit before each.
+#[test]
+fn origin_moves_on_past_a_left_view() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let c1 = origin.tip("main");
+    origin.commit("main", "README", "two\n");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
+    let (_, lines) = scratch.pass(&config);
+    assert_eq!(lines, [left(&view, &c1, 1)]);
+
+    for text in ["three\n", "four\n"] {
+        origin.commit("main", "README", text);
+        let (outcome, lines) = scratch.pass(&config);
+
+        assert_eq!(outcome, Outcome::Kept);
+        assert_eq!(lines, Vec::<String>::new(), "a left view is named again");
+        assert_eq!(head(&scratch, &view), c1);
+        assert!(detached(&scratch, &view), "the view is on a branch");
+        assert_eq!(read(&view.join("README")), "a scratch repository\n");
+    }
+}
+
+/// The views spec's "Moved again by the user": a view named left at `c1`,
+/// then moved by the user to `c0`, is named left at `c0` once.
+#[test]
+fn moved_again_by_the_user() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let c0 = origin.tip("main");
+    let c1 = origin.commit("main", "README", "two\n");
+    origin.commit("main", "README", "three\n");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    scratch.git(&view, &["switch", "--quiet", "--detach", &c1]);
+    let (_, lines) = scratch.pass(&config);
+    assert_eq!(lines, [left(&view, &c1, 1)]);
+    scratch.git(&view, &["switch", "--quiet", "--detach", &c0]);
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, [left(&view, &c0, 2)]);
+    assert_eq!(head(&scratch, &view), c0);
+    assert!(detached(&scratch, &view), "the view is on a branch");
+    assert_eq!(read(&view.join("README")), "a scratch repository\n");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, Vec::<String>::new(), "a left view is named again");
+    assert_eq!(head(&scratch, &view), c0);
+}
+
+/// The views spec's "Moved again by the runner": a view named left at
+/// `c0`, moved back by the user to `c1`, where the runner put it, is moved
+/// to origin's `c2` with the move's line alone; moved to `c0` again, it is
+/// named left again.
+#[test]
+fn moved_again_by_the_runner() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let c0 = origin.tip("main");
+    let c1 = origin.commit("main", "README", "two\n");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    assert_eq!(head(&scratch, &view), c1);
+    scratch.git(&view, &["switch", "--quiet", "--detach", &c0]);
+    let (_, lines) = scratch.pass(&config);
+    assert_eq!(lines, [left(&view, &c0, 1)]);
+    let c2 = origin.commit("main", "README", "three\n");
+    scratch.git(&view, &["switch", "--quiet", "--detach", &c1]);
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, moved(&c2, true));
+    assert_eq!(head(&scratch, &view), c2);
+
+    scratch.git(&view, &["switch", "--quiet", "--detach", &c0]);
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, [left(&view, &c0, 2)]);
+    assert_eq!(head(&scratch, &view), c0);
+    assert!(detached(&scratch, &view), "the view is on a branch");
+    assert_eq!(read(&view.join("README")), "a scratch repository\n");
+}
+
+/// The views spec's "Put at origin's tip by the user": a view named left
+/// on the user's branch, then put by the user at `origin/main`, is said
+/// nothing of; once origin moves on, it is named left at the commit the
+/// user put it at.
+#[test]
+fn put_at_origins_tip_by_the_user() {
+    let scratch = Scratch::new();
+    let origin = scratch.origin("agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    let view = view(&scratch);
+    scratch.git(&view, &["switch", "--quiet", "--create", "mine"]);
+    let mine = commit_in_view(&scratch, &view, "notes", "mine\n");
+    let tip = origin.commit("main", "README", "two\n");
+    let (_, lines) = scratch.pass(&config);
+    assert_eq!(lines, [left(&view, &mine, 1)]);
+    scratch.git(&view, &["switch", "--quiet", "--detach", "origin/main"]);
+    assert_eq!(head(&scratch, &view), tip);
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, Vec::<String>::new());
+    assert_eq!(head(&scratch, &view), tip);
+
+    origin.commit("main", "README", "three\n");
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(lines, [left(&view, &tip, 1)]);
+    assert_eq!(head(&scratch, &view), tip);
+    assert!(detached(&scratch, &view), "the view is on a branch");
+    assert_eq!(read(&view.join("README")), "two\n");
 }

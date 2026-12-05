@@ -103,6 +103,42 @@ pub fn decide(facts: &ViewFacts) -> ViewAct {
     }
 }
 
+/// The HEAD of the view the runner leaves away from origin, none where
+/// it does not (the views spec's "The runner names each view it leaves
+/// away from origin"; design Decision 1 of the change
+/// the-runner-names-a-view-it-leaves): a worktree of the clone that
+/// [`decide`] leaves, where origin names a default branch and the
+/// worktree's HEAD is not at its commit. Such a view is on a branch, at a
+/// commit other than the one recorded, at a commit with none recorded, or
+/// holding a tracked change. A view at origin's tip is not left, on a
+/// branch or not.
+pub fn left(facts: &ViewFacts) -> Option<String> {
+    let (Stands::Worktree(checkout), Some(target)) = (&facts.stands, &facts.target) else {
+        return None;
+    };
+    (decide(facts) == ViewAct::Leave && checkout.head != *target).then(|| checkout.head.clone())
+}
+
+/// How far the view whose HEAD is `head` stands behind origin's default
+/// branch `default`, read in the clone `bare` after its fetch: the count
+/// of commits `refs/remotes/origin/<default>` reaches and `head` does not,
+/// 0 for a view ahead of origin's tip (design Decision 2 of the change
+/// the-runner-names-a-view-it-leaves). A worktree shares the clone's
+/// objects, so `head` is there even on a branch of the user's own.
+pub fn behind(git: &Git, bare: &Path, head: &str, default: &str) -> Result<u64, Words> {
+    let said = git.run(
+        At::GitDir(bare),
+        [
+            "rev-list",
+            "--count",
+            &format!("{head}..refs/remotes/origin/{default}"),
+        ],
+    )?;
+    said.trim()
+        .parse()
+        .map_err(|_| Words(format!("git rev-list --count said {:?}", said.trim())))
+}
+
 /// What stands where the runner last made or moved the view, once the
 /// repository root no longer gives that path.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -353,6 +389,69 @@ pub fn record(git: &Git, bare: &Path, path: &Path, commit: &str) -> Result<(), W
 #[cfg(test)]
 mod tests {
     use super::*;
+    use proptest::prelude::*;
+
+    /// One of a few commits, so that a HEAD, a recorded commit and a
+    /// target meet as often as they differ.
+    fn a_commit() -> impl Strategy<Value = String> {
+        prop_oneof![Just("c0"), Just("c1"), Just("c2")].prop_map(str::to_string)
+    }
+
+    /// Anything that can stand at a view's path.
+    fn stands() -> impl Strategy<Value = Stands> {
+        prop_oneof![
+            any::<bool>().prop_map(|registered| Stands::Missing { registered }),
+            Just(Stands::Other),
+            (any::<bool>(), a_commit(), any::<bool>()).prop_map(|(detached, head, changed)| {
+                Stands::Worktree(Checkout {
+                    detached,
+                    head,
+                    changed,
+                })
+            }),
+        ]
+    }
+
+    /// Any facts of a view.
+    fn view_facts() -> impl Strategy<Value = ViewFacts> {
+        (
+            stands(),
+            proptest::option::of(a_commit()),
+            proptest::option::of(a_commit()),
+        )
+            .prop_map(|(stands, recorded, target)| ViewFacts {
+                stands,
+                recorded,
+                target,
+            })
+    }
+
+    proptest! {
+        /// A view is left exactly where it is a worktree of the clone
+        /// that the runner leaves, origin names a default branch, and its
+        /// HEAD is not at that branch's commit: on a branch, away from the
+        /// recorded commit, with none recorded or holding a tracked change
+        /// (the views spec's "The runner names each view it leaves away
+        /// from origin"; design Decision 1 of the change
+        /// the-runner-names-a-view-it-leaves).
+        #[test]
+        fn a_view_is_left_where_it_is_not_moved_and_not_at_origin(facts in view_facts()) {
+            let expected = match (&facts.stands, &facts.target) {
+                (Stands::Worktree(checkout), Some(target)) => {
+                    let moved_by_the_runner = checkout.detached
+                        && facts.recorded.as_ref() == Some(&checkout.head)
+                        && !checkout.changed;
+                    (!moved_by_the_runner && checkout.head != *target)
+                        .then(|| checkout.head.clone())
+                }
+                _ => None,
+            };
+            if expected.is_some() {
+                prop_assert_eq!(decide(&facts), ViewAct::Leave);
+            }
+            prop_assert_eq!(left(&facts), expected);
+        }
+    }
 
     fn checkout(detached: bool, head: &str, changed: bool) -> Stands {
         Stands::Worktree(Checkout {

@@ -1,0 +1,4 @@
+exit 1
+--- stdout
+--- stderr
+boomdrive status: status missing at <data>/status.json: the runner has made no pass with this data directory

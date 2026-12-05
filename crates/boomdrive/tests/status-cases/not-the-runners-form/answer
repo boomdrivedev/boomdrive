@@ -1,0 +1,4 @@
+exit 1
+--- stdout
+--- stderr
+boomdrive status: status not read at <data>/status.json: it is not the runner's status: missing field `view` at line 1 column 38
