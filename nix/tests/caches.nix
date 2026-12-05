@@ -1,15 +1,22 @@
 # The service-modules spec's cases on the host's check caches (design
 # Decisions 3 to 6 of the change
-# an-agents-checks-share-the-hosts-caches-with-the-merge-queue): the
-# switch, `services.boomdrive.caches.enable`, the caches' folder, the
-# two compiler cache servers' jobs, sluice's `[[caches]]` entries and the
-# refusal of a host's own entry for them and the login lines, read from
-# each platform's system, none of them with the switch off, and README's
-# example of them, examples/caches.nix. Each case runs on nix-darwin and on NixOS,
-# unless it names a platform.
+# an-agents-checks-share-the-hosts-caches-with-the-merge-queue, and
+# Decisions 1 to 3 of the change
+# the-places-cache-server-sees-the-queues-writes): the switch,
+# `services.boomdrive.caches.enable`, the caches' folder, the two compiler
+# cache servers' jobs, the places' server's refresh, sluice's `[[caches]]`
+# entries and the refusal of a host's own entry for them and the login
+# lines with rustc's wrapper, read from each platform's system, none of
+# them with the switch off, and README's example of them,
+# examples/caches.nix. Each case runs on nix-darwin and on NixOS, unless
+# it names a platform. caches-refresh.sh holds the refresh's own cases.
 t:
 let
   inherit (t) lib outputs;
+
+  # The modules' own file, for the wrapper that the login lines name, whose
+  # text a case reads.
+  caches = import ../modules/caches.nix { inherit lib; };
 
   platforms = {
     "nix-darwin" = {
@@ -249,12 +256,111 @@ let
       job != null && job.unit.serviceConfig.Restart or null == "always"
     ) "the NixOS system's boomdrive-sccache-queue is not restarted always";
 
+  # The places' server, twice the queue's size (Decision 3 of the change
+  # the-places-cache-server-sees-the-queues-writes).
   places =
     platform:
     { system, dir, ... }:
     runs platform (system { }) "boomdrive-sccache-places" (
-      serverOf dir "sccache-places.sock" "READ_ONLY" { }
+      serverOf dir "sccache-places.sock" "READ_ONLY" { SCCACHE_CACHE_SIZE = "40G"; }
     );
+
+  # The places' server's refresh in `evaluated`, as each platform declares
+  # it, or null where it declares none: its unit, its timer on NixOS and
+  # its program (Decision 1 of the change
+  # the-places-cache-server-sees-the-queues-writes).
+  refreshJobOf =
+    platform: evaluated:
+    let
+      inherit (evaluated) config;
+      name = "boomdrive-sccache-places-refresh";
+      unit =
+        if platform == "nix-darwin" then
+          config.launchd.user.agents.${name}.serviceConfig or null
+        else
+          config.systemd.user.services.${name} or null;
+    in
+    if unit == null then
+      null
+    else
+      {
+        inherit unit;
+        timer = config.systemd.user.timers.${name} or null;
+        program = builtins.unsafeDiscardStringContext (
+          if platform == "nix-darwin" then lib.elemAt unit.ProgramArguments 2 else unit.script
+        );
+      };
+
+  # The refresh runs caches-refresh.sh by /bin/sh with flock, the
+  # package's sccache, socat, the places' lock and the places' socket,
+  # every 300 seconds, never kept alive, on nix-darwin as a launchd user
+  # agent whose line waits for /nix/store, and on NixOS as a user service
+  # that runs to its end, for the set's user alone, which a user timer of
+  # its own starts.
+  refresh =
+    platform:
+    { system, dir, ... }:
+    let
+      evaluated = system { };
+      job = refreshJobOf platform evaluated;
+      what = "the ${platform} system's boomdrive-sccache-places-refresh";
+      inherit (evaluated) pkgs;
+      program = builtins.unsafeDiscardStringContext (
+        lib.escapeShellArgs [
+          "exec"
+          "/bin/sh"
+          "${../modules/caches-refresh.sh}"
+          (lib.getExe' pkgs.flock "flock")
+          (lib.getExe' pkgs.sccache "sccache")
+          (lib.getExe' pkgs.socat "socat")
+          "${dir}/sccache-places.lock"
+          "${dir}/sccache-places.sock"
+        ]
+      );
+    in
+    if job == null then
+      [ "the ${platform} system declares no boomdrive-sccache-places-refresh" ]
+    else
+      failsNone "the ${platform} system with the runner" evaluated
+      ++ (
+        if platform == "nix-darwin" then
+          t.expect (
+            job.program == "/bin/wait4path /nix/store && ${program}"
+            &&
+              lib.take 2 job.unit.ProgramArguments == [
+                "/bin/sh"
+                "-c"
+              ]
+          ) "${what}'s program is ${job.program}, not ${program} after waiting for /nix/store by /bin/sh"
+          ++
+            t.expect (job.unit.StartInterval or null == 300)
+              "${what} is not started every 300 seconds: ${builtins.toJSON (job.unit.StartInterval or null)}"
+          ++ t.expect (
+            builtins.elem (job.unit.KeepAlive or null) [
+              null
+              false
+            ]
+            && builtins.elem (job.unit.RunAtLoad or null) [
+              null
+              false
+            ]
+          ) "${what} is kept alive or run at load"
+        else
+          t.expect (job.program == program) "${what}'s program is ${job.program}, not ${program}"
+          ++ t.expect (
+            job.unit.serviceConfig.Type or null == "oneshot"
+          ) "${what} is not a service that runs to its end"
+          ++ t.expect (job.unit.unitConfig.ConditionUser or null == "alice") "${what} is not for alice alone"
+          ++ t.expect (
+            job.unit.wantedBy or [ ] == [ ] && job.unit.serviceConfig.Restart or "no" == "no"
+          ) "${what} is started otherwise than by its timer"
+          ++ t.expect (
+            job.timer != null
+            && builtins.elem "timers.target" job.timer.wantedBy
+            && job.timer.unitConfig.ConditionUser or null == "alice"
+            && job.timer.timerConfig.OnUnitActiveSec or null == "300s"
+          ) "${what} has no timer wanted by timers.target, for alice alone, every 300s"
+      );
 
   # sluice's caches in `evaluated`, each entry as sluice's module merges
   # it, or the string "unread".
@@ -382,6 +488,8 @@ let
       evaluated = system (import ./examples/caches.nix);
       queue = jobOf platform evaluated "boomdrive-sccache-queue";
       size = if queue == null then null else queue.sccache.SCCACHE_CACHE_SIZE or null;
+      places = jobOf platform evaluated "boomdrive-sccache-places";
+      placesSize = if places == null then null else places.sccache.SCCACHE_CACHE_SIZE or null;
       read = cachesOf evaluated;
     in
     failsNone what evaluated
@@ -389,6 +497,9 @@ let
     ++ t.expect (
       size == "50G"
     ) "${what}'s queue's server keeps the compiler cache to ${builtins.toJSON size}, not 50G"
+    ++ t.expect (
+      placesSize == "100G"
+    ) "${what}'s places' server lists the compiler cache up to ${builtins.toJSON placesSize}, not 100G"
     ++ lib.concatMap (holds what evaluated) [
       {
         dir = "~/.cargo/registry";
@@ -403,7 +514,10 @@ let
     ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
 
   # The login lines in `evaluated`'s `environment.extraInit`: the four
-  # variables caches.sh reads, then its text (design Decision 4).
+  # variables caches.sh reads, then its text (design Decision 4). rustc's
+  # wrapper that they name runs the package's sccache while it holds the
+  # places' lock shared, closing the lock's descriptor in sccache (Decision
+  # 2 of the change the-places-cache-server-sees-the-queues-writes).
   inLogins =
     platform:
     {
@@ -414,17 +528,37 @@ let
     }:
     let
       evaluated = system { };
+      inherit (evaluated) pkgs;
       extraInit = builtins.unsafeDiscardStringContext evaluated.config.environment.extraInit;
-      sccache = builtins.unsafeDiscardStringContext (lib.getExe' evaluated.pkgs.sccache "sccache");
+      wrapper = caches.wrapperOf {
+        caches = evaluated.config.services.boomdrive.caches;
+        inherit pkgs;
+      };
+      path = builtins.unsafeDiscardStringContext "${wrapper}";
+      text = builtins.unsafeDiscardStringContext wrapper.text;
+      runs = builtins.unsafeDiscardStringContext ''
+        exec ${
+          lib.escapeShellArgs [
+            (lib.getExe' pkgs.flock "flock")
+            "-s"
+            "-o"
+            "${dir}/sccache-places.lock"
+            (lib.getExe' pkgs.sccache "sccache")
+          ]
+        } "$@"
+      '';
       lines = ''
         boomdrive_caches_home=${home}
-        boomdrive_caches_sccache=${sccache}
+        boomdrive_caches_wrapper=${path}
         boomdrive_caches_dir=${dir}/sccache
         boomdrive_caches_socket=${dir}/sccache-places.sock
       ''
       + builtins.readFile ../modules/caches.sh;
     in
-    t.expect (lib.hasInfix lines extraInit) "the ${platform} system's environment.extraInit holds no lines of caches.sh after ${home}, ${sccache}, ${dir}/sccache and ${dir}/sccache-places.sock: ${extraInit}";
+    t.expect (lib.hasInfix lines extraInit) "the ${platform} system's environment.extraInit holds no lines of caches.sh after ${home}, ${path}, ${dir}/sccache and ${dir}/sccache-places.sock: ${extraInit}"
+    ++ t.expect (
+      lib.hasPrefix "#!/bin/sh\n" text && lib.hasSuffix runs text
+    ) "the ${platform} system's rustc wrapper ${path} is ${text}, not /bin/sh ending by ${runs}";
 
   # With the switch off, no server's job, no entry of the set's in sluice's
   # caches and no login line of the caches.
@@ -448,7 +582,11 @@ let
         [
           "boomdrive-sccache-queue"
           "boomdrive-sccache-places"
+          "boomdrive-sccache-places-refresh"
         ]
+    ++ t.expect (
+      evaluated.config.systemd.user.timers.boomdrive-sccache-places-refresh or null == null
+    ) "${what} declares the timer boomdrive-sccache-places-refresh"
     ++ t.expect (
       read == null
       ||
@@ -474,6 +612,7 @@ onEach "The caches kept with the runner" kept
 // onEach "No caches without the runner or sluice" noRunnerOrSluice
 // onEach "A folder too deep for a socket" tooDeep
 // onEach "The places' server" places
+// onEach "The places' server's refresh" refresh
 // onEach "The compiler cache's entry" compilerEntry
 // onEach "moon's cache's entry" moonEntry
 // onEach "A host's other caches beside the set's" beside

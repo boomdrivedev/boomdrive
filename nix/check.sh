@@ -7,9 +7,10 @@
 # neither the network nor the nix daemon, which the gate's sandbox denies.
 # Its configuration, caches and state are a scratch folder's, never the
 # host's or the home's. The test also runs the activation's cases,
-# nix/tests/activate.sh, the way in's, nix/tests/way-in.sh, and the login
-# lines' of the check caches, nix/tests/caches.sh, by sh in scratch
-# folders. Each failure is one line, nix: <case>: <what>.
+# nix/tests/activate.sh, the way in's, nix/tests/way-in.sh, the login
+# lines' of the check caches, nix/tests/caches.sh, and the places'
+# compiler cache server's refresh's, nix/tests/caches-refresh.sh, by sh in
+# scratch folders. Each failure is one line, nix: <case>: <what>.
 set -eu
 
 case ${1:-} in
@@ -46,7 +47,8 @@ if [ "$check" = test ]; then
   activation=$(sh nix/tests/activate.sh)
   wayIn=$(sh nix/tests/way-in.sh)
   caches=$(sh nix/tests/caches.sh)
-  failures=$(printf '%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" | sed '/^$/d')
+  refresh=$(sh nix/tests/caches-refresh.sh)
+  failures=$(printf '%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then
