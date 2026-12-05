@@ -30,11 +30,11 @@ claims that bind the site's work:
   reference, glossary, quick start, the site's design and its archived changes
   name none of ours, and no page presents a name of ours as the reader's own
   (`our-fleets-names-appear-only-on-measurement-and-field-note-pages`).
-- Each step of the quick start, `/start/`, shows its text as files under
-  `src/start/`, each on the page as it stands, and names the one test of the
-  gate that runs them: a reworded file runs as reworded at the gate, and the
-  test a step names is its writers' to keep, since no task reads a step's
-  page (`each-quick-start-step-is-files-a-gate-test-runs`, `no-task-reads-markdown`).
+- The quick start, `/start/`, is the one line a reader gives their coding
+  agent, naming crew's setup skill, `setting-up-crew`, which the site
+  publishes from crew's tree at the release the devenv shell pins. The
+  repository holds no copy of the skill's words, and no task reads them
+  (`the-quick-start-is-one-line-a-person-gives-their-agent`, `no-task-reads-markdown`).
 
 Working here:
 

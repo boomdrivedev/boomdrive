@@ -2,10 +2,8 @@
 //! `crew`, `herdr`, `launchctl`, `hostname`, `claude` and `pendingyou`,
 //! each a `sh` script in the scratch `stand` folder, which notes each
 //! call's arguments and answers what the test has put beside it (the
-//! setup spec; design Decision 5 of the change
-//! boomdrives-quick-start-takes-a-stranger-to-a-working-drive). setup's
-//! tests and the quick start's write the same ones. No test runs the
-//! host's own, and nothing reaches the network.
+//! setup spec). setup's tests write them. No test runs the host's own,
+//! and nothing reaches the network.
 
 use super::Scratch;
 use serde_json::{json, Value};

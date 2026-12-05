@@ -40,13 +40,16 @@ tasks:
     deps: ['~:install']
   # The site built into dist for the root of boomdrive.dev, where GitHub
   # Pages publishes it (site.6), its content's schemas and references
-  # holding. It shares the mutex astro
-  # with check, and runs with Astro's telemetry off, as check does.
+  # holding. It shares the mutex astro with check, and runs with Astro's
+  # telemetry off, as check does. It publishes crew's setup skill from the
+  # file the shell gives as BOOMDRIVE_CREW_SKILL
+  # (src/pages/start/setting-up-crew/SKILL.md.ts), so that path is an input
+  # too: a moved pin of crew's tree builds again.
   build:
     command: 'bun run build'
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-    inputs: ['src/**/*', 'public/**/*', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    inputs: ['src/**/*', 'public/**/*', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '$BOOMDRIVE_CREW_SKILL']
     outputs: ['dist']
     deps: ['~:install']
     tags: [check-fast]
@@ -54,11 +57,13 @@ tasks:
   # The site's tests (check-site.sh): the built pages' links, the pages'
   # and components' sources, which link through url(), the workflow pages,
   # the content kind's prompts and declaration (record 0045), the release
-  # command, and the quick start's built page and its files (site.8). It
-  # reads no Markdown file (record 0049).
+  # command, and the quick start's built page, the skill's file the build
+  # publishes, by its size alone, and the listing of src and public, which
+  # holds no copy of the skill (the quick-start spec). It reads no Markdown
+  # file (record 0049).
   test:
     command: 'sh check-site.sh'
-    inputs: ['dist/**/*', 'check-site.sh', 'src/**/*.astro', 'src/start/**/*', 'src/content/contexts/contexts.yaml', 'package.json', 'bun.lock', '/.config/flume.toml', '/.config/sluice.toml', '/.github/workflows/pages.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    inputs: ['dist/**/*', 'check-site.sh', 'src/**/*', 'public/**/*', 'src/content/contexts/contexts.yaml', 'package.json', 'bun.lock', '/.config/flume.toml', '/.config/sluice.toml', '/.github/workflows/pages.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:build']
     tags: [check-fast]
   # actionlint over the workflow pages, which publishes the site.

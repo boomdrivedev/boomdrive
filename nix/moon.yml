@@ -39,12 +39,11 @@ tasks:
     inputs: ['/nix/mac-sh.sh', '/nix/modules/*.sh', '/nix/packages/*.sh', '/devenv.nix', '/devenv.lock']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
-  # The evaluated tests of the change's specs, under nix/tests. The quick
-  # start's steps, site/src/start, are read by their paths, and README's
+  # The evaluated tests of the change's specs, under nix/tests. README's
   # examples are files of their own, nix/tests/examples: no case reads a
   # Markdown file (record 0049).
   test:
     command: 'sh nix/check.sh test'
-    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*', '/.github/workflows/**/*', '/.gitignore', '/site/src/start/**/*']
+    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*', '/.github/workflows/**/*', '/.gitignore']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}

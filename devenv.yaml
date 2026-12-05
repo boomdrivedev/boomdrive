@@ -11,3 +11,10 @@ inputs:
     inputs:
       nixpkgs:
         follows: nixpkgs
+  # crew's tree, not a flake, for the site's copy of crew's setup skill:
+  # devenv.nix gives its plugin/skills/setting-up-crew/SKILL.md to
+  # site:build as BOOMDRIVE_CREW_SKILL. Apart from the set's pin of crew in
+  # flake.lock, which is the set's crew package and modules.
+  crew:
+    url: github:boomdrivedev/crew/v0.69.0
+    flake: false
