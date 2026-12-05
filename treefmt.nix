@@ -41,6 +41,11 @@ in
     # formatter may change one (design Decision 6 of the change
     # the-one-install-adds-crew-and-takes-out-what-it-added).
     "install-cases/usage/**"
+    # The site's address's apply's refusals, as it gives them:
+    # site-address:test compares each refusal with its case's bytes, so no
+    # formatter may change one (design Decision 6 of the change
+    # the-site-serves-at-boomdrive-dev).
+    "site-address/apply-cases/**"
     # Drawn diagrams; no formatter keeps them stable.
     "*.svg"
     # The site's components: Biome formats only an .astro file's
@@ -60,6 +65,9 @@ in
     "site/node_modules/**"
     "site/dist/**"
     "site/.astro/**"
+    # The site's address's packages, which git ignores and
+    # site-address:install installs.
+    "site-address/node_modules/**"
     # The design models, in Allium: Allium has no formatter;
     # models:typecheck runs its checker over each model.
     "*.allium"
@@ -96,16 +104,18 @@ in
   # values, never as bytes, so its layout changes nothing they hold.
   programs.jsonfmt.enable = true;
 
-  # Biome formats the site's TypeScript, JavaScript and CSS (record 0038):
-  # `biome format`, not `biome check`, since a lint of the site's code
-  # would be a check of its own, not a formatter's side effect. jsonfmt
-  # keeps the site's JSON, as it keeps the tree's. Its settings are here,
-  # not in a biome.json, since treefmt-nix hands Biome a generated one;
-  # its package is the shell's, which devenv.nix pins.
+  # Biome formats the site's TypeScript, JavaScript and CSS (record 0038),
+  # and the site's address's TypeScript (site-address/): `biome format`,
+  # not `biome check`, since a lint of their code is a check of its own,
+  # not a formatter's side effect. jsonfmt keeps their JSON, as it keeps
+  # the tree's. Its settings are here, not in a biome.json, since
+  # treefmt-nix hands Biome a generated one; site-address/biome.json holds
+  # the same for the project's own format and lint tasks. Its package is
+  # the shell's, which devenv.nix pins.
   programs.biome.enable = true;
   programs.biome.formatCommand = "format";
-  # treefmt's `**/` needs a folder between, so the site's root has its
-  # own patterns, for astro.config.mjs.
+  # treefmt's `**/` needs a folder between, so each project's root has its
+  # own patterns, for astro.config.mjs and alchemy.run.ts.
   programs.biome.includes = [
     "site/**/*.ts"
     "site/**/*.mjs"
@@ -113,6 +123,8 @@ in
     "site/*.ts"
     "site/*.mjs"
     "site/*.css"
+    "site-address/**/*.ts"
+    "site-address/*.ts"
   ];
   programs.biome.settings.formatter = {
     indentStyle = "space";

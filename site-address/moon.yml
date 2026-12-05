@@ -1,0 +1,64 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+# The site's address, site-address/: the Alchemy program that declares
+# where Boomdrive's site is served, boomdrive.dev's records in Cloudflare
+# and the Pages site's custom domain on GitHub
+# (boomdrive-dev-serves-the-site-at-its-apex-and-each-live-stage-at-a-name-under-it).
+# Each check one task (one-task-per-check), run in site-address/ by the
+# tools devenv.nix pins (tools-at-their-pinned-versions). Each declares the
+# project's files the commit holds and the shell's files among its inputs
+# (a-tasks-key-names-only-files-the-commit-holds), so a candidate that
+# changes none of them replays its checks.
+language: 'typescript'
+layer: 'application'
+
+tasks:
+  # No layer: it checks nothing, and the tasks that need the packages run it
+  # first. It installs bun.lock's packages with no network, from bun's cache
+  # as the devenv shell fetched it outside the gate's sandbox by flume's
+  # site/packages.nix at the tag flake.lock names (scripts/install.sh), as
+  # site:install installs the site's.
+  install:
+    command: 'sh scripts/install.sh'
+    inputs: ['package.json', 'bun.lock', 'scripts/install.sh', '/flake.lock', '/nix/inputs.nix', '/devenv.nix', '/devenv.lock', '/.prototools']
+    options: {cache: false}
+  # Biome's layout of the project's TypeScript, by biome.json, which holds
+  # treefmt.nix's settings for Biome, writing nothing.
+  format:
+    command: 'biome format .'
+    inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # Biome's recommended rules over the project's TypeScript, by biome.json.
+  lint:
+    command: 'biome lint .'
+    inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # TypeScript's check of the program, its resource, its tests and its
+  # scripts, by the project's own typescript, with bun's types.
+  typecheck:
+    command: 'bun run typecheck'
+    inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    deps: ['~:install']
+    tags: [check-fast, check-static]
+  # bun's tests of each of the site-address spec's scenarios: the
+  # declaration, the Pages domain's resource against a stub of GitHub's API
+  # on Effect's test clock, and the apply with a stub alchemy and a stub gh
+  # in a scratch git repository, one table of apply-cases/ for its
+  # refusals. They reach no network and assert no bound on real time
+  # (a-gate-test-asserts-no-real-time-bound).
+  test:
+    command: 'bun run test'
+    inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'apply-cases/**/*', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    deps: ['~:install']
+    tags: [check-fast]
+  # No layer, never cached and never run in CI: the user's apply, from
+  # their Mac, signed in by their own logins, Alchemy's profile for
+  # Cloudflare and `gh` for GitHub, with the program's state outside every
+  # tree and clone (scripts/apply.sh). It runs alone, holding the terminal,
+  # for Alchemy's plan and its question. It passes on what follows `--`:
+  # `moon run site-address:apply -- -- --dry-run` shows the plan alone.
+  apply:
+    command: 'sh scripts/apply.sh'
+    inputs: ['*.ts', 'scripts/apply.sh', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    deps: ['~:install']
+    options: {cache: false, runInCI: false, interactive: true}

@@ -2,7 +2,7 @@
 
 Boomdrive's site, `site/` of boomdrivedev/boomdrive: the Method's principles,
 field notes, the fleet's measurements and the tools, an Astro site on bun
-served at `https://boomdrivedev.github.io/boomdrive/`. `docs/` holds its design
+served at the root of `https://boomdrive.dev`. `docs/` holds its design
 and plans; read `docs/site-design.md` first. The paths here are read from
 `site/`.
 
@@ -23,8 +23,8 @@ claims that bind the site's work:
   term there, never in `styles/` (those files are generated) (`the-glossary-is-the-sites-one-vocabulary`).
 - A change to what the site shows is content work, below (`a-change-to-what-the-site-shows-is-content-work`).
 - Every internal link goes through `url()` in `src/lib/url.ts`, never a bare
-  root path: the site is served under `/boomdrive/`, its repository's name
-  (`the-site-is-served-under-boomdrive-and-links-through-url`).
+  root path: the site is served at the root of `https://boomdrive.dev`
+  (`the-site-is-served-at-boomdrive-dev-and-links-through-url`).
 - Our own fleet's drives and machines are named only on the measurement and
   field-note pages and the content they are built from, as ours. The guides,
   reference, glossary, quick start, the site's design and its archived changes

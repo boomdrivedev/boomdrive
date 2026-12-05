@@ -60,6 +60,11 @@ let
   # the version with the lock.
   gitVersion = "2.55.0";
 
+  # gh, which site-address/scripts/apply.sh reads the user's GitHub token
+  # from (`gh auth token`) for the site's address's apply: nixpkgs' build,
+  # pinned by devenv.lock and asserted to be this version as git is.
+  ghVersion = "2.100.0";
+
   # recutils, whose recfix weir-branch runs on every record file it writes,
   # and so boomdrive-crew:test runs (design Decision 21): nixpkgs' build,
   # pinned by devenv.lock and asserted to be this version as git is.
@@ -246,6 +251,16 @@ let
     manifest = ./site/package.json;
   };
 
+  # The packages site-address/bun.lock locks, the Alchemy program's that
+  # declares the site's address, fetched by this shell outside the gate's
+  # sandbox by the same function at the same tag, from which
+  # site-address:install installs with no network, as site:install does.
+  siteAddressPackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
+    inherit pkgs lib;
+    lock = ./site-address/bun.lock;
+    manifest = ./site-address/package.json;
+  };
+
   # OpenSpec, which root:specs and root:changes validate with: flume's
   # release, built as nixpkgs builds its older one. Bump the version, then
   # each hash from the mismatch the build reports.
@@ -313,7 +328,7 @@ in
   # The system tools are this file's, pinned by devenv.lock, and the
   # release's flake.lock's; moon and Rust are .prototools', installed by
   # the boomdrive:proto:install task on entering the shell and activated by
-  # enterShell. git, recutils, OpenSpec, the nix project's tools, the
+  # enterShell. git, gh, recutils, OpenSpec, the nix project's tools, the
   # release's, the site's and clang-format are the releases pinned above,
   # never the host's (core.8).
   packages = [
@@ -322,6 +337,10 @@ in
     (
       assert pkgs.git.version == gitVersion;
       pkgs.git
+    )
+    (
+      assert pkgs.gh.version == ghVersion;
+      pkgs.gh
     )
     (
       assert pkgs.recutils.version == recutilsVersion;
@@ -395,11 +414,21 @@ in
   # (site/scripts/install.sh).
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
 
+  # The site's address's packages, given to site-address:install by their
+  # store path (site-address/scripts/install.sh).
+  env.BOOMDRIVE_SITE_ADDRESS_PACKAGES = "${siteAddressPackages}";
+
+  # Alchemy's telemetry off wherever the shell runs it, as the cloud's
+  # shell turns it off: site-address/scripts/apply.sh refuses to run
+  # without it.
+  env.ALCHEMY_TELEMETRY_DISABLED = "1";
+
   # crew's setup skill, from crew's tree at the tag devenv.yaml's input
   # `crew` names, given to site:build by its store path: the build publishes
-  # this file, as it stands, at /boomdrive/start/setting-up-crew/SKILL.md
-  # (src/pages/start/setting-up-crew/SKILL.md.ts). A new skill reaches the
-  # site by moving the input's tag and running `devenv update crew`.
+  # this file, as it stands, at /start/setting-up-crew/SKILL.md at the root
+  # of boomdrive.dev (src/pages/start/setting-up-crew/SKILL.md.ts). A new
+  # skill reaches the site by moving the input's tag and running
+  # `devenv update crew`.
   env.BOOMDRIVE_CREW_SKILL = "${inputs.crew}/plugin/skills/setting-up-crew/SKILL.md";
 
   # The set's Flume and sluice, given to the runner's tests by their paths
@@ -584,7 +613,7 @@ in
       devenv up -d site || exit 1
       for _ in $(seq 120); do
         if (exec 3<>"/dev/tcp/127.0.0.1/$SLUICE_PORT_WEB") 2>/dev/null; then
-          echo "http://127.0.0.1:$SLUICE_PORT_WEB/boomdrive/"
+          echo "http://127.0.0.1:$SLUICE_PORT_WEB/"
           exit 0
         fi
         sleep 0.5

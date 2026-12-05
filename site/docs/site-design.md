@@ -6,13 +6,18 @@ content in git and built with Astro.
 
 ## Decisions
 
-Plain Astro with content as Markdown and YAML in git, hosted on Cloudflare.
+Plain Astro with content as Markdown and YAML in git, served by GitHub Pages
+at `boomdrive.dev`, the domain's records in Cloudflare.
 
 - **The site is Boomdrive.** The name of the Method's home, of the fleet it
   measures and of the ecosystem (record 0040).
   MadSwan is the company and stays on the commercial side, and a personal
-  name would make this a blog (record 0039). The
-  domain is still open.
+  name would make this a blog (record 0039).
+- **Served at `boomdrive.dev`.** GitHub Pages serves the site at the domain's
+  apex, over HTTPS, and leads `www.boomdrive.dev` and the old
+  `github.io` address to it. Cloudflare holds the domain's records, which the
+  program in `site-address/` declares with the Pages site's custom domain
+  (`boomdrive-dev-serves-the-site-at-its-apex-and-each-live-stage-at-a-name-under-it`).
 - **Content in git** because the writers are us and our agents: a note is a
   pull request, reviewed at the gate, versioned with the Method.
 - **Typed content collections** give every page type a schema; a broken
@@ -171,8 +176,7 @@ then headwater and eddy, which notice, millpond, the inbox, flume, which
 launches an item's work in a worktree, sounding, which works a question
 to a conclusion, and sluice, which lands. Each tool has its own site at `boomdrivedev.github.io/<repo>/`
 and its design book at `boomdrivedev.github.io/blueprints/<book>/`; this site
-holds the hub every family site's footer links to,
-`boomdrivedev.github.io/boomdrive/tools/`.
+holds the hub every family site's footer links to, `boomdrive.dev/tools/`.
 
 - **The family is one list, and it is not ours.** Every member, its line,
   its place in the loop, its status, its site, its design book and its
@@ -515,5 +519,4 @@ agents were busy, what they were busy on, and what came out.
 ## Open questions
 
 - Is the Method's list of principles right (`method-outline.md`)?
-- The domain for Boomdrive?
 - Is a log a separate type from a field note, or a kind of note?

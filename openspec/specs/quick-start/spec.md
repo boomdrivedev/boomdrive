@@ -30,7 +30,7 @@ The line's block SHALL take its colours from the page's own tokens, carrying no 
 
 ### Requirement: The quick start is one line for a coding agent
 
-The site SHALL serve the quick start at `/boomdrive/start/`, titled `Quick start`, linked from the masthead's sections as `Start`. It SHALL open on a lede that says what the reader brings: an Apple silicon Mac, a GitHub account and Claude Code. Then it SHALL show the line in one block of its own, then the agent's steps, then the guide to the drive's first planning cycle, each a section of its own. The page SHALL hold no script.
+The site SHALL serve the quick start at `/start/` at the root of `boomdrive.dev`, titled `Quick start`, linked from the masthead's sections as `Start`. It SHALL open on a lede that says what the reader brings: an Apple silicon Mac, a GitHub account and Claude Code. Then it SHALL show the line in one block of its own, then the agent's steps, then the guide to the drive's first planning cycle, each a section of its own. The page SHALL hold no script.
 
 #### Scenario: The page in its order
 
@@ -40,7 +40,7 @@ The site SHALL serve the quick start at `/boomdrive/start/`, titled `Quick start
 #### Scenario: Reached from the masthead
 
 - **WHEN** `site:test` reads any built page
-- **THEN** its masthead links `/boomdrive/start/` as `Start`
+- **THEN** its masthead links `/start/` as `Start`
 
 ### Requirement: The page lists the agent's steps in order, with what each asks
 
@@ -62,16 +62,16 @@ The last section SHALL be a short guide, as one numbered list, to the drive's fi
 
 ### Requirement: The line names crew's setup skill at its address on the site
 
-The line SHALL be one line that the reader pastes into Claude Code, which asks it to set crew up on this Mac by crew's setup skill. It SHALL name the skill, `setting-up-crew`, and the skill's full address on the site, `https://boomdrivedev.github.io/boomdrive/start/setting-up-crew/SKILL.md`, which SHALL be the address where the built site holds the skill.
+The line SHALL be one line that the reader pastes into Claude Code, which asks it to set crew up on this Mac by crew's setup skill. It SHALL name the skill, `setting-up-crew`, and the skill's full address on the site, `https://boomdrive.dev/start/setting-up-crew/SKILL.md`, which SHALL be the address where the built site holds the skill.
 
 #### Scenario: The line and its address
 
 - **WHEN** `site:test` reads the built quick start's line and lists the built site
-- **THEN** the line's block holds one line, which names `setting-up-crew` and `https://boomdrivedev.github.io/boomdrive/start/setting-up-crew/SKILL.md`, and the built site holds `start/setting-up-crew/SKILL.md`
+- **THEN** the line's block holds one line, which names `setting-up-crew` and `https://boomdrive.dev/start/setting-up-crew/SKILL.md`, and the built site holds `start/setting-up-crew/SKILL.md`
 
 ### Requirement: The site publishes crew's setup skill as crew's tree holds it
 
-The site SHALL publish, at `/boomdrive/start/setting-up-crew/SKILL.md`, the file `plugin/skills/setting-up-crew/SKILL.md` of crew's tree at the release the devenv shell pins, as it stands. The shell SHALL fetch that tree outside the gate's sandbox and give the file's path as `BOOMDRIVE_CREW_SKILL`. The build SHALL fail, naming the variable, where it names no file. The site's sources SHALL hold no copy of the skill.
+The site SHALL publish, at `/start/setting-up-crew/SKILL.md`, the file `plugin/skills/setting-up-crew/SKILL.md` of crew's tree at the release the devenv shell pins, as it stands. The shell SHALL fetch that tree outside the gate's sandbox and give the file's path as `BOOMDRIVE_CREW_SKILL`. The build SHALL fail, naming the variable, where it names no file. The site's sources SHALL hold no copy of the skill.
 
 #### Scenario: Published from the shell's pin
 

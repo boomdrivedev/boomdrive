@@ -6,8 +6,8 @@ Method is kept current, field notes are dated and age honestly, and live fleet
 numbers show what is happening now.
 
 The site and the brand are Boomdrive (record 0040). The site is `site/` of
-boomdrivedev/boomdrive, served at `https://boomdrivedev.github.io/boomdrive/`; the
-domain is not chosen. Its paths below are read from `site/`.
+boomdrivedev/boomdrive, served at the root of `https://boomdrive.dev`. Its
+paths below are read from `site/`.
 
 ## What is here
 
