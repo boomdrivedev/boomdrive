@@ -4,9 +4,11 @@
 # whatever nixpkgs the host runs (design Decision 4); and `accounts` and
 # `settings`, the runner's file under its own names (core.46). `accounts`
 # names the host's accounts, each account's crew state repository and its
-# drives, each drive's machine and stream, and each drive's repositories
-# by owner (records 0028 and 0032), and the module writes the runner's
-# `accounts` from it, every level always written (accounts.nix); an
+# drives, each drive's machine and stream, each drive's repositories by
+# owner (records 0028 and 0032) and each drive's `cloud_id`, the id of its
+# drive in the cloud (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names),
+# and the module writes the runner's `accounts` from it, every level
+# always written and a drive's `cloud_id` where it is set (accounts.nix); an
 # account and a drive hold no key the module does not declare, so one
 # fails evaluation. A drive's stream and machine are given to Flume's
 # module (drives.nix), and with crew's module on its machine and its
@@ -125,8 +127,9 @@ let
     };
 
   # A drive, `[accounts.<account>.drives.<drive>]`: its machine, its
-  # stream and its repositories by owner, and nothing else, so a key the
-  # module does not declare fails evaluation, naming its option (core.5).
+  # stream, its repositories by owner and its `cloud_id`, and nothing else,
+  # so a key the module does not declare fails evaluation, naming its
+  # option (core.5).
   drive = types.submodule (
     { name, ... }:
     {
@@ -143,6 +146,7 @@ let
           example = lib.literalExpression ''{ boomdrivedev = [ "flume" "sluice" ]; }'';
           description = "Each repository the drive keeps, by its owner, the names of the owner's repositories in the order kept; a repository belongs to one drive. Written as their addresses, `<owner>/<name>`, owner by owner in the order of the owners' names.";
         };
+        cloud_id = unset types.nonEmptyStr "The id of the drive's drive in the cloud, as `host.toml` names it: the runner's `cloud_id`, written into the drive's table where it is set. Each launch in one of the drive's repositories goes to that drive in the cloud where an attachment of the host names it, and to the host's own drive, `local`, otherwise; none where unset, and each of the drive's places stays on the host (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).";
       };
     }
   );

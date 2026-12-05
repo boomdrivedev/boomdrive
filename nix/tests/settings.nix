@@ -132,6 +132,20 @@ in
   # "Only accounts": nothing set.
   empty = { };
 
+  # "A drive with its cloud id beside a drive with none": the account
+  # `own`, whose drive `home` keeps agentplot's flume and names the drive
+  # in the cloud `drv-a`, and whose drive `garden` keeps example's crew
+  # and names none.
+  cloud = {
+    accounts.own.drives = {
+      home = {
+        repositories.agentplot = [ "flume" ];
+        cloud_id = "drv-a";
+      };
+      garden.repositories.example = [ "crew" ];
+    };
+  };
+
   # "A host under a hosted control plane": the account `home`, whose drive
   # `garden` keeps the one repository the host keeps, served it, and the
   # account `work`, with no drive, none.

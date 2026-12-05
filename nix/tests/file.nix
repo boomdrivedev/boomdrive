@@ -8,7 +8,8 @@
 # the module does not declare, an owner and a name that make no address, a
 # drive's name under two accounts, or an address kept twice, fails it too
 # (record 0028), and so does an account's crew state repository that is no
-# address (record 0032). The App is named by `settings.forge`, its key file never
+# address (record 0032), and a drive's `cloud_id` of nothing
+# (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names). The App is named by `settings.forge`, its key file never
 # in the store and never a Nix path value (record 0007 as amended on
 # 2026-11-11).
 t:
@@ -124,6 +125,9 @@ let
   # An account's crew state repository that is no address.
   noAddress.accounts.own.state_repository = "example";
 
+  # A drive's cloud id of nothing.
+  cloudOfNothing.accounts.own.drives.home.cloud_id = "";
+
   ownersLines = lib.splitString "\n" (rendered owners);
   ownersAt = lib.lists.findFirstIndex (line: line == "[accounts.own.drives.home]") null ownersLines;
   ownersDrive = if ownersAt == null then [ ] else lib.drop (ownersAt + 1) ownersLines;
@@ -226,6 +230,12 @@ in
   ) "a key_file given as a Nix path value evaluates";
 
   "A host under a hosted control plane" = rendersAs "hosted";
+
+  "A drive with its cloud id beside a drive with none" = rendersAs "cloud";
+
+  "A cloud id of nothing" = t.expect (
+    !(builtins.tryEval (rendered cloudOfNothing)).success
+  ) "accounts.own.drives.home.cloud_id = \"\" renders";
 
   "A token in the hosted table" =
     t.expect (failures token != [ ]) "settings.control_plane.hosted.token evaluates"

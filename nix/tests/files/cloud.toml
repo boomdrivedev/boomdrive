@@ -1,0 +1,8 @@
+# Written by the boomdrive flake's module from services.boomdrive.accounts and services.boomdrive.settings; a change goes there.
+
+[accounts.own.drives.garden]
+repositories = ["example/crew"]
+
+[accounts.own.drives.home]
+cloud_id = "drv-a"
+repositories = ["agentplot/flume"]
