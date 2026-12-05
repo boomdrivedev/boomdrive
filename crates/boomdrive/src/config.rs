@@ -13,8 +13,10 @@
 //! file `--config` names or `config.toml`, and the local layer,
 //! `config.local.toml` in the runner's own configuration directory, read
 //! over it. The local layer sets only each drive's `repositories`, which
-//! add to the managed layer's, and in a control plane's table the keys its
-//! implementation lists, each replacing the managed layer's whole; a key
+//! add to the managed layer's, each drive's `cloud_id`, on a drive the
+//! managed layer names under the same account, replacing the managed
+//! layer's, and in a control plane's table the keys its implementation
+//! lists, each replacing the managed layer's whole; a key
 //! the managed layer's `pin` holds is passed over. A local file that sets
 //! any other key, is not TOML, or holds a value the runner's reading or
 //! the implementation's refuses, is not taken at all, and the managed
@@ -481,8 +483,10 @@ fn not_taken(alone: Config, keys: Vec<String>, fault: Option<String>) -> Config 
 /// it may not, or holds a value the runner's reading or the
 /// implementation's refuses; else each unit a pin holds passed over, each
 /// drive's repositories added (record 0028's amendment of 2026-11-07, the
-/// local layer's accounts) and each unit of a control plane's table set in
-/// place.
+/// local layer's accounts), each drive's `cloud_id` set on the managed
+/// layer's drive of that name under that account
+/// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`) and
+/// each unit of a control plane's table set in place.
 fn over(alone: Config, pins: &[Pin], text: &str, file: &Path) -> Config {
     let source = Source { text, file };
     let table: Table = match toml::from_str(text) {
@@ -497,6 +501,7 @@ fn over(alone: Config, pins: &[Pin], text: &str, file: &Path) -> Config {
     let mut merged = alone.clone();
     let mut passed_over = Vec::new();
     let mut drives_set: Vec<Vec<String>> = Vec::new();
+    let mut cloud_ids_set: Vec<(Vec<String>, Value)> = Vec::new();
     let mut set_in: Vec<&'static planes::Entry> = Vec::new();
     for (path, value) in found.units {
         if let Some(pin) = pins.iter().find(|pin| path.starts_with(&pin.path)) {
@@ -508,6 +513,9 @@ fn over(alone: Config, pins: &[Pin], text: &str, file: &Path) -> Config {
         }
         let refused = |words: String| format!("{}: `{}` {words}", file.display(), dotted(&path));
         match path.as_slice() {
+            [accounts, .., key] if accounts == "accounts" && key == "cloud_id" => {
+                cloud_ids_set.push((path, value));
+            }
             [accounts, ..] if accounts == "accounts" => drives_set.push(path),
             [_, word, key] => {
                 let Some(plane) = merged.control_plane.as_mut() else {
@@ -535,6 +543,12 @@ fn over(alone: Config, pins: &[Pin], text: &str, file: &Path) -> Config {
 
     if !drives_set.is_empty() {
         if let Err(fault) = add_drives(&mut merged.accounts, &drives_set, &source) {
+            return not_taken(alone, vec![], Some(fault));
+        }
+    }
+
+    for (path, value) in &cloud_ids_set {
+        if let Err(fault) = set_cloud_id(&mut merged.accounts, &alone.accounts, path, value, file) {
             return not_taken(alone, vec![], Some(fault));
         }
     }
@@ -591,17 +605,22 @@ impl Segment {
 
 /// Each key the local layer may set, by its path (design Decision 13;
 /// record 0009's amendment of 2026-11-07): each drive's `repositories`,
-/// `accounts.<account>.drives.<drive>.repositories`, and
+/// `accounts.<account>.drives.<drive>.repositories`, each drive's
+/// `cloud_id`, `accounts.<account>.drives.<drive>.cloud_id`
+/// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`), and
 /// `control_plane.<type>.<key>` for each key each implementation this
 /// binary carries lists.
 fn local_keys() -> Vec<Vec<Segment>> {
-    let mut keys = vec![vec![
-        Segment::Key("accounts"),
-        Segment::Name("account"),
-        Segment::Key("drives"),
-        Segment::Name("drive"),
-        Segment::Key("repositories"),
-    ]];
+    let drive_key = |key| {
+        vec![
+            Segment::Key("accounts"),
+            Segment::Name("account"),
+            Segment::Key("drives"),
+            Segment::Name("drive"),
+            Segment::Key(key),
+        ]
+    };
+    let mut keys = vec![drive_key("repositories"), drive_key("cloud_id")];
     for entry in &planes::PLANES {
         for key in entry.local_keys {
             keys.push(vec![
@@ -1280,6 +1299,62 @@ fn add_drives(
             }
         }
     }
+    Ok(())
+}
+
+/// Sets on `merged`'s drive the `cloud_id` the local layer, the file
+/// `file`, sets at `path`, `accounts.<account>.drives.<drive>.cloud_id`,
+/// to `value`, replacing the managed layer's or naming one where it names
+/// none (design Decision 2). The drive is looked up in `managed`, the
+/// managed layer's accounts alone, so a drive only the local layer
+/// declares takes none. The local layer's fault, naming the key by its
+/// dotted path and the drive: no drive of that name under that account in
+/// the managed layer, or a value that is not a string that is not empty.
+fn set_cloud_id(
+    merged: &mut [Account],
+    managed: &[Account],
+    path: &[String],
+    value: &Value,
+    file: &Path,
+) -> Result<(), String> {
+    let [_, account_name, _, drive_name, _] = path else {
+        unreachable!("a drive's cloud id is the fifth segment of its path");
+    };
+    let key = dotted(path);
+    let named = managed
+        .iter()
+        .find(|account| account.name == *account_name)
+        .is_some_and(|account| account.drives.iter().any(|drive| drive.name == *drive_name));
+    if !named {
+        return Err(format!(
+            "{}: `{key}` is set, but the managed layer names no drive `{drive_name}` under the \
+             account `{account_name}`: the local layer sets a drive's cloud id only on a drive \
+             the managed layer names",
+            file.display()
+        ));
+    }
+    let id = match value.as_str() {
+        Some(id) if !id.is_empty() => id.to_string(),
+        Some(_) => {
+            return Err(format!(
+                "{}: `{key}` is empty, in the drive `{drive_name}`: {CLOUD_ID_FORM}",
+                file.display()
+            ))
+        }
+        None => {
+            return Err(format!(
+                "{}: `{key}` is not a string, in the drive `{drive_name}`: {CLOUD_ID_FORM}",
+                file.display()
+            ))
+        }
+    };
+    let drive = merged
+        .iter_mut()
+        .filter(|account| account.name == *account_name)
+        .flat_map(|account| account.drives.iter_mut())
+        .find(|drive| drive.name == *drive_name)
+        .expect("the merged accounts hold each drive of the managed layer's");
+    drive.cloud_id = Some(id);
     Ok(())
 }
 
@@ -3142,6 +3217,193 @@ repositories = [\"example/app\"]
         );
     }
 
+    /// The cloud drive the drive `name` of the account `account` names in
+    /// `config`.
+    fn cloud_id_of(config: &Config, account: &str, name: &str) -> Option<String> {
+        config
+            .accounts
+            .iter()
+            .find(|held| held.name == account)
+            .and_then(|held| held.drives.iter().find(|drive| drive.name == name))
+            .and_then(|drive| drive.cloud_id.clone())
+    }
+
+    /// The configuration spec's "The local layer's cloud id": the local
+    /// layer names a cloud drive on a drive the managed layer names, which
+    /// names none.
+    #[test]
+    fn the_local_layers_cloud_id() {
+        let config = layers(
+            &in_drive("home", &["agentplot/flume"]),
+            Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            config.local,
+            LocalLayer::Taken {
+                passed_over: vec![]
+            }
+        );
+        assert_eq!(
+            drives_of(&config),
+            [drive("own", "home", &["agentplot/flume"])]
+        );
+        assert_eq!(
+            cloud_id_of(&config, "own", "home").as_deref(),
+            Some("drv-a")
+        );
+    }
+
+    /// The configuration spec's "A cloud id the local layer replaces".
+    #[test]
+    fn a_cloud_id_the_local_layer_replaces() {
+        let config = layers(
+            &format!(
+                "{}accounts.own.drives.home.cloud_id = \"drv-a\"\n",
+                in_drive("home", &["agentplot/flume"])
+            ),
+            Some("accounts.own.drives.home.cloud_id = \"drv-b\"\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            config.local,
+            LocalLayer::Taken {
+                passed_over: vec![]
+            }
+        );
+        assert_eq!(
+            cloud_id_of(&config, "own", "home").as_deref(),
+            Some("drv-b")
+        );
+    }
+
+    /// The configuration spec's "A cloud id on a drive only the local
+    /// layer names": the drive the local layer declares takes no cloud id,
+    /// and the whole local layer is not taken.
+    #[test]
+    fn a_cloud_id_on_a_drive_only_the_local_layer_names() {
+        let config = layers(
+            &in_drive("home", &["agentplot/flume"]),
+            Some(
+                "[accounts.own.drives.work]\nrepositories = [\"example/crew\"]\n\
+                 cloud_id = \"drv-a\"\n",
+            ),
+        )
+        .unwrap();
+        assert_eq!(
+            fault_of(&config),
+            format!(
+                "{LOCAL}: `accounts.own.drives.work.cloud_id` is set, but the managed layer \
+                 names no drive `work` under the account `own`: the local layer sets a drive's \
+                 cloud id only on a drive the managed layer names"
+            )
+        );
+        assert_eq!(kept(&config), ["agentplot/flume"]);
+        assert_eq!(
+            drives_of(&config),
+            [drive("own", "home", &["agentplot/flume"])]
+        );
+    }
+
+    /// The configuration spec's "A cloud id under another account".
+    #[test]
+    fn a_cloud_id_under_another_account() {
+        let config = layers(
+            &in_drive("home", &["agentplot/flume"]),
+            Some("accounts.client.drives.home.cloud_id = \"drv-a\"\n"),
+        )
+        .unwrap();
+        assert_eq!(
+            fault_of(&config),
+            format!(
+                "{LOCAL}: `accounts.client.drives.home.cloud_id` is set, but the managed layer \
+                 names no drive `home` under the account `client`: the local layer sets a \
+                 drive's cloud id only on a drive the managed layer names"
+            )
+        );
+        assert_eq!(cloud_id_of(&config, "own", "home"), None);
+    }
+
+    /// The configuration spec's "A local cloud id of nothing", and a value
+    /// that is no string alike.
+    #[test]
+    fn a_local_cloud_id_of_nothing() {
+        let managed = format!(
+            "{}accounts.own.drives.home.cloud_id = \"drv-a\"\n",
+            in_drive("home", &["agentplot/flume"])
+        );
+        for (value, what) in [("\"\"", "is empty"), ("7", "is not a string")] {
+            let config = layers(
+                &managed,
+                Some(&format!("accounts.own.drives.home.cloud_id = {value}\n")),
+            )
+            .unwrap();
+            assert_eq!(
+                fault_of(&config),
+                format!(
+                    "{LOCAL}: `accounts.own.drives.home.cloud_id` {what}, in the drive `home`: \
+                     a drive's cloud id is the id `host.toml` names its drive in the cloud by, \
+                     a string that is not empty"
+                ),
+                "{value}"
+            );
+            assert_eq!(
+                cloud_id_of(&config, "own", "home").as_deref(),
+                Some("drv-a")
+            );
+        }
+    }
+
+    /// The configuration spec's "A cloud id pinned": a pin of the key
+    /// passes it over and takes the drive's repositories, and a pin of the
+    /// drive or of `accounts` passes it over too.
+    #[test]
+    fn a_cloud_id_pinned() {
+        let local = format!(
+            "accounts.own.drives.home.cloud_id = \"drv-b\"\n{}",
+            in_drive("home", &["agentplot/sluice"])
+        );
+        let managed = |pin: &str| {
+            format!(
+                "pin = [\"{pin}\"]\n{}accounts.own.drives.home.cloud_id = \"drv-a\"\n",
+                in_drive("home", &["agentplot/flume"])
+            )
+        };
+        let config = layers(&managed("accounts.own.drives.home.cloud_id"), Some(&local)).unwrap();
+        assert_eq!(
+            cloud_id_of(&config, "own", "home").as_deref(),
+            Some("drv-a")
+        );
+        assert_eq!(kept(&config), ["agentplot/flume", "agentplot/sluice"]);
+        assert_eq!(
+            config.local,
+            LocalLayer::Taken {
+                passed_over: vec![PinnedKey {
+                    key: "accounts.own.drives.home.cloud_id".to_string(),
+                    pin: "accounts.own.drives.home.cloud_id".to_string(),
+                }]
+            }
+        );
+        for pin in ["accounts.own.drives.home", "accounts"] {
+            let config = layers(&managed(pin), Some(&local)).unwrap();
+            assert_eq!(
+                cloud_id_of(&config, "own", "home").as_deref(),
+                Some("drv-a"),
+                "{pin}"
+            );
+            let LocalLayer::Taken { passed_over } = &config.local else {
+                panic!("not taken: {:?}", config.local);
+            };
+            assert!(
+                passed_over.contains(&PinnedKey {
+                    key: "accounts.own.drives.home.cloud_id".to_string(),
+                    pin: pin.to_string(),
+                }),
+                "{pin}: {passed_over:?}"
+            );
+        }
+    }
+
     /// The configuration spec's "A drive only the local layer names": a
     /// drive, and an account, the managed layer does not name are
     /// declared by the local layer, after the managed layer's, in the
@@ -3699,6 +3961,7 @@ repositories = [\"example/app\"]
                     format!(
                         "{FILE}:1: `pin` entry \"{pin}\" names no key a local layer may set: \
                          those are `accounts.<account>.drives.<drive>.repositories`, \
+                         `accounts.<account>.drives.<drive>.cloud_id`, \
                          `control_plane.crew.partitions`, `control_plane.hosted.partitions`, \
                          and a table holding one"
                     )
