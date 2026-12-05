@@ -11,12 +11,12 @@ With the caches on, the modules SHALL run a second sccache server the same way, 
 
 ### Requirement: Every login of the set's user reads the check caches and writes none
 
-With the caches on, the modules SHALL put lines in `environment.extraInit` that, in a login shell whose `HOME` is the set's user's home, export `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and `MOON_CACHE=read`, and, where the places' socket is a socket, `RUSTC_WRAPPER` rustc's wrapper `boomdrive-sccache-places`, `SCCACHE_DIR` the compiler cache, `SCCACHE_SERVER_UDS` the places' socket and `SCCACHE_LOCAL_RW_MODE=READ_ONLY`. The wrapper SHALL run the package's `sccache` while it holds the places' lock, `<dir>/sccache-places.lock`, shared, closing the lock's descriptor in `sccache`. A shell of another `HOME` SHALL keep its environment.
+With the caches on, the modules SHALL put lines in `environment.extraInit` that, in a login shell whose `HOME` is the set's user's home, export `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and `MOON_CACHE=read`, and, where the places' socket is a socket, `RUSTC_WRAPPER` the places' wrapper of the package's `sccache`, `SCCACHE_DIR` the compiler cache, `SCCACHE_SERVER_UDS` the places' socket and `SCCACHE_LOCAL_RW_MODE=READ_ONLY`. A shell of another `HOME` SHALL keep its environment.
 
 #### Scenario: The lines in every login
 
 - **WHEN** a system turns the caches on
-- **THEN** its `environment.extraInit` holds the lines, with the set's user's home, rustc's wrapper, the compiler cache and the places' socket, and the wrapper is a `/bin/sh` script that ends `exec <flock> -s -o <dir>/sccache-places.lock <the package's sccache> "$@"`, on nix-darwin and on NixOS
+- **THEN** its `environment.extraInit` holds the lines, with the set's user's home, rustc's wrapper `boomdrive-sccache-places`, the compiler cache and the places' socket, and the wrapper is a `/bin/sh` script that ends `exec <flock> -s -o <dir>/sccache-places.lock <the package's sccache> "$@"`, so it runs `sccache` holding the places' lock shared and closes the lock's descriptor in `sccache`, on nix-darwin and on NixOS
 
 #### Scenario: The set's user, its places' server answering
 
