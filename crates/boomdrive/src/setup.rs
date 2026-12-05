@@ -720,13 +720,14 @@ pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
 }
 
 /// `written` with the drive of `answers` set: its repositories replaced
-/// where its account names it, and else the drive, and its account where
+/// where its account names it, its `cloud_id` kept, and else the drive, and its account where
 /// none is, added; its account served by the control plane `word`, whose
 /// setup sets it up (record 0054).
 fn with_drive(mut written: Vec<Account>, answers: &Answers, word: &str) -> Vec<Account> {
     let drive = Drive {
         name: answers.drive.clone(),
         repositories: answers.repositories.clone(),
+        cloud_id: None,
     };
     match written
         .iter_mut()
@@ -739,7 +740,7 @@ fn with_drive(mut written: Vec<Account>, answers: &Answers, word: &str) -> Vec<A
                 .iter_mut()
                 .find(|held| held.name == drive.name)
             {
-                Some(held) => *held = drive,
+                Some(held) => held.repositories = drive.repositories,
                 None => account.drives.push(drive),
             }
         }
@@ -754,7 +755,8 @@ fn with_drive(mut written: Vec<Account>, answers: &Answers, word: &str) -> Vec<A
 
 /// The runner's managed layer as setup writes it (design Decision 6): its
 /// first line setup's, then `accounts`, each account's drives and each
-/// drive's repositories, owner by owner, each account's `control_plane`
+/// drive's `cloud_id` where it names one and its repositories, owner by
+/// owner, each account's `control_plane`
 /// where it names one, and `[control_plane]`, holding the table `table` of
 /// the control plane `word` and each of `others` as it stood, laid out as
 /// Nix's module lays out the
@@ -777,6 +779,9 @@ pub fn runner_file(
                 .map(|address| toml::Value::String(address.to_string()))
                 .collect();
             let mut held = toml::Table::new();
+            if let Some(id) = &drive.cloud_id {
+                held.insert("cloud_id".to_string(), toml::Value::String(id.clone()));
+            }
             held.insert("repositories".to_string(), toml::Value::Array(repositories));
             drives.insert(drive.name.clone(), toml::Value::Table(held));
         }
@@ -1376,6 +1381,7 @@ mod answers {
                         .iter()
                         .map(|text| Address::parse(text).unwrap())
                         .collect(),
+                    cloud_id: None,
                 })
                 .collect(),
         }]

@@ -12,6 +12,8 @@ code_workspaces = true
 # The account `own`'s drive `home`: each repository it keeps, by its GitHub address.
 [accounts.own.drives.home]
 repositories = ["boomdrivedev/flume"]
+# The id of the drive's drive in the cloud, as host.toml names it; none where it is absent.
+cloud_id = "01937c3e-0000-7000-8000-000000000001"
 
 # The account `own`'s drive `work`.
 [accounts.own.drives.work]
