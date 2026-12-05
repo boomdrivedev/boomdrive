@@ -1,10 +1,12 @@
-# The local layer README says a control plane might write. README shows
-# its own copy, which its writers keep to this file (record 0049);
-# tests/examples.rs reads this one.
+# The local layer README says a control plane or the operator might
+# write. README shows its own copy, which its writers keep to this file
+# (record 0049); tests/examples.rs reads this one.
 
 # Added to the managed layer's drive `home`.
 [accounts.own.drives.home]
 repositories = ["boomdrivedev/sluice"]
+# The id of the drive `home`'s drive in the cloud, replacing the managed layer's.
+cloud_id = "01937c3e-0000-7000-8000-000000000002"
 
 # A drive the managed layer does not name, declared here.
 [accounts.own.drives.garden]

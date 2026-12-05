@@ -19,9 +19,12 @@
 # up, and no other (record 0032 as amended on 2026-11-18). `fileOf` is
 # the table the runner's file is rendered from: `settings`, with `accounts`
 # from `accounts`, every account's `drives` and every drive's
-# `repositories` always written, and an account's `control_plane` where it
-# names one (record 0054). A drive's stream and machine are the modules' options,
-# never keys of the runner's file (core.5).
+# `repositories` always written, a drive's `cloud_id` where it names one
+# (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names), and an
+# account's `control_plane` where it names one (record 0054). A drive's
+# stream and machine are the modules' options, never keys of the runner's
+# file (core.5); `drivesOf` carries no `cloud_id`, which only the runner
+# reads.
 { lib }:
 let
   addressesOf =
@@ -80,7 +83,15 @@ in
       accounts = lib.mapAttrs (
         _: account:
         {
-          drives = lib.mapAttrs (_: drive: { repositories = addressesOf drive; }) account.drives;
+          drives = lib.mapAttrs (
+            _: drive:
+            {
+              repositories = addressesOf drive;
+            }
+            // lib.optionalAttrs ((drive.cloud_id or null) != null) {
+              inherit (drive) cloud_id;
+            }
+          ) account.drives;
         }
         // lib.optionalAttrs ((account.control_plane or null) != null) {
           inherit (account) control_plane;

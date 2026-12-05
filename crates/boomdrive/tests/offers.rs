@@ -343,25 +343,35 @@ fn a_launch_naming_no_stream_priority_or_intent() {
     );
 }
 
-/// The line said of several attached drives, `drv-a` and `drv-b`.
-const SEVERAL: &str = "boomdrive: home: the host's attachments name the drives drv-a, drv-b, \
-     so each place goes to the drive local";
+/// The line said of the drive `drive` naming the cloud drive `id`, which
+/// no attachment of the host names.
+fn unattached(drive: &str, id: &str) -> String {
+    format!(
+        "boomdrive: home: the drive {drive} names the cloud drive {id}, which no attachment of \
+         the host names, so each place of it goes to the drive local"
+    )
+}
 
-/// Each launch's name and drive, as the fake Flume was asked them.
+/// Each launch's name and drive, as the fake Flume was asked them, sorted
+/// by name, since the launches of one pass run side by side.
 fn drives(bench: &Bench) -> Vec<(String, String)> {
-    bench
+    let mut drives: Vec<(String, String)> = bench
         .flume
         .launches()
         .into_iter()
         .map(|args| (args.name, args.drive))
-        .collect()
+        .collect();
+    drives.sort();
+    drives
 }
 
-/// The work-into-flume spec's "A host attached to one drive", over Flume's
-/// own command line: the launch names `--drive drv-a` after its name.
+/// The work-into-flume spec's "A drive whose cloud drive is attached",
+/// over Flume's own command line: the launch names `--drive drv-a` after
+/// its name, and nothing is said of the drive.
 #[test]
-fn a_host_attached_to_one_drive() {
+fn a_drive_whose_cloud_drive_is_attached() {
     let bench = Bench::new();
+    bench.clones.cloud_id("home", Some("drv-a"));
     bench.attach("acct-1", &["drv-a"]);
     let stub = Stub::new();
     stub.answers("launch", "launch.json", 0);
@@ -375,39 +385,57 @@ fn a_host_attached_to_one_drive() {
         "{call:?}"
     );
     assert!(
-        !lines.iter().any(|line| line.contains("drives")),
+        !lines.iter().any(|line| line.contains("cloud drive")),
         "{lines:?}"
     );
 }
 
-/// The work-into-flume spec's "A host attached to two drives": each
-/// launch names `local`, and the line naming both is said once while they
-/// stand ("Said once while they stand").
+/// The work-into-flume spec's "Each drive to its own cloud drive".
 #[test]
-fn a_host_attached_to_two_drives() {
+fn each_drive_to_its_own_cloud_drive() {
     let bench = Bench::new();
+    bench
+        .clones
+        .ready_in("example/crew", &bench.container("example/crew"), "work");
+    bench.clones.cloud_id("home", Some("drv-a"));
+    bench.clones.cloud_id("work", Some("drv-b"));
     bench.attach("acct-1", &["drv-a"]);
     bench.attach("acct-2", &["drv-b"]);
-    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
-    let (_, first) = bench.pass(&mut plane);
-    plane.set_wants(vec![
-        Want::Offer(offer("a", "a")),
-        Want::Offer(offer("b", "b")),
+    let mut plane = Fake::holding(vec![
+        Want::Offer(offer_in("a", "a", KEPT)),
+        Want::Offer(offer_in("b", "b", "example/crew")),
     ]);
-    let (_, second) = bench.pass(&mut plane);
+    let (_, lines) = bench.pass(&mut plane);
     assert_eq!(
         drives(&bench),
         [
-            ("a".to_string(), "local".to_string()),
-            ("b".to_string(), "local".to_string()),
+            ("a".to_string(), "drv-a".to_string()),
+            ("b".to_string(), "drv-b".to_string()),
         ]
     );
-    assert_eq!(
-        first.iter().filter(|line| *line == SEVERAL).count(),
-        1,
-        "{first:?}"
+    assert!(
+        !lines.iter().any(|line| line.contains("cloud drive")),
+        "{lines:?}"
     );
-    assert!(!second.iter().any(|line| line == SEVERAL), "{second:?}");
+}
+
+/// The work-into-flume spec's "A drive that names no cloud drive on an
+/// attached host", and its "A drive with no cloud id says nothing": the
+/// launch names `local`, and nothing is said of the drive.
+#[test]
+fn a_drive_that_names_no_cloud_drive_on_an_attached_host() {
+    let bench = Bench::new();
+    bench
+        .clones
+        .ready_in("example/crew", &bench.container("example/crew"), "garden");
+    bench.attach("acct-1", &["drv-a"]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", "example/crew"))]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(drives(&bench), [("a".to_string(), "local".to_string())]);
+    assert!(
+        !lines.iter().any(|line| line.contains("garden")),
+        "{lines:?}"
+    );
 }
 
 /// The work-into-flume spec's "An attachment made while the runner runs":
@@ -415,6 +443,7 @@ fn a_host_attached_to_two_drives() {
 #[test]
 fn an_attachment_made_while_the_runner_runs() {
     let bench = Bench::new();
+    bench.clones.cloud_id("home", Some("drv-a"));
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     bench.pass(&mut plane);
     bench.attach("acct-1", &["drv-a"]);
@@ -429,6 +458,63 @@ fn an_attachment_made_while_the_runner_runs() {
             ("a".to_string(), "local".to_string()),
             ("b".to_string(), "drv-a".to_string()),
         ]
+    );
+}
+
+/// The work-into-flume spec's "A cloud id written while the runner runs":
+/// the drive's `cloud_id`, set between two passes as a configuration read
+/// at the later pass names it, is taken at that pass's launch.
+#[test]
+fn a_cloud_id_set_between_two_passes() {
+    let bench = Bench::new();
+    bench.attach("acct-1", &["drv-a"]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    bench.pass(&mut plane);
+    bench.clones.cloud_id("home", Some("drv-a"));
+    plane.set_wants(vec![
+        Want::Offer(offer("a", "a")),
+        Want::Offer(offer("b", "b")),
+    ]);
+    bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "local".to_string()),
+            ("b".to_string(), "drv-a".to_string()),
+        ]
+    );
+}
+
+/// The work-into-flume spec's "Said once while it stands": two launches
+/// in turn of a drive whose `cloud_id` no attachment names each name
+/// `local`, and only the first says the line.
+#[test]
+fn said_once_while_it_stands() {
+    let bench = Bench::new();
+    bench.clones.cloud_id("home", Some("drv-a"));
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    let (_, first) = bench.pass(&mut plane);
+    plane.set_wants(vec![
+        Want::Offer(offer("a", "a")),
+        Want::Offer(offer("b", "b")),
+    ]);
+    let (_, second) = bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "local".to_string()),
+            ("b".to_string(), "local".to_string()),
+        ]
+    );
+    let line = unattached("home", "drv-a");
+    assert_eq!(
+        first.iter().filter(|said| **said == line).count(),
+        1,
+        "{first:?}"
+    );
+    assert!(
+        !second.iter().any(|said| said.contains("cloud drive")),
+        "{second:?}"
     );
 }
 

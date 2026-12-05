@@ -336,7 +336,8 @@ fn names_it(
 }
 
 /// `accounts` with the account and the drive of `asked`'s name, served by
-/// the implementation `word`, keeping `asked`'s repositories; refused
+/// the implementation `word`, keeping `asked`'s repositories and a held
+/// drive's `cloud_id`; refused
 /// where an account of that name is served by another control plane.
 fn with_drive(
     mut accounts: Vec<Account>,
@@ -350,6 +351,7 @@ fn with_drive(
             .iter()
             .filter_map(|repository| Address::parse(repository).ok())
             .collect(),
+        cloud_id: None,
     };
     match accounts
         .iter_mut()
@@ -375,7 +377,7 @@ fn with_drive(
                 .iter_mut()
                 .find(|held| held.name == drive.name)
             {
-                Some(held) => *held = drive,
+                Some(held) => held.repositories = drive.repositories,
                 None => account.drives.push(drive),
             }
             Ok(accounts)

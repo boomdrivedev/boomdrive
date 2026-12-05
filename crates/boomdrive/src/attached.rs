@@ -1,6 +1,6 @@
 //! The drives the host's attachments name, and the drive each launch
-//! names (the change the-runner-launches-into-each-drives-store, design
-//! Decisions 2 and 3).
+//! names (the change each-drive-of-the-runners-configuration-names-its-cloud-drive,
+//! design Decision 3).
 //!
 //! `flume host attach` writes one `host.toml` for each account, at
 //! `$XDG_CONFIG_HOME/flume/accounts/<account id>/host.toml`, else under
@@ -13,25 +13,41 @@
 //! alone and no key, and writes nothing in the folder
 //! (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
 //!
-//! A launch names the one drive the attachments name; `local` where they
-//! name none, as on a host with no attachment
-//! (a-host-that-is-not-attached-serves-one-drive-named-local); and `local`
-//! where they name more than one, since no offer tells which drive a
-//! launch is of, and the runner guesses none
-//! (a-places-drive-is-the-one-its-launch-names;
-//! the-runner-launches-into-the-one-drive-its-host-is-attached-to).
+//! A launch names the `cloud_id` of the configured drive that keeps its
+//! repository, where an attachment of the host names it; and `local`
+//! otherwise: where that drive names no `cloud_id`, and where no
+//! attachment names the one it names, as on a host with no attachment
+//! (a-host-that-is-not-attached-serves-one-drive-named-local). It never
+//! names a drive in the cloud that the launch's own drive does not name
+//! (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names;
+//! a-places-drive-is-the-one-its-launch-names). A `cloud_id` that no
+//! attachment names is said once while it stands, so a person sees why
+//! that drive's places stay on the host.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 /// The file that holds one account's attachment, in that account's folder.
 const FILE: &str = "host.toml";
 
-/// The drive a launch names where the attachments name no one drive: the
-/// host's own (a-host-that-is-not-attached-serves-one-drive-named-local).
+/// The drive a launch names where no attachment names its drive's cloud
+/// drive: the host's own
+/// (a-host-that-is-not-attached-serves-one-drive-named-local).
 pub const LOCAL: &str = "local";
+
+/// The drive in the cloud that a launch's own drive names: the configured
+/// drive that keeps the launch's repository, by its name, and its
+/// `cloud_id` (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CloudDrive {
+    /// The configured drive's name.
+    pub drive: String,
+    /// Its `cloud_id`, the id of its drive in the cloud as `host.toml`
+    /// names it.
+    pub id: String,
+}
 
 /// Where the runner finds the host's attachments: the accounts folder by
 /// the rule of [`accounts_from`] over the environment it started in, found
@@ -75,9 +91,18 @@ impl Attachments {
             .unwrap_or_default()
     }
 
-    /// The drive a launch names, read now.
-    pub fn drive(&self) -> Drive {
-        Drive::of(self.drives())
+    /// The drive a launch names, from the drive in the cloud its
+    /// repository's configured drive names, `cloud_drive`, none where it
+    /// names none, and the drives the attachments name, read now.
+    pub fn target(&self, cloud_drive: Option<CloudDrive>) -> Target {
+        let Some(CloudDrive { drive, id }) = cloud_drive else {
+            return Target::Local;
+        };
+        if self.drives().contains(&id) {
+            Target::Cloud { drive, id }
+        } else {
+            Target::Unattached { drive, id }
+        }
     }
 }
 
@@ -117,63 +142,62 @@ pub fn drives_in(folder: &Path) -> Vec<String> {
     drives.into_iter().collect()
 }
 
-/// The drive a launch names, by the drives the attachments name.
+/// The drive a launch names (design Decision 3).
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub enum Drive {
-    /// The attachments name this one drive.
-    One(String),
-    /// They name none.
-    None,
-    /// They name these, more than one, each once, sorted.
-    Several(Vec<String>),
+pub enum Target {
+    /// The launch's drive, `drive`, names the drive in the cloud `id`,
+    /// which an attachment of the host names: the launch names it.
+    Cloud { drive: String, id: String },
+    /// The launch's drive names the drive in the cloud `id`, which no
+    /// attachment of the host names: the launch names `local`.
+    Unattached { drive: String, id: String },
+    /// The launch's drive names no drive in the cloud: the launch names
+    /// `local`.
+    Local,
 }
 
-impl Drive {
-    /// The drive a launch names where the attachments name `drives`.
-    pub fn of(mut drives: Vec<String>) -> Drive {
-        match drives.len() {
-            0 => Drive::None,
-            1 => Drive::One(drives.remove(0)),
-            _ => Drive::Several(drives),
-        }
-    }
-
-    /// The drive's id, as `flume launch --drive` takes it: the one drive,
-    /// else `local`.
+impl Target {
+    /// The drive's id, as `flume launch --drive` takes it: the drive in
+    /// the cloud, else `local`.
     pub fn id(&self) -> &str {
         match self {
-            Drive::One(id) => id,
-            Drive::None | Drive::Several(_) => LOCAL,
+            Target::Cloud { id, .. } => id,
+            Target::Unattached { .. } | Target::Local => LOCAL,
         }
     }
 }
 
-/// What the runner last said of several attached drives, kept across a
-/// part's control passes beside its [`crate::carry::Least`], so the line
-/// is said once while the drives it read stand, and again once they
-/// change.
+/// What the runner last said of each drive whose `cloud_id` no attachment
+/// names, kept across a part's control passes beside its
+/// [`crate::carry::Least`]: for each drive, the `cloud_id` it last said,
+/// so the line is said once while it stands, and again once it changes.
 #[derive(Debug, Default)]
-pub struct Several {
-    said: RefCell<Option<Vec<String>>>,
+pub struct Unattached {
+    said: RefCell<BTreeMap<String, String>>,
 }
 
-impl Several {
+impl Unattached {
     /// Takes the drive a launch of the part `label` names, and says the
-    /// line where the attachments name several drives that were not the
-    /// last said.
-    pub fn read(&self, label: &str, drive: &Drive, say: &mut dyn FnMut(String)) {
-        let Drive::Several(drives) = drive else {
-            self.said.replace(None);
-            return;
-        };
-        if self.said.borrow().as_ref() == Some(drives) {
-            return;
+    /// line where its drive's `cloud_id` is unattached and is not the one
+    /// last said for that drive. A drive whose `cloud_id` is attached is
+    /// forgotten, so its line is said again once no attachment names it.
+    pub fn read(&self, label: &str, target: &Target, say: &mut dyn FnMut(String)) {
+        match target {
+            Target::Local => {}
+            Target::Cloud { drive, .. } => {
+                self.said.borrow_mut().remove(drive);
+            }
+            Target::Unattached { drive, id } => {
+                if self.said.borrow().get(drive) == Some(id) {
+                    return;
+                }
+                say(format!(
+                    "boomdrive: {label}: the drive {drive} names the cloud drive {id}, which no \
+                     attachment of the host names, so each place of it goes to the drive {LOCAL}"
+                ));
+                self.said.borrow_mut().insert(drive.clone(), id.clone());
+            }
         }
-        say(format!(
-            "boomdrive: {label}: the host's attachments name the drives {}, so each place goes to the drive {LOCAL}",
-            drives.join(", ")
-        ));
-        self.said.replace(Some(drives.clone()));
     }
 }
 
@@ -222,15 +246,62 @@ mod tests {
         files
     }
 
-    /// The work-into-flume spec's "A host attached to one drive".
+    /// The cloud drive `id` of the configured drive `drive`.
+    fn cloud(drive: &str, id: &str) -> Option<CloudDrive> {
+        Some(CloudDrive {
+            drive: drive.to_string(),
+            id: id.to_string(),
+        })
+    }
+
+    /// The target of a launch whose drive `drive` is attached at `id`.
+    fn attached(drive: &str, id: &str) -> Target {
+        Target::Cloud {
+            drive: drive.to_string(),
+            id: id.to_string(),
+        }
+    }
+
+    /// The target of a launch whose drive `drive` names `id`, unattached.
+    fn unattached(drive: &str, id: &str) -> Target {
+        Target::Unattached {
+            drive: drive.to_string(),
+            id: id.to_string(),
+        }
+    }
+
+    /// The work-into-flume spec's "A drive whose cloud drive is attached".
     #[test]
-    fn a_host_attached_to_one_drive() {
+    fn a_drive_whose_cloud_drive_is_attached() {
         let dir = tempfile::tempdir().unwrap();
         attach(dir.path(), "acct-1", &["drv-a"]);
         let attachments = Attachments::At(dir.path().to_path_buf());
         assert_eq!(attachments.drives(), ["drv-a"]);
-        assert_eq!(attachments.drive(), Drive::One("drv-a".to_string()));
-        assert_eq!(attachments.drive().id(), "drv-a");
+        let target = attachments.target(cloud("home", "drv-a"));
+        assert_eq!(target, attached("home", "drv-a"));
+        assert_eq!(target.id(), "drv-a");
+    }
+
+    /// The work-into-flume spec's "Each drive to its own cloud drive".
+    #[test]
+    fn each_drive_to_its_own_cloud_drive() {
+        let dir = tempfile::tempdir().unwrap();
+        attach(dir.path(), "acct-1", &["drv-a"]);
+        attach(dir.path(), "acct-2", &["drv-b"]);
+        let attachments = Attachments::At(dir.path().to_path_buf());
+        assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
+        assert_eq!(attachments.target(cloud("work", "drv-b")).id(), "drv-b");
+    }
+
+    /// The work-into-flume spec's "A drive that names no cloud drive on an
+    /// attached host".
+    #[test]
+    fn a_drive_that_names_no_cloud_drive_on_an_attached_host() {
+        let dir = tempfile::tempdir().unwrap();
+        attach(dir.path(), "acct-1", &["drv-a"]);
+        let attachments = Attachments::At(dir.path().to_path_buf());
+        assert_eq!(attachments.target(None), Target::Local);
+        assert_eq!(attachments.target(None).id(), "local");
     }
 
     /// The work-into-flume spec's "A host attached to none": a missing
@@ -240,10 +311,11 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let missing = Attachments::At(dir.path().join("accounts"));
         assert_eq!(missing.drives(), [] as [String; 0]);
-        assert_eq!(missing.drive(), Drive::None);
-        assert_eq!(missing.drive().id(), "local");
+        let target = missing.target(cloud("home", "drv-a"));
+        assert_eq!(target, unattached("home", "drv-a"));
+        assert_eq!(target.id(), "local");
         let empty = Attachments::At(dir.path().to_path_buf());
-        assert_eq!(empty.drive().id(), "local");
+        assert_eq!(empty.target(cloud("home", "drv-a")).id(), "local");
     }
 
     /// The work-into-flume spec's "Two accounts that name one drive".
@@ -254,23 +326,7 @@ mod tests {
         attach(dir.path(), "acct-2", &["drv-a"]);
         let attachments = Attachments::At(dir.path().to_path_buf());
         assert_eq!(attachments.drives(), ["drv-a"]);
-        assert_eq!(attachments.drive().id(), "drv-a");
-    }
-
-    /// The work-into-flume spec's "A host attached to two drives": each
-    /// once, sorted, whatever the accounts' order.
-    #[test]
-    fn a_host_attached_to_two_drives() {
-        let dir = tempfile::tempdir().unwrap();
-        attach(dir.path(), "acct-1", &["drv-b"]);
-        attach(dir.path(), "acct-2", &["drv-a", "drv-b"]);
-        let attachments = Attachments::At(dir.path().to_path_buf());
-        assert_eq!(attachments.drives(), ["drv-a", "drv-b"]);
-        assert_eq!(
-            attachments.drive(),
-            Drive::Several(vec!["drv-a".to_string(), "drv-b".to_string()])
-        );
-        assert_eq!(attachments.drive().id(), "local");
+        assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
     }
 
     /// The work-into-flume spec's "A host.toml that does not read": it
@@ -279,24 +335,24 @@ mod tests {
     #[test]
     fn a_host_toml_that_does_not_read() {
         let dir = tempfile::tempdir().unwrap();
-        attach(dir.path(), "acct-1", &["drv-a"]);
-        fs::create_dir_all(dir.path().join("acct-2")).unwrap();
-        fs::write(dir.path().join("acct-2").join(FILE), "not = [toml").unwrap();
+        fs::create_dir_all(dir.path().join("acct-1")).unwrap();
+        fs::write(dir.path().join("acct-1").join(FILE), "not = [toml").unwrap();
+        attach(dir.path(), "acct-2", &["drv-a"]);
         fs::write(dir.path().join("notes"), "a file of a person's").unwrap();
         let attachments = Attachments::At(dir.path().to_path_buf());
         assert_eq!(attachments.drives(), ["drv-a"]);
-        assert_eq!(attachments.drive().id(), "drv-a");
+        assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
     }
 
     /// The work-into-flume spec's "An attachment made while the runner
     /// runs": each read finds the files as they stand.
     #[test]
-    fn an_attachment_written_between_two_reads() {
+    fn an_attachment_made_while_the_runner_runs() {
         let dir = tempfile::tempdir().unwrap();
         let attachments = Attachments::At(dir.path().join("accounts"));
-        assert_eq!(attachments.drive().id(), "local");
+        assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "local");
         attach(&dir.path().join("accounts"), "acct-1", &["drv-a"]);
-        assert_eq!(attachments.drive().id(), "drv-a");
+        assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
     }
 
     /// The work-into-flume spec's "A scratch configuration home": the
@@ -351,50 +407,90 @@ mod tests {
         assert_eq!(relative.drives(), ["drv-a"]);
         let neither = Attachments::from_env(|_| None);
         assert_eq!(neither.folder(), None);
-        assert_eq!(neither.drive().id(), "local");
+        assert_eq!(neither.target(cloud("home", "drv-a")).id(), "local");
     }
 
-    /// What `several` says of the drives `read`, in turn, each a launch's.
-    fn said(several: &Several, reads: &[&[&str]]) -> Vec<Vec<String>> {
+    /// What `unattached` says of the targets `read`, in turn, each a
+    /// launch's.
+    fn said(unattached: &Unattached, reads: &[Target]) -> Vec<Vec<String>> {
         reads
             .iter()
-            .map(|drives| {
+            .map(|target| {
                 let mut lines = Vec::new();
-                let drive = Drive::of(drives.iter().map(|id| (*id).to_string()).collect());
-                several.read("home", &drive, &mut |line| lines.push(line));
+                unattached.read("home", target, &mut |line| lines.push(line));
                 lines
             })
             .collect()
     }
 
-    const LINE: &str = "boomdrive: home: the host's attachments name the drives drv-a, drv-b, \
-                        so each place goes to the drive local";
+    /// The line said of the drive `drive` naming `id`, unattached.
+    fn line(drive: &str, id: &str) -> String {
+        format!(
+            "boomdrive: home: the drive {drive} names the cloud drive {id}, which no attachment \
+             of the host names, so each place of it goes to the drive local"
+        )
+    }
 
-    /// The work-into-flume spec's "Said once while they stand".
+    /// The work-into-flume spec's "Said once while it stands".
     #[test]
-    fn said_once_while_they_stand() {
-        let several = Several::default();
+    fn said_once_while_it_stands() {
+        let lines = Unattached::default();
         assert_eq!(
-            said(&several, &[&["drv-a", "drv-b"], &["drv-a", "drv-b"]]),
-            [vec![LINE.to_string()], vec![]]
+            said(
+                &lines,
+                &[unattached("home", "drv-a"), unattached("home", "drv-a"),]
+            ),
+            [vec![line("home", "drv-a")], vec![]]
         );
     }
 
-    /// The work-into-flume spec's "Said again once they change": again
-    /// after one drive, and again for other several drives.
+    /// The work-into-flume spec's "Said again once it changes": again once
+    /// an attachment has named it and then names it no more, and again for
+    /// another `cloud_id` of the drive, over the attachments as they stand
+    /// at each read.
     #[test]
-    fn said_again_once_they_change() {
-        let several = Several::default();
+    fn said_again_once_it_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let accounts = dir.path().join("accounts");
+        let attachments = Attachments::At(accounts.clone());
+        let lines = Unattached::default();
+        let read = |target: Target| said(&lines, &[target]).remove(0);
+        let first = attachments.target(cloud("home", "drv-a"));
+        assert_eq!(read(first), [line("home", "drv-a")]);
+        attach(&accounts, "acct-1", &["drv-a"]);
+        let second = attachments.target(cloud("home", "drv-a"));
+        assert_eq!(second.id(), "drv-a");
+        assert_eq!(read(second), [] as [String; 0]);
+        fs::remove_file(accounts.join("acct-1").join(FILE)).unwrap();
+        let third = attachments.target(cloud("home", "drv-a"));
+        assert_eq!(read(third), [line("home", "drv-a")]);
+        let other = attachments.target(cloud("home", "drv-c"));
+        assert_eq!(read(other), [line("home", "drv-c")]);
+    }
+
+    /// The work-into-flume spec's "Each drive said of its own".
+    #[test]
+    fn each_drive_said_of_its_own() {
+        let lines = Unattached::default();
         assert_eq!(
             said(
-                &several,
-                &[&["drv-a", "drv-b"], &["drv-a"], &["drv-a", "drv-b"]]
+                &lines,
+                &[unattached("home", "drv-a"), unattached("work", "drv-b")]
             ),
-            [vec![LINE.to_string()], vec![], vec![LINE.to_string()]]
+            [vec![line("home", "drv-a")], vec![line("work", "drv-b")]]
         );
-        let other = said(&several, &[&["drv-a", "drv-c"]]);
-        assert_eq!(other.len(), 1);
-        assert_eq!(other[0].len(), 1, "{other:?}");
-        assert!(other[0][0].contains("drv-a, drv-c"), "{other:?}");
+    }
+
+    /// The work-into-flume spec's "A drive with no cloud id says nothing".
+    #[test]
+    fn a_drive_with_no_cloud_id_says_nothing() {
+        let dir = tempfile::tempdir().unwrap();
+        let attachments = Attachments::At(dir.path().to_path_buf());
+        let target = attachments.target(None);
+        assert_eq!(target.id(), "local");
+        assert_eq!(
+            said(&Unattached::default(), &[target]),
+            [vec![]] as [Vec<String>; 1]
+        );
     }
 }

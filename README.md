@@ -24,8 +24,8 @@ The local layer is `config.local.toml` in that same directory,
 `--config` names, written by the operator or a control plane and read
 over the managed one. A host with no local file reads the managed layer
 alone. The managed layer names the accounts the host serves, each
-account's drives and each drive's repositories by their GitHub address,
-the root their views are kept under, how often they are fetched,
+account's drives, each drive's repositories by their GitHub address and
+its drive in the cloud, the root their views are kept under, how often they are fetched,
 whether each drive has a VS Code workspace and the Boomdrive App whose
 key the runner holds:
 
@@ -40,6 +40,8 @@ code_workspaces = true
 # The account `own`'s drive `home`: each repository it keeps, by its GitHub address.
 [accounts.own.drives.home]
 repositories = ["boomdrivedev/flume"]
+# The id of the drive's drive in the cloud, as host.toml names it; none where it is absent.
+cloud_id = "01937c3e-0000-7000-8000-000000000001"
 
 # The account `own`'s drive `work`.
 [accounts.own.drives.work]
@@ -61,9 +63,9 @@ The runner keeps every drive's repositories, in the file's order.
 required, and each may be empty: a host that keeps none says
 `accounts = {}`, and a drive that keeps none yet says
 `repositories = []`. An account holds only its `drives` and a drive
-only its `repositories`. An account's or a drive's name is 1 to 32
-lower-case letters, digits and `-`, starting with a letter, and a
-drive's name is given once on the host, across its accounts. A
+only its `repositories` and its `cloud_id`. An account's or a drive's
+name is 1 to 32 lower-case letters, digits and `-`, starting with a
+letter, and a drive's name is given once on the host, across its accounts. A
 repository belongs to one drive: addresses are compared without case,
 and two that differ only in case, in one drive or in two, are refused
 as one repository named twice. `repository_root` is an absolute path or
@@ -75,6 +77,17 @@ to write instead: `views` is `repository_root` now, `fetch_every` is
 repository named under its drive. Nor does the file name a stream or a
 kind, at its top, in an account or in a drive: those are each host's
 Flume configuration, and a key naming one is refused, saying so.
+
+A drive's `cloud_id` is the id of its drive in the cloud, as the
+host's `host.toml` names that drive: a string that is not empty, which
+the runner holds to no other form, since weir's reading of `host.toml`
+owns it. A drive with no `cloud_id` names no drive in the cloud, and
+two drives may name one. Each launch in a drive's repository goes to
+the cloud drive its `cloud_id` names where an attachment of the host
+names it, and to the host's own drive, `local`, otherwise (see
+[Carrying the control plane's work](#carrying-the-control-planes-work)).
+A `cloud_id` that is empty or is not a string is refused, naming its
+key.
 
 `[forge]` names the Boomdrive App, the family's one GitHub App, whose
 key the runner holds on a host whose control plane does not hold it
@@ -105,9 +118,10 @@ comments in it say, is left as it is and named at every pass.
 `false` the runner writes and removes no workspace.
 
 The local layer sets each drive's `repositories`,
-`accounts.<account>.drives.<drive>.repositories`, and in a control
-plane's table, `[control_plane.<type>]`, its `partitions`, and nothing
-else, `[forge]` among what it may not set; each is read whole, as the managed layer's is. Its repositories
+`accounts.<account>.drives.<drive>.repositories`, each drive's
+`cloud_id`, `accounts.<account>.drives.<drive>.cloud_id`, on a drive
+the managed layer names, and in a control plane's table,
+`[control_plane.<type>]`, its `partitions`, and nothing else, `[forge]` among what it may not set; each is read whole, as the managed layer's is. Its repositories
 add to the managed layer's: a drive both layers name keeps the managed
 layer's repositories, in their order, then each of the local layer's
 the managed layer does not name, and a drive or an account only the
@@ -116,13 +130,21 @@ control plane that drops a drive drops only the repositories it wrote.
 A repository is still in one drive on the host, and a drive's name is
 given once: a local layer that names a repository the managed layer
 keeps in another drive, or a drive the managed layer holds under
-another account, is not taken. Its `partitions` replace the managed
-layer's. A local layer a control plane might write:
+another account, is not taken. Its `cloud_id` replaces the managed
+layer's, or names one where the managed layer names none, so a host
+names a drive's cloud drive with no rebuild. The local layer sets it
+only on a drive the managed layer names under the same account: a local
+layer that sets `cloud_id` on a drive the managed layer does not name
+there, a drive only the local layer declares among them, is not taken.
+Its `partitions` replace the managed layer's. A local layer a control
+plane or the operator might write:
 
 ```toml
 # Added to the managed layer's drive `home`.
 [accounts.own.drives.home]
 repositories = ["boomdrivedev/sluice"]
+# The id of the drive `home`'s drive in the cloud, replacing the managed layer's.
+cloud_id = "01937c3e-0000-7000-8000-000000000002"
 
 # A drive the managed layer does not name, declared here.
 [accounts.own.drives.garden]
@@ -131,7 +153,8 @@ repositories = ["boomdrivedev/timber"]
 
 The managed layer may pin a key the local layer could set: `pin`, at its
 top, lists keys in TOML's dotted spelling, such as
-`"accounts.own.drives.home.repositories"` or
+`"accounts.own.drives.home.repositories"`,
+`"accounts.own.drives.home.cloud_id"` or
 `"control_plane.hosted.partitions"`, or a table holding one, such as
 `"accounts"`, `"accounts.own.drives.home"` or `"control_plane"`. A
 pinned key the local layer sets is passed over and named, and the rest
@@ -139,9 +162,9 @@ of the local layer is taken. A pin of anything else is refused as the
 managed layer's fault.
 
 A local file that sets any other key, `repository_root`, `pin`, a flat
-`repositories`, a key of an account or a drive other than `drives` and
-`repositories`, or a control plane's `type` among them, that is not
-TOML, or that holds a value the runner or the control plane's
+`repositories`, a key of an account or a drive other than `drives`,
+`repositories` and `cloud_id`, or a control plane's `type` among them,
+that is not TOML, or that holds a value the runner or the control plane's
 implementation refuses, is not taken at all, and the managed layer is
 read alone. While such a file stands, a pass keeps the managed layer's
 repositories, lets go of none and sets or removes no workspace, since
@@ -748,6 +771,7 @@ services.boomdrive.accounts.own.drives.home = {
     labels.review.owed = 1;         # beside operation 1 and planning 2
   };
   repositories.boomdrivedev = [ "flume" "sluice" ];
+  cloud_id = "01937c3e-0000-7000-8000-000000000001"; # none where unset
 };
 ```
 
@@ -771,6 +795,17 @@ where `services.crew.host` is not set fails evaluation. With crew's
 module on, the module gives the drive's `machine` to crew's drive of
 that name too, where crew's settings set the drive up, under an account
 that names its `state_repository`.
+
+A drive names its drive in the cloud by
+`services.boomdrive.accounts.<account>.drives.<drive>.cloud_id`, the id
+`host.toml` names that drive by, and the module writes it into the
+drive's table of the runner's file as its `cloud_id` where it is set,
+and leaves it out where it is not. Each launch in one of the drive's
+repositories goes to that drive in the cloud where an attachment of the
+host names it, and each place of a drive that sets none stays on the
+host. A `cloud_id` that is empty fails evaluation. A host that names a
+drive's cloud drive with no rebuild writes it in `config.local.toml`
+instead (see [The configuration](#the-configuration)).
 
 On nix-darwin the runner is a launchd agent of `system.primaryUser`'s
 login, `org.nixos.boomdrive`, writing to `services.boomdrive.logFile`,
@@ -1495,13 +1530,20 @@ ticks for both. A control pass:
   the launch gives them, its recipients as the launch gives them with
   the runner one more after them, `--recipient boomdrive`, where it
   names any, marked `boomdrive:<id>`. Each names its drive,
-  `--drive <id>`: the one drive the host's attachments name, each
-  account's `host.toml` in `$XDG_CONFIG_HOME/flume/accounts`, else
-  `~/.config/flume/accounts`, read at the launch's turn; else `local`.
-  Where they name more than one, each launch names `local`, and the
-  runner says `boomdrive: <label>: the host's attachments name the
-  drives <a>, <b>, so each place goes to the drive local` once while
-  they stand. A bolt is a launch
+  `--drive <id>`: the `cloud_id` of the configured drive that keeps its
+  repository, read from the pass's configuration, where an attachment
+  of the host names it, each account's `host.toml` in
+  `$XDG_CONFIG_HOME/flume/accounts`, else `~/.config/flume/accounts`,
+  read at the launch's turn; else `local`. A launch never names a drive
+  in the cloud that its own drive does not name, so a drive with no
+  `cloud_id` keeps its places on the host whatever the host is attached
+  to. Where a drive's `cloud_id` is one no attachment names, each of
+  its launches names `local`, and the runner says
+  `boomdrive: <label>: the drive <drive> names the cloud drive <id>,
+  which no attachment of the host names, so each place of it goes to
+  the drive local` once while it stands, and again once an attachment
+  has named it and then names it no more, or once the drive names
+  another. A bolt is a launch
   like any other, of a kind that lands with no stages, whose branch
   sluice makes at Flume's asking, and its units are launches on that
   branch, each launched once its bolt's launch has returned. The

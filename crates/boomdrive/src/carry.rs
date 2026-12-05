@@ -47,8 +47,8 @@
 //! prefixed with its id, which is the part's own, and a pass that changes
 //! nothing says nothing.
 
-use crate::attached::{Attachments, Several};
-use crate::config::{Address, Config};
+use crate::attached::{Attachments, CloudDrive, Unattached};
+use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
 use crate::hands::{self, ActRan, Done, Flight, Job, Ran, Underway};
@@ -114,29 +114,31 @@ pub trait Clones {
     /// Each address whose clone stands, named or dropped, with its clone's
     /// container, as its clone is found.
     fn containers(&self) -> Vec<(String, PathBuf)>;
+    /// The drive in the cloud that the configured drive keeping `address`
+    /// names: that drive's name and its `cloud_id`, where it names one;
+    /// none where it names none, or no drive keeps `address`
+    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+    fn cloud_drive(&self, address: &str) -> Option<CloudDrive>;
 }
 
 /// The runner's clones against its configuration: `Clones` on a host.
 #[derive(Clone, Debug)]
 pub struct Configured {
     named: Vec<Address>,
-    /// Each drive of the configuration, by its name, with its addresses
-    /// in the file's order.
-    drives: Vec<(String, Vec<Address>)>,
+    /// Each drive of the configuration, with its addresses in the file's
+    /// order and the drive in the cloud it names.
+    drives: Vec<Drive>,
     clones: Vec<(Address, PathBuf)>,
 }
 
 impl Configured {
     /// `clones`, as `clone::find` gives them, against `config`.
     pub fn new(config: &Config, clones: Vec<clone::Found>) -> Configured {
-        let drives: Vec<(String, Vec<Address>)> = config
-            .drives()
-            .map(|drive| (drive.name.clone(), drive.repositories.clone()))
-            .collect();
+        let drives: Vec<Drive> = config.drives().cloned().collect();
         Configured {
             named: drives
                 .iter()
-                .flat_map(|(_, repositories)| repositories.iter().cloned())
+                .flat_map(|drive| drive.repositories.iter().cloned())
                 .collect(),
             drives,
             clones: clones
@@ -190,8 +192,9 @@ impl Clones for Configured {
     fn drives(&self) -> BTreeMap<String, Vec<KeptRepository>> {
         self.drives
             .iter()
-            .map(|(name, repositories)| {
-                let kept = repositories
+            .map(|drive| {
+                let kept = drive
+                    .repositories
                     .iter()
                     .filter_map(|address| {
                         self.container(address).map(|container| KeptRepository {
@@ -200,7 +203,7 @@ impl Clones for Configured {
                         })
                     })
                     .collect();
-                (name.clone(), kept)
+                (drive.name.clone(), kept)
             })
             .collect()
     }
@@ -210,6 +213,18 @@ impl Clones for Configured {
             .iter()
             .map(|(address, container)| (address.to_string(), container.clone()))
             .collect()
+    }
+
+    fn cloud_drive(&self, address: &str) -> Option<CloudDrive> {
+        let address = Address::parse(address).ok()?;
+        let drive = self
+            .drives
+            .iter()
+            .find(|drive| drive.repositories.contains(&address))?;
+        Some(CloudDrive {
+            drive: drive.name.clone(),
+            id: drive.cloud_id.clone()?,
+        })
     }
 }
 
@@ -243,11 +258,13 @@ pub struct Carrier<'a> {
     /// What was last said of Flume's version, kept across passes.
     pub least: &'a Least,
     /// The host's attachments, read at each launch's turn for the drive
-    /// it names (the change the-runner-launches-into-each-drives-store,
-    /// design Decisions 2 and 3).
+    /// it names (the change
+    /// each-drive-of-the-runners-configuration-names-its-cloud-drive,
+    /// design Decision 3).
     pub attachments: &'a Attachments,
-    /// What was last said of several attached drives, kept across passes.
-    pub several: &'a Several,
+    /// What was last said of each drive whose `cloud_id` no attachment
+    /// names, kept across passes.
+    pub unattached: &'a Unattached,
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
     pub elsewhere: &'a Elsewhere,
@@ -904,16 +921,23 @@ impl Work<'_> {
         // thread of its own, waiting only on its own clone's keep
         // (record 0002 as amended on 2026-11-19; core.50).
         self.room.take(stream);
-        // The drive the host's attachments name, read now, at the offer's
-        // turn, so an attach made while the runner runs is taken at the
-        // next launch (the change the-runner-launches-into-each-drives-store,
-        // design Decision 2).
-        let drive = self.carrier.attachments.drive();
-        self.carrier.several.read(self.carrier.label, &drive, say);
+        // The drive in the cloud that the repository's configured drive
+        // names, from the pass's configuration, where the host's
+        // attachments, read now, at the offer's turn, name it; else
+        // `local`. A `cloud_id` written into either layer is taken at the
+        // next pass, and an attach made while the runner runs at the next
+        // launch (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+        let target = self
+            .carrier
+            .attachments
+            .target(self.carrier.clones.cloud_drive(repository));
+        self.carrier
+            .unattached
+            .read(self.carrier.label, &target, say);
         let args = launch_args(
             offer,
             &container,
-            drive.id(),
+            target.id(),
             self.priority(offer),
             self.plane.read_through_the_runner(),
         );
@@ -2616,6 +2640,7 @@ mod tests {
                         .iter()
                         .map(|address| Address::parse(address).unwrap())
                         .collect(),
+                    cloud_id: None,
                 }],
             }],
             control_plane: None,
@@ -2663,6 +2688,7 @@ mod tests {
         let drive = |name: &str, repositories: &[&str]| Drive {
             name: name.to_string(),
             repositories: repositories.iter().copied().map(address).collect(),
+            cloud_id: None,
         };
         let config = Config {
             accounts: vec![Account {
@@ -2710,6 +2736,41 @@ mod tests {
             .values()
             .flatten()
             .all(|kept| kept.address != "example/kit"));
+    }
+
+    /// The work-into-flume spec's "A cloud id written while the runner
+    /// runs", as the clones of two passes read it: a drive that names no
+    /// `cloud_id` gives none, and the same drive once the local layer
+    /// names one gives it, read from the pass's configuration.
+    #[test]
+    fn a_cloud_id_written_while_the_runner_runs() {
+        let managed = "[accounts.own.drives.home]\nrepositories = [\"agentplot/flume\"]\n";
+        let pass = |local: Option<&str>| {
+            let config = crate::config::parse_layers(
+                managed,
+                Path::new("/c/config.toml"),
+                local,
+                Path::new("/c/config.local.toml"),
+                Path::new("/h"),
+            )
+            .unwrap();
+            Configured::new(&config, vec![])
+        };
+        assert_eq!(pass(None).cloud_drive("agentplot/flume"), None);
+        assert_eq!(
+            pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
+                .cloud_drive("agentplot/flume"),
+            Some(CloudDrive {
+                drive: "home".to_string(),
+                id: "drv-a".to_string(),
+            })
+        );
+        assert_eq!(
+            pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
+                .cloud_drive("example/crew"),
+            None,
+            "an address no drive keeps"
+        );
     }
 
     #[test]

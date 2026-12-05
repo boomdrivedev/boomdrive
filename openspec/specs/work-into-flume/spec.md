@@ -118,7 +118,7 @@ A launch that names a stream SHALL be launched only while that stream has room, 
 
 ### Requirement: A launch is one `flume launch` naming what the launch gives
 
-The runner SHALL turn a launch into one `flume --json launch --repository <the clone's container> --kind <kind> --name <name> --drive <drive>`, `<drive>` as the host's attachments give it. It SHALL add `--base`, `--stream`, `--priority`, `--intent`, each `--recipient` with `--recipient boomdrive` after them, each `--hold`, `--hold-submission`, `--brief-file` and each `--agent` only where the launch gives it, and `--mark boomdrive:<id>`. It SHALL add no stream, priority or intent of its own.
+The runner SHALL turn a launch into one `flume --json launch --repository <the clone's container> --kind <kind> --name <name> --drive <drive>`, `<drive>` as its repository's drive gives it. It SHALL add `--base`, `--stream`, `--priority`, `--intent`, each `--recipient` with `--recipient boomdrive` after them, each `--hold`, `--hold-submission`, `--brief-file` and each `--agent` only where the launch gives it, and `--mark boomdrive:<id>`. It SHALL add no stream, priority or intent of its own.
 
 #### Scenario: A unit's launch
 
@@ -879,40 +879,6 @@ Where the runner stops while it waits to ask a drop again forced, it SHALL run n
 - **THEN** no forced drop is run, the act has no answer, and the pass says `not carried out: the runner stopped before it asked again forced`
 - **AND** the next pass runs the unforced drop again
 
-### Requirement: A launch names the one drive the host's attachments name
-
-At each launch the runner SHALL read the drives that the host's attachments name: each `host.toml` in flume's `accounts` folder that reads, each drive once. Where they name one drive, the launch SHALL name it. Where they name none or more than one, it SHALL name `local`. A `host.toml` that does not read SHALL name no drive (`a-places-drive-is-the-one-its-launch-names`; `the-runner-launches-into-the-one-drive-its-host-is-attached-to`).
-
-#### Scenario: A host attached to one drive
-
-- **WHEN** the accounts folder holds `acct-1/host.toml` naming the drive `drv-a`, and an offer is launched
-- **THEN** its `flume launch` names `--drive drv-a`
-
-#### Scenario: A host attached to none
-
-- **WHEN** the accounts folder is missing, and an offer is launched
-- **THEN** its `flume launch` names `--drive local`
-
-#### Scenario: Two accounts that name one drive
-
-- **WHEN** `acct-1/host.toml` and `acct-2/host.toml` each name `drv-a`, and an offer is launched
-- **THEN** its `flume launch` names `--drive drv-a`
-
-#### Scenario: A host attached to two drives
-
-- **WHEN** `acct-1/host.toml` names `drv-a` and `acct-2/host.toml` names `drv-b`, and an offer is launched
-- **THEN** its `flume launch` names `--drive local`
-
-#### Scenario: A host.toml that does not read
-
-- **WHEN** `acct-1/host.toml` names `drv-a`, and `acct-2/host.toml` is not TOML, and an offer is launched
-- **THEN** its `flume launch` names `--drive drv-a`
-
-#### Scenario: An attachment made while the runner runs
-
-- **WHEN** an offer is launched with no accounts folder, then `acct-1/host.toml` naming `drv-a` is written, and a second offer is launched in the same run
-- **THEN** the first `flume launch` names `--drive local`, and the second names `--drive drv-a`
-
 ### Requirement: The attachments are read where flume keeps them
 
 The runner SHALL read the host's attachments in `$XDG_CONFIG_HOME/flume/accounts`, else `~/.config/flume/accounts`, of the environment it started in, each account's file `<account>/host.toml`, through the form `weir-attach` reads. It SHALL write nothing there (`a-hosts-attachment-lies-in-flumes-configuration-folder`).
@@ -927,16 +893,70 @@ The runner SHALL read the host's attachments in `$XDG_CONFIG_HOME/flume/accounts
 - **WHEN** the runner's environment names no `XDG_CONFIG_HOME`, and `~/.config/flume/accounts/acct-1/host.toml` names `drv-a`
 - **THEN** the runner reads the drive `drv-a`
 
-### Requirement: Several attached drives are said once while they stand
+### Requirement: A launch names the cloud drive its repository's drive names
 
-Where the host's attachments name more than one drive at a launch, the runner SHALL say one line naming each drive and that the place goes to the drive `local`. It SHALL say nothing more of it until the drives the attachments name change.
+At each launch the runner SHALL find the drive of its configuration that keeps the launch's repository, and read the drives that the host's attachments name. Where that drive names a `cloud_id` that an attachment names, the launch SHALL name `--drive <cloud_id>`; otherwise `--drive local`. It SHALL never name a drive that the launch's own drive does not name (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`; `a-places-drive-is-the-one-its-launch-names`).
 
-#### Scenario: Said once while they stand
+#### Scenario: A drive whose cloud drive is attached
 
-- **WHEN** two launches in turn read the attachments naming `drv-a` and `drv-b`
-- **THEN** the first says one line naming `drv-a`, `drv-b` and `local`, and the second says nothing of it
+- **WHEN** the account `own`'s drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, the accounts folder holds `acct-1/host.toml` naming `drv-a`, and an offer in `agentplot/flume` is launched
+- **THEN** its `flume launch` names `--drive drv-a`
 
-#### Scenario: Said again once they change
+#### Scenario: Each drive to its own cloud drive
 
-- **WHEN** a launch reads `drv-a` and `drv-b`, a second reads `drv-a` alone, and a third reads `drv-a` and `drv-b` again
-- **THEN** the first and the third each say the line, and the second says nothing of it
+- **WHEN** the drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, the drive `work` keeps `example/crew` and says `cloud_id = "drv-b"`, `acct-1/host.toml` names `drv-a` and `acct-2/host.toml` names `drv-b`, and an offer in each repository is launched
+- **THEN** the launch in `agentplot/flume` names `--drive drv-a`, and the launch in `example/crew` names `--drive drv-b`
+
+#### Scenario: A drive that names no cloud drive on an attached host
+
+- **WHEN** the drive `garden` keeps `example/crew` and names no `cloud_id`, `acct-1/host.toml` names `drv-a` alone, and an offer in `example/crew` is launched
+- **THEN** its `flume launch` names `--drive local`
+
+#### Scenario: A host attached to none
+
+- **WHEN** the drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, the accounts folder is missing, and an offer in `agentplot/flume` is launched
+- **THEN** its `flume launch` names `--drive local`
+
+#### Scenario: Two accounts that name one drive
+
+- **WHEN** the drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, `acct-1/host.toml` and `acct-2/host.toml` each name `drv-a`, and an offer in `agentplot/flume` is launched
+- **THEN** its `flume launch` names `--drive drv-a`
+
+#### Scenario: A host.toml that does not read
+
+- **WHEN** the drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, `acct-1/host.toml` is not TOML, `acct-2/host.toml` names `drv-a`, and an offer in `agentplot/flume` is launched
+- **THEN** its `flume launch` names `--drive drv-a`
+
+#### Scenario: An attachment made while the runner runs
+
+- **WHEN** the drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, an offer in it is launched with no accounts folder, then `acct-1/host.toml` naming `drv-a` is written, and a second offer in it is launched in the same run
+- **THEN** the first `flume launch` names `--drive local`, and the second names `--drive drv-a`
+
+#### Scenario: A cloud id written while the runner runs
+
+- **WHEN** `acct-1/host.toml` names `drv-a`, the drive `home` keeps `agentplot/flume` and names no `cloud_id`, an offer in it is launched, then the local layer is written with `cloud_id = "drv-a"` in the drive `home`, and a second offer in it is launched at a later pass
+- **THEN** the first `flume launch` names `--drive local`, and the second names `--drive drv-a`
+
+### Requirement: A cloud id no attachment names is said once while it stands
+
+Where a launch's drive names a `cloud_id` that no attachment of the host names, the runner SHALL say one line naming the drive, its `cloud_id` and that the place goes to the drive `local`. It SHALL say nothing more of that drive's `cloud_id` while no attachment names it, and SHALL say the line again once an attachment has named it and then names it no more, or once the drive names another `cloud_id` that no attachment names.
+
+#### Scenario: Said once while it stands
+
+- **WHEN** the drive `home` keeps `agentplot/flume` and says `cloud_id = "drv-a"`, no attachment names `drv-a`, and two offers in `agentplot/flume` are launched in turn
+- **THEN** both launches name `--drive local`, the first says one line naming `home`, `drv-a` and `local`, and the second says nothing of it
+
+#### Scenario: Said again once it changes
+
+- **WHEN** the drive `home` says `cloud_id = "drv-a"`, a launch in its repository reads no attachment naming `drv-a`, a second reads `acct-1/host.toml` naming `drv-a`, and a third reads the accounts folder with that file removed
+- **THEN** the first and the third each say the line, and the second names `--drive drv-a` and says nothing of it
+
+#### Scenario: Each drive said of its own
+
+- **WHEN** the drive `home` says `cloud_id = "drv-a"`, the drive `work` says `cloud_id = "drv-b"`, no attachment names either, and an offer in a repository of each is launched
+- **THEN** the runner says one line naming `home` and `drv-a`, and one line naming `work` and `drv-b`
+
+#### Scenario: A drive with no cloud id says nothing
+
+- **WHEN** the drive `garden` names no `cloud_id`, and an offer in its repository is launched
+- **THEN** its `flume launch` names `--drive local`, and the runner says no line of the drive `garden`

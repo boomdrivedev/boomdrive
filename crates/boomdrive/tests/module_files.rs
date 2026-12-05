@@ -3,7 +3,8 @@
 //! `nix/tests/files`, which `nix:test` holds byte for byte to what the
 //! modules render of the spec's settings, is read by the runner's own
 //! reader against a scratch home, refusing no key, with the accounts,
-//! drives, repositories, control plane and App its settings named; each
+//! drives, repositories, drives in the cloud, control plane and App its
+//! settings named; each
 //! control plane's table is one its implementation reads. It also holds
 //! the data folder the modules name, `services.boomdrive.dataDir`, to the
 //! runner's own rule, `config::data_dir`, by `nix/tests/data-dirs.json`,
@@ -78,8 +79,39 @@ fn each_rendered_file_is_one_read_here() {
     names.sort();
     assert_eq!(
         names,
-        ["crew.toml", "empty.toml", "hosted.toml", "setup.toml"]
+        [
+            "cloud.toml",
+            "crew.toml",
+            "empty.toml",
+            "hosted.toml",
+            "setup.toml"
+        ]
     );
+}
+
+/// The service-modules spec's "The runner reads the cloud id": the file
+/// of a drive with its cloud id beside a drive with none reads, refusing
+/// no key, the drive `home` naming `drv-a` and the drive `garden` naming
+/// none (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+#[test]
+fn the_runner_reads_the_cloud_id() {
+    let scratch = Scratch::new();
+    let config = read(&scratch, "cloud.toml");
+    assert_eq!(
+        accounts(&config),
+        [(
+            "own",
+            vec![
+                ("garden", vec!["example/crew".to_string()]),
+                ("home", vec!["agentplot/flume".to_string()]),
+            ]
+        )]
+    );
+    let cloud_ids: Vec<(&str, Option<&str>)> = config
+        .drives()
+        .map(|drive| (drive.name.as_str(), drive.cloud_id.as_deref()))
+        .collect();
+    assert_eq!(cloud_ids, [("garden", None), ("home", Some("drv-a"))]);
 }
 
 /// "Only accounts": the runner's own defaults hold for every key the

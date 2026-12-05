@@ -17,7 +17,7 @@
 //! (core.13; one-resident-per-tool). The runner opens no listening
 //! socket: every connection it makes is outgoing (core.3).
 
-use crate::attached::{Attachments, Several};
+use crate::attached::{Attachments, Unattached};
 use crate::carry::{Carrier, Configured, Elsewhere, Least, Passed, Reach};
 use crate::config::{self, Address, Config, ControlPlaneTable, Env, LocalLayer};
 use crate::flume::Flume;
@@ -866,17 +866,17 @@ impl Runner {
                             let (host, config) = (&host, config.clone());
                             scope.spawn(move || {
                                 let relays = host.toolset.relays();
-                                let (reach, least, several, elsewhere) = (
+                                let (reach, least, unattached, elsewhere) = (
                                     Reach::default(),
                                     Least::default(),
-                                    Several::default(),
+                                    Unattached::default(),
                                     Elsewhere::default(),
                                 );
                                 host.carry_once(
                                     part,
                                     Ok(config),
                                     &relays,
-                                    (&reach, &least, &several, &elsewhere),
+                                    (&reach, &least, &unattached, &elsewhere),
                                     say,
                                 )
                             })
@@ -1141,10 +1141,10 @@ impl Host<'_> {
     /// to end, taking and sending their answers.
     fn carry_on(&self, part: &mut Part, bell: &Bell, say: Say<'_>) {
         let relays = self.toolset.relays();
-        let (reach, least, several, elsewhere) = (
+        let (reach, least, unattached, elsewhere) = (
             Reach::default(),
             Least::default(),
-            Several::default(),
+            Unattached::default(),
             Elsewhere::default(),
         );
         hands::carried(
@@ -1164,7 +1164,7 @@ impl Host<'_> {
                                 part,
                                 read,
                                 &relays,
-                                (&reach, &least, &several, &elsewhere),
+                                (&reach, &least, &unattached, &elsewhere),
                                 say,
                                 |carrier, plane| {
                                     carrier.collect(plane, underway, &mut |line| say(line));
@@ -1181,7 +1181,7 @@ impl Host<'_> {
                                 part,
                                 read,
                                 &relays,
-                                (&reach, &least, &several, &elsewhere),
+                                (&reach, &least, &unattached, &elsewhere),
                                 say,
                                 |carrier, plane| {
                                     Some(carrier.carry_pass(plane, underway, &mut |line| say(line)))
@@ -1203,7 +1203,7 @@ impl Host<'_> {
                         part,
                         read,
                         &relays,
-                        (&reach, &least, &several, &elsewhere),
+                        (&reach, &least, &unattached, &elsewhere),
                         say,
                         |carrier, plane| {
                             carrier.finish(plane, underway, &mut |line| say(line));
@@ -1225,14 +1225,14 @@ impl Host<'_> {
         part: &mut Part,
         read: Result<Config, String>,
         relays: &Relays,
-        (reach, least, several, elsewhere): (&Reach, &Least, &Several, &Elsewhere),
+        (reach, least, unattached, elsewhere): (&Reach, &Least, &Unattached, &Elsewhere),
         say: Say<'_>,
     ) -> Passed {
         self.carry(
             part,
             read,
             relays,
-            (reach, least, several, elsewhere),
+            (reach, least, unattached, elsewhere),
             say,
             |carrier, plane| Some(carrier.pass(plane, &mut |line| say(line))),
         )
@@ -1248,7 +1248,7 @@ impl Host<'_> {
         part: &mut Part,
         read: Result<Config, String>,
         relays: &Relays,
-        (reach, least, several, elsewhere): (&Reach, &Least, &Several, &Elsewhere),
+        (reach, least, unattached, elsewhere): (&Reach, &Least, &Unattached, &Elsewhere),
         say: Say<'_>,
         body: impl FnOnce(&Carrier, &mut dyn ControlPlane) -> Option<Passed>,
     ) -> Passed {
@@ -1297,7 +1297,7 @@ impl Host<'_> {
             reach,
             least,
             attachments: self.attachments,
-            several,
+            unattached,
             elsewhere,
             pause: &pause,
         };
