@@ -47,7 +47,7 @@
 //! prefixed with its id, which is the part's own, and a pass that changes
 //! nothing says nothing.
 
-use crate::attached::{Attachments, CloudDrive, Several};
+use crate::attached::{Attachments, CloudDrive, Unattached};
 use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
@@ -258,11 +258,13 @@ pub struct Carrier<'a> {
     /// What was last said of Flume's version, kept across passes.
     pub least: &'a Least,
     /// The host's attachments, read at each launch's turn for the drive
-    /// it names (the change the-runner-launches-into-each-drives-store,
-    /// design Decisions 2 and 3).
+    /// it names (the change
+    /// each-drive-of-the-runners-configuration-names-its-cloud-drive,
+    /// design Decision 3).
     pub attachments: &'a Attachments,
-    /// What was last said of several attached drives, kept across passes.
-    pub several: &'a Several,
+    /// What was last said of each drive whose `cloud_id` no attachment
+    /// names, kept across passes.
+    pub unattached: &'a Unattached,
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
     pub elsewhere: &'a Elsewhere,
@@ -919,16 +921,23 @@ impl Work<'_> {
         // thread of its own, waiting only on its own clone's keep
         // (record 0002 as amended on 2026-11-19; core.50).
         self.room.take(stream);
-        // The drive the host's attachments name, read now, at the offer's
-        // turn, so an attach made while the runner runs is taken at the
-        // next launch (the change the-runner-launches-into-each-drives-store,
-        // design Decision 2).
-        let drive = self.carrier.attachments.drive();
-        self.carrier.several.read(self.carrier.label, &drive, say);
+        // The drive in the cloud that the repository's configured drive
+        // names, from the pass's configuration, where the host's
+        // attachments, read now, at the offer's turn, name it; else
+        // `local`. A `cloud_id` written into either layer is taken at the
+        // next pass, and an attach made while the runner runs at the next
+        // launch (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+        let target = self
+            .carrier
+            .attachments
+            .target(self.carrier.clones.cloud_drive(repository));
+        self.carrier
+            .unattached
+            .read(self.carrier.label, &target, say);
         let args = launch_args(
             offer,
             &container,
-            drive.id(),
+            target.id(),
             self.priority(offer),
             self.plane.read_through_the_runner(),
         );

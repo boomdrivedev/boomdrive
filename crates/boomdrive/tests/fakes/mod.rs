@@ -11,7 +11,7 @@
 
 #![allow(dead_code)]
 
-use boomdrive::attached::{Attachments, CloudDrive, Several};
+use boomdrive::attached::{Attachments, CloudDrive, Unattached};
 use boomdrive::carry::{Carrier, Clones, Elsewhere, Keeping, Least, Passed, Reach};
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
@@ -923,9 +923,9 @@ pub struct Bench {
     /// bench's own, missing until a test attaches the host
     /// ([`Bench::attach`]).
     pub attachments: Attachments,
-    /// What was last said of several attached drives, kept across the
-    /// bench's passes as a part's thread keeps it.
-    several: Several,
+    /// What was last said of each drive whose `cloud_id` no attachment
+    /// names, kept across the bench's passes as a part's thread keeps it.
+    unattached: Unattached,
     elsewhere: Elsewhere,
     notices: Notices,
     events: Receiver<Event>,
@@ -994,7 +994,7 @@ impl Bench {
             reach: Reach::default(),
             least: Least::default(),
             attachments,
-            several: Several::default(),
+            unattached: Unattached::default(),
             elsewhere: Elsewhere::default(),
             notices: Notices::new(events),
             events: received,
@@ -1089,7 +1089,7 @@ impl Bench {
             reach: &self.reach,
             least: &self.least,
             attachments: &self.attachments,
-            several: &self.several,
+            unattached: &self.unattached,
             elsewhere: &self.elsewhere,
             pause: self.pause(),
         }
