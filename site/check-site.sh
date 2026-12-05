@@ -45,6 +45,23 @@ for page in $pages; do
 done
 [ "$status" -ne 0 ] || echo "check-site: $(printf '%s\n' "$pages" | wc -l | tr -d ' ') pages, every link at the root of boomdrive.dev, none under /boomdrive/ or protocol-relative, and none of the old address's or boomdrive-web's but the theme's"
 
+# No bare root path in a page or a component
+# (the-site-is-served-at-boomdrive-dev-and-links-through-url): each .astro
+# file under src/ links through url(), and none writes an href or a src as
+# a quoted path that starts with /. It reads no Markdown file (record
+# 0049).
+sources=$(find src -name '*.astro' | sort)
+[ -n "$sources" ] || fail "src holds no .astro file"
+bare=$(printf '%s\n' "$sources" | xargs grep -nHE "(href|src)=[\"']/" || true)
+if [ -n "$bare" ]; then
+  printf '%s\n' "$bare" | while IFS= read -r line; do
+    echo "check-site: ${line%%:*}, line $(printf '%s' "$line" | cut -d: -f2), writes a bare root path, not one through url()" >&2
+  done
+  status=1
+else
+  echo "check-site: $(printf '%s\n' "$sources" | wc -l | tr -d ' ') .astro files under src/, none writing a bare root path, each linking through url()"
+fi
+
 # The workflow's trigger, The workflow's build: the workflow pages read
 # line by line, as check-releases.sh reads the workflow release, and as
 # yamlfmt lays it out.
