@@ -81,8 +81,9 @@ context: |
   The site is site/, the Method, its field notes and the fleet's
   measurements: an Astro site on bun, the moon project site, whose
   content is Markdown and YAML under site/src/content/, each type a
-  collection with a schema in site/src/content.config.ts, served under
-  /boomdrive/ and published from main by the workflow pages. Its design
+  collection with a schema in site/src/content.config.ts, served at the
+  root of https://boomdrive.dev and published from main by the workflow
+  pages. Its design
   is site/docs/site-design.md (read it first), with the Method's
   principles in site/docs/method-outline.md; its rules are claims in
   Boom, as the rest of the repository's are, and its working rules

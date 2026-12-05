@@ -160,6 +160,21 @@ else
   fail "a feature that changes only site/ after v0.1.0 releases $got"
 fi
 
+# Scenario: A change to the site's address alone.
+repo address
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+mkdir -p "$dir/site-address"
+echo "a record" >"$dir/site-address/address.ts"
+git -C "$dir" add site-address/address.ts
+git -C "$dir" commit -q -m "feat(site-address): a record"
+got=$(next)
+if [ -z "$got" ]; then
+  pass "a feature that changes only site-address/ after v0.1.0 releases nothing"
+else
+  fail "a feature that changes only site-address/ after v0.1.0 releases $got"
+fi
+
 # Scenario: A change to the site and the runner.
 repo both
 commit "feat: a start"

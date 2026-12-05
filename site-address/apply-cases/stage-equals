@@ -1,0 +1,3 @@
+--stage=production
+2
+site-address: apply: it applies the stage boomdrive-dev alone, and refuses the stage production
