@@ -3,11 +3,16 @@
 # the crates by Cargo.lock's own checksums, and its git crates by the
 # hashes git-crates.nix holds beside their revisions. Its source is
 # Cargo.toml, Cargo.lock and crates/ alone, so no other file of the tree
-# changes its path. The gate runs its tests, so the build runs none.
+# changes its path. Each of the three is copied on its own, so evaluating
+# the source never lists the tree's root: a task beside the evaluation may
+# make an entry there and take it away, as cargo makes target/ by a
+# folder of its own beside it that it renames. The gate runs its tests, so
+# the build runs none.
 {
   lib,
   makeRustPlatform,
   rust-bin,
+  runCommandLocal,
   platforms,
 }:
 let
@@ -16,18 +21,23 @@ let
     cargo = rust;
     rustc = rust;
   };
+  paths = [
+    ../../Cargo.toml
+    ../../Cargo.lock
+    ../../crates
+  ];
 in
 rustPlatform.buildRustPackage {
   pname = "boomdrive";
   inherit ((builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package) version;
-  src = lib.fileset.toSource {
-    root = ../..;
-    fileset = lib.fileset.unions [
-      ../../Cargo.toml
-      ../../Cargo.lock
-      ../../crates
-    ];
-  };
+  src = runCommandLocal "boomdrive-source" { passthru = { inherit paths; }; } (
+    ''
+      mkdir "$out"
+    ''
+    + lib.concatMapStrings (path: ''
+      cp -R ${path} "$out/${baseNameOf path}"
+    '') paths
+  );
   cargoLock = {
     lockFile = ../../Cargo.lock;
     outputHashes = lib.mapAttrs (_: crate: crate.hash) (import ./git-crates.nix);
