@@ -485,6 +485,148 @@ fn a_cloud_id_set_between_two_passes() {
     );
 }
 
+/// The repository the drive `afterthought` keeps in the tests of links.
+const SWANCLOUD: &str = "afterthought/swancloud";
+
+/// A bench whose drive `afterthought` keeps [`SWANCLOUD`], made, and names
+/// no `cloud_id`.
+fn afterthought() -> Bench {
+    let bench = Bench::new();
+    bench
+        .clones
+        .ready_in(SWANCLOUD, &bench.container(SWANCLOUD), "afterthought");
+    bench
+}
+
+/// The line said when the drive `drive` is linked to `id`, named `name`.
+fn linked(drive: &str, id: &str, name: &str) -> String {
+    format!(
+        "boomdrive: the drive {drive} is linked to the cloud drive {id}, which host.toml names \
+         {name}"
+    )
+}
+
+/// The work-into-flume spec's "A linked drive's launch": the drive is
+/// linked at the offer's turn, the line said, and the launch names the
+/// linked drive (the change
+/// the-runner-links-drives-and-gives-flume-their-repositories, design
+/// Decision 2).
+#[test]
+fn a_linked_drives_launch() {
+    let bench = afterthought();
+    bench.attach_named("acct-1", &[("drv-b", "Afterthought")]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(drives(&bench), [("a".to_string(), "drv-b".to_string())]);
+    assert_eq!(
+        lines
+            .iter()
+            .filter(|line| **line == linked("afterthought", "drv-b", "Afterthought"))
+            .count(),
+        1,
+        "{lines:?}"
+    );
+    assert_eq!(
+        bench.links.linked(),
+        BTreeMap::from([("afterthought".to_string(), "drv-b".to_string())])
+    );
+}
+
+/// The work-into-flume spec's "A cloud id wins over a link": a `cloud_id`
+/// set at a later pass is taken over the link, which stays.
+#[test]
+fn a_cloud_id_wins_over_a_link() {
+    let bench = afterthought();
+    bench.attach_named("acct-1", &[("drv-b", "Afterthought"), ("drv-c", "Studio")]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
+    bench.pass(&mut plane);
+    bench.clones.cloud_id("afterthought", Some("drv-c"));
+    plane.set_wants(vec![
+        Want::Offer(offer_in("a", "a", SWANCLOUD)),
+        Want::Offer(offer_in("b", "b", SWANCLOUD)),
+    ]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "drv-b".to_string()),
+            ("b".to_string(), "drv-c".to_string()),
+        ]
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("linked")),
+        "{lines:?}"
+    );
+}
+
+/// The work-into-flume spec's "A linked drive whose attachment is gone":
+/// the launch names `local`, the unattached line names the drive and its
+/// link's id, and the link is kept.
+#[test]
+fn a_linked_drive_whose_attachment_is_gone() {
+    let bench = afterthought();
+    bench.attach_named("acct-1", &[("drv-b", "Afterthought")]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
+    bench.pass(&mut plane);
+    fs::remove_file(bench.dir.path().join("accounts/acct-1/host.toml")).expect("removed");
+    plane.set_wants(vec![
+        Want::Offer(offer_in("a", "a", SWANCLOUD)),
+        Want::Offer(offer_in("b", "b", SWANCLOUD)),
+    ]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "drv-b".to_string()),
+            ("b".to_string(), "local".to_string()),
+        ]
+    );
+    let line = unattached("afterthought", "drv-b");
+    assert_eq!(
+        lines.iter().filter(|said| **said == line).count(),
+        1,
+        "{lines:?}"
+    );
+    assert_eq!(
+        bench.links.linked(),
+        BTreeMap::from([("afterthought".to_string(), "drv-b".to_string())])
+    );
+}
+
+/// The work-into-flume spec's "An attachment made while the runner runs
+/// links at the next launch".
+#[test]
+fn an_attachment_made_while_the_runner_runs_links_at_the_next_launch() {
+    let bench = afterthought();
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
+    let (_, first) = bench.pass(&mut plane);
+    bench.attach_named("acct-1", &[("drv-b", "Afterthought")]);
+    plane.set_wants(vec![
+        Want::Offer(offer_in("a", "a", SWANCLOUD)),
+        Want::Offer(offer_in("b", "b", SWANCLOUD)),
+    ]);
+    let (_, second) = bench.pass(&mut plane);
+    assert_eq!(
+        drives(&bench),
+        [
+            ("a".to_string(), "local".to_string()),
+            ("b".to_string(), "drv-b".to_string()),
+        ]
+    );
+    assert!(
+        !first.iter().any(|line| line.contains("afterthought")),
+        "{first:?}"
+    );
+    assert_eq!(
+        second
+            .iter()
+            .filter(|line| **line == linked("afterthought", "drv-b", "Afterthought"))
+            .count(),
+        1,
+        "{second:?}"
+    );
+}
+
 /// The work-into-flume spec's "Said once while it stands": two launches
 /// in turn of a drive whose `cloud_id` no attachment names each name
 /// `local`, and only the first says the line.
@@ -559,10 +701,21 @@ fn the_runner_is_one_more_recipient() {
 }
 
 /// The words said, once, of a Flume that says `flume 0.38.3` for
-/// `--version` (design Decision 7).
-const BELOW_THE_LEAST: &str = "boomdrive: home: flume --version says \"flume 0.38.3\": \
-     boomdrive launches with Flume 0.41.0 or later, \
-     the first whose launch takes a drive and whose flume host speaks protocol 4";
+/// `--version`, naming the least, `flume::LEAST` (design Decision 7).
+fn below_the_least() -> String {
+    let (major, minor, patch) = boomdrive::flume::LEAST;
+    format!(
+        "boomdrive: home: flume --version says \"flume 0.38.3\": \
+         boomdrive launches with Flume {major}.{minor}.{patch} or later, \
+         the first whose flume host takes the drives' repositories"
+    )
+}
+
+/// What `flume --version` prints of the least, `flume::LEAST`.
+fn the_least() -> String {
+    let (major, minor, patch) = boomdrive::flume::LEAST;
+    format!("flume {major}.{minor}.{patch}")
+}
 
 /// The work-into-flume spec's "A Flume older than the least": an offer
 /// pulled with room for it is not launched, and has no answer in the
@@ -576,7 +729,7 @@ fn a_flume_older_than_the_least() {
     assert!(passed.reported);
     assert_eq!(bench.flume.launches(), []);
     assert_eq!(outcome(&bench, "a"), None);
-    assert_eq!(lines, [BELOW_THE_LEAST]);
+    assert_eq!(lines, [below_the_least()]);
 }
 
 /// The work-into-flume spec's "A Flume at the least": the same offer,
@@ -588,7 +741,7 @@ fn a_flume_at_the_least() {
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), None);
-    bench.tools.prints("flume", "flume 0.41.0");
+    bench.tools.prints("flume", &the_least());
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), Some(Outcome::Launched));
     let names: Vec<_> = bench.flume.launches().into_iter().map(|a| a.name).collect();
@@ -605,7 +758,7 @@ fn said_once_while_it_lasts() {
     bench.tools.prints("flume", "flume 0.38.3");
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     let (_, lines) = bench.pass(&mut plane);
-    assert_eq!(lines, [BELOW_THE_LEAST]);
+    assert_eq!(lines, [below_the_least()]);
     plane.set_wants(vec![
         Want::Offer(offer("a", "a")),
         Want::Offer(offer("b", "b")),

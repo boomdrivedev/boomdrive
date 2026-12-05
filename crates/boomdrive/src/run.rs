@@ -24,6 +24,8 @@ use crate::flume::Flume;
 use crate::flume_host::{self, Source, Subscription, Where};
 use crate::forge::Forge;
 use crate::git::Git;
+use crate::given::{self, Given};
+use crate::links::Links;
 use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
 use crate::pass::{Keeper, Keeping, Outcome};
@@ -476,6 +478,20 @@ pub struct Runner {
     /// started in unless a test puts its own in place (the change
     /// the-runner-launches-into-each-drives-store, design Decision 3).
     attachments: Attachments,
+    /// The links of the runner's drives to drives in the cloud, read from
+    /// its data directory at its start and shared by the loop and every
+    /// part's thread (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decisions 2 and 3).
+    links: Links,
+    /// The start's line of a links file that did not read, where it did
+    /// not.
+    links_unread: Option<String>,
+    /// The give of the drives' repositories to flume host across the
+    /// run's keeping passes (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 4).
+    given: Mutex<Given>,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
     ticker: Ticker,
@@ -530,6 +546,8 @@ struct Host<'a> {
     flume_socket: &'a Where,
     /// Where the host's attachments are.
     attachments: &'a Attachments,
+    /// The links of the runner's drives, shared by every part.
+    links: &'a Links,
     /// The runner's subscription to flume host, which each pass reads
     /// Flume's status from; none for `run --once`, whose passes ask flume
     /// host once for each read.
@@ -643,6 +661,7 @@ impl Runner {
             )
         })?;
         let lock = lock(&data)?;
+        let (links, links_unread) = Links::read(&data);
         let git = git.halted_by(halt.clone());
         let (events, waiting) = mpsc::channel();
         let notices = Notices::new(events);
@@ -664,6 +683,9 @@ impl Runner {
             control,
             flume_socket,
             attachments,
+            links,
+            links_unread,
+            given: Mutex::new(Given::default()),
             ticker,
             notices,
             waiting,
@@ -687,6 +709,14 @@ impl Runner {
             }) => Some(why),
             _ => None,
         }
+    }
+
+    /// The start's line of `<data>/drive-links.json` where it is there and
+    /// does not read: no drive is then linked in the run (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 3).
+    pub fn links_unread(&self) -> Option<&str> {
+        self.links_unread.as_deref()
     }
 
     /// Carries the work of the parts `open` makes, handed the wake of
@@ -822,6 +852,7 @@ impl Runner {
             ticker: &self.ticker,
             flume_socket: &self.flume_socket,
             attachments: &self.attachments,
+            links: &self.links,
             subscription: None,
         })
     }
@@ -842,6 +873,8 @@ impl Runner {
     /// core.58).
     pub fn once(&mut self, say: Say<'_>) -> Outcome {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
+        self.link(&self.config, say);
+        self.give(&self.config, say);
         let kept = self.keeper.pass(
             &self.config,
             &self.locks,
@@ -979,6 +1012,8 @@ impl Runner {
                             this.say_local(&mut said_local, &config.local, say);
                             fetch_interval = config.fetch_interval;
                             this.ticker.read(&config.inboxes);
+                            this.link(&config, say);
+                            this.give(&config, say);
                             this.keeper.pass(
                                 &config,
                                 &this.locks,
@@ -1044,6 +1079,41 @@ impl Runner {
             say(local_line(&self.local, read));
             *said = read.clone();
         }
+    }
+
+    /// Links each drive of `config` that names no `cloud_id` and has no
+    /// link to the one drive the host's attachments, read now, name whose
+    /// name matches its own, saying each line it gives, before the
+    /// keeper's pass, so a drive is linked once a `host.toml` names its
+    /// match, with no launch (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 2).
+    fn link(&self, config: &Config, say: Say<'_>) {
+        let named = self.attachments.named();
+        for drive in config.drives() {
+            self.links.cloud_drive(
+                &drive.name,
+                drive.cloud_id.as_deref(),
+                &named,
+                &mut |line| say(line),
+            );
+        }
+    }
+
+    /// Gives flume host, on the socket that [`Where`] finds, the
+    /// repositories of each drive of `config` that names a cloud drive by
+    /// its `cloud_id` or its link, after the links and before the keeper's
+    /// pass, saying each line of the give; a give not taken stops nothing
+    /// of the pass (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 4).
+    fn give(&self, config: &Config, say: Say<'_>) {
+        let drives = given::drives(config, &self.links);
+        self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
+            &drives,
+            &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives),
+            &mut |line| say(line),
+        );
     }
 
     /// The configuration as it stands, both its layers read again (design
@@ -1298,6 +1368,7 @@ impl Host<'_> {
             least,
             attachments: self.attachments,
             unattached,
+            links: self.links,
             elsewhere,
             pause: &pause,
         };
@@ -1368,6 +1439,9 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
     eprintln!("{}", runner.started());
     if let Some(why) = runner.unopened() {
         eprintln!("boomdrive: {why}: no control pass runs");
+    }
+    if let Some(line) = runner.links_unread() {
+        eprintln!("{line}");
     }
     let say = |line: String| eprintln!("{line}");
     if !once {

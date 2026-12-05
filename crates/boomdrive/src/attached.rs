@@ -25,7 +25,7 @@
 //! that drive's places stay on the host.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
@@ -84,10 +84,18 @@ impl Attachments {
 
     /// Each drive id the attachments name, read now: each once, sorted.
     /// No folder, a missing folder, a folder that cannot be read and a file
-    /// that does not read name no drive.
+    /// that does not read name no drive. They are the ids of [`Self::named`].
     pub fn drives(&self) -> Vec<String> {
+        self.named().into_iter().map(|named| named.id).collect()
+    }
+
+    /// Each drive the attachments name, read now, with each name a
+    /// `host.toml` gives it: each id once, sorted (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 1).
+    pub fn named(&self) -> Vec<Named> {
         self.folder()
-            .map(|folder| drives_in(&folder))
+            .map(|folder| named_in(&folder))
             .unwrap_or_default()
     }
 
@@ -95,14 +103,21 @@ impl Attachments {
     /// repository's configured drive names, `cloud_drive`, none where it
     /// names none, and the drives the attachments name, read now.
     pub fn target(&self, cloud_drive: Option<CloudDrive>) -> Target {
-        let Some(CloudDrive { drive, id }) = cloud_drive else {
-            return Target::Local;
-        };
-        if self.drives().contains(&id) {
-            Target::Cloud { drive, id }
-        } else {
-            Target::Unattached { drive, id }
-        }
+        target_in(&self.named(), cloud_drive)
+    }
+}
+
+/// The drive a launch names, from the drive in the cloud its repository's
+/// configured drive names, `cloud_drive`, none where it names none, and
+/// the drives the attachments name, `named`, as one read gave them.
+pub fn target_in(named: &[Named], cloud_drive: Option<CloudDrive>) -> Target {
+    let Some(CloudDrive { drive, id }) = cloud_drive else {
+        return Target::Local;
+    };
+    if named.iter().any(|attached| attached.id == id) {
+        Target::Cloud { drive, id }
+    } else {
+        Target::Unattached { drive, id }
     }
 }
 
@@ -121,10 +136,30 @@ pub fn accounts_from(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> 
     Some(config.join("flume").join("accounts"))
 }
 
+/// A drive that the host's attachments name: its id, and each name that a
+/// `host.toml` gives it, the drive's name in the cloud as `flume host
+/// attach` wrote it (design Decision 1).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Named {
+    /// The drive's id.
+    pub id: String,
+    /// Each name a `host.toml` gives the drive, each once, in order of the
+    /// account folders; none where every file names it with no name.
+    pub names: Vec<String>,
+}
+
 /// Each drive id that the `host.toml` of an account under `folder` names
 /// where `weir_attach` reads it, the accounts in order of their folder's
 /// name, each id once, sorted.
 pub fn drives_in(folder: &Path) -> Vec<String> {
+    named_in(folder).into_iter().map(|named| named.id).collect()
+}
+
+/// Each drive that the `host.toml` of an account under `folder` names
+/// where `weir_attach` reads it, in one walk of the folder, the accounts in
+/// order of their folder's name: each id once, sorted, with each name the
+/// files give it, each once, in the order the files give them.
+pub fn named_in(folder: &Path) -> Vec<Named> {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
@@ -134,12 +169,23 @@ pub fn drives_in(folder: &Path) -> Vec<String> {
         .filter(|path| path.exists())
         .collect();
     files.sort();
-    let drives: BTreeSet<String> = files
+    let mut drives: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for drive in files
         .iter()
         .filter_map(|path| weir_attach::read_attachment(path).ok().flatten())
-        .flat_map(|attachment| attachment.drives.into_iter().map(|drive| drive.id))
-        .collect();
-    drives.into_iter().collect()
+        .flat_map(|attachment| attachment.drives)
+    {
+        let names = drives.entry(drive.id).or_default();
+        if let Some(name) = drive.name {
+            if !names.contains(&name) {
+                names.push(name);
+            }
+        }
+    }
+    drives
+        .into_iter()
+        .map(|(id, names)| Named { id, names })
+        .collect()
 }
 
 /// The drive a launch names (design Decision 3).
@@ -201,32 +247,70 @@ impl Unattached {
     }
 }
 
+/// `account`'s `host.toml` under `accounts`, written by weir's own write
+/// at a cloud origin where nothing answers, naming each drive of `drives`
+/// by its id with its name, where it has one: the attachments a unit
+/// reads.
+#[cfg(test)]
+pub(crate) fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
+    let folder = accounts.join(account);
+    std::fs::create_dir_all(&folder).unwrap();
+    let attachment = weir_attach::Attachment {
+        host_id: format!("hst-{}", "0".repeat(32)),
+        account_id: account.to_string(),
+        cloud_origin: weir_attach::Origin::read("http://127.0.0.1:9").unwrap(),
+        drives: drives
+            .iter()
+            .map(|(id, name)| weir_attach::Drive {
+                id: (*id).to_string(),
+                name: name.map(str::to_string),
+            })
+            .collect(),
+        tools: toml::Table::new(),
+    };
+    weir_attach::write_attachment(&folder.join(FILE), &attachment).unwrap();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
     use std::fs;
-    use weir_attach::{write_attachment, Attachment, Origin};
 
-    /// `account`'s `host.toml` under `accounts`, written by weir's own
-    /// write, naming `drives` at a cloud origin where nothing answers.
+    /// `account`'s `host.toml` under `accounts`, naming `drives` with no
+    /// name.
     fn attach(accounts: &Path, account: &str, drives: &[&str]) {
-        let folder = accounts.join(account);
-        fs::create_dir_all(&folder).unwrap();
-        let attachment = Attachment {
-            host_id: format!("hst-{}", "0".repeat(32)),
-            account_id: account.to_string(),
-            cloud_origin: Origin::read("http://127.0.0.1:9").unwrap(),
-            drives: drives
-                .iter()
-                .map(|id| weir_attach::Drive {
-                    id: (*id).to_string(),
-                    name: None,
-                })
-                .collect(),
-            tools: toml::Table::new(),
-        };
-        write_attachment(&folder.join(FILE), &attachment).unwrap();
+        let drives: Vec<(&str, Option<&str>)> = drives.iter().map(|id| (*id, None)).collect();
+        attach_named(accounts, account, &drives);
+    }
+
+    /// Each attached drive with its names (design Decision 1): one id
+    /// that two files name with two names holds both, and a drive written
+    /// with no name has none.
+    #[test]
+    fn each_attached_drive_with_its_names() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_named(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", Some("BoomDrive")), ("drv-b", None)],
+        );
+        attach_named(dir.path(), "acct-2", &[("drv-a", Some("Boom Drive"))]);
+        let attachments = Attachments::At(dir.path().to_path_buf());
+        assert_eq!(
+            attachments.named(),
+            [
+                Named {
+                    id: "drv-a".to_string(),
+                    names: vec!["BoomDrive".to_string(), "Boom Drive".to_string()],
+                },
+                Named {
+                    id: "drv-b".to_string(),
+                    names: vec![],
+                },
+            ]
+        );
+        assert_eq!(attachments.drives(), ["drv-a", "drv-b"]);
     }
 
     /// Every file under `folder`, by its path, with its bytes.
