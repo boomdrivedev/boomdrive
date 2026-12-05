@@ -24,7 +24,7 @@
 
 ## 5. The site's address releases nothing
 
-- [ ] 5.1 Leave the site's address out of the releases (design Decision 8): `cliff.toml`'s `exclude_paths` adds `site-address/**` and its comment names it, and `check-releases.sh` adds the scenario "A change to the site's address alone", a `feat(site-address): a record` commit that changes only a file under `site-address/` after `v0.1.0`, for which `release.sh next` prints nothing. Verify: `sluice exec main -- moon run root:releases` passes, reporting that a change to the site's address alone releases nothing.
+- [x] 5.1 Leave the site's address out of the releases (design Decision 8): `cliff.toml`'s `exclude_paths` adds `site-address/**` and its comment names it, and `check-releases.sh` adds the scenario "A change to the site's address alone", a `feat(site-address): a record` commit that changes only a file under `site-address/` after `v0.1.0`, for which `release.sh next` prints nothing. Verify: `sluice exec main -- moon run root:releases` passes, reporting that a change to the site's address alone releases nothing.
 
 ## 6. The repository's words
 
