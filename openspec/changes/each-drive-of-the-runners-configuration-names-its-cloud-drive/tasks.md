@@ -22,4 +22,4 @@
 
 ## 4. The change
 
-- [ ] 4.1 The change archives alone into a scratch copy of the specs, each spec it writes passing OpenSpec's strict check (`open-changes-archive-cleanly`, `the-gate-validates-specs-strictly`). True when `sluice exec main -- moon run root:changes` passes.
+- [x] 4.1 The change archives alone into a scratch copy of the specs, each spec it writes passing OpenSpec's strict check (`open-changes-archive-cleanly`, `the-gate-validates-specs-strictly`). True when `sluice exec main -- moon run root:changes` passes.
