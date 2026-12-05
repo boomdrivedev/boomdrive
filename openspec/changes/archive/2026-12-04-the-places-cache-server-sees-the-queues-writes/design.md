@@ -2,7 +2,7 @@
 
 ## Context
 
-See proposal.md for why. This design rests on the accepted rule `a-places-checks-share-the-hosts-caches-with-the-merge-queue@f5ff201723ee`, and on the design of the change `an-agents-checks-share-the-hosts-caches-with-the-merge-queue`, proposed to Boom as the decision `the-set-keeps-the-hosts-check-caches@d7519b7e8a58`: two sccache servers over one folder, each in the foreground of a job of the service manager, the queue's server reading and writing the folder and the places' server only reading it. Decisions 1 to 3 below are proposed to Boom as the decision `the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it`.
+See proposal.md for why. This design rests on the accepted rule `a-places-checks-share-the-hosts-caches-with-the-merge-queue@f5ff201723ee`, and on the design of the change `an-agents-checks-share-the-hosts-caches-with-the-merge-queue`, proposed to Boom as the decision `the-set-keeps-the-hosts-check-caches@d7519b7e8a58`: two sccache servers over one folder, each in the foreground of a job of the service manager, the queue's server reading and writing the folder and the places' server only reading it. Decisions 1 to 3 below are proposed to Boom as the decision `the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it@6f11fd68f741`, which waits on the person.
 
 **What sccache 0.15 does**, read from its source at the tag `v0.15.0`. sccache 0.19.0, nixpkgs' sccache at the flake's lock, does the same in each point.
 
