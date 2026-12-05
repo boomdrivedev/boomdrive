@@ -105,7 +105,14 @@ pkgs.testers.runNixOSTest {
         host = "host-a";
         settings = settings.crewModule;
       };
-      users.users.alice.isNormalUser = true;
+      users.users.alice = {
+        isNormalUser = true;
+        # alice logs in by zsh under NixOS's own startup files, its
+        # /etc/zshenv setting the system's environment, PATH among it
+        # (design Decision 5): the boot sets none of zsh's init options.
+        shell = pkgs.zsh;
+      };
+      programs.zsh.enable = true;
       environment.systemPackages = [ pkgs.git ];
       virtualisation = {
         cores = 4;

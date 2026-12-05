@@ -235,6 +235,16 @@ let
       );
   credential =
     name: builtins.match ".*(TOKEN|KEY|CREDENTIAL|SECRET|PASSWORD|AUTH).*" (lib.toUpper name) != null;
+  # zsh's init options, each of which the boot's machine leaves at
+  # nixpkgs' default (design Decision 5).
+  zshInits = [
+    "shellInit"
+    "loginShellInit"
+    "interactiveShellInit"
+    "promptInit"
+  ];
+  zshDefaults = (t.nixosOf [ ]).options.programs.zsh;
+  bare = builtins.unsafeDiscardStringContext;
   # An act that writes a file in the place, adds it and commits it.
   committing = builtins.match "printf '[^']*' > ([a-z.]+) && git add ([a-z.]+) && git commit --quiet -m '[^']+'";
 in
@@ -408,4 +418,20 @@ in
     ++ lib.concatMap (
       name: t.expect (!credential name) "the wrapper sets ${name}, a variable named for a credential"
     ) wrapped;
+
+  "alice's login shell" =
+    t.expect ((box.users.users.alice.shell.outPath or null) == pkgs.zsh.outPath)
+      "alice's shell is ${
+        toString (box.users.users.alice.shell.outPath or box.users.users.alice.shell)
+      }, not zsh"
+    ++ t.expect box.programs.zsh.enable "programs.zsh.enable does not hold"
+    ++ t.expect (lib.hasInfix ". ${bare box.system.build.setEnvironment}" (
+      bare (box.environment.etc.zshenv.text or "")
+    )) "/etc/zshenv does not source the system's environment, ${bare box.system.build.setEnvironment}"
+    ++ lib.concatMap (
+      option:
+      t.expect (
+        box.programs.zsh.${option} == zshDefaults.${option}.default
+      ) "the boot's machine sets programs.zsh.${option}: ${builtins.toJSON box.programs.zsh.${option}}"
+    ) zshInits;
 }
