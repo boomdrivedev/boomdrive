@@ -35,5 +35,5 @@ The change carries out the open question of `site/docs/site-design.md`, "The dom
 - `site/astro.config.mjs`, `site/src/lib/url.ts`, `site/check-site.sh`, `site/moon.yml`'s comments, `.github/workflows/pages.yml`'s comments.
 - New: `site-address/` (the program, its GitHub Pages resource, its apply script, its tests, `package.json`, `bun.lock`, `tsconfig.json`, `moon.yml`), and its entry in `.moon/workspace.yml`.
 - `devenv.nix` (the program's packages and `gh`), `check-toolchain.sh`, `treefmt.nix`, `.gitignore` and the root's `moon.yml` (`root:format`'s inputs), `crates/boomdrive/tests/rules.rs` (the static tasks), and `cliff.toml` and `check-releases.sh` (the site's paths).
-- Packages: `alchemy` and `@alchemy.run/cloudflare` at `2.0.0-beta.88` and `effect` at `4.2.0`, the versions the cloud's program runs.
+- Packages: `alchemy` and `@alchemy.run/cloudflare` at `2.0.0-beta.88`, and `effect` and `@effect/platform-node` at `4.2.0`, the versions the cloud's program runs.
 - Outside the tree, at the user's apply after the landing: the zone `boomdrive.dev`'s records in Cloudflare, and the custom domain of the Pages site of `boomdrivedev/boomdrive`. The cloud's names, `staging.boomdrive.dev` and `app.boomdrive.dev`, and the Boomdrive App's settings are boomdrive-cloud's and the user's, not this change's.
