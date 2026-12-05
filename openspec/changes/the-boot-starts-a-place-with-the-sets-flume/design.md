@@ -83,10 +83,12 @@ The binding names no merge queue and no change tool: the kind does not land and 
 
 ### 7. The kind is carried by the launch from a store folder
 
-A store folder holds `kinds.toml`, rendered by nixpkgs' TOML format from a Nix value of the boot's, and `prompts/boot.md` beside it, so the tree gains no file of a new type. `kinds.toml` declares `[kinds.boot]` alone: `version = 1`, `lands = false`, and one stage, `name = "work"`, `prompt = "prompts/boot.md"`, `deliverables = ["commits"]`, `agents = [{}]`. The prompt asks for no `{{brief}}`, so the launch gives none. The script launches, as alice in `~/boot/repo`, `flume launch --kind boot --name first --base main --kinds <folder>/kinds.toml`, so the place is `boot--first`.
+A store folder holds `kinds.toml`, rendered by nixpkgs' TOML format from a Nix value of the boot's, and `prompts/boot.md` beside it, so the tree gains no file of a new type. `kinds.toml` declares `[kinds.boot]` alone: `version = 1`, `lands = false`, and one stage, `name = "work"`, `prompt = "prompts/boot.md"`, `deliverables = ["commits"]`, `agents = [{}]`. The prompt asks for no `{{brief}}`, so the launch gives none. The script launches, as alice in `~/boot/repo`, `flume launch --kind boot --name first --base main --kinds <folder>/kinds.toml --recipient boot`, so the place is `boot--first`. The launch names its recipient, `boot`, a terminal's session that no pane holds: Flume refuses a launch that names no recipient where `$FLUME_RECIPIENT` is unset, the command runs in no terminal's session and no source declares a role standing behind the place's stream, as a command run by `su -l alice -c` is. The place's ends wait for that name, and no role's run is woken by them.
 
 - Not taken: the kind in the repository's `.config/flume.toml`. It works too, but the case would have to read it from the repository's making; the store folder is read directly.
 - Not taken: one of Flume's own kinds. Those land, and need a merge queue.
+- Not taken: `$FLUME_RECIPIENT` in the launch's environment. It gives the same recipient, but the script's line would not show it.
+- Not taken: a role of crew's source standing behind the stream `default`. Crew writes its roles file, and its role's run would be woken by the place's ends.
 
 ### 8. The pass is the stage delivered at its first start
 
