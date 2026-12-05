@@ -1582,6 +1582,26 @@ launches nothing; the runner tries again after a second, doubling up to
 a minute, and says `boomdrive: flume host does not answer: <why>` once
 and `boomdrive: flume host answers again` once it does.
 
+Each keeping pass, after it links the drives and before it keeps the
+repositories, gives flume host on that socket the repositories that the
+configuration gives each drive with a `cloud_id` or a link, by that
+drive's id, whole in one ask,
+`{"ask":"repositories","drives":{"<id>":["<owner>/<name>", …]}}`: each
+id once, its repositories in the configuration's order, each once,
+those whose clone is not made among them. A runner that carries no part
+gives them too, and connects to flume host for nothing else. Where no
+drive names a cloud drive, the pass asks nothing, but the first such
+pass after one of the same run that gave drives gives one ask naming no
+drive, so flume host holds none of the runner's. flume host keeps them
+and sends each drive's to the cloud on the socket of each account whose
+`host.toml` names the drive; the runner writes no file of flume's. Where
+flume host does not take them, the pass goes on with its keeping, and
+the runner says
+`boomdrive: flume host did not take the drives' repositories: <why>`
+once while that why stands, and
+`boomdrive: flume host takes the drives' repositories again` once it
+takes them.
+
 Each control pass ends with the ticks of each inbox, on its part's
 thread, and the first, which follows the first keeping pass at once,
 ticks for both. A control pass:
