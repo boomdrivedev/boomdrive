@@ -40,7 +40,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.116.6";
+      url = "github:boomdrivedev/sluice/v0.116.8";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -48,7 +48,7 @@
       };
     };
     flume = {
-      url = "github:boomdrivedev/flume/v0.42.0";
+      url = "github:boomdrivedev/flume/v0.43.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
