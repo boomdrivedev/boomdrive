@@ -1,7 +1,7 @@
 #!/bin/sh
 # Every tool the gate runs is the version the tree pins, on every host
 # (rule core.8): rustc, cargo, clippy and rustfmt the build .prototools
-# pins, which rust-toolchain.toml names too, and git, recutils, OpenSpec,
+# pins, which rust-toolchain.toml names too, and git, gh, recutils, OpenSpec,
 # the nix project's nix, nixfmt, statix, deadnix and actionlint, the
 # release's git-cliff, jq and convco, the site's bun, Node.js, Vale and
 # Biome (record 0038), the launcher's clang-format (design Decision 6
@@ -58,6 +58,7 @@ release() {
   esac
 }
 release git "$(pinned gitVersion)" git --version
+release gh "$(pinned ghVersion)" gh --version
 release recutils "$(pinned recutilsVersion)" recfix --version
 release openspec "$(pinned openspecVersion)" openspec --version
 release nix "$(pinned nixVersion)" nix --version

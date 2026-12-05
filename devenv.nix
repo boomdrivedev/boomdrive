@@ -59,6 +59,11 @@ let
   # the version with the lock.
   gitVersion = "2.55.0";
 
+  # gh, which site-address/scripts/apply.sh reads the user's GitHub token
+  # from (`gh auth token`) for the site's address's apply: nixpkgs' build,
+  # pinned by devenv.lock and asserted to be this version as git is.
+  ghVersion = "2.100.0";
+
   # recutils, whose recfix weir-branch runs on every record file it writes,
   # and so boomdrive-crew:test runs (design Decision 21): nixpkgs' build,
   # pinned by devenv.lock and asserted to be this version as git is.
@@ -322,7 +327,7 @@ in
   # The system tools are this file's, pinned by devenv.lock, and the
   # release's flake.lock's; moon and Rust are .prototools', installed by
   # the boomdrive:proto:install task on entering the shell and activated by
-  # enterShell. git, recutils, OpenSpec, the nix project's tools, the
+  # enterShell. git, gh, recutils, OpenSpec, the nix project's tools, the
   # release's, the site's and clang-format are the releases pinned above,
   # never the host's (core.8).
   packages = [
@@ -331,6 +336,10 @@ in
     (
       assert pkgs.git.version == gitVersion;
       pkgs.git
+    )
+    (
+      assert pkgs.gh.version == ghVersion;
+      pkgs.gh
     )
     (
       assert pkgs.recutils.version == recutilsVersion;
