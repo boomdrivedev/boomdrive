@@ -191,6 +191,52 @@ let
   };
 
   required = builtins.attrNames (lib.filterAttrs (_: on: on) boot.config.requiredFeatures);
+
+  # The stand-in, its wrapper and its acts, as the boot passes them
+  # through (the change the-boot-starts-a-place-with-the-sets-flume, design
+  # Decisions 1, 2 and 10), and the acts' file as nix/boot-stand-in.nix
+  # renders it.
+  standIn = boot.standIn or null;
+  wrapper = boot.wrapper or null;
+  acts = boot.acts or null;
+  actsFile = pkgs.writeText "boot-stand-in-acts.json" (builtins.toJSON acts);
+  wraps = [
+    "mkdir -p $out/bin"
+    "cp ${standIn}/bin/flume-stand-in $out/bin/claude"
+    "wrapProgram $out/bin/claude --set STAND_IN_SCRIPT ${actsFile}"
+  ];
+  wrapping = lib.filter (line: line != "") (lib.splitString "\n" (wrapper.buildCommand or ""));
+  # Every derivation of every system the flake's packages give.
+  packaged = lib.concatMap (packages: map (p: p.drvPath) (builtins.attrValues packages)) (
+    builtins.attrValues t.outputs.packages
+  );
+  # The variables each makeWrapper call of the wrapper's names, by its
+  # --set, --set-default, --prefix or --suffix, and whether a name is one
+  # of a token, a key or a credential.
+  wrapped =
+    lib.concatMap
+      (
+        line:
+        let
+          words = lib.filter (word: word != "") (lib.splitString " " line);
+        in
+        lib.concatMap (
+          i:
+          lib.optional (lib.elem (lib.elemAt words i) [
+            "--set"
+            "--set-default"
+            "--prefix"
+            "--suffix"
+          ]) (lib.elemAt words (i + 1))
+        ) (lib.range 0 (lib.length words - 2))
+      )
+      (
+        lib.filter (line: lib.hasPrefix "wrapProgram " line || lib.hasPrefix "makeWrapper " line) wrapping
+      );
+  credential =
+    name: builtins.match ".*(TOKEN|KEY|CREDENTIAL|SECRET|PASSWORD|AUTH).*" (lib.toUpper name) != null;
+  # An act that writes a file in the place, adds it and commits it.
+  committing = builtins.match "printf '[^']*' > ([a-z.]+) && git add ([a-z.]+) && git commit --quiet -m '[^']+'";
 in
 {
   "The boot's system" =
@@ -301,4 +347,65 @@ in
       name:
       t.expect (lib.elem (answerOf name) answers) "the set's ${name}, in the boot's system profile, has no answer"
     ) installed;
+
+  "The wrapper" =
+    t.expect (standIn != null && wrapper != null) "the boot passes no stand-in and no wrapper through"
+    ++ t.expect (
+      standIn.pname or null == "flume-stand-in"
+      && toString (standIn.src or "") == toString set.flume.src
+      && standIn.version or null == set.flume.version
+    ) "the stand-in is not flume-stand-in of the source and version of the flake's aarch64-linux Flume"
+    ++
+      t.expect
+        (
+          standIn.cargoBuildFlags or null == [
+            "-p"
+            "flume"
+            "--features"
+            "tools"
+            "--bin"
+            "flume-stand-in"
+          ]
+        )
+        "the stand-in is built with ${
+          builtins.toJSON (standIn.cargoBuildFlags or null)
+        }, not -p flume --features tools --bin flume-stand-in"
+    ++ t.expect (
+      standIn.meta.mainProgram or null == "flume-stand-in"
+    ) "the stand-in's program is not flume-stand-in"
+    ++ t.expect (
+      map (p: p.outPath) (wrapper.nativeBuildInputs or [ ]) == [ pkgs.makeWrapper.outPath ]
+    ) "the wrapper is not made by nixpkgs' makeWrapper alone"
+    ++
+      t.expect (wrapping == wraps)
+        "the wrapper does not wrap the stand-in's binary, bin/claude, into bin/.claude-wrapped beside it: ${builtins.toJSON wrapping}"
+    ++ t.expect (
+      !lib.elem standIn.drvPath packaged && !lib.elem wrapper.drvPath packaged
+    ) "the stand-in or its wrapper is among the flake's packages";
+
+  "The stand-in's acts" =
+    t.expect (
+      builtins.isList acts && lib.all builtins.isAttrs acts
+    ) "the stand-in's acts are not one run: ${builtins.toJSON acts}"
+    ++
+      t.expect
+        (
+          builtins.isList acts
+          && lib.length acts == 1
+          && builtins.attrNames (lib.head acts) == [ "bash" ]
+          && (
+            let
+              files = committing (lib.head acts).bash;
+            in
+            files != null && lib.elemAt files 0 == lib.elemAt files 1
+          )
+        )
+        "the stand-in's acts are not one Bash act that writes a file in the place, adds it and commits it: ${builtins.toJSON acts}"
+    ++ t.expect (lib.elem "wrapProgram $out/bin/claude --set STAND_IN_SCRIPT ${actsFile}" wrapping) "the wrapper does not set STAND_IN_SCRIPT to the acts' file"
+    ++ t.expect (
+      wrapped == [ "STAND_IN_SCRIPT" ]
+    ) "the wrapper sets ${builtins.toJSON wrapped}, not STAND_IN_SCRIPT alone"
+    ++ lib.concatMap (
+      name: t.expect (!credential name) "the wrapper sets ${name}, a variable named for a credential"
+    ) wrapped;
 }

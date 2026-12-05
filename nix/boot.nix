@@ -51,6 +51,25 @@ let
       version = if name == "millpond" then package.src.rev else package.version;
     };
   answers = map answerOf tools;
+
+  # The stand-in's acts (design Decision 2): one run of one Bash act that
+  # writes a file in the place, adds it and commits it, which the
+  # stand-in acts at the stage's first prompt.
+  acts = [
+    {
+      bash = "printf 'booted\\n' > booted.txt && git add booted.txt && git commit --quiet -m 'the boot'";
+    }
+  ];
+  # Flume's stand-in for Claude Code, built from the set's Flume, and the
+  # wrapper the box's account names (design Decisions 1 and 2).
+  inherit
+    (import ./boot-stand-in.nix {
+      inherit pkgs acts;
+      inherit (set) flume;
+    })
+    standIn
+    wrapper
+    ;
 in
 pkgs.testers.runNixOSTest {
   name = "boomdrive-boot";
@@ -61,7 +80,14 @@ pkgs.testers.runNixOSTest {
   requiredFeatures.kvm = false;
   globalTimeout = 90 * 60;
 
-  passthru = { inherit answers; };
+  passthru = {
+    inherit
+      answers
+      acts
+      standIn
+      wrapper
+      ;
+  };
 
   # A box that takes no work (design Decision 3): the module on for alice,
   # crew's module on for host-a with the gate's own crewModule, no control
