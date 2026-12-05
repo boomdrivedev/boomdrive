@@ -2616,6 +2616,7 @@ mod tests {
                         .iter()
                         .map(|address| Address::parse(address).unwrap())
                         .collect(),
+                    cloud_id: None,
                 }],
             }],
             control_plane: None,
@@ -2663,6 +2664,7 @@ mod tests {
         let drive = |name: &str, repositories: &[&str]| Drive {
             name: name.to_string(),
             repositories: repositories.iter().copied().map(address).collect(),
+            cloud_id: None,
         };
         let config = Config {
             accounts: vec![Account {

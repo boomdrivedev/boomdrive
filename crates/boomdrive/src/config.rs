@@ -134,15 +134,21 @@ pub struct Account {
 }
 
 /// One account's body of work, `[accounts.<account>.drives.<name>]`: the
-/// repositories it keeps (record 0028). Its stream and its branch of the
-/// account's crew state are other tools' configuration, never the
-/// runner's (core.5).
+/// repositories it keeps (record 0028), and the drive in the cloud it
+/// names. Its stream and its branch of the account's crew state are other
+/// tools' configuration, never the runner's (core.5).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drive {
     /// The drive's name, as the file's key writes it.
     pub name: String,
     /// Each repository the drive keeps, in the file's order.
     pub repositories: Vec<Address>,
+    /// `cloud_id`: the id of the drive's drive in the cloud, as
+    /// `host.toml` names it, a string that is not empty; none where the
+    /// drive names no drive in the cloud. Each launch in one of its
+    /// repositories names it where an attachment of the host names it
+    /// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`).
+    pub cloud_id: Option<String>,
 }
 
 /// `[control_plane]` (design Decision 4; record 0054): how often each
@@ -1025,11 +1031,12 @@ fn accounts(
             let drive = table_at(value, &path, at, refuse)?;
             only(
                 drive,
-                &["repositories"],
+                &["repositories", "cloud_id"],
                 &path,
-                "a drive holds only `repositories`",
+                "a drive holds only `repositories` and `cloud_id`",
                 refuse,
             )?;
+            let cloud_id = cloud_id(drive, &path, refuse)?;
             let mut repositories = Vec::new();
             for (address, entry) in addresses(drive, &path, at, refuse)? {
                 if let Some((_, first, first_drive)) =
@@ -1053,6 +1060,7 @@ fn accounts(
             account_drives.push(Drive {
                 name: drive_name.to_string(),
                 repositories,
+                cloud_id,
             });
         }
         accounts.push(Account {
@@ -1221,6 +1229,7 @@ fn add_drives(
                     accounts[account_index].drives.push(Drive {
                         name: drive_name.to_string(),
                         repositories: Vec::new(),
+                        cloud_id: None,
                     });
                     accounts[account_index].drives.len() - 1
                 }
@@ -1350,6 +1359,36 @@ fn addresses<'t, 'i>(
         addresses.push((address, entry));
     }
     Ok(addresses)
+}
+
+/// The words of a refusal of a drive's `cloud_id`.
+const CLOUD_ID_FORM: &str = "a drive's cloud id is the id `host.toml` names its drive in the \
+                             cloud by, a string that is not empty";
+
+/// The `cloud_id` of the drive `drive`, at `path`: a string that is not
+/// empty, read as weir-attach reads a drive's id in `host.toml`, which
+/// owns its form; none where the drive holds none. Anything else is
+/// refused by `refuse`, naming its key by its path, and never its value
+/// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`).
+fn cloud_id(
+    drive: &Tree<'_>,
+    path: &str,
+    refuse: &impl Fn(usize, String) -> String,
+) -> Result<Option<String>, String> {
+    let Some((_, value)) = entry(drive, "cloud_id") else {
+        return Ok(None);
+    };
+    match value.get_ref().as_str() {
+        Some(id) if !id.is_empty() => Ok(Some(id.to_string())),
+        Some(_) => Err(refuse(
+            value.span().start,
+            format!("`{path}.cloud_id` is empty: {CLOUD_ID_FORM}"),
+        )),
+        None => Err(refuse(
+            value.span().start,
+            format!("`{path}.cloud_id` is not a string: {CLOUD_ID_FORM}"),
+        )),
+    }
 }
 
 /// `[forge]` as the document holds it, `document` (design Decision 1): the
@@ -1968,6 +2007,103 @@ mod tests {
         );
     }
 
+    /// `config`'s drives, each named with its account and the cloud drive
+    /// it names, in the order kept.
+    fn cloud_ids(config: &Config) -> Vec<(String, String, Option<String>)> {
+        config
+            .accounts
+            .iter()
+            .flat_map(|account| {
+                account.drives.iter().map(|drive| {
+                    (
+                        account.name.clone(),
+                        drive.name.clone(),
+                        drive.cloud_id.clone(),
+                    )
+                })
+            })
+            .collect()
+    }
+
+    /// The configuration spec's "A drive naming its cloud drive".
+    #[test]
+    fn a_drive_naming_its_cloud_drive() {
+        let text = "[accounts.own.drives.home]\n\
+                    repositories = [\"agentplot/flume\"]\n\
+                    cloud_id = \"drv-a\"\n";
+        assert_eq!(
+            drives(text),
+            [(
+                "own".to_string(),
+                "home".to_string(),
+                vec!["agentplot/flume".to_string()]
+            )]
+        );
+        assert_eq!(
+            cloud_ids(&read(text).unwrap()),
+            [(
+                "own".to_string(),
+                "home".to_string(),
+                Some("drv-a".to_string())
+            )]
+        );
+    }
+
+    /// The configuration spec's "A drive naming no cloud drive".
+    #[test]
+    fn a_drive_naming_no_cloud_drive() {
+        let config =
+            read("[accounts.own.drives.home]\nrepositories = [\"agentplot/flume\"]\n").unwrap();
+        assert_eq!(
+            cloud_ids(&config),
+            [("own".to_string(), "home".to_string(), None)]
+        );
+    }
+
+    /// The configuration spec's "A cloud id of nothing": an empty string,
+    /// and a value that is no string, refused by its path and its line.
+    #[test]
+    fn a_cloud_id_of_nothing() {
+        for (value, what) in [("\"\"", "is empty"), ("7", "is not a string")] {
+            assert_eq!(
+                read(&format!(
+                    "[accounts.own.drives.home]\nrepositories = []\ncloud_id = {value}\n"
+                )),
+                Err(format!(
+                    "{FILE}:3: `accounts.own.drives.home.cloud_id` {what}: a drive's cloud id \
+                     is the id `host.toml` names its drive in the cloud by, a string that is \
+                     not empty"
+                )),
+                "{value}"
+            );
+        }
+    }
+
+    /// The configuration spec's "Two drives naming one cloud drive".
+    #[test]
+    fn two_drives_naming_one_cloud_drive() {
+        let config = read(
+            "[accounts.own.drives.home]\nrepositories = []\ncloud_id = \"drv-a\"\n\n\
+             [accounts.own.drives.work]\nrepositories = []\ncloud_id = \"drv-a\"\n",
+        )
+        .unwrap();
+        assert_eq!(
+            cloud_ids(&config),
+            [
+                (
+                    "own".to_string(),
+                    "home".to_string(),
+                    Some("drv-a".to_string())
+                ),
+                (
+                    "own".to_string(),
+                    "work".to_string(),
+                    Some("drv-a".to_string())
+                ),
+            ]
+        );
+    }
+
     /// Each level is a table, and a drive's `repositories` a list of
     /// strings, each refused by its path.
     #[test]
@@ -2167,7 +2303,7 @@ mod tests {
             refusal,
             Err(format!(
                 "{FILE}:3: unknown field `accounts.own.drives.home.machine`: a drive holds \
-                 only `repositories`"
+                 only `repositories` and `cloud_id`"
             ))
         );
         let refusal =
@@ -2291,6 +2427,7 @@ mod tests {
                     drives: vec![Drive {
                         name: "home".to_string(),
                         repositories: vec![address("agentplot/flume"), address("example/crew")],
+                        cloud_id: None,
                     }],
                 }],
                 control_plane: None,
