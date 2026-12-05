@@ -4,7 +4,7 @@
 
 ### Requirement: The runner hears Flume's status from flume host
 
-While `boomdrive run` carries a control plane's parts, it SHALL hold one subscription to flume host and keep the latest `document` as flume host sent it. Each pass SHALL read its status from that document, and run no `flume --json status`. A document that differs from the one held of the same ask SHALL wake every part. `boomdrive run --once` SHALL ask `{"ask":"status"}` for each read. A runner that carries no part SHALL hold none, and SHALL connect to flume host's socket only to give it the drives' repositories (core.13).
+While `boomdrive run` carries a control plane's parts, it SHALL hold one subscription to flume host and keep the latest `document` as flume host sent it. Each pass SHALL read its status from that document, and run no `flume --json status`. A document that differs from the one held of the same ask SHALL wake every part. `boomdrive run --once` SHALL ask `{"ask":"status"}` for each read. A runner that carries no part SHALL hold none (core.13).
 
 #### Scenario: Passes read the subscription
 
@@ -21,11 +21,6 @@ While `boomdrive run` carries a control plane's parts, it SHALL hold one subscri
 
 - **WHEN** the configuration names no control plane, and no drive names a `cloud_id` or has a link
 - **THEN** the runner makes no connection to flume host's socket
-
-#### Scenario: A runner that carries no part gives a linked drive's repositories
-
-- **WHEN** the configuration names no control plane, and the drive `home` keeping `agentplot/flume` says `cloud_id = "drv-a"`
-- **THEN** the stub flume host is given `drv-a`'s repositories at each keeping pass, and is asked no subscription and no status
 
 ## ADDED Requirements
 
@@ -91,6 +86,15 @@ At each keeping pass, after it links the drives, the runner SHALL give flume hos
 
 - **WHEN** a keeping pass gives flume host `drv-a`'s repositories
 - **THEN** flume's configuration folder and flume's state folder are byte for byte as they were
+
+### Requirement: A runner that carries no part connects to flume host only to give the drives' repositories
+
+A runner that carries no part SHALL connect to flume host's socket only to give it the drives' repositories, at each keeping pass as a runner that carries parts does (core.13).
+
+#### Scenario: A runner that carries no part gives a linked drive's repositories
+
+- **WHEN** the configuration names no control plane, and the drive `home` keeping `agentplot/flume` says `cloud_id = "drv-a"`
+- **THEN** the stub flume host is given `drv-a`'s repositories at each keeping pass, and is asked no subscription and no status
 
 ### Requirement: An ask naming no drive follows the last drive given, once
 

@@ -4,7 +4,7 @@
 
 ### Requirement: A launch names the cloud drive its repository's drive names
 
-At each launch the runner SHALL find the drive of its configuration that keeps the launch's repository, and read the drives that the host's attachments name. Where that drive's `cloud_id`, else its link, names a drive that an attachment names, the launch SHALL name `--drive <that id>`; otherwise `--drive local`. A `cloud_id` SHALL win over a link. It SHALL never name a drive that the launch's own drive does not name (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`; `a-places-drive-is-the-one-its-launch-names`).
+At each launch the runner SHALL find the drive of its configuration that keeps the launch's repository, and read the drives that the host's attachments name. Where that drive's `cloud_id`, else its link, names a drive that an attachment names, the launch SHALL name `--drive <that id>`; otherwise `--drive local`. It SHALL never name a drive that the launch's own drive does not name (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`; `a-places-drive-is-the-one-its-launch-names`).
 
 #### Scenario: A drive whose cloud drive is attached
 
