@@ -12,7 +12,7 @@
 {
   boom = "0.30.0";
   crew = "0.68.1";
-  flume = "0.41.0";
+  flume = "0.45.0";
   ghostty = "1.4.0";
   herdr = "0.9.5";
   millpond = "0.1.0";
