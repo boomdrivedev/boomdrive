@@ -119,6 +119,26 @@ pub fn left(facts: &ViewFacts) -> Option<String> {
     (decide(facts) == ViewAct::Leave && checkout.head != *target).then(|| checkout.head.clone())
 }
 
+/// How far the view whose HEAD is `head` stands behind origin's default
+/// branch `default`, read in the clone `bare` after its fetch: the count
+/// of commits `refs/remotes/origin/<default>` reaches and `head` does not,
+/// 0 for a view ahead of origin's tip (design Decision 2 of the change
+/// the-runner-names-a-view-it-leaves). A worktree shares the clone's
+/// objects, so `head` is there even on a branch of the user's own.
+pub fn behind(git: &Git, bare: &Path, head: &str, default: &str) -> Result<u64, Words> {
+    let said = git.run(
+        At::GitDir(bare),
+        [
+            "rev-list",
+            "--count",
+            &format!("{head}..refs/remotes/origin/{default}"),
+        ],
+    )?;
+    said.trim()
+        .parse()
+        .map_err(|_| Words(format!("git rev-list --count said {:?}", said.trim())))
+}
+
 /// What stands where the runner last made or moved the view, once the
 /// repository root no longer gives that path.
 #[derive(Clone, Debug, PartialEq, Eq)]
