@@ -81,10 +81,24 @@ Flume configuration, and a key naming one is refused, saying so.
 A drive's `cloud_id` is the id of its drive in the cloud, as the
 host's `host.toml` names that drive: a string that is not empty, which
 the runner holds to no other form, since weir's reading of `host.toml`
-owns it. A drive with no `cloud_id` names no drive in the cloud, and
-two drives may name one. Each launch in a drive's repository goes to
-the cloud drive its `cloud_id` names where an attachment of the host
-names it, and to the host's own drive, `local`, otherwise (see
+owns it. Two drives may name one. A drive with no `cloud_id` names a
+drive in the cloud only by a link that the runner makes, once, by its
+name: to the one drive that the host's attachments name whose name in
+`host.toml` matches the drive's key, compared in lower case with each
+space and each `_` read as `-`, so the drive `afterthought` is linked
+to the cloud drive `Afterthought`, and `swan-cloud` to `Swan Cloud`.
+The runner says `boomdrive: the drive <drive> is linked to the cloud
+drive <id>, which host.toml names <name>` when it links, and keeps the
+link by the cloud drive's id in its own state, never in this file, so a
+rename in the cloud keeps the link (see
+[Running on a host](#running-on-a-host)). A `cloud_id` wins over a
+link. Where two or more attached drives match one drive, it is linked
+to none, and the runner says `boomdrive: the drive <drive> matches the
+cloud drives <id> (<name>), <id> (<name>), so it is linked to none: name
+one as its cloud_id` once while those matches stand. Each launch in a
+drive's repository goes to the cloud drive its `cloud_id`, else its
+link, names where an attachment of the host names it, and to the
+host's own drive, `local`, otherwise (see
 [Carrying the control plane's work](#carrying-the-control-planes-work)).
 A `cloud_id` that is empty or is not a string is refused, naming its
 key.
@@ -314,6 +328,28 @@ is not a failure either. `--once` stops on SIGTERM or SIGINT as
 after; once stopped it keeps no further repository and begins no part's
 pass and no tick, lets each part end the pass in hand, says
 `boomdrive: stopped`, and exits 1.
+
+Each keeping pass, before it keeps a repository, links each drive that
+names no `cloud_id` and has no link to the one drive in the cloud whose
+name matches it (see [The configuration](#the-configuration)), so a
+drive is linked once a `host.toml` names its match, with no launch. The
+runner keeps each link in `<data>/drive-links.json`, its own file in
+its data directory: `{"links":{"<drive>":"<id>"}}`, each drive by its
+name with the id of the drive in the cloud it is linked to, written
+whole at each new link, and read once at the runner's start. It writes
+no file of the configuration and none of flume's for a link. A link
+holds across starts whatever name `host.toml` later gives its id, and a
+link of a drive the configuration no longer names is kept, and taken
+again if a drive of that name comes back. To move a drive to another
+drive in the cloud, set its `cloud_id`, which wins over the link; to
+have it linked again by name, stop the runner, remove the drive from
+`drive-links.json`, and start it. Where `drive-links.json` is there and
+does not read as links, the runner says `boomdrive: the links in <file>
+cannot be read (<why>), so no drive is linked` once at its start, links
+no drive in that run, and writes nothing to the file, so it can be
+mended; each drive with a `cloud_id` goes on as before. A data
+directory with no `drive-links.json` has no links, and the file is
+written only at the first link.
 
 Either form refuses to start, exiting 2 and touching nothing, when
 `HOME` is unset, the configuration cannot be read, git is missing or
@@ -1536,14 +1572,35 @@ be read, and once that it is read again.
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
 `host-<key>.sock` in `$FLUME_USER_SCRATCH` or `/tmp/flume-<uid>`,
-speaking protocol 4 with it, and takes its answer only where it names
-protocol 4; it keeps the latest status flume host sends; it runs no `flume --json
-status` of its own. Each status that differs from the one held wakes
+speaking with it the protocol of flume host at Flume 0.45.0, number 4,
+and takes its answer only where it names that protocol; it keeps the
+latest status flume host sends; it runs no `flume --json status` of its
+own. Each status that differs from the one held wakes
 every part. `--once` asks flume host for the status once for each read.
 Where no flume host answers, Flume's status cannot be read, and a pass
 launches nothing; the runner tries again after a second, doubling up to
 a minute, and says `boomdrive: flume host does not answer: <why>` once
 and `boomdrive: flume host answers again` once it does.
+
+Each keeping pass, after it links the drives and before it keeps the
+repositories, gives flume host on that socket the repositories that the
+configuration gives each drive with a `cloud_id` or a link, by that
+drive's id, whole in one ask,
+`{"ask":"repositories","drives":{"<id>":["<owner>/<name>", …]}}`: each
+id once, its repositories in the configuration's order, each once,
+those whose clone is not made among them. A runner that carries no part
+gives them too, and connects to flume host for nothing else. Where no
+drive names a cloud drive, the pass asks nothing, but the first such
+pass after one of the same run that gave drives gives one ask naming no
+drive, so flume host holds none of the runner's. flume host keeps them
+and sends each drive's to the cloud on the socket of each account whose
+`host.toml` names the drive; the runner writes no file of flume's. Where
+flume host does not take them, the pass goes on with its keeping, and
+the runner says
+`boomdrive: flume host did not take the drives' repositories: <why>`
+once while that why stands, and
+`boomdrive: flume host takes the drives' repositories again` once it
+takes them.
 
 Each control pass ends with the ticks of each inbox, on its part's
 thread, and the first, which follows the first keeping pass at once,
@@ -1561,14 +1618,16 @@ ticks for both. A control pass:
   the runner one more after them, `--recipient boomdrive`, where it
   names any, marked `boomdrive:<id>`. Each names its drive,
   `--drive <id>`: the `cloud_id` of the configured drive that keeps its
-  repository, read from the pass's configuration, where an attachment
-  of the host names it, each account's `host.toml` in
-  `$XDG_CONFIG_HOME/flume/accounts`, else `~/.config/flume/accounts`,
-  read at the launch's turn; else `local`. A launch never names a drive
-  in the cloud that its own drive does not name, so a drive with no
-  `cloud_id` keeps its places on the host whatever the host is attached
-  to. Where a drive's `cloud_id` is one no attachment names, each of
-  its launches names `local`, and the runner says
+  repository, read from the pass's configuration, else its link, made
+  at the launch's turn where it has none and one attached drive matches
+  its name, where an attachment of the host names it, each account's
+  `host.toml` in `$XDG_CONFIG_HOME/flume/accounts`, else
+  `~/.config/flume/accounts`, read at the launch's turn; else `local`. A
+  launch never names a drive in the cloud that its own drive does not
+  name, so a drive with no `cloud_id` and no link keeps its places on
+  the host whatever the host is attached to. Where a drive's `cloud_id`
+  or link is one no attachment names, each of its launches names
+  `local`, the link is kept, and the runner says
   `boomdrive: <label>: the drive <drive> names the cloud drive <id>,
   which no attachment of the host names, so each place of it goes to
   the drive local` once while it stands, and again once an attachment
@@ -1658,11 +1717,11 @@ pending for the runner. A launch that names no recipient is given none
 of the runner's, so Flume's default is its recipient, and Flume owes the
 runner nothing of it.
 
-The runner runs with Flume 0.41.0 or later, the first whose launch
-takes a drive and whose flume host speaks protocol 4. Where `flume --version` names an older
-version, or none, no offer is launched and nothing is confirmed, and the
-runner says so once until Flume's version changes; acts and statuses go
-on.
+The runner runs with Flume 0.45.0 or later, the first whose flume host
+takes the drives' repositories, its socket's protocol number 4. Where
+`flume --version` names an older version, or none, no offer is launched
+and nothing is confirmed, and the runner says so once until Flume's
+version changes; acts and statuses go on.
 
 Each launch, act and preview is carried out once, and each command
 answered once, across a restart: the runner's report is kept at

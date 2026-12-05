@@ -11,11 +11,12 @@
 
 #![allow(dead_code)]
 
-use boomdrive::attached::{Attachments, CloudDrive, Unattached};
+use boomdrive::attached::{Attachments, Unattached};
 use boomdrive::carry::{Carrier, Clones, Elsewhere, Keeping, Least, Passed, Reach};
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
+use boomdrive::links::{ConfiguredDrive, Links};
 use boomdrive::locks::Locks;
 use boomdrive::report::{self, ReportFile};
 use boomdrive::run::{Event, Notices};
@@ -835,18 +836,17 @@ impl Clones for FakeClones {
             .collect()
     }
 
-    /// The `cloud_id` set for the drive that names `address`, where it is
-    /// named: a dropped address is in no drive.
-    fn cloud_drive(&self, address: &str) -> Option<CloudDrive> {
+    /// The drive that names `address`, where it is named, with the
+    /// `cloud_id` set for it: a dropped address is in no drive.
+    fn drive_of(&self, address: &str) -> Option<ConfiguredDrive> {
         let kept = self.kept.borrow();
         let (_, _, drive) = kept.iter().find(|(named, keeping, _)| {
             named.eq_ignore_ascii_case(address)
                 && matches!(keeping, Keeping::Ready(_) | Keeping::NotYet)
         })?;
-        let id = self.cloud_ids.borrow().get(drive)?.clone();
-        Some(CloudDrive {
-            drive: drive.clone(),
-            id,
+        Some(ConfiguredDrive {
+            name: drive.clone(),
+            cloud_id: self.cloud_ids.borrow().get(drive).cloned(),
         })
     }
 }
@@ -926,6 +926,10 @@ pub struct Bench {
     /// What was last said of each drive whose `cloud_id` no attachment
     /// names, kept across the bench's passes as a part's thread keeps it.
     unattached: Unattached,
+    /// The links of the runner's drives, read from the bench's data
+    /// directory as a runner's start reads them, kept across the bench's
+    /// passes.
+    pub links: Links,
     elsewhere: Elsewhere,
     notices: Notices,
     events: Receiver<Event>,
@@ -979,6 +983,7 @@ impl Bench {
         let pauses = Arc::new(Pauses::default());
         let paused = Arc::clone(&pauses);
         let attachments = Attachments::At(dir.path().join("accounts"));
+        let (links, _) = Links::read(&dir.path().join("data"));
         let bench = Bench {
             relays,
             relay_lines,
@@ -995,6 +1000,7 @@ impl Bench {
             least: Least::default(),
             attachments,
             unattached: Unattached::default(),
+            links,
             elsewhere: Elsewhere::default(),
             notices: Notices::new(events),
             events: received,
@@ -1035,6 +1041,18 @@ impl Bench {
             .folder()
             .expect("the bench's accounts folder");
         attach(&folder, account, drives);
+    }
+
+    /// Attaches the host to `drives` for `account`, each an id with its
+    /// name in the cloud, as [`Bench::attach`] does.
+    pub fn attach_named(&self, account: &str, drives: &[(&str, &str)]) {
+        let folder = self
+            .attachments
+            .folder()
+            .expect("the bench's accounts folder");
+        let drives: Vec<(&str, Option<&str>)> =
+            drives.iter().map(|(id, name)| (*id, Some(*name))).collect();
+        attach_named(&folder, account, &drives);
     }
 
     /// One control pass against `plane` over the fake Flume, and the lines
@@ -1090,6 +1108,7 @@ impl Bench {
             least: &self.least,
             attachments: &self.attachments,
             unattached: &self.unattached,
+            links: &self.links,
             elsewhere: &self.elsewhere,
             pause: self.pause(),
         }
@@ -1938,15 +1957,20 @@ impl Drop for HeldFetch {
 
 /// A stub flume host on a scratch socket (the change
 /// the-runner-hears-flume-by-subscription, Decision 7): it answers each
-/// hello with protocol 4, and each `{"ask":"status"}` and
-/// `{"ask":"subscribe"}` from the status answer of the stub `flume` in
-/// `answers`, as the stub's `status` would print it, each document on one
-/// line; a subscription is sent a new document each time that answer
-/// changes. It records each ask, and stops serving when dropped.
+/// hello with the runner's protocol, `flume_host::PROTOCOL`, and each
+/// `{"ask":"status"}` and `{"ask":"subscribe"}` from the status answer of
+/// the stub `flume` in `answers`, as the stub's `status` would print it,
+/// each document on one line; a subscription is sent a new document each
+/// time that answer changes. Each `{"ask":"repositories",…}` it answers `{"taken":true}`,
+/// as flume host at Flume 0.45.0 does, or, told to refuse it, with an
+/// `error` line of the test's words. It records each ask, and stops
+/// serving when dropped.
 pub struct StubHost {
     pub dir: TempDir,
     pub socket: PathBuf,
     asks: Arc<Mutex<Vec<String>>>,
+    /// The words each repositories ask is refused with, where any.
+    refusing: Arc<Mutex<Option<String>>>,
     answers: PathBuf,
     stop: Arc<std::sync::atomic::AtomicBool>,
     thread: Option<std::thread::JoinHandle<()>>,
@@ -1982,6 +2006,7 @@ impl StubHost {
             dir,
             socket,
             asks: Arc::new(Mutex::new(Vec::new())),
+            refusing: Arc::new(Mutex::new(None)),
             answers: answers.to_path_buf(),
             stop: Arc::new(std::sync::atomic::AtomicBool::new(false)),
             thread: None,
@@ -1998,8 +2023,9 @@ impl StubHost {
             .set_nonblocking(true)
             .expect("a listener that does not block");
         self.stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
-        let (asks, stop, answers) = (
+        let (asks, refusing, stop, answers) = (
             Arc::clone(&self.asks),
+            Arc::clone(&self.refusing),
             Arc::clone(&self.stop),
             self.answers.clone(),
         );
@@ -2008,8 +2034,9 @@ impl StubHost {
                 while !stop.load(std::sync::atomic::Ordering::SeqCst) {
                     match listener.accept() {
                         Ok((stream, _)) => {
-                            let (asks, stop, answers) = (&asks, &stop, &answers);
-                            scope.spawn(move || serve(stream, answers, asks, stop));
+                            let (asks, refusing, stop, answers) =
+                                (&asks, &refusing, &stop, &answers);
+                            scope.spawn(move || serve(stream, answers, asks, refusing, stop));
                         }
                         Err(_) => std::thread::sleep(Duration::from_millis(25)),
                     }
@@ -2021,6 +2048,23 @@ impl StubHost {
     /// Each ask, as its line read, in order.
     pub fn asks(&self) -> Vec<String> {
         self.asks.lock().unwrap().clone()
+    }
+
+    /// The drives of each repositories ask, in order, as the ask gave
+    /// them.
+    pub fn given(&self) -> Vec<Value> {
+        self.asks()
+            .iter()
+            .filter_map(|ask| serde_json::from_str::<Value>(ask).ok())
+            .filter(|ask| ask["ask"] == "repositories")
+            .map(|ask| ask["drives"].clone())
+            .collect()
+    }
+
+    /// Refuses each repositories ask from now with `words`, or, given
+    /// none, takes each.
+    pub fn refuse_repositories(&self, words: Option<&str>) {
+        *self.refusing.lock().unwrap() = words.map(str::to_string);
     }
 
     /// Stops serving: every connection is closed.
@@ -2079,6 +2123,7 @@ fn serve(
     stream: std::os::unix::net::UnixStream,
     answers: &Path,
     asks: &Mutex<Vec<String>>,
+    refusing: &Mutex<Option<String>>,
     stop: &std::sync::atomic::AtomicBool,
 ) {
     use std::io::{BufRead, BufReader, Write};
@@ -2090,7 +2135,10 @@ fn serve(
     if reader.read_line(&mut line).is_err() || line.is_empty() {
         return;
     }
-    let hello = r#"{"version":"0.0.0","protocol":4,"pid":1,"since":"2026-11-24T00:00:00Z"}"#;
+    let hello = format!(
+        r#"{{"version":"0.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
+        boomdrive::flume_host::PROTOCOL
+    );
     if writeln!(writer, "{hello}").is_err() {
         return;
     }
@@ -2125,6 +2173,13 @@ fn serve(
                 std::thread::sleep(Duration::from_millis(50));
             }
         }
+        Some("repositories") => {
+            let answer = match refusing.lock().unwrap().clone() {
+                Some(words) => json!({ "error": words }),
+                None => json!({ "taken": true }),
+            };
+            let _ = writeln!(writer, "{answer}");
+        }
         _ => {
             let _ = writeln!(writer, "{{\"error\":\"the stub cannot answer {ask}\"}}");
         }
@@ -2135,6 +2190,14 @@ fn serve(
 /// by weir's own write, naming `drives` at a cloud origin where nothing
 /// answers (a-hosts-attachment-lies-in-flumes-configuration-folder).
 pub fn attach(accounts: &Path, account: &str, drives: &[&str]) {
+    let drives: Vec<(&str, Option<&str>)> = drives.iter().map(|id| (*id, None)).collect();
+    attach_named(accounts, account, &drives);
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach`] writes it,
+/// naming each drive of `drives` by its id with its name, where it has
+/// one.
+pub fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
     let folder = accounts.join(account);
     fs::create_dir_all(&folder).expect("the account's folder");
     let attachment = weir_attach::Attachment {
@@ -2143,9 +2206,9 @@ pub fn attach(accounts: &Path, account: &str, drives: &[&str]) {
         cloud_origin: weir_attach::Origin::read("http://127.0.0.1:9").expect("the origin"),
         drives: drives
             .iter()
-            .map(|id| weir_attach::Drive {
+            .map(|(id, name)| weir_attach::Drive {
                 id: (*id).to_string(),
-                name: None,
+                name: name.map(str::to_string),
             })
             .collect(),
         tools: toml::Table::new(),

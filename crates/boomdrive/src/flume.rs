@@ -24,14 +24,17 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 
-/// The least Flume the runner launches and confirms with: 0.41.0, the
-/// first whose launch takes a drive, `flume launch --drive <id>`, and whose
-/// flume host speaks protocol 4 (core.38; each-release-names-each-tools-least-version;
-/// the change the-runner-launches-into-each-drives-store, design
-/// Decision 1). Its ends a recipient confirms by key, `flume confirm
-/// --recipient=<name> -- <key>…`, as every Flume's since 0.21.0 (record
-/// 0030 as amended on 2026-11-09; Flume record 0061).
-pub const LEAST: (u32, u32, u32) = (0, 41, 0);
+/// The least Flume the runner launches and confirms with: 0.45.0, the
+/// first whose flume host takes the drives' repositories,
+/// `{"ask":"repositories"}`, on its socket, which speaks protocol
+/// [`crate::flume_host::PROTOCOL`], 4 (core.38;
+/// each-release-names-each-tools-least-version; the change
+/// the-runner-links-drives-and-gives-flume-their-repositories, design
+/// Decision 5). Its launch takes a drive, `flume launch --drive <id>`, as
+/// every Flume's since 0.41.0, and its ends a recipient confirms by key,
+/// `flume confirm --recipient=<name> -- <key>…`, as every Flume's since
+/// 0.21.0 (record 0030 as amended on 2026-11-09; Flume record 0061).
+pub const LEAST: (u32, u32, u32) = (0, 45, 0);
 
 /// The runner's own name as a recipient of the places it launches: fixed
 /// and the same on every host, since one runner serves a host. No pane
@@ -86,7 +89,7 @@ pub fn runs_with(said: &str) -> Result<(), String> {
     let (major, minor, patch) = LEAST;
     let least = format!(
         "boomdrive launches with Flume {major}.{minor}.{patch} or later, \
-         the first whose launch takes a drive and whose flume host speaks protocol 4"
+         the first whose flume host takes the drives' repositories"
     );
     let said = said.trim();
     match version(said) {
@@ -525,29 +528,29 @@ mod tests {
     #[test]
     fn versions_taken() {
         for said in [
-            "flume 0.41.0",
-            "flume 0.41.0\n",
-            "flume 0.41.1 (77d5b93)",
-            "flume 0.42.0-dev",
-            "flume 0.41",
+            "flume 0.45.0",
+            "flume 0.45.0\n",
+            "flume 0.45.1 (77d5b93)",
+            "flume 0.46.0-dev",
+            "flume 0.45",
             "flume 1.0.0",
         ] {
             assert_eq!(runs_with(said), Ok(()), "{said:?}");
         }
-        assert_eq!(version("flume 0.41.1 (77d5b93)"), Some((0, 41, 1)));
+        assert_eq!(version("flume 0.45.1 (77d5b93)"), Some((0, 45, 1)));
     }
 
     #[test]
     fn a_flume_older_than_the_least_is_refused() {
-        let least = "boomdrive launches with Flume 0.41.0 or later, \
-                     the first whose launch takes a drive and whose flume host speaks protocol 4";
+        let least = "boomdrive launches with Flume 0.45.0 or later, \
+                     the first whose flume host takes the drives' repositories";
         assert_eq!(
             runs_with("flume 0.38.3\n"),
             Err(format!("flume --version says \"flume 0.38.3\": {least}"))
         );
         assert_eq!(
-            runs_with("flume 0.40.9"),
-            Err(format!("flume --version says \"flume 0.40.9\": {least}"))
+            runs_with("flume 0.44.1"),
+            Err(format!("flume --version says \"flume 0.44.1\": {least}"))
         );
         for said in ["flume", "", "sluice 0.20.0", "flume x.y.z", "flume 0"] {
             assert_eq!(

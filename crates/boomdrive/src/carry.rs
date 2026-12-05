@@ -47,12 +47,13 @@
 //! prefixed with its id, which is the part's own, and a pass that changes
 //! nothing says nothing.
 
-use crate::attached::{Attachments, CloudDrive, Unattached};
+use crate::attached::{self, Attachments, Unattached};
 use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
 use crate::hands::{self, ActRan, Done, Flight, Job, Ran, Underway};
 use crate::hello::{self, Tools};
+use crate::links::{ConfiguredDrive, Links};
 use crate::locks::Locks;
 use crate::report::{self, ReportFile};
 use crate::run::Notices;
@@ -114,11 +115,12 @@ pub trait Clones {
     /// Each address whose clone stands, named or dropped, with its clone's
     /// container, as its clone is found.
     fn containers(&self) -> Vec<(String, PathBuf)>;
-    /// The drive in the cloud that the configured drive keeping `address`
-    /// names: that drive's name and its `cloud_id`, where it names one;
-    /// none where it names none, or no drive keeps `address`
-    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
-    fn cloud_drive(&self, address: &str) -> Option<CloudDrive>;
+    /// The configured drive that keeps `address`: its name, with its
+    /// `cloud_id` where it names one; none where no drive keeps `address`
+    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names; the
+    /// change the-runner-links-drives-and-gives-flume-their-repositories,
+    /// design Decision 2).
+    fn drive_of(&self, address: &str) -> Option<ConfiguredDrive>;
 }
 
 /// The runner's clones against its configuration: `Clones` on a host.
@@ -215,15 +217,15 @@ impl Clones for Configured {
             .collect()
     }
 
-    fn cloud_drive(&self, address: &str) -> Option<CloudDrive> {
+    fn drive_of(&self, address: &str) -> Option<ConfiguredDrive> {
         let address = Address::parse(address).ok()?;
         let drive = self
             .drives
             .iter()
             .find(|drive| drive.repositories.contains(&address))?;
-        Some(CloudDrive {
-            drive: drive.name.clone(),
-            id: drive.cloud_id.clone()?,
+        Some(ConfiguredDrive {
+            name: drive.name.clone(),
+            cloud_id: drive.cloud_id.clone(),
         })
     }
 }
@@ -265,6 +267,11 @@ pub struct Carrier<'a> {
     /// What was last said of each drive whose `cloud_id` no attachment
     /// names, kept across passes.
     pub unattached: &'a Unattached,
+    /// The links of the runner's drives to drives in the cloud, shared by
+    /// the loop and every part's thread (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 2).
+    pub links: &'a Links,
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
     pub elsewhere: &'a Elsewhere,
@@ -922,15 +929,20 @@ impl Work<'_> {
         // (record 0002 as amended on 2026-11-19; core.50).
         self.room.take(stream);
         // The drive in the cloud that the repository's configured drive
-        // names, from the pass's configuration, where the host's
-        // attachments, read now, at the offer's turn, name it; else
-        // `local`. A `cloud_id` written into either layer is taken at the
-        // next pass, and an attach made while the runner runs at the next
-        // launch (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
-        let target = self
-            .carrier
-            .attachments
-            .target(self.carrier.clones.cloud_drive(repository));
+        // names, from the pass's configuration, by its `cloud_id`, else
+        // by its link, made now where one attached drive matches its
+        // name, where the host's attachments, read now, at the offer's
+        // turn, name it; else `local`. A `cloud_id` written into either
+        // layer is taken at the next pass, and an attach made while the
+        // runner runs at the next launch
+        // (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+        let named = self.carrier.attachments.named();
+        let cloud = self.carrier.clones.drive_of(repository).and_then(|drive| {
+            self.carrier
+                .links
+                .cloud_drive(&drive.name, drive.cloud_id.as_deref(), &named, say)
+        });
+        let target = attached::target_in(&named, cloud);
         self.carrier
             .unattached
             .read(self.carrier.label, &target, say);
@@ -2740,8 +2752,8 @@ mod tests {
 
     /// The work-into-flume spec's "A cloud id written while the runner
     /// runs", as the clones of two passes read it: a drive that names no
-    /// `cloud_id` gives none, and the same drive once the local layer
-    /// names one gives it, read from the pass's configuration.
+    /// `cloud_id` is given with none, and the same drive once the local
+    /// layer names one with it, read from the pass's configuration.
     #[test]
     fn a_cloud_id_written_while_the_runner_runs() {
         let managed = "[accounts.own.drives.home]\nrepositories = [\"agentplot/flume\"]\n";
@@ -2756,18 +2768,24 @@ mod tests {
             .unwrap();
             Configured::new(&config, vec![])
         };
-        assert_eq!(pass(None).cloud_drive("agentplot/flume"), None);
         assert_eq!(
-            pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
-                .cloud_drive("agentplot/flume"),
-            Some(CloudDrive {
-                drive: "home".to_string(),
-                id: "drv-a".to_string(),
+            pass(None).drive_of("agentplot/flume"),
+            Some(ConfiguredDrive {
+                name: "home".to_string(),
+                cloud_id: None,
             })
         );
         assert_eq!(
             pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
-                .cloud_drive("example/crew"),
+                .drive_of("agentplot/flume"),
+            Some(ConfiguredDrive {
+                name: "home".to_string(),
+                cloud_id: Some("drv-a".to_string()),
+            })
+        );
+        assert_eq!(
+            pass(Some("[accounts.own.drives.home]\ncloud_id = \"drv-a\"\n"))
+                .drive_of("example/crew"),
             None,
             "an address no drive keeps"
         );
