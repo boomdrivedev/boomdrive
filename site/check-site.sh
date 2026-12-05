@@ -181,16 +181,15 @@ CHECK
 )
 bun -e "$kind" || status=1
 
-# The quick start (the quick-start spec; site.8; design Decision 7 of the
-# change boomdrives-quick-start-takes-a-stranger-to-a-working-drive): the
-# built page /start/ and every page's masthead, the built stylesheet and
-# the files under src/start/. It reads no step's record and no page's
-# Markdown: a step's place and test are its writers' to keep (record
-# 0049).
+# The quick start (the quick-start spec): the built page /start/ and every
+# page's masthead, the built stylesheet, the file the build publishes for
+# crew's setup skill, and the listing of src and public. It reads no word
+# of the skill, only its size, and no page's Markdown
+# (no-task-reads-markdown).
 quick_start=$(
   cat <<'CHECK'
 import { parse } from "yaml";
-import { readFileSync, readdirSync } from "node:fs";
+import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
 import { join } from "node:path";
 
 let failed = false;
@@ -199,6 +198,14 @@ const fail = (words: string) => {
   failed = true;
 };
 const said = (words: string) => console.log(`check-site: ${words}`);
+// One scenario: said where it holds, else each of its failures.
+const scenario = (holds: string, check: () => void) => {
+  const before = failed;
+  failed = false;
+  check();
+  if (!failed) said(holds);
+  failed ||= before;
+};
 // As Astro escapes a text it sets.
 const escape = (text: string) =>
   text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
@@ -207,85 +214,130 @@ const files = (dir: string, under = ""): string[] =>
     entry.isDirectory() ? files(dir, join(under, entry.name)) : [join(under, entry.name)],
   );
 
-const ways = [
-  { id: "mac", title: "On a Mac" },
-  { id: "nixos", title: "On NixOS" },
-] as const;
-
-// The page and its two ways.
+const address = "https://boomdrivedev.github.io/boomdrive/start/setting-up-crew/SKILL.md";
+const skill = "dist/start/setting-up-crew/SKILL.md";
 const page = readFileSync("dist/start/index.html", "utf8");
-const before = failed;
-failed = false;
-if (/<script[\s>]/.test(page)) fail("the quick start holds a script element");
-const lede = page.indexOf('<div class="start-lede">');
-const heads = ways.map((way) => page.indexOf(`<h2 id="start-${way.id}">${way.title}</h2>`));
-if (lede < 0 || heads.some((at) => at < 0) || !(lede < heads[0] && heads[0] < heads[1])) {
-  fail("the quick start is not its lede, then On a Mac, then On NixOS");
-}
-const sections = ways.map((way, w) => page.slice(heads[w], w + 1 < ways.length ? heads[w + 1] : undefined));
-for (const [w, way] of ways.entries()) {
-  if (!/^<h2[^>]*>[^<]*<\/h2><ol class="start-steps">/.test(sections[w])) fail(`the steps ${way.title} are not one numbered list`);
-  else if (!sections[w].includes('<li class="start-step"')) fail(`the steps ${way.title} hold no step`);
-}
-if (!failed) said("the quick start is its lede, then On a Mac and On NixOS, each its steps in one numbered list, and no script");
-failed ||= before;
 
-// Each file as it stands, and no file left unshown: every block of a
-// step's is the text of a file under src/start/, and every file there but
-// .shellcheckrc is the text of a block.
-const held = files("src/start").filter((path) => path !== ".shellcheckrc");
-const texts = new Map(held.map((path) => [escape(readFileSync(join("src/start", path), "utf8")), path]));
-const shown = new Set<string>();
-const blocks = sections.flatMap((section) => [...section.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)].map((m) => m[1]));
-const strays = blocks.filter((block) => !texts.has(block));
-for (const block of blocks) {
-  const path = texts.get(block);
-  if (path) shown.add(path);
-}
-if (strays.length === 0) said(`each of the quick start's ${blocks.length} blocks is a file of src/start/ as it stands`);
-else fail(`the quick start shows ${strays.length} blocks that are no file of src/start/ as it stands`);
-const unshown = held.filter((path) => !shown.has(path));
-if (unshown.length === 0) said(`every file of src/start/ but .shellcheckrc is on the quick start, ${held.length} of them`);
-else fail(`src/start/ holds ${unshown.join(", ")}, which the quick start does not show as it stands`);
+// The page's sections after the line's block, each from its opening tag to
+// its close, read by their structure alone, never their words.
+const opening = '<section class="start-section">';
+const sections = [...page.matchAll(/<section class="start-section">([\s\S]*?)<\/section>/g)].map((m) => ({
+  at: m.index,
+  inner: m[1],
+}));
+const lists = (section: { inner: string }) => /^\s*<h2[\s>]/.test(section.inner) && /<ol[\s>]/.test(section.inner);
 
-// No colour of its own, and a long line at phone width.
-const tags = [...page.matchAll(/<(figure class="start-file"|pre)([^>]*)>/g)];
-if (tags.some((m) => /\sstyle=/.test(m[2]))) fail("a step's block on the quick start carries a style of its own");
-const css = files("dist/_astro")
-  .filter((path) => path.endsWith(".css"))
-  .map((path) => readFileSync(join("dist/_astro", path), "utf8"))
-  .join("\n");
-const rule = css.match(/\.start-file pre\{([^}]*)\}/)?.[1] ?? "";
-const colours = [...rule.matchAll(/(?:^|;)(?:color|background|border)(?:-[a-z]+)?:([^;]*)/g)];
-if (!rule) fail("the built stylesheet gives a step's block no rule");
-else if (!/(?:^|;)overflow-x:auto(?:;|$)/.test(rule) || /white-space:pre-(?:wrap|line)/.test(rule)) {
-  fail(`a step's block does not scroll along its own lines: ${rule}`);
-} else if (colours.some((m) => /#|rgb|hsl|oklab|oklch/.test(m[1].replace(/var\([^)]*\)/g, "")))) {
-  fail(`a step's block carries a colour of its own: ${rule}`);
-} else said("a step's block takes the page's tokens and scrolls within itself");
+// The page in its order: the lede, the line's block, then exactly two
+// sections, each opening on a heading and holding a numbered list, and no
+// script.
+scenario("the quick start is its lede, the line's block, then two sections, each a heading and a numbered list, and no script", () => {
+  if (/<script[\s>]/.test(page)) fail("the quick start holds a script element");
+  const lede = page.indexOf('<div class="start-lede">');
+  const line = page.indexOf('<figure class="start-line">');
+  if (lede < 0 || line < 0 || !(lede < line)) fail("the quick start is not its lede, then the line's block");
+  if (page.split(opening).length - 1 !== 2 || sections.length !== 2) {
+    return fail(`the quick start has ${page.split(opening).length - 1} sections after the line's block, not two`);
+  }
+  if (!(line < sections[0].at)) fail("the quick start's sections do not follow the line's block");
+  sections.forEach((section, i) => {
+    if (!lists(section)) fail(`the quick start's section ${i + 1} is not a heading and a numbered list`);
+  });
+});
+
+// The agent's steps as one numbered list: the first section after the
+// line's block opens on a heading, holds a numbered list and sets no word
+// as code.
+scenario("the quick start's first section, the agent's steps, is a heading and a numbered list, with no code", () => {
+  const steps = sections[0];
+  if (!steps) return fail("the quick start has no section after the line's block");
+  if (!lists(steps)) fail("the quick start's first section is not a heading and a numbered list");
+  if (/<code[\s>]/.test(steps.inner)) fail("the quick start's first section sets a word as code");
+});
+
+// The first planning cycle as one numbered list: the second section after
+// the line's block is the page's last, opens on a heading, holds a numbered
+// list and sets no word as code.
+scenario("the quick start's second section, the first planning cycle, is its last, a heading and a numbered list, with no code", () => {
+  const cycle = sections[1];
+  if (!cycle) return fail("the quick start has no second section after the line's block");
+  if (!lists(cycle)) fail("the quick start's second section is not a heading and a numbered list");
+  if (/<code[\s>]/.test(cycle.inner)) fail("the quick start's second section sets a word as code");
+  // The page's own content ends at </main>; the theme's footer after it is
+  // the layout's, on every page.
+  const end = page.indexOf("</main>", cycle.at);
+  if (end < 0) return fail("the quick start's second section is not inside its main element");
+  if (/<section[\s>]/.test(page.slice(cycle.at + 1, end))) fail("the quick start's second section is not its last");
+});
 
 // Reached from the masthead.
 const pages = files("dist").filter((path) => path.endsWith(".html"));
-const unlinked = pages.filter(
-  (path) => !/<a href="\/boomdrive\/start\/"[^>]*>\s*Start\s*<\/a>/.test(readFileSync(join("dist", path), "utf8")),
-);
-if (unlinked.length === 0) said(`every page's masthead links /boomdrive/start/ as Start, ${pages.length} pages`);
-else fail(`${unlinked.join(", ")} link no Start at /boomdrive/start/`);
+scenario(`every page's masthead links /boomdrive/start/ as Start, ${pages.length} pages`, () => {
+  const unlinked = pages.filter(
+    (path) => !/<a href="\/boomdrive\/start\/"[^>]*>\s*Start\s*<\/a>/.test(readFileSync(join("dist", path), "utf8")),
+  );
+  if (unlinked.length > 0) fail(`${unlinked.join(", ")} link no Start at /boomdrive/start/`);
+});
 
-// None of our drives or machines.
+// The line and its address: one line, naming the skill and its address on
+// the site, where the built site holds it.
+const figure = page.match(/<figure class="start-line"([^>]*)>\s*<pre([^>]*)>([\s\S]*?)<\/pre>\s*<\/figure>/);
+scenario(`the quick start's line names setting-up-crew at ${address}, which the built site holds`, () => {
+  if (!figure) return fail("the quick start's line is no block of its own, a figure holding one pre");
+  const line = figure[3];
+  if (/\n/.test(line.trim())) fail("the quick start's line is more than one line");
+  if (!line.includes("setting-up-crew")) fail("the quick start's line does not name setting-up-crew");
+  if (!line.includes(escape(address))) fail(`the quick start's line does not name ${address}`);
+  if (!existsSync(skill)) fail(`the built site holds no ${skill}`);
+});
+
+// Published from the shell's pin: the file stands and is not empty, its
+// words never read.
+scenario(`${skill} is not empty, read by its size alone`, () => {
+  if (!existsSync(skill)) return fail(`the built site holds no ${skill}`);
+  if (statSync(skill).size === 0) fail(`${skill} is empty: BOOMDRIVE_CREW_SKILL names an empty file`);
+});
+
+// No copy in the site's sources.
+scenario("src and public hold no file named SKILL.md", () => {
+  const copies = ["src", "public"].flatMap((dir) =>
+    (existsSync(dir) ? files(dir) : []).filter((path) => path.split("/").pop() === "SKILL.md").map((path) => join(dir, path)),
+  );
+  if (copies.length > 0) fail(`the site's sources hold a copy of the skill: ${copies.join(", ")}`);
+});
+
+// None of our drives or machines, over the built page alone.
 const contexts = parse(readFileSync("src/content/contexts/contexts.yaml", "utf8")) as {
   drives?: { name: string; machine: string }[];
 }[];
 const ours = [...new Set(contexts.flatMap((c) => (c.drives ?? []).flatMap((d) => [d.name, d.machine])))];
-const read = [
-  { where: "the built quick start", text: page },
-  ...held.map((path) => ({ where: `src/start/${path}`, text: readFileSync(join("src/start", path), "utf8") })),
-];
-const named = read.flatMap(({ where, text }) =>
-  ours.filter((name) => new RegExp(`\\b${name}\\b`).test(text)).map((name) => `${where} names ${name}`),
-);
-if (named.length === 0) said(`the quick start names none of our ${ours.length} drives and machines`);
-for (const one of named) fail(one);
+scenario(`the built quick start names none of our ${ours.length} drives and machines`, () => {
+  for (const name of ours) if (new RegExp(`\\b${name}\\b`).test(page)) fail(`the built quick start names ${name}`);
+});
+
+// No colour of its own: no style on the block, and its rule's colour,
+// background and border are the page's tokens alone.
+const css = files("dist/_astro")
+  .filter((path) => path.endsWith(".css"))
+  .map((path) => readFileSync(join("dist/_astro", path), "utf8"))
+  .join("\n");
+const rule = css.match(/\.start-line pre\{([^}]*)\}/)?.[1] ?? "";
+scenario("the line's block carries no style and takes its colours from the page's tokens alone", () => {
+  if (figure && (/\sstyle=/.test(figure[1]) || /\sstyle=/.test(figure[2]))) fail("the line's block carries a style of its own");
+  if (!rule) return fail("the built stylesheet gives the line's block no rule");
+  for (const [, property, value] of rule.matchAll(/(?:^|;)((?:color|background|border)(?:-[a-z]+)*):([^;]*)/g)) {
+    if (/var\((?!--ap-)/.test(value)) fail(`the line's block's ${property} is no token of the page's: ${value}`);
+    const rest = value.replace(/var\(--ap-[a-z0-9-]+\)/g, " ").split(/[\s/]+/).filter(Boolean);
+    const own = rest.filter((word) => !/^(?:-?[\d.]+(?:px|rem|em|%)?|solid|dashed|dotted|none)$/.test(word));
+    if (own.length > 0) fail(`the line's block's ${property} carries a colour of its own: ${value}`);
+  }
+});
+
+// A long line at phone width: the block wraps its line and breaks a word
+// where it must.
+scenario("the line's block wraps its line and breaks a word where it must", () => {
+  if (!/(?:^|;)white-space:pre-wrap(?:;|$)/.test(rule)) fail(`the line's block does not wrap its line: ${rule}`);
+  if (!/(?:^|;)overflow-wrap:anywhere(?:;|$)/.test(rule)) fail(`the line's block does not break a word where it must: ${rule}`);
+});
 
 process.exit(failed ? 1 : 0);
 CHECK

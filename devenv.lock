@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "crew": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796425268,
+        "narHash": "sha256-sWe8FhBG3FHVdBtt/b/osi3gHXOy+BLTrtwjNi/b/vo=",
+        "owner": "boomdrivedev",
+        "repo": "crew",
+        "rev": "f828a8f1bdd6fb8ecbb04f4d08536dc425faed5a",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boomdrivedev",
+        "ref": "v0.69.0",
+        "repo": "crew",
+        "type": "github"
+      }
+    },
     "devenv": {
       "locked": {
         "dir": "src/modules",
@@ -92,6 +109,7 @@
     },
     "root": {
       "inputs": {
+        "crew": "crew",
         "devenv": "devenv",
         "git-hooks": "git-hooks",
         "nixpkgs": "nixpkgs",

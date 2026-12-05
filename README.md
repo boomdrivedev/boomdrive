@@ -421,10 +421,12 @@ install set up takes a new release by the new release's
 
 ## Installing with nix
 
-A stranger's way from nothing of the family installed to a working
-drive, on an Apple silicon Mac or a NixOS machine, is the quick start,
-<https://boomdrivedev.github.io/boomdrive/start/>, whose every step a test
-of the gate runs as it stands.
+The quick start, <https://boomdrivedev.github.io/boomdrive/start/>, is
+one line a person gives their coding agent on an Apple silicon Mac. The
+line names crew's setup skill, `setting-up-crew`, which the site
+publishes from crew's tree: the agent installs the set, writes the Mac's
+own flake and starts a drive of crew's, and asks the person only to sign
+in, pay or choose.
 
 The flake at this repository's root, `github:boomdrivedev/boomdrive`,
 gives the family's host tools pinned together, for `aarch64-darwin`,
