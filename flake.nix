@@ -60,7 +60,7 @@
     # this flake, so the lock holds one set and each tool once, and crit,
     # which follows its nixpkgs, follows the set's.
     crew = {
-      url = "github:boomdrivedev/crew/v0.69.7";
+      url = "github:boomdrivedev/crew/v0.69.8";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nix-darwin.follows = "nix-darwin";
