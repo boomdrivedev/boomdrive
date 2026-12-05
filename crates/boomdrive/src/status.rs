@@ -5,12 +5,15 @@
 //! origin it is as of the runner's last pass. The runner keeps it at
 //! `<data>/status.json`, outside every clone, written whole through a
 //! temporary file and a rename and only where it differs. A pass reads it
-//! to name each view it leaves once, and `boomdrive status` prints it.
+//! to name each view it leaves once, and `boomdrive status` prints it,
+//! reading neither git nor the forge, taking no lock and writing nothing.
 
+use crate::config::{self, Env};
 use serde::{Deserialize, Serialize};
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 
 /// The runner's status: each view it leaves, in the configuration's order
 /// of kept repositories.
@@ -99,6 +102,77 @@ pub fn line(left: &Left) -> String {
         counted(left.behind, "commit"),
         left.default
     )
+}
+
+/// What `boomdrive status` answers: its exit code, and the words of its
+/// standard output and standard error.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Answer {
+    /// The exit code.
+    pub code: u8,
+    /// What standard output says.
+    pub stdout: String,
+    /// What standard error says.
+    pub stderr: String,
+}
+
+/// What `boomdrive status` answers from the runner's status in `data`
+/// (the status spec): each entry's [`line`], one to a line, or, where
+/// `json`, the status on one line as `serde_json` writes it, exit 0; and
+/// where the file is missing, cannot be read or is not the runner's
+/// object, nothing on standard output, the file and why on standard
+/// error, exit 1. It reads the file alone.
+pub fn answer(data: &Path, json: bool) -> Answer {
+    let shown = file(data).display().to_string();
+    let refused = |stderr: String| Answer {
+        code: 1,
+        stdout: String::new(),
+        stderr,
+    };
+    match read(data) {
+        Ok(Some(status)) => {
+            let stdout = if json {
+                let mut text = serde_json::to_string(&status).expect("a status is written as JSON");
+                text.push('\n');
+                text
+            } else {
+                status.left.iter().map(|left| line(left) + "\n").collect()
+            };
+            Answer {
+                code: 0,
+                stdout,
+                stderr: String::new(),
+            }
+        }
+        Ok(None) => refused(format!(
+            "boomdrive status: status missing at {shown}: the runner has made no pass with this \
+             data directory\n"
+        )),
+        Err(why) => refused(format!(
+            "boomdrive status: status not read at {shown}: {why}\n"
+        )),
+    }
+}
+
+/// `boomdrive status [--json]` (design Decision 4 of the change
+/// the-runner-names-a-view-it-leaves): the runner's data directory found
+/// as `boomdrive run` finds it, from the process's environment, and the
+/// [`answer`] from its status printed. `HOME` unset is named on standard
+/// error, exit 2. It takes no lock and writes nothing, so it answers
+/// while the runner runs.
+pub fn main(json: bool) -> ExitCode {
+    let env = match Env::read(|name| std::env::var_os(name)) {
+        Ok(env) => env,
+        Err(why) => {
+            eprintln!("boomdrive status: {why}");
+            return ExitCode::from(2);
+        }
+    };
+    let answer = answer(&config::data_dir(&env), json);
+    // A reader gone from either stream leaves nothing to tell.
+    let _ = io::stdout().lock().write_all(answer.stdout.as_bytes());
+    let _ = io::stderr().lock().write_all(answer.stderr.as_bytes());
+    ExitCode::from(answer.code)
 }
 
 /// `count` of `thing`, `1 <thing>` for one and `<count> <thing>s` for any

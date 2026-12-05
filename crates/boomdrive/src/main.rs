@@ -123,6 +123,16 @@ enum Command {
         #[arg(value_enum)]
         operation: Operation,
     },
+    /// Print the runner's status of the views it leaves: one line for each
+    /// view it leaves away from origin's default branch, with how far
+    /// behind it is, as of its last pass. It reads the status the runner
+    /// keeps in its data directory alone, takes no lock and writes
+    /// nothing.
+    Status {
+        /// Print the status as one JSON object on standard output.
+        #[arg(long)]
+        json: bool,
+    },
 }
 
 fn main() -> ExitCode {
@@ -178,6 +188,7 @@ fn main() -> ExitCode {
         Command::ForgeToken { config, operation } => {
             boomdrive::forge_token::main(config.as_deref(), operation)
         }
+        Command::Status { json } => boomdrive::status::main(json),
     }
 }
 
