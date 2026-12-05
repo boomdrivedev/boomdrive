@@ -390,6 +390,36 @@ in
       }) (caches.serversOf cfg.caches);
     })
 
+    # The places' server's refresh, a user agent of the same login that
+    # launchd starts every `refreshSeconds`, never keeps alive and never
+    # runs twice at once, whose line waits for /nix/store as the servers'
+    # do (caches.nix; Decision 1 of the change
+    # the-places-cache-server-sees-the-queues-writes). It runs as an
+    # interactive job, as the servers do, since each compile through the
+    # places' server waits for it while it holds the places' lock.
+    (lib.mkIf cfg.caches.enable (
+      let
+        name = "boomdrive-sccache-places-refresh";
+        refresh = caches.refreshOf {
+          inherit (cfg) caches;
+          inherit pkgs;
+        };
+      in
+      {
+        launchd.user.agents.${name}.serviceConfig = {
+          ProgramArguments = [
+            "/bin/sh"
+            "-c"
+            "/bin/wait4path /nix/store && ${refresh.program}"
+          ];
+          StartInterval = caches.refreshSeconds;
+          ProcessType = "Interactive";
+          StandardOutPath = "${home}/Library/Logs/${name}.log";
+          StandardErrorPath = "${home}/Library/Logs/${name}.log";
+        };
+      }
+    ))
+
     # The install into every Claude Code home, where the runner and Flume,
     # with a package, are on: after every other step of the primary user's,
     # Flume's own link of its file among them, so Flume's status reads the

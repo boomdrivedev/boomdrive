@@ -99,6 +99,14 @@ let
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
 
+  # flock, which nix:test's case of the places' compiler cache server's
+  # refresh, nix/tests/caches-refresh.sh, takes the places' lock with, as
+  # the refresh and rustc's wrapper of the set's logins do (Decision 2 of
+  # the change the-places-cache-server-sees-the-queues-writes): nixpkgs'
+  # build, pinned by devenv.lock and asserted to be this version as git
+  # is.
+  flockVersion = "0.4.0";
+
   # clang-format, which treefmt.nix runs over the launcher's menu,
   # nix/packages/launcher.m, the tree's one Objective-C file (design
   # Decision 6 of the change each-drive-opens-from-the-launcher):
@@ -381,6 +389,10 @@ in
     (
       assert pkgs.biome.version == biomeVersion;
       pkgs.biome
+    )
+    (
+      assert pkgs.flock.version == flockVersion;
+      pkgs.flock
     )
     # treefmt's clang-format, which lays out nix/packages/launcher.m.
     (

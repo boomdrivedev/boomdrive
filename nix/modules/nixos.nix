@@ -381,5 +381,42 @@ in
         startLimitIntervalSec = 0;
       }) (caches.serversOf cfg.caches);
     })
+
+    # The places' server's refresh, a user service of the set's user that
+    # runs to its end, started by a user timer of its own every
+    # `refreshSeconds`, and never twice at once (caches.nix; Decision 1 of
+    # the change the-places-cache-server-sees-the-queues-writes). It may
+    # wait long for the places' lock, so no timeout ends its start.
+    (lib.mkIf cfg.caches.enable (
+      let
+        refresh = caches.refreshOf {
+          inherit (cfg) caches;
+          inherit pkgs;
+        };
+        every = "${toString caches.refreshSeconds}s";
+      in
+      {
+        systemd.user = {
+          services.boomdrive-sccache-places-refresh = {
+            inherit (refresh) description;
+            unitConfig.ConditionUser = user;
+            script = refresh.program;
+            serviceConfig = {
+              Type = "oneshot";
+              TimeoutStartSec = "infinity";
+            };
+          };
+          timers.boomdrive-sccache-places-refresh = {
+            description = "Boomdrive's timer of the places' compiler cache server's refresh";
+            wantedBy = [ "timers.target" ];
+            unitConfig.ConditionUser = user;
+            timerConfig = {
+              OnActiveSec = every;
+              OnUnitActiveSec = every;
+            };
+          };
+        };
+      }
+    ))
   ];
 }

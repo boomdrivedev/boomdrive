@@ -3,8 +3,8 @@
 # an-agents-checks-share-the-hosts-caches-with-the-merge-queue), which
 # nix/check.sh test runs beside the evaluated ones: each runs
 # nix/modules/caches.sh by sh in a scratch folder of its own, after the
-# four variables caches.nix writes before it, the set's user's home, the
-# package's sccache, the compiler cache and the places' socket, with a
+# four variables caches.nix writes before it, the set's user's home,
+# rustc's wrapper, the compiler cache and the places' socket, with a
 # scratch HOME, from an environment of the case's own. Where the case's
 # places' server answers, a socket is made at its path by node, which the
 # devenv shell pins. Each run prints, as the lines leave them, each
@@ -19,13 +19,13 @@ scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 cases=0
 
-# A case's folder: the set's user's home, the package's sccache, the
-# compiler cache and the places' socket's path, short enough for a socket.
+# A case's folder: the set's user's home, rustc's wrapper, the compiler
+# cache and the places' socket's path, short enough for a socket.
 fresh() {
   cases=$((cases + 1))
   dir=$scratch/$cases
   home=$dir/alice
-  sccache=$dir/bin/sccache
+  wrapper=$dir/bin/boomdrive-sccache-places
   cache=$dir/sccache
   socket=$dir/places.sock
   mkdir -p "$home"
@@ -44,7 +44,7 @@ login() {
   shift
   {
     printf "boomdrive_caches_home='%s'\n" "$home"
-    printf "boomdrive_caches_sccache='%s'\n" "$sccache"
+    printf "boomdrive_caches_wrapper='%s'\n" "$wrapper"
     printf "boomdrive_caches_dir='%s'\n" "$cache"
     printf "boomdrive_caches_socket='%s'\n" "$socket"
     cat "$lines"
@@ -56,7 +56,7 @@ for variable in MOON_CACHE_SHARED_WORKTREE_CACHE MOON_CACHE RUSTC_WRAPPER SCCACH
     echo "$variable unset"
   fi
 done
-for variable in boomdrive_caches_home boomdrive_caches_sccache boomdrive_caches_dir boomdrive_caches_socket; do
+for variable in boomdrive_caches_home boomdrive_caches_wrapper boomdrive_caches_dir boomdrive_caches_socket; do
   eval "set=\${$variable+set}"
   if [ -n "$set" ]; then
     echo "$variable set"
@@ -80,7 +80,7 @@ answering
 if [ -S "$socket" ]; then
   leaves "$named" "$(login "$home" RUSTC_WRAPPER=before)" "MOON_CACHE_SHARED_WORKTREE_CACHE=true
 MOON_CACHE=read
-RUSTC_WRAPPER=$sccache
+RUSTC_WRAPPER=$wrapper
 SCCACHE_DIR=$cache
 SCCACHE_SERVER_UDS=$socket
 SCCACHE_LOCAL_RW_MODE=READ_ONLY"

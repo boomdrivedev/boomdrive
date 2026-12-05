@@ -1232,7 +1232,8 @@ The caches are kept under `services.boomdrive.caches.dir`, an absolute
 path, by default under the set's user's home: `~/Library/Caches/boomdrive`
 on nix-darwin and `~/.cache/boomdrive` on NixOS. It holds the compiler
 cache, `<dir>/sccache`, and beside it the sockets of its two servers,
-`<dir>/sccache-queue.sock` and `<dir>/sccache-places.sock`. A socket's
+`<dir>/sccache-queue.sock` and `<dir>/sccache-places.sock`, and the
+places' lock, `<dir>/sccache-places.lock`. A socket's
 path holds at most 103 bytes, macOS's own bound, so a folder whose
 sockets' paths are longer, or a folder that is not absolute, fails
 evaluation, naming `services.boomdrive.caches.dir`.
@@ -1245,11 +1246,32 @@ NixOS, wanted by `default.target`. `boomdrive-sccache-queue`, the merge
 queue's, on `sccache-queue.sock`, reads and writes the compiler cache,
 and keeps it to `services.boomdrive.caches.sccache.size`, `20G` by
 default. `boomdrive-sccache-places`, the places', on
-`sccache-places.sock`, only reads it, and writes nothing. Both run
+`sccache-places.sock`, only reads it, and writes nothing. Its size is
+twice the queue's, since sccache's listing of its folder removes the
+oldest entries past a server's size, so the places' listing removes none
+of the entries that the queue's server keeps. Both run
 `services.boomdrive.caches.sccache.package`, the system's `pkgs.sccache`
 by default. Each job makes the compiler cache's folder where it is
 missing and removes a socket left at its path, so no client starts a
 server of its own.
+
+sccache lists its folder once, at a server's first lookup, and later
+finds only what that server wrote itself. So a third job,
+`boomdrive-sccache-places-refresh`, starts the places' server again
+every five minutes, once no compile runs through it, and the new server
+lists the folder again: the places find what the merge queue wrote
+within ten minutes. On nix-darwin it is a launchd user agent that
+launchd starts every five minutes, logging to
+`~/Library/Logs/boomdrive-sccache-places-refresh.log`, and on NixOS a
+systemd user service that a user timer of its own starts every five
+minutes. Each compile through the places' server holds the places' lock
+shared, through rustc's wrapper of the login lines below. The refresh
+waits for the lock exclusive, for as long as any compile holds it, stops
+the places' server with sccache's own `--stop-server`, and lets the lock
+go once the service manager has started the server again and it answers
+on its socket. A compile that starts meanwhile waits for the lock, a
+second or so on nix-darwin and five on NixOS. The refresh never stops
+the queue's server.
 
 With the caches on, the modules add two entries to sluice's
 `[[caches]]`, through `services.sluice.settings.caches`, and every run of
@@ -1284,9 +1306,10 @@ every login of the set's user, each agent's among them, since Flume reads
 an agent's environment from a login shell, reads both caches and writes
 neither. The lines export `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
 moon's cache mode `MOON_CACHE=read`, and, only where the places' server
-answers on its socket, `RUSTC_WRAPPER` the package's `sccache`,
-`SCCACHE_DIR`, `SCCACHE_SERVER_UDS` the places' socket and
-`SCCACHE_LOCAL_RW_MODE=READ_ONLY`. So a check that an agent runs in its
+answers on its socket, `RUSTC_WRAPPER` rustc's wrapper
+`boomdrive-sccache-places`, which runs the package's `sccache` while it
+holds the places' lock shared, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS` the
+places' socket and `SCCACHE_LOCAL_RW_MODE=READ_ONLY`. So a check that an agent runs in its
 place outside sluice, `devenv shell -- moon run` or `cargo`, takes each
 result whose key the merge queue already made, writes no entry of either
 cache, and keeps its own builds in the place's own build folder. A shell
