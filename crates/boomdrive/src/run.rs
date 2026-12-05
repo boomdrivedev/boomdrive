@@ -866,6 +866,7 @@ impl Runner {
     /// core.58).
     pub fn once(&mut self, say: Say<'_>) -> Outcome {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
+        self.link(&self.config, say);
         let kept = self.keeper.pass(
             &self.config,
             &self.locks,
@@ -1003,6 +1004,7 @@ impl Runner {
                             this.say_local(&mut said_local, &config.local, say);
                             fetch_interval = config.fetch_interval;
                             this.ticker.read(&config.inboxes);
+                            this.link(&config, say);
                             this.keeper.pass(
                                 &config,
                                 &this.locks,
@@ -1067,6 +1069,25 @@ impl Runner {
         if read != said {
             say(local_line(&self.local, read));
             *said = read.clone();
+        }
+    }
+
+    /// Links each drive of `config` that names no `cloud_id` and has no
+    /// link to the one drive the host's attachments, read now, name whose
+    /// name matches its own, saying each line it gives, before the
+    /// keeper's pass, so a drive is linked once a `host.toml` names its
+    /// match, with no launch (the change
+    /// the-runner-links-drives-and-gives-flume-their-repositories, design
+    /// Decision 2).
+    fn link(&self, config: &Config, say: Say<'_>) {
+        let named = self.attachments.named();
+        for drive in config.drives() {
+            self.links.cloud_drive(
+                &drive.name,
+                drive.cloud_id.as_deref(),
+                &named,
+                &mut |line| say(line),
+            );
         }
     }
 
