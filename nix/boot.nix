@@ -215,7 +215,7 @@ pkgs.testers.runNixOSTest {
   # each tool answers as alice, and the unit is still active, never
   # restarted (design Decisions 5 and 6).
   testScript = ''
-    import datetime, json, shlex
+    import datetime, json, shlex, time
 
     wait = datetime.timedelta(minutes=30)
     answers = json.loads(${builtins.toJSON (builtins.toJSON answers)})
@@ -263,6 +263,35 @@ pkgs.testers.runNixOSTest {
     )
     launch = "cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${kindsFolder}/kinds.toml --recipient boot"
     box.succeed("su -l alice -c " + shlex.quote(launch))
+
+    # The place's one stage, read from Flume's status every ten seconds
+    # until it ends or `wait` passes. The boot goes on only where the stage
+    # is delivered at its first start, and otherwise fails holding the stage
+    # as status gives it, or the place's whole status, or the whole answer,
+    # where status holds no such stage or place (design Decision 8).
+    ends = ["delivered", "refused", "never_begun", "stuck", "lost", "stopped", "ended_short"]
+
+
+    def work():
+        answer = json.loads(box.succeed("su -l alice -c " + shlex.quote("flume --json status")))
+        for place in answer.get("status", {}).get("places", []):
+            if place.get("place") == "boot--first":
+                for stage in place.get("stages", []):
+                    if stage.get("name") == "work":
+                        return stage, stage
+                return {}, place
+        return {}, answer
+
+
+    deadline = time.monotonic() + wait.total_seconds()
+    stage, shown = work()
+    while stage.get("state") not in ends:
+        if time.monotonic() > deadline:
+            raise Exception(f"boot--first's stage work did not end within {wait}: {json.dumps(shown)}")
+        time.sleep(10)
+        stage, shown = work()
+    if stage.get("state") != "delivered" or stage.get("starts") != 1:
+        raise Exception(f"boot--first's stage work did not end delivered at its first start: {json.dumps(stage)}")
 
     box.succeed("systemctl --user --machine=alice@.host is-active boomdrive.service")
     restarts = box.succeed(

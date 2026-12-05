@@ -292,6 +292,38 @@ let
   flumeHost = "systemctl --user --machine=alice@.host is-active flume-host.service";
   launchLine = "launch = \"cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${bare "${kindsFolder}"}/kinds.toml --recipient boot\"";
   launchAt = firstAt "\nbox.succeed(\"su -l alice -c \" + shlex.quote(launch))\n";
+  # The script's reading of the place's stage from Flume's status, each
+  # line as the script holds it, and its two failures (design Decision 8).
+  polls = [
+    "ends = [\"delivered\", \"refused\", \"never_begun\", \"stuck\", \"lost\", \"stopped\", \"ended_short\"]"
+    "def work():"
+    "    answer = json.loads(box.succeed(\"su -l alice -c \" + shlex.quote(\"flume --json status\")))"
+    "    for place in answer.get(\"status\", {}).get(\"places\", []):"
+    "        if place.get(\"place\") == \"boot--first\":"
+    "            for stage in place.get(\"stages\", []):"
+    "                if stage.get(\"name\") == \"work\":"
+    "                    return stage, stage"
+    "            return {}, place"
+    "    return {}, answer"
+    "deadline = time.monotonic() + wait.total_seconds()"
+    "stage, shown = work()"
+    "while stage.get(\"state\") not in ends:"
+    "    if time.monotonic() > deadline:"
+    "        raise Exception(f\"boot--first's stage work did not end within {wait}: {json.dumps(shown)}\")"
+    "    time.sleep(10)"
+    "    stage, shown = work()"
+    "if stage.get(\"state\") != \"delivered\" or stage.get(\"starts\") != 1:"
+    "    raise Exception(f\"boot--first's stage work did not end delivered at its first start: {json.dumps(stage)}\")"
+  ];
+  pollsAt = map (line: firstAt "\n${line}\n") polls;
+  # The lines that fail the boot, naming the stage, the place or the answer.
+  failsBy = [
+    "                    return stage, stage"
+    "            return {}, place"
+    "    return {}, answer"
+    "        raise Exception(f\"boot--first's stage work did not end within {wait}: {json.dumps(shown)}\")"
+    "    raise Exception(f\"boot--first's stage work did not end delivered at its first start: {json.dumps(stage)}\")"
+  ];
   # zsh's init options, each of which the boot's machine leaves at
   # nixpkgs' default (design Decision 5).
   zshInits = [
@@ -613,4 +645,24 @@ in
           launchAt
         ])
         "the script does not launch the place as alice once the repository is made and flume-host.service is active";
+
+  "Delivered at its first start" =
+    t.expect (lib.elem "import datetime, json, shlex, time" lines) "the script does not import time, by which it reads status every ten seconds"
+    ++ lib.concatMap (line: t.expect (lib.elem line lines) "the script holds no line ${line}") polls
+    ++
+      t.expect (inOrder ([ launchAt ] ++ pollsAt))
+        "the script does not read flume --json status as alice after the launch, every ten seconds within wait, until the stage work of boot--first ends, going on only where it is delivered with starts 1";
+
+  "A boot that fails names the stage" = lib.concatMap (
+    line:
+    t.expect
+      (
+        lib.elem line lines
+        && inOrder [
+          launchAt
+          (firstAt "\n${line}\n")
+        ]
+      )
+      "the script does not fail naming the stage, the place's status or the whole answer: no line ${line}"
+  ) failsBy;
 }
