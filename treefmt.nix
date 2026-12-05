@@ -41,6 +41,11 @@ in
     # formatter may change one (design Decision 6 of the change
     # the-one-install-adds-crew-and-takes-out-what-it-added).
     "install-cases/usage/**"
+    # The site's address's apply's refusals, as it gives them:
+    # site-address:test compares each refusal with its case's bytes, so no
+    # formatter may change one (design Decision 6 of the change
+    # the-site-serves-at-boomdrive-dev).
+    "site-address/apply-cases/**"
     # Drawn diagrams; no formatter keeps them stable.
     "*.svg"
     # The site's components: Biome formats only an .astro file's
