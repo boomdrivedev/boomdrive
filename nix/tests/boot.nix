@@ -1,9 +1,12 @@
 # The booted-system spec over the boot's definition (design Decision 10 of
 # the change a-booted-nixos-system-proves-the-set): checks.aarch64-linux.boot
-# read as the flake gives it, its `config`, its machine `nodes.box` and its
-# `answers`, and its script's text, without building it. GitHub's arm
-# runner boots it; the gate holds what it is. typecheck's "The boot" holds
-# that its derivation evaluates.
+# read as the flake gives it, its `config`, its machine `nodes.box`, what
+# it passes through (its `answers`, and, by the change
+# the-boot-starts-a-place-with-the-sets-flume, the stand-in, its wrapper
+# and acts, alice's own claude, the kinds and their folder, and the making
+# of the box's repository), and its script's text, without building it.
+# GitHub's arm runner boots it; the gate holds what it is. typecheck's
+# "The boot" holds that its derivation evaluates.
 t:
 let
   inherit (t) lib;

@@ -23,7 +23,7 @@ A task is true once the check it names passes, run as it names it. Each case a t
 
 ## 4. The words and the whole boot
 
-- [ ] 4.1 `nix/boot.nix`'s header and the script's comments, README's paragraph on the job `boot (aarch64-linux)` and CLAUDE.md's sentence on the boot say that the boot also starts one place with the set's Flume, its agent Flume's stand-in for Claude Code under an account that names it as a host's account names Claude Code, under zsh and NixOS's own startup files, and passes only once its one stage ends delivered at its first start, citing `the-boot-starts-a-place-before-a-set-reaches-a-box`. True when `sluice exec main -- moon run nix:format` passes.
+- [x] 4.1 `nix/boot.nix`'s header and the script's comments, README's paragraph on the job `boot (aarch64-linux)` and CLAUDE.md's sentence on the boot say that the boot also starts one place with the set's Flume, its agent Flume's stand-in for Claude Code under an account that names it as a host's account names Claude Code, under zsh and NixOS's own startup files, and passes only once its one stage ends delivered at its first start, citing `the-boot-starts-a-place-before-a-set-reaches-a-box`. True when `sluice exec main -- moon run nix:format` passes.
 - [ ] 4.2 The boot's check evaluates to a derivation, the stand-in and the place in it. True when typecheck's case "The boot" holds, with `sluice exec main -- moon run nix:typecheck` passing.
 - [ ] 4.3 The change's delta passes OpenSpec's strict check. True when `sluice exec main -- moon run root:changes` passes.
 

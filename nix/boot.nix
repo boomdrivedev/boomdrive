@@ -5,6 +5,15 @@
 # `set` of that system. The flake gives it as checks.aarch64-linux.boot,
 # which the workflow `cache`'s job `boot (aarch64-linux)` builds, and the
 # nix project's test evaluates without building (nix/tests/boot.nix).
+#
+# The boot also starts one place with the set's Flume
+# (the-boot-starts-a-place-before-a-set-reaches-a-box; the change
+# the-boot-starts-a-place-with-the-sets-flume): its agent is Flume's
+# stand-in for Claude Code, under an account that names it as a host's
+# account names Claude Code, a Nix wrapper first on the account's PATH,
+# with another `claude` first on alice's own; alice logs in by zsh under
+# NixOS's own startup files; and the boot passes only once the place's one
+# stage ends delivered at its first start.
 {
   pkgs,
   module,
@@ -212,8 +221,15 @@ pkgs.testers.runNixOSTest {
 
   # alice lingers, her manager starts with no login and the runner's unit
   # is active in it, each read as root before anything logs her in; then
-  # each tool answers as alice, and the unit is still active, never
-  # restarted (design Decisions 5 and 6).
+  # each tool answers as alice (design Decisions 5 and 6 of the change
+  # a-booted-nixos-system-proves-the-set). Then the place: alice's login
+  # shell finds her own claude, her repository is made, Flume's resident
+  # is waited for, the place is launched, and its one stage must end
+  # delivered at its first start, as Flume's status gives it (design
+  # Decisions 4, 6, 8 and 9 of the change
+  # the-boot-starts-a-place-with-the-sets-flume). Last, the runner's unit
+  # is still active, never restarted. Every command as alice runs by
+  # `su -l alice -c`, her login shell.
   testScript = ''
     import datetime, json, shlex, time
 
