@@ -240,6 +240,16 @@ pkgs.testers.runNixOSTest {
                 f"{answer['command']} answers {said!r}, which holds no {answer['version']}"
             )
 
+    # alice's login shell finds her own claude first, as an account shim
+    # is found on a host, so the place proves the account's PATH wins
+    # (design Decision 4).
+    found = box.succeed("su -l alice -c " + shlex.quote("command -v claude")).strip()
+    real = box.succeed("readlink -f " + shlex.quote(found)).strip()
+    if found != "/etc/profiles/per-user/alice/bin/claude" or real != "${otherClaude}/bin/claude":
+        raise Exception(
+            f"alice's login shell finds claude at {found!r}, {real!r}, not her own in /etc/profiles/per-user/alice/bin"
+        )
+
     # The box's repository, made as alice (design Decision 6).
     box.succeed("su -l alice -c " + shlex.quote("${pkgs.lib.getExe repository}"))
 

@@ -274,6 +274,19 @@ let
   # Where the last tool's answer is: the answers' raise, the last line of
   # their loop.
   lastAnswer = firstAt "raise Exception(\n            f\"{answer['command']} answers";
+  # The script's finding of alice's own claude, by her login shell, and its
+  # failure where her shell finds another (design Decision 4).
+  finds = [
+    "found = box.succeed(\"su -l alice -c \" + shlex.quote(\"command -v claude\")).strip()"
+    "real = box.succeed(\"readlink -f \" + shlex.quote(found)).strip()"
+    "if found != \"/etc/profiles/per-user/alice/bin/claude\" or real != \"${bare "${otherClaude}"}/bin/claude\":"
+    "raise Exception("
+  ];
+  # Each line of the script's own, at its first column, and the raise
+  # within the `if` that fails.
+  findsAt = map (line: firstAt "\n${line}\n") (lib.init finds) ++ [
+    (firstAt "\n    ${lib.last finds}\n        f\"alice's login shell finds claude")
+  ];
   # zsh's init options, each of which the boot's machine leaves at
   # nixpkgs' default (design Decision 5).
   zshInits = [
@@ -576,4 +589,8 @@ in
       lastAnswer
       (firstAt makingLine)
     ]) "the script makes the repository before the last tool's answer";
+
+  "Found first by alice" =
+    t.expect (inOrder ([ lastAnswer ] ++ findsAt))
+      "the script does not find, after the last tool's answer, that alice's login shell resolves claude to her own claude, failing otherwise: no lines ${builtins.toJSON finds}";
 }
