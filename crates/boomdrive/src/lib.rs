@@ -30,5 +30,6 @@ pub mod run;
 /// as amended 2026-11-09 and 2026-11-11).
 pub mod setup;
 pub mod sluice;
+pub mod status;
 pub mod terminal;
 pub mod view;

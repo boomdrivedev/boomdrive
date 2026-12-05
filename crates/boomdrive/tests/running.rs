@@ -53,10 +53,20 @@ fn the_version() {
     }
 }
 
+/// A command line the runner does not take prints its usage: no
+/// command, a command it does not know, and a flag or a word after a
+/// command that takes none (the running spec; the status spec's "A word
+/// it does not take").
 #[test]
 fn no_command() {
     let scratch = Scratch::new();
-    for args in [&[][..], &["keep"], &["run", "--every"]] {
+    for args in [
+        &[][..],
+        &["keep"],
+        &["run", "--every"],
+        &["status", "--every"],
+        &["status", "agentplot/flume"],
+    ] {
         let output = scratch
             .boomdrive()
             .args(args)

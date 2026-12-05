@@ -207,7 +207,13 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
   view where the folder is missing and never over a folder that is
   there, and moves it only while it stands where the runner last put
   it and holds no uncommitted change, so a view you moved or work in is
-  left as it is;
+  left as it is. A view it leaves away from `origin/<default>` is named
+  in one line, `<owner>/<name>: view left at <path>, at <commit>, <n>
+  commits behind origin/<default>`, once while it stays at one commit,
+  however far origin moves, and again where it comes to stand at
+  another. The runner keeps its status of the views it leaves at
+  `<data>/status.json` in its data directory, each with the commit it
+  stands at and how far behind origin it is as of the last pass;
 - lets go of each repository the configuration no longer names. It is
   never fetched again, and its clone and view are removed once neither
   holds work the forge lacks and no place the runner launched there is
@@ -230,6 +236,16 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
   touching no ref, log or worktree, and saying `<owner>/<name>: packed
   <n> loose objects and <m> packs`. It holds no lock while it packs, so
   no launch waits on it, and a dropped repository's clone is not packed.
+
+`boomdrive status` prints the runner's status, one line for each view
+the runner leaves, in the pass's words, with the count as of its last
+pass; `boomdrive status --json` prints it as one JSON object,
+`{"left":[{"address":…,"view":…,"at":…,"behind":…,"default":…}]}`. It
+reads the status alone, never git or the forge, takes no lock and writes
+nothing, so it answers while the runner runs. It exits 0 where it
+printed the status, 1 where the runner has written no status it can
+read, naming the file and why, and 2 where `HOME` is unset or for a
+usage error.
 
 The runner says each thing it does or names as one line on standard
 error, `<owner>/<name>: <words>`. A pass in which nothing changed says

@@ -23,7 +23,13 @@
 //! `[forge]`; a fetch that fails drops the repository's kept token (record
 //! 0007 as amended on 2026-11-11; design Decision 5). The pass says
 //! each act and each thing it names as one line, `<owner>/<name>:
-//! <words>`, and a pass with nothing to say writes nothing. git's own
+//! <words>`, and a pass with nothing to say writes nothing. A view the
+//! pass leaves away from origin's default branch is named in one line,
+//! once while it stays at one commit, and the pass keeps the runner's
+//! status of each view it leaves, `<data>/status.json`, as it keeps each
+//! repository, each entry of a repository let go leaving it at the pass's
+//! end (the views spec; the status spec; design Decisions 3 and 4 of the
+//! change the-runner-names-a-view-it-leaves). git's own
 //! collection is off in every clone the pass keeps, and once it has kept
 //! and let go of every repository, kept the workspaces and cleared partial
 //! clones, the pass packs each kept clone past git's own bounds, holding
@@ -38,6 +44,7 @@ use crate::git::Git;
 use crate::lacks;
 use crate::locks::Locks;
 use crate::report;
+use crate::status::{self, counted, Left, Status};
 use crate::view::{self, OldAct, ViewAct};
 use boomdrive_control::Id;
 use std::collections::BTreeSet;
@@ -252,6 +259,9 @@ pub fn pass(
         drop(lock);
         between();
     }
+    if !holds_back(config) && !stop.load(Ordering::SeqCst) {
+        outcome = outcome.and(forget_dropped(data, config, say));
+    }
     if let Some(workspaces) = &workspaces {
         if !stop.load(Ordering::SeqCst) {
             outcome = outcome.and(keep_workspaces(workspaces, say));
@@ -325,15 +335,6 @@ fn pack_kept(
     outcome
 }
 
-/// `count` of `thing`, `1 <thing>` for one and `<count> <thing>s` for any
-/// other.
-fn counted(count: u64, thing: &str) -> String {
-    match count {
-        1 => format!("1 {thing}"),
-        count => format!("{count} {thing}s"),
-    }
-}
-
 /// The workspaces `config` wants, none where it does not ask for them
 /// (core.43), or where its local layer was not taken (design Decision 5).
 fn wanted_workspaces(config: &Config) -> Option<Vec<Wanted>> {
@@ -401,7 +402,11 @@ fn find(git: &Git, data: &Path, say: &mut dyn FnMut(String)) -> Option<Vec<Found
 /// it has one, its fetch given what `forge` gives for it under `config`'s
 /// `[forge]`, each line said with its address. The clone records the
 /// drive `config` names it under (design Decision 7), and the drive it
-/// records once kept joins `standing`.
+/// records once kept joins `standing`. The runner's status in `data` is
+/// read before the repository is kept, its entry set to the view it leaves
+/// or removed after, and written where it differs, its entries in
+/// `config`'s order of kept repositories (the status spec; design
+/// Decision 4 of the change the-runner-names-a-view-it-leaves).
 #[allow(clippy::too_many_arguments)]
 fn keep_configured(
     git: &Git,
@@ -419,9 +424,91 @@ fn keep_configured(
         .map_or("", |drive| drive.name.as_str());
     let view = config::view_path(config, address);
     let asked = forge.credential(config.forge.as_ref(), address);
-    keep(
-        git, forge, &asked, data, address, found, drive, &view, standing, say,
-    )
+    let read = read_status(data, say);
+    let before = read.left.iter().find(|left| is_of(left, address)).cloned();
+    let (kept, entry) = keep(
+        git,
+        forge,
+        &asked,
+        data,
+        address,
+        found,
+        drive,
+        &view,
+        before.as_ref(),
+        standing,
+        say,
+    );
+    let after = with_entry(config, read, address, entry);
+    kept.and(write_status(data, &after, say))
+}
+
+/// The runner's status in `data`, as a pass reads it before it keeps a
+/// repository: one that cannot be read, or is not the runner's object, is
+/// named and taken as naming no view, and the write after the repository
+/// is kept makes it whole again (the status spec's "The runner writes its
+/// status whole, only where it differs").
+fn read_status(data: &Path, say: &mut dyn FnMut(String)) -> Status {
+    match status::read(data) {
+        Ok(read) => read.unwrap_or_default(),
+        Err(why) => {
+            say(format!(
+                "boomdrive: status not read at {}: {why}",
+                status::file(data).display()
+            ));
+            Status::default()
+        }
+    }
+}
+
+/// Whether `left` is the entry of `address`, compared as GitHub compares
+/// addresses.
+fn is_of(left: &Left, address: &Address) -> bool {
+    Address::parse(&left.address).is_ok_and(|of| of == *address)
+}
+
+/// `read` with the entry of `address` set to `entry`, or removed where
+/// none, its entries in `config`'s order of kept repositories, and an
+/// entry of a repository `config` does not keep after them, as it stood.
+fn with_entry(config: &Config, mut read: Status, address: &Address, entry: Option<Left>) -> Status {
+    read.left.retain(|left| !is_of(left, address));
+    read.left.extend(entry);
+    read.left.sort_by_key(|left| {
+        config
+            .repositories()
+            .position(|kept| is_of(left, kept))
+            .unwrap_or(usize::MAX)
+    });
+    read
+}
+
+/// Removes from the runner's status in `data` the entry of each
+/// repository `config` no longer keeps, whether or not its view is
+/// removed, and writes it where it differs: at the end of a pass that was
+/// not stopped and whose configuration's local layer was taken, as the
+/// workspaces are kept (the status spec's "The runner's status follows
+/// each repository it keeps"; design Decision 4 of the change
+/// the-runner-names-a-view-it-leaves).
+fn forget_dropped(data: &Path, config: &Config, say: &mut dyn FnMut(String)) -> Outcome {
+    let mut read = read_status(data, say);
+    read.left
+        .retain(|left| config.repositories().any(|kept| is_of(left, kept)));
+    write_status(data, &read, say)
+}
+
+/// Writes the runner's status `kept` in `data` where it differs from the
+/// file. One that cannot be written is named, and fails the pass.
+fn write_status(data: &Path, kept: &Status, say: &mut dyn FnMut(String)) -> Outcome {
+    match status::write(data, kept) {
+        Ok(()) => Outcome::Kept,
+        Err(why) => {
+            say(format!(
+                "boomdrive: status not written at {}: {why}",
+                status::file(data).display()
+            ));
+            Outcome::Failed
+        }
+    }
 }
 
 /// Keeps each drive's VS Code workspace the configuration wants, the
@@ -658,7 +745,11 @@ fn take_workspace(file: &Path, drive: &str, say: &mut dyn FnMut(String)) -> Outc
 /// line of the repository's says its address. The fetch is given what
 /// `forge` gave, `asked`; one that fails drops the repository's kept
 /// token, and its line gives git's words, then the mint's where a mint was
-/// refused.
+/// refused. Gives, with the outcome, the repository's entry in the
+/// runner's status once kept: `before`, its entry before, where the fetch
+/// or a read failed; none where it has no clone, origin names no default
+/// branch, or no view is kept at `view`; and else the view's own, as
+/// [`keep_view`] gives it.
 #[allow(clippy::too_many_arguments)]
 fn keep(
     git: &Git,
@@ -669,9 +760,10 @@ fn keep(
     found: Option<&Found>,
     drive: &str,
     view: &Path,
+    before: Option<&Left>,
     standing: &mut BTreeSet<String>,
     say: &mut dyn FnMut(String),
-) -> Outcome {
+) -> (Outcome, Option<Left>) {
     let mut so_far = Outcome::Kept;
     let container = match found {
         Some(found) => {
@@ -691,7 +783,7 @@ fn keep(
                     "{address}: not fetched: {failure}{}",
                     no_token(asked)
                 ));
-                return Outcome::Failed;
+                return (Outcome::Failed, before.cloned());
             }
             found.container.clone()
         }
@@ -702,7 +794,7 @@ fn keep(
                     "{address}: left: {} is not a clone the runner made, so none is made",
                     container.display()
                 ));
-                return Outcome::Kept;
+                return (Outcome::Kept, None);
             }
             match clone::make(git, data, address, &asked.credential) {
                 Ok(container) => {
@@ -719,7 +811,7 @@ fn keep(
                         "{address}: not cloned: {failure}{}",
                         no_token(asked)
                     ));
-                    return Outcome::Failed;
+                    return (Outcome::Failed, None);
                 }
             }
         }
@@ -731,24 +823,24 @@ fn keep(
             say(format!(
                 "{address}: origin names no default branch, so it has no view"
             ));
-            return so_far;
+            return (so_far, None);
         }
         Err(words) => {
             say(format!("{address}: default branch not read: {words}"));
-            return Outcome::Failed;
+            return (Outcome::Failed, before.cloned());
         }
     };
     let settled = so_far.and(settle(git, &bare, &default, &mut |words| {
         say(format!("{address}: {words}"))
     }));
     match let_go_of_old_view(git, address, &bare, view, say) {
-        ControlFlow::Break(outcome) => settled.and(outcome),
+        // An old view held keeps none at `view`; one not read or let go
+        // leaves the entry as it was.
+        ControlFlow::Break(Outcome::Kept) => (settled, None),
+        ControlFlow::Break(Outcome::Failed) => (Outcome::Failed, before.cloned()),
         ControlFlow::Continue(outcome) => {
-            settled
-                .and(outcome)
-                .and(keep_view(git, &bare, view, &default, &mut |words| {
-                    say(format!("{address}: {words}"))
-                }))
+            let (kept, entry) = keep_view(git, address, &bare, view, &default, before, say);
+            (settled.and(outcome).and(kept), entry)
         }
     }
 }
@@ -823,38 +915,68 @@ fn settle(git: &Git, bare: &Path, default: &str, say: &mut dyn FnMut(String)) ->
     }
 }
 
-/// Keeps the view at `path` of the clone `bare`, whose origin's default
-/// branch is `default` (design 7): makes it where it is missing, names a
-/// folder there that is not the clone's worktree, and moves it while it
-/// stands where the runner last put it. A view made or moved is recorded
-/// in the clone.
+/// Keeps the view at `path` of the clone `bare` of `address`, whose
+/// origin's default branch is `default` (design 7): makes it where it is
+/// missing, names a folder there that is not the clone's worktree, and
+/// moves it while it stands where the runner last put it. A view made or
+/// moved is recorded in the clone. A view the runner leaves away from
+/// origin (`view::left`) is counted behind origin and named in one line,
+/// `status::line`, only where `before`, its entry in the runner's status
+/// before the pass, is missing or names another commit (the views spec's
+/// "A view left is named once while it stays at one commit"; design
+/// Decision 3 of the change the-runner-names-a-view-it-leaves). Gives,
+/// with the outcome, the view's entry: the view's own where it is left,
+/// `before` where the view or its count cannot be read, and none
+/// otherwise.
 fn keep_view(
     git: &Git,
+    address: &Address,
     bare: &Path,
     path: &Path,
     default: &str,
+    before: Option<&Left>,
     say: &mut dyn FnMut(String),
-) -> Outcome {
+) -> (Outcome, Option<Left>) {
     let facts = match view::facts(git, bare, path, default) {
         Ok(facts) => facts,
         Err(words) => {
-            say(format!("view not read: {words}"));
-            return Outcome::Failed;
+            say(format!("{address}: view not read: {words}"));
+            return (Outcome::Failed, before.cloned());
         }
     };
+    if let Some(head) = view::left(&facts) {
+        let behind = match view::behind(git, bare, &head, default) {
+            Ok(behind) => behind,
+            Err(words) => {
+                say(format!("{address}: view not read: {words}"));
+                return (Outcome::Failed, before.cloned());
+            }
+        };
+        let left = Left {
+            address: address.to_string(),
+            view: path.to_path_buf(),
+            at: head,
+            behind,
+            default: default.to_string(),
+        };
+        if before.is_none_or(|before| before.at != left.at) {
+            say(status::line(&left));
+        }
+        return (Outcome::Kept, Some(left));
+    }
     let (commit, done) = match view::decide(&facts) {
-        ViewAct::Leave => return Outcome::Kept,
+        ViewAct::Leave => return (Outcome::Kept, None),
         ViewAct::Occupied => {
             say(format!(
-                "left: {} is not a worktree of the clone, so no view is made",
+                "{address}: left: {} is not a worktree of the clone, so no view is made",
                 path.display()
             ));
-            return Outcome::Kept;
+            return (Outcome::Kept, None);
         }
         ViewAct::Make { at, force } => {
             if let Err(words) = view::make(git, bare, path, &at, force) {
-                say(format!("view not made: {words}"));
-                return Outcome::Failed;
+                say(format!("{address}: view not made: {words}"));
+                return (Outcome::Failed, None);
             }
             let made = format!(
                 "view made at {}, at origin/{default} {}",
@@ -865,19 +987,19 @@ fn keep_view(
         }
         ViewAct::Move { to } => {
             if let Err(words) = view::move_to(git, path, &to) {
-                say(format!("view not moved: {words}"));
-                return Outcome::Failed;
+                say(format!("{address}: view not moved: {words}"));
+                return (Outcome::Failed, None);
             }
             let moved = format!("view moved to origin/{default} at {}", short(&to));
             (to, moved)
         }
     };
-    say(done);
+    say(format!("{address}: {done}"));
     match view::record(git, bare, path, &commit) {
-        Ok(()) => Outcome::Kept,
+        Ok(()) => (Outcome::Kept, None),
         Err(words) => {
-            say(format!("view not recorded: {words}"));
-            Outcome::Failed
+            say(format!("{address}: view not recorded: {words}"));
+            (Outcome::Failed, None)
         }
     }
 }
