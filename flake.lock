@@ -88,16 +88,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796441044,
-        "narHash": "sha256-aEzY+wZ6qnwQLvUnKNNg/CNdfjOvsICx+L/dlHbX+1s=",
+        "lastModified": 1796478209,
+        "narHash": "sha256-lhyvFBFPpqeX3Q92Y4HKAGNMSlbXi/VcdJnfekCGRUw=",
         "owner": "boomdrivedev",
         "repo": "crew",
-        "rev": "90b751a3b2d3fb1364abd86b0a8797a9d6931544",
+        "rev": "3f33169d8edf4983ad5743cdb25fcb4e1a5263b1",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.69.7",
+        "ref": "v0.69.8",
         "repo": "crew",
         "type": "github"
       }
