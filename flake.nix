@@ -48,7 +48,7 @@
       };
     };
     flume = {
-      url = "github:boomdrivedev/flume/v0.41.2";
+      url = "github:boomdrivedev/flume/v0.42.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -60,7 +60,7 @@
     # this flake, so the lock holds one set and each tool once, and crit,
     # which follows its nixpkgs, follows the set's.
     crew = {
-      url = "github:boomdrivedev/crew/v0.69.0";
+      url = "github:boomdrivedev/crew/v0.69.7";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         nix-darwin.follows = "nix-darwin";
