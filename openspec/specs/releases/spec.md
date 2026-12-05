@@ -108,11 +108,16 @@ The workflow `release` SHALL run on a push to `main` alone, one run at a time. G
 
 ### Requirement: A commit that changes only the site releases nothing
 
-A commit that changes only the site's paths, `site/` and `.github/workflows/pages.yml`, SHALL bump no version that `release.sh next` prints, and SHALL be in no group of `release.sh notes`, whatever its type (core.48; record 0038). A commit that changes the site's paths and any other path SHALL bump the version and be in the notes as any commit is.
+A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, SHALL bump no version that `release.sh next` prints, and SHALL be in no group of `release.sh notes`, whatever its type (core.48; record 0038). A commit that changes the site's paths and any other path SHALL bump the version and be in the notes as any commit is.
 
 #### Scenario: A change to the site alone
 
 - **WHEN** the newest release tag is `v0.1.0` and only a `feat(site): a page` commit follows it, changing a file under `site/` and nothing else
+- **THEN** `release.sh next` prints nothing
+
+#### Scenario: A change to the site's address alone
+
+- **WHEN** the newest release tag is `v0.1.0` and only a `feat(site-address): a record` commit follows it, changing a file under `site-address/` and nothing else
 - **THEN** `release.sh next` prints nothing
 
 #### Scenario: A change to the site and the runner

@@ -37,20 +37,6 @@ The site's check-fast tasks SHALL be one check each: `check`, Astro's type check
 - **WHEN** `site:install` runs in the gate's sandbox, which reaches nothing past the host
 - **THEN** it installs every package `site/bun.lock` locks, and `site:check` and `site:build`, which follow it, find each
 
-### Requirement: The site is served under /boomdrive/
-
-The site SHALL be built for the base `/boomdrive/`, and every link and asset of its own pages SHALL be under it. Nothing the site writes SHALL name boomdrive-web, and its repository link SHALL be `https://github.com/boomdrivedev/boomdrive` (site.6). The family's entries `@agentplot/site-theme` draws, its Boomdrive member's `site` and `hub`, SHALL stand as the theme gives them (record 0040), until its release at the opening.
-
-#### Scenario: Every link under the base
-
-- **WHEN** `site:test` reads every page of `site/dist`
-- **THEN** each `href` and `src` that starts with `/` starts with `/boomdrive/`
-
-#### Scenario: boomdrive-web's name is gone
-
-- **WHEN** `site:test` reads every page of `site/dist`
-- **THEN** no page names boomdrive-web but in the entries `@agentplot/site-theme`'s family gives, its Boomdrive member's `site` and its `hub`, and every page that links the site's repository links `https://github.com/boomdrivedev/boomdrive`
-
 ### Requirement: The workflow pages publishes main's site
 
 The workflow `pages` SHALL run on a push to `main` that changes `site/`, the workflow itself, `devenv.nix`, `devenv.yaml`, `devenv.lock` or `flake.lock`, and when it is dispatched, one run at a time, none cancelled. It SHALL build the site in the devenv shell with `moon run site:build`, upload `site/dist` as the Pages artifact, and deploy it to the `github-pages` environment. It SHALL run no other check, since `main` holds only what sluice's gate passed.
@@ -83,3 +69,27 @@ The repository's `.config/flume.toml` SHALL declare the `content` kind, each of 
 
 - **WHEN** `site:test` runs `site-stop` with a state directory that holds no port
 - **THEN** it exits zero
+
+### Requirement: The site is served at the root of boomdrive.dev
+
+The site SHALL be built for the root of `https://boomdrive.dev`, each link and asset of its own pages written through `url()` in `site/src/lib/url.ts`, never as a bare root path (`the-site-is-served-at-boomdrive-dev-and-links-through-url`). No page SHALL name boomdrive-web or link the site's old address, and its repository link SHALL be `https://github.com/boomdrivedev/boomdrive` (site.6). The family's entries `@agentplot/site-theme` draws SHALL stand as the theme gives them (record 0040).
+
+#### Scenario: Every link at the root
+
+- **WHEN** `site:test` reads every page of `site/dist`
+- **THEN** no `href` or `src` starts with `/boomdrive/` or with `//`
+
+#### Scenario: The old address is gone
+
+- **WHEN** `site:test` reads every page of `site/dist`
+- **THEN** no page names `boomdrivedev.github.io/boomdrive` but in the entries `@agentplot/site-theme`'s family gives, its Boomdrive member's `site` and its `hub`
+
+#### Scenario: No bare root path in a page or a component
+
+- **WHEN** `site:test` reads each `.astro` file under `site/src/`
+- **THEN** none writes an `href` or a `src` as a quoted path that starts with `/`
+
+#### Scenario: boomdrive-web's name is gone
+
+- **WHEN** `site:test` reads every page of `site/dist`
+- **THEN** no page names boomdrive-web but in the entries `@agentplot/site-theme`'s family gives, its Boomdrive member's `site` and its `hub`, and every page that links the site's repository links `https://github.com/boomdrivedev/boomdrive`
