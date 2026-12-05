@@ -1,0 +1,19 @@
+--- stderr ---
+error:
+       … while calling the 'concatStringsSep' builtin
+         at /Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F27/nix/tests/default.nix:13:5:
+           12|     cases:
+           13|     concatStringsSep "\n" (
+             |     ^
+           14|       concatLists (mapAttrsToList (case: map (what: "nix: ${case}: ${what}")) cases)
+
+       … while calling the 'concatLists' builtin
+         at /Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F27/nix/tests/default.nix:14:7:
+           13|     concatStringsSep "\n" (
+           14|       concatLists (mapAttrsToList (case: map (what: "nix: ${case}: ${what}")) cases)
+             |       ^
+           15|     );
+
+       (stack trace truncated; use '--show-trace' to show the full, detailed trace)
+
+       error: path '/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F27/targetTkkp9r' does not exist
