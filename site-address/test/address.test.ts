@@ -14,7 +14,7 @@ describe("the declaration of boomdrive-dev", () => {
       proxied,
       ttl,
     }));
-    const dnsOnly = { proxied: false, ttl: 1 };
+    const dnsOnly = { proxied: false, ttl: 1 } as const;
     expect(records).toEqual([
       { name: "boomdrive.dev", type: "A", content: "185.199.108.153", ...dnsOnly },
       { name: "boomdrive.dev", type: "A", content: "185.199.109.153", ...dnsOnly },
