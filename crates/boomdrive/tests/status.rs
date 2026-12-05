@@ -3,15 +3,19 @@
 //! pass, set or removed each time it keeps the repository, and written
 //! whole only where it differs (the status spec; design Decisions 4 and 6
 //! of the change the-runner-names-a-view-it-leaves). Each test is a pass
-//! in the test's process over the scratch host.
+//! in the test's process over the scratch host, but for the two that run
+//! `boomdrive status` itself: while `boomdrive run` runs, and with no
+//! home.
 
 mod common;
 
 use boomdrive::pass::Outcome;
 use common::{keeping, Origin, Scratch};
 use std::fs;
+use std::io::{BufRead, BufReader};
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::process::{Child, Stdio};
 use std::time::{Duration, SystemTime};
 
 /// The runner's status file.
@@ -304,4 +308,121 @@ fn a_repository_dropped() {
         assert_eq!(status(&scratch), holding(&[]), "changed: {changed}");
         assert_eq!(flume.exists(), changed, "{lines:#?}");
     }
+}
+
+/// Every file under `dir`, with its bytes, sorted by path.
+fn files(dir: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+    let mut found = Vec::new();
+    for entry in fs::read_dir(dir).expect("a folder") {
+        let path = entry.expect("an entry").path();
+        let kind = fs::symlink_metadata(&path).expect("the entry").file_type();
+        if kind.is_dir() {
+            found.extend(files(&path));
+        } else {
+            let bytes = if kind.is_file() {
+                fs::read(&path).expect("the file")
+            } else {
+                Vec::new()
+            };
+            found.push((path, bytes));
+        }
+    }
+    found.sort();
+    found
+}
+
+/// `boomdrive run` running, ended and awaited where a test ends before it
+/// stops, so it never outlives the test (a-leaked-child-fails-its-test).
+struct Running(Child);
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.0.kill();
+        let _ = self.0.wait();
+    }
+}
+
+/// The status spec's "While the runner runs": with `boomdrive run`
+/// running on the data directory, its first pass having named flume's
+/// view left, `boomdrive status` prints flume's line and exits 0, and the
+/// data directory is as it was before it ran.
+#[test]
+fn while_the_runner_runs() {
+    let scratch = Scratch::new();
+    let flume = scratch.origin("agentplot/flume");
+    let c1 = flume.tip("main");
+    flume.commit("main", "README", "two\n");
+    // A pass an hour apart, so no second pass runs while the test reads.
+    let config = format!("fetch_interval = \"1h\"\n{}", keeping(&["agentplot/flume"]));
+    scratch.pass(&config);
+    let view = view(&scratch, "agentplot/flume");
+    scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
+    scratch.configure(&config);
+    let line = left_line("agentplot/flume", &view, &c1);
+    let mut running = Running(
+        scratch
+            .boomdrive()
+            .arg("run")
+            .stderr(Stdio::piped())
+            .spawn()
+            .expect("boomdrive runs"),
+    );
+    let said = BufReader::new(running.0.stderr.take().expect("its standard error"));
+    let mut lines = said.lines().map(|line| line.expect("a line"));
+    assert!(
+        lines.by_ref().any(|said| said == line),
+        "the runner never named flume's view left"
+    );
+    // The pass writes the status once it has kept flume.
+    let entry = entry("agentplot/flume", &view, &c1, 1);
+    while fs::read_to_string(file(&scratch)).ok() != Some(holding(std::slice::from_ref(&entry))) {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    let before = files(&scratch.data());
+
+    let output = scratch
+        .boomdrive()
+        .arg("status")
+        .output()
+        .expect("boomdrive status runs");
+
+    assert_eq!(
+        output.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{line}\n"));
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    assert!(
+        files(&scratch.data()) == before,
+        "boomdrive status changed the data directory"
+    );
+
+    let pid = libc::pid_t::try_from(running.0.id()).expect("a process id");
+    // SAFETY: kill(2) takes plain integers and touches no memory of ours.
+    assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
+    let status = running.0.wait().expect("the runner ends");
+    assert_eq!(status.code(), Some(0));
+    assert_eq!(lines.collect::<Vec<_>>(), ["boomdrive: stopped"]);
+}
+
+/// The status spec's "No home": with `HOME` unset, `boomdrive status`
+/// exits 2 naming `HOME`, and prints nothing on standard output.
+#[test]
+fn no_home() {
+    let scratch = Scratch::new();
+
+    let output = scratch
+        .boomdrive()
+        .arg("status")
+        .env_remove("HOME")
+        .output()
+        .expect("boomdrive status runs");
+
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+    let said = String::from_utf8_lossy(&output.stderr);
+    assert!(said.contains("HOME"), "{said}");
+    assert_eq!(said.lines().count(), 1, "{said}");
 }
