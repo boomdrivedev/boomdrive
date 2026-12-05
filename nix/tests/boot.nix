@@ -237,6 +237,20 @@ let
     name: builtins.match ".*(TOKEN|KEY|CREDENTIAL|SECRET|PASSWORD|AUTH).*" (lib.toUpper name) != null;
   # alice's own claude, as the boot passes it through (design Decision 4).
   otherClaude = boot.otherClaude or null;
+  # The boot's kinds and the folder that carries them, as the boot passes
+  # them through, and the kinds' file as the folder renders it (design
+  # Decision 7).
+  kinds = boot.kinds or null;
+  kindsFolder = boot.kindsFolder or null;
+  kindsFile = (pkgs.formats.toml { }).generate "kinds.toml" kinds;
+  carries = [
+    "mkdir -p $out/prompts"
+    "cp ${kindsFile} $out/kinds.toml"
+    "cp \"$promptPath\" $out/prompts/boot.md"
+  ];
+  carried = lib.filter (line: line != "") (
+    lib.splitString "\n" (bare (kindsFolder.buildCommand or ""))
+  );
   # zsh's init options, each of which the boot's machine leaves at
   # nixpkgs' default (design Decision 5).
   zshInits = [
@@ -493,4 +507,35 @@ in
         "Flume's pool boot is ${
           bare (builtins.toJSON (setOnly (pools.boot or null)))
         }, not one account of the program claude whose env is CLAUDE_CONFIG_DIR under ~ and PATH led by the stand-in's wrapper";
+
+  "The kind" =
+    t.expect
+      (
+        kinds == {
+          kinds.boot = {
+            version = 1;
+            lands = false;
+            stages = [
+              {
+                name = "work";
+                prompt = "prompts/boot.md";
+                deliverables = [ "commits" ];
+                agents = [ { } ];
+              }
+            ];
+          };
+        }
+      )
+      "the boot's kinds are ${builtins.toJSON kinds}, not the kind boot alone, of version 1, that does not land, with one stage work of one agent delivering commits alone, its prompt prompts/boot.md"
+    ++
+      t.expect (carried == map bare carries)
+        "the kinds' folder does not hold kinds.toml rendered from the boot's kinds and prompts/boot.md beside it: ${builtins.toJSON carried}"
+    ++ t.expect (
+      lib.elem "prompt" (kindsFolder.passAsFile or [ ])
+      && builtins.isString (kindsFolder.prompt or null)
+      && kindsFolder.prompt != ""
+    ) "the kinds' folder writes no prompt of its own"
+    ++ t.expect (
+      !lib.hasInfix "{{" (kindsFolder.prompt or "")
+    ) "the boot's prompt asks for a value of the launch's: ${kindsFolder.prompt or ""}";
 }

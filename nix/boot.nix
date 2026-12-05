@@ -77,6 +77,39 @@ let
     echo "claude: this is alice's own claude, not the account's" >&2
     exit 1
   '';
+
+  # The boot's kind (design Decision 7), declared as a Nix value: one
+  # stage, `work`, of one agent, delivering commits, in a kind that does
+  # not land. The launch carries it from a store folder that holds it,
+  # rendered by nixpkgs' TOML format, and its prompt beside it, which asks
+  # for no brief.
+  kinds = {
+    kinds.boot = {
+      version = 1;
+      lands = false;
+      stages = [
+        {
+          name = "work";
+          prompt = "prompts/boot.md";
+          deliverables = [ "commits" ];
+          agents = [ { } ];
+        }
+      ];
+    };
+  };
+  kindsFolder =
+    pkgs.runCommand "boot-kinds"
+      {
+        prompt = ''
+          Write a file in this place and commit it.
+        '';
+        passAsFile = [ "prompt" ];
+      }
+      ''
+        mkdir -p $out/prompts
+        cp ${(pkgs.formats.toml { }).generate "kinds.toml" kinds} $out/kinds.toml
+        cp "$promptPath" $out/prompts/boot.md
+      '';
 in
 pkgs.testers.runNixOSTest {
   name = "boomdrive-boot";
@@ -94,6 +127,8 @@ pkgs.testers.runNixOSTest {
       standIn
       wrapper
       otherClaude
+      kinds
+      kindsFolder
       ;
   };
 
