@@ -701,10 +701,21 @@ fn the_runner_is_one_more_recipient() {
 }
 
 /// The words said, once, of a Flume that says `flume 0.38.3` for
-/// `--version` (design Decision 7).
-const BELOW_THE_LEAST: &str = "boomdrive: home: flume --version says \"flume 0.38.3\": \
-     boomdrive launches with Flume 0.41.0 or later, \
-     the first whose launch takes a drive and whose flume host speaks protocol 4";
+/// `--version`, naming the least, `flume::LEAST` (design Decision 7).
+fn below_the_least() -> String {
+    let (major, minor, patch) = boomdrive::flume::LEAST;
+    format!(
+        "boomdrive: home: flume --version says \"flume 0.38.3\": \
+         boomdrive launches with Flume {major}.{minor}.{patch} or later, \
+         the first whose flume host takes the drives' repositories"
+    )
+}
+
+/// What `flume --version` prints of the least, `flume::LEAST`.
+fn the_least() -> String {
+    let (major, minor, patch) = boomdrive::flume::LEAST;
+    format!("flume {major}.{minor}.{patch}")
+}
 
 /// The work-into-flume spec's "A Flume older than the least": an offer
 /// pulled with room for it is not launched, and has no answer in the
@@ -718,7 +729,7 @@ fn a_flume_older_than_the_least() {
     assert!(passed.reported);
     assert_eq!(bench.flume.launches(), []);
     assert_eq!(outcome(&bench, "a"), None);
-    assert_eq!(lines, [BELOW_THE_LEAST]);
+    assert_eq!(lines, [below_the_least()]);
 }
 
 /// The work-into-flume spec's "A Flume at the least": the same offer,
@@ -730,7 +741,7 @@ fn a_flume_at_the_least() {
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), None);
-    bench.tools.prints("flume", "flume 0.41.0");
+    bench.tools.prints("flume", &the_least());
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), Some(Outcome::Launched));
     let names: Vec<_> = bench.flume.launches().into_iter().map(|a| a.name).collect();
@@ -747,7 +758,7 @@ fn said_once_while_it_lasts() {
     bench.tools.prints("flume", "flume 0.38.3");
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     let (_, lines) = bench.pass(&mut plane);
-    assert_eq!(lines, [BELOW_THE_LEAST]);
+    assert_eq!(lines, [below_the_least()]);
     plane.set_wants(vec![
         Want::Offer(offer("a", "a")),
         Want::Offer(offer("b", "b")),

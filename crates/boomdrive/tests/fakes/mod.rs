@@ -1957,7 +1957,7 @@ impl Drop for HeldFetch {
 
 /// A stub flume host on a scratch socket (the change
 /// the-runner-hears-flume-by-subscription, Decision 7): it answers each
-/// hello with protocol 4, and each `{"ask":"status"}` and
+/// hello with the runner's protocol, `flume_host::PROTOCOL`, and each `{"ask":"status"}` and
 /// `{"ask":"subscribe"}` from the status answer of the stub `flume` in
 /// `answers`, as the stub's `status` would print it, each document on one
 /// line; a subscription is sent a new document each time that answer
@@ -2109,7 +2109,10 @@ fn serve(
     if reader.read_line(&mut line).is_err() || line.is_empty() {
         return;
     }
-    let hello = r#"{"version":"0.0.0","protocol":4,"pid":1,"since":"2026-11-24T00:00:00Z"}"#;
+    let hello = format!(
+        r#"{{"version":"0.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
+        boomdrive::flume_host::PROTOCOL
+    );
     if writeln!(writer, "{hello}").is_err() {
         return;
     }

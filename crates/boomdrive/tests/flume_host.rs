@@ -1,12 +1,13 @@
 //! flume host's socket as the runner asks it (the change
 //! the-runner-hears-flume-by-subscription): a status ask, a subscription,
-//! another protocol, protocol 4, an error line and no flume host, each against a
-//! flume host of the test's own on a scratch socket. It lives here, and not
+//! another protocol, the least Flume's protocol, an error line and no
+//! flume host, each against a flume host of the test's own on a scratch
+//! socket. It lives here, and not
 //! beside the module, so that no source of the runner's names a listener
 //! (core.3).
 
 use boomdrive::flume::{Reply, Unrun};
-use boomdrive::flume_host::{status, Subscription, Where};
+use boomdrive::flume_host::{status, Subscription, Where, PROTOCOL};
 use boomdrive::run::Edge;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
@@ -42,6 +43,12 @@ fn host_until(
     })
 }
 
+/// flume host's answer to the hello at the least Flume, naming its
+/// protocol.
+fn hello() -> String {
+    format!(r#"{{"version":"0.45.0","protocol":{PROTOCOL},"pid":1,"since":"x"}}"#)
+}
+
 /// As [`host_until`], closing once its lines are written.
 fn host(socket: &Path, lines: Vec<String>) -> std::thread::JoinHandle<Vec<String>> {
     let (close, closed) = std::sync::mpsc::channel();
@@ -56,10 +63,7 @@ fn a_status_ask() {
     let document = r#"{"status":{"places":[] , "host":{}}}"#;
     let served = host(
         &socket,
-        vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
-            format!(r#"{{"document":{document}}}"#),
-        ],
+        vec![hello(), format!(r#"{{"document":{document}}}"#)],
     );
     assert_eq!(status(&socket, &[]), Ok(Reply::Given(document.to_string())));
     let asked = served.join().unwrap();
@@ -73,7 +77,8 @@ fn a_status_ask() {
 }
 
 /// The running spec's "Another protocol": flume host 0.38.3's hello,
-/// naming protocol 1.
+/// naming protocol 1, the words naming it and the protocol the runner
+/// takes.
 #[test]
 fn another_protocol() {
     let dir = tempfile::tempdir().unwrap();
@@ -96,7 +101,10 @@ fn another_protocol() {
         panic!("a status from protocol 1");
     };
     assert!(words.contains("speaks protocol 1"), "{words}");
-    assert!(words.contains("the runner speaks protocol 4"), "{words}");
+    assert!(
+        words.contains(&format!("the runner speaks protocol {PROTOCOL}")),
+        "{words}"
+    );
     assert_eq!(
         served.join().unwrap(),
         "",
@@ -104,18 +112,20 @@ fn another_protocol() {
     );
 }
 
-/// The running spec's "Protocol 4": a hello naming protocol 4, then a
-/// document, which the runner reads as Flume's status after its ask.
+/// The running spec's "The least Flume's protocol": a hello naming the
+/// protocol of flume host at the least Flume, then a document, which the
+/// runner reads as Flume's status after its ask.
 #[test]
-fn protocol_4() {
+fn the_least_flumes_protocol() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("host.sock");
     let document = r#"{"status":{"places":[],"host":{"room":1}}}"#;
     let served = host(
         &socket,
         vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":7,"since":"2026-12-04T00:00:00Z"}"#
-                .to_string(),
+            format!(
+                r#"{{"version":"0.45.0","protocol":{PROTOCOL},"pid":7,"since":"2026-12-05T00:00:00Z"}}"#
+            ),
             format!(r#"{{"document":{document}}}"#),
         ],
     );
@@ -146,10 +156,7 @@ fn an_error_line() {
     let socket = dir.path().join("host.sock");
     let _served = host(
         &socket,
-        vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
-            r#"{"error":"unknown variant `x`"}"#.to_string(),
-        ],
+        vec![hello(), r#"{"error":"unknown variant `x`"}"#.to_string()],
     );
     assert_eq!(
         status(&socket, &[]),
@@ -172,7 +179,7 @@ fn a_subscription() {
     let served = host_until(
         &socket,
         vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
+            hello(),
             format!(r#"{{"document":{one}}}"#),
             format!(r#"{{"document":{one}}}"#),
             format!(r#"{{"document":{two}}}"#),
@@ -246,7 +253,7 @@ fn a_subscription() {
 fn the_asks_name_the_folders_read() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("host.sock");
-    let hello = r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#;
+    let hello = hello();
     let document = r#"{"status":{"places":[],"host":{}}}"#;
     let served = host(
         &socket,

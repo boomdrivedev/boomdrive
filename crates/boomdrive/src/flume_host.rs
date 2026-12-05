@@ -16,7 +16,8 @@
 //! SHA-1 of flume's state folder, `$XDG_STATE_HOME/flume` or
 //! `~/.local/state/flume`, resolved. Each line is one JSON object: the
 //! runner says `{"hello":"boomdrive/<version>"}`, takes flume host's answer
-//! only where it names `protocol` 4, flume 0.41.0's, then asks. Each `{"document":…}` holds
+//! only where it names [`PROTOCOL`], 4, that of flume host at the least
+//! Flume, 0.45.0, then asks. Each `{"document":…}` holds
 //! what `flume --json status` prints, and the runner keeps its bytes as
 //! flume host sent them (core.11, core.27). A refusal in the document is
 //! Flume's refusal, as the command's exit 1 was.
@@ -42,9 +43,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// socket is in, in place of `/tmp`'s.
 pub const USER_SCRATCH: &str = "FLUME_USER_SCRATCH";
 
-/// The protocol the runner speaks with flume host: flume 0.41.0's, whose
-/// `status` and `subscribe` asks are those the runner asks (the change
-/// the-runner-launches-into-each-drives-store, design Decision 4).
+/// The protocol the runner speaks with flume host: that of flume host at
+/// the least Flume, [`crate::flume::LEAST`], 0.45.0, whose `status`,
+/// `subscribe` and `repositories` asks are those the runner asks; flume
+/// 0.45.0 added the `repositories` ask to protocol 4, changing no answer
+/// of the others (the change
+/// the-runner-links-drives-and-gives-flume-their-repositories, design
+/// Decision 5).
 pub const PROTOCOL: u64 = 4;
 
 /// How long the runner waits for flume host to answer its hello.
