@@ -240,53 +240,41 @@ impl Unattached {
     }
 }
 
+/// `account`'s `host.toml` under `accounts`, written by weir's own write
+/// at a cloud origin where nothing answers, naming each drive of `drives`
+/// by its id with its name, where it has one: the attachments a unit
+/// reads.
+#[cfg(test)]
+pub(crate) fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
+    let folder = accounts.join(account);
+    std::fs::create_dir_all(&folder).unwrap();
+    let attachment = weir_attach::Attachment {
+        host_id: format!("hst-{}", "0".repeat(32)),
+        account_id: account.to_string(),
+        cloud_origin: weir_attach::Origin::read("http://127.0.0.1:9").unwrap(),
+        drives: drives
+            .iter()
+            .map(|(id, name)| weir_attach::Drive {
+                id: (*id).to_string(),
+                name: name.map(str::to_string),
+            })
+            .collect(),
+        tools: toml::Table::new(),
+    };
+    weir_attach::write_attachment(&folder.join(FILE), &attachment).unwrap();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use std::collections::BTreeMap;
     use std::fs;
-    use weir_attach::{write_attachment, Attachment, Origin};
 
-    /// `account`'s `host.toml` under `accounts`, written by weir's own
-    /// write, naming `drives` at a cloud origin where nothing answers.
+    /// `account`'s `host.toml` under `accounts`, naming `drives` with no
+    /// name.
     fn attach(accounts: &Path, account: &str, drives: &[&str]) {
-        let folder = accounts.join(account);
-        fs::create_dir_all(&folder).unwrap();
-        let attachment = Attachment {
-            host_id: format!("hst-{}", "0".repeat(32)),
-            account_id: account.to_string(),
-            cloud_origin: Origin::read("http://127.0.0.1:9").unwrap(),
-            drives: drives
-                .iter()
-                .map(|id| weir_attach::Drive {
-                    id: (*id).to_string(),
-                    name: None,
-                })
-                .collect(),
-            tools: toml::Table::new(),
-        };
-        write_attachment(&folder.join(FILE), &attachment).unwrap();
-    }
-
-    /// `account`'s `host.toml` under `accounts`, naming each drive of
-    /// `drives` by its id with its name, where it has one.
-    fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
-        let folder = accounts.join(account);
-        fs::create_dir_all(&folder).unwrap();
-        let attachment = Attachment {
-            host_id: format!("hst-{}", "0".repeat(32)),
-            account_id: account.to_string(),
-            cloud_origin: Origin::read("http://127.0.0.1:9").unwrap(),
-            drives: drives
-                .iter()
-                .map(|(id, name)| weir_attach::Drive {
-                    id: (*id).to_string(),
-                    name: name.map(str::to_string),
-                })
-                .collect(),
-            tools: toml::Table::new(),
-        };
-        write_attachment(&folder.join(FILE), &attachment).unwrap();
+        let drives: Vec<(&str, Option<&str>)> = drives.iter().map(|id| (*id, None)).collect();
+        attach_named(accounts, account, &drives);
     }
 
     /// Each attached drive with its names (design Decision 1): one id
