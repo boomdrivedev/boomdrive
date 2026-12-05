@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 7,
+  "branch": "bolt/each-release-starts-a-place-on-nixos-first",
+  "head": "f7ce7eaf33919e7724fee4f764ba2c17389a2b2f",
+  "from": {
+    "agent": "change/the-boot-starts-a-place-with-the-sets-flume",
+    "worktree": "change/the-boot-starts-a-place-with-the-sets-flume",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-boot-starts-a-place-with-the-sets-flume",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-05T03:47:05Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "1d1c8be8dfc8a5d58d4ef005149a0b33ce7339a3",
+    "on": "0ebc50624cb0c00c6264e9cd078df0ae8caf7d6d",
+    "submissions": [
+      7
+    ]
+  },
+  "result": "passed",
+  "landed_as": "342478d1e80b44741eb63de3f99ffec9b5b8bafa",
+  "drive": "local",
+  "under_test_ms": 39000
+}

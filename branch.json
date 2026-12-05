@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/each-release-starts-a-place-on-nixos-first",
+  "log": "sluice/log@1",
+  "base": "342478d1e80b44741eb63de3f99ffec9b5b8bafa",
+  "verified": true,
+  "covered_by": {
+    "at": "342478d1e80b44741eb63de3f99ffec9b5b8bafa",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 19
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "342478d1e80b44741eb63de3f99ffec9b5b8bafa",
+  "kept": "2026-12-05T03:48:24Z"
+}

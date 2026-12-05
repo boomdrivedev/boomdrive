@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "7:landed", "readers": ["change/the-boot-starts-a-place-with-the-sets-flume"], "message": "[sluice] #7 landed on bolt/each-release-starts-a-place-on-nixos-first as 342478d.", "recorded_at": "2026-12-05T03:48:07Z", "expires_at": "2026-12-12T03:48:07Z"}
+{"format": "weir-handover/1", "key": "7:landed", "reader": "change/the-boot-starts-a-place-with-the-sets-flume", "by": "inbox", "at": "2026-12-05T03:48:15Z"}
+{"format": "weir-confirmation/1", "key": "7:landed", "reader": "change/the-boot-starts-a-place-with-the-sets-flume", "at": "2026-12-05T03:48:23Z"}
+{"format": "weir-known/1", "reader": "change/the-boot-starts-a-place-with-the-sets-flume", "known_at": "2026-12-05T03:48:23Z"}
