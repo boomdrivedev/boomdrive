@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 5,
+  "branch": "main",
+  "head": "cd1c428921ca746c52089aa2c892beb26b4ec529",
+  "from": {
+    "agent": "bolt/the-runners-record-of-places-stays-small",
+    "worktree": "pull/227",
+    "head": "bolt/the-runners-record-of-places-stays-small"
+  },
+  "submitted": "2026-12-04T18:32:30Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "21f99fece0686abff7ffb8fe785c257a3e97cb30",
+    "on": "82aea4895bd48f533fd2bdd9776c43a92fe90030",
+    "submissions": [
+      5
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d20a448332c6db4b5e1be7f9e7cf9d786ebb9955",
+  "subject": "bolt/the-runners-record-of-places-stays-small",
+  "under_test_ms": 33000
+}
