@@ -2,7 +2,7 @@
 
 ## 1. Each attached drive is read with its name
 
-- [ ] 1.1 `Attachments::named()` in `crates/boomdrive/src/attached.rs` gives each drive id that the attachments name, once, sorted, with each name a `host.toml` gives it, read through `weir_attach::read_attachment` in one walk of the accounts folder; a drive written with no name has none, and `drives()` is the ids of `named()`. Its unit `each_attached_drive_with_its_names` writes `acct-1/host.toml` naming `drv-a` as `BoomDrive` and `drv-b` with no name, and `acct-2/host.toml` naming `drv-a` as `Boom Drive`, and reads `drv-a` with both names and `drv-b` with none; the module's other units still pass (design Decision 1). True when `devenv shell -- cargo test -p boomdrive --lib attached` passes.
+- [x] 1.1 `Attachments::named()` in `crates/boomdrive/src/attached.rs` gives each drive id that the attachments name, once, sorted, with each name a `host.toml` gives it, read through `weir_attach::read_attachment` in one walk of the accounts folder; a drive written with no name has none, and `drives()` is the ids of `named()`. Its unit `each_attached_drive_with_its_names` writes `acct-1/host.toml` naming `drv-a` as `BoomDrive` and `drv-b` with no name, and `acct-2/host.toml` naming `drv-a` as `Boom Drive`, and reads `drv-a` with both names and `drv-b` with none; the module's other units still pass (design Decision 1). True when `devenv shell -- cargo test -p boomdrive --lib attached` passes.
 
 ## 2. A drive with no cloud id is linked once by its name, and the link is kept by id
 
