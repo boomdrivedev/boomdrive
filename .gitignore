@@ -24,3 +24,6 @@ devenv.local.nix
 site/node_modules/
 site/dist/
 site/.astro/
+
+# The site's address's packages (site-address/)
+site-address/node_modules/

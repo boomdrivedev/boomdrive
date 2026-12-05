@@ -245,6 +245,16 @@ let
     manifest = ./site/package.json;
   };
 
+  # The packages site-address/bun.lock locks, the Alchemy program's that
+  # declares the site's address, fetched by this shell outside the gate's
+  # sandbox by the same function at the same tag, from which
+  # site-address:install installs with no network, as site:install does.
+  siteAddressPackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
+    inherit pkgs lib;
+    lock = ./site-address/bun.lock;
+    manifest = ./site-address/package.json;
+  };
+
   # OpenSpec, which root:specs and root:changes validate with: flume's
   # release, built as nixpkgs builds its older one. Bump the version, then
   # each hash from the mismatch the build reports.
@@ -393,6 +403,15 @@ in
   # The site's packages, given to site:install by their store path
   # (site/scripts/install.sh).
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
+
+  # The site's address's packages, given to site-address:install by their
+  # store path (site-address/scripts/install.sh).
+  env.BOOMDRIVE_SITE_ADDRESS_PACKAGES = "${siteAddressPackages}";
+
+  # Alchemy's telemetry off wherever the shell runs it, as the cloud's
+  # shell turns it off: site-address/scripts/apply.sh refuses to run
+  # without it.
+  env.ALCHEMY_TELEMETRY_DISABLED = "1";
 
   # The set's Flume and sluice, given to the runner's tests by their paths
   # (crates/boomdrive/tests/family.rs) and on no PATH, so a shell's `sluice
@@ -576,7 +595,7 @@ in
       devenv up -d site || exit 1
       for _ in $(seq 120); do
         if (exec 3<>"/dev/tcp/127.0.0.1/$SLUICE_PORT_WEB") 2>/dev/null; then
-          echo "http://127.0.0.1:$SLUICE_PORT_WEB/boomdrive/"
+          echo "http://127.0.0.1:$SLUICE_PORT_WEB/"
           exit 0
         fi
         sleep 0.5

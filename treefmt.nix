@@ -64,6 +64,9 @@ in
     "site/node_modules/**"
     "site/dist/**"
     "site/.astro/**"
+    # The site's address's packages, which git ignores and
+    # site-address:install installs.
+    "site-address/node_modules/**"
     # The design models, in Allium: Allium has no formatter;
     # models:typecheck runs its checker over each model.
     "*.allium"
