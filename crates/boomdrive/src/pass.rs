@@ -38,6 +38,7 @@ use crate::git::Git;
 use crate::lacks;
 use crate::locks::Locks;
 use crate::report;
+use crate::status::counted;
 use crate::view::{self, OldAct, ViewAct};
 use boomdrive_control::Id;
 use std::collections::BTreeSet;
@@ -323,15 +324,6 @@ fn pack_kept(
         }
     }
     outcome
-}
-
-/// `count` of `thing`, `1 <thing>` for one and `<count> <thing>s` for any
-/// other.
-fn counted(count: u64, thing: &str) -> String {
-    match count {
-        1 => format!("1 {thing}"),
-        count => format!("{count} {thing}s"),
-    }
 }
 
 /// The workspaces `config` wants, none where it does not ask for them
