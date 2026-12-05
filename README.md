@@ -1518,13 +1518,20 @@ ticks for both. A control pass:
   the launch gives them, its recipients as the launch gives them with
   the runner one more after them, `--recipient boomdrive`, where it
   names any, marked `boomdrive:<id>`. Each names its drive,
-  `--drive <id>`: the one drive the host's attachments name, each
-  account's `host.toml` in `$XDG_CONFIG_HOME/flume/accounts`, else
-  `~/.config/flume/accounts`, read at the launch's turn; else `local`.
-  Where they name more than one, each launch names `local`, and the
-  runner says `boomdrive: <label>: the host's attachments name the
-  drives <a>, <b>, so each place goes to the drive local` once while
-  they stand. A bolt is a launch
+  `--drive <id>`: the `cloud_id` of the configured drive that keeps its
+  repository, read from the pass's configuration, where an attachment
+  of the host names it, each account's `host.toml` in
+  `$XDG_CONFIG_HOME/flume/accounts`, else `~/.config/flume/accounts`,
+  read at the launch's turn; else `local`. A launch never names a drive
+  in the cloud that its own drive does not name, so a drive with no
+  `cloud_id` keeps its places on the host whatever the host is attached
+  to. Where a drive's `cloud_id` is one no attachment names, each of
+  its launches names `local`, and the runner says
+  `boomdrive: <label>: the drive <drive> names the cloud drive <id>,
+  which no attachment of the host names, so each place of it goes to
+  the drive local` once while it stands, and again once an attachment
+  has named it and then names it no more, or once the drive names
+  another. A bolt is a launch
   like any other, of a kind that lands with no stages, whose branch
   sluice makes at Flume's asking, and its units are launches on that
   branch, each launched once its bolt's launch has returned. The
