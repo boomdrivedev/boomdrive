@@ -316,6 +316,9 @@ let
     "    raise Exception(f\"boot--first's stage work did not end delivered at its first start: {json.dumps(stage)}\")"
   ];
   pollsAt = map (line: firstAt "\n${line}\n") polls;
+  # Where the boot's place has ended: the failure of a stage not delivered
+  # at its first start, the last line of the place's wait.
+  placeEnded = lib.last pollsAt;
   # The lines that fail the boot, naming the stage, the place or the answer.
   failsBy = [
     "                    return stage, stage"
@@ -416,16 +419,23 @@ in
     ) "the script logs alice in other than by its answers' su -l alice";
 
   "The runner stays up" =
-    t.expect (inOrder [
-      lastLogin
-      (lastAt "box.succeed(\"${isActive}\")")
-    ]) "the script does not find boomdrive.service active after the last answer"
-    ++ t.expect (inOrder [
-      lastLogin
-      (lastAt restarts)
-      (lastAt "!= \"NRestarts=0\"")
-      (lastAt "raise Exception(f\"boomdrive.service has {restarts}")
-    ]) "the script does not fail where boomdrive.service has restarted after the last answer";
+    t.expect
+      (inOrder [
+        lastLogin
+        placeEnded
+        (lastAt "box.succeed(\"${isActive}\")")
+      ])
+      "the script does not find boomdrive.service active after the last command it runs as alice, the boot's place ended"
+    ++
+      t.expect
+        (inOrder [
+          lastLogin
+          placeEnded
+          (lastAt restarts)
+          (lastAt "!= \"NRestarts=0\"")
+          (lastAt "raise Exception(f\"boomdrive.service has {restarts}")
+        ])
+        "the script does not fail where boomdrive.service has restarted after the last command it runs as alice, the boot's place ended";
 
   "Each tool's answer" =
     t.expect (
