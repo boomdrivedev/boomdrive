@@ -178,29 +178,31 @@ pkgs.testers.runNixOSTest {
     { pkgs, ... }:
     {
       imports = [ module ];
-      services.boomdrive = {
-        enable = true;
-        user = "alice";
-      };
-      services.crew = {
-        enable = true;
-        host = "host-a";
-        settings = settings.crewModule;
-      };
-      services.flume.settings = {
-        host.pool = "boot";
-        pools.boot = {
-          strategy = "fill-first";
-          accounts = [
-            {
-              name = "boot";
-              program = "claude";
-              env = {
-                CLAUDE_CONFIG_DIR = "~/.claude-boot";
-                PATH = "${wrapper}/bin:$PATH";
-              };
-            }
-          ];
+      services = {
+        boomdrive = {
+          enable = true;
+          user = "alice";
+        };
+        crew = {
+          enable = true;
+          host = "host-a";
+          settings = settings.crewModule;
+        };
+        flume.settings = {
+          host.pool = "boot";
+          pools.boot = {
+            strategy = "fill-first";
+            accounts = [
+              {
+                name = "boot";
+                program = "claude";
+                env = {
+                  CLAUDE_CONFIG_DIR = "~/.claude-boot";
+                  PATH = "${wrapper}/bin:$PATH";
+                };
+              }
+            ];
+          };
         };
       };
       users.users.alice = {
