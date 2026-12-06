@@ -103,8 +103,8 @@ struct Task {
 }
 
 /// A moon project's `language` and tasks, read from its `moon.yml` as
-/// this tree writes one: each task's `command` on one line, and its
-/// `inputs` and `tags` each a list on one line.
+/// this tree writes one: each task's `command` or `script` on one line,
+/// and its `inputs` and `tags` each a list on one line.
 #[derive(Debug, Default)]
 struct Project {
     language: Option<String>,
@@ -181,7 +181,7 @@ fn project_at(path: &str) -> Project {
             .and_then(|task| project.tasks.get_mut(task))
             .unwrap_or_else(|| panic!("{}: {line:?} is in no task", file.display()));
         match key {
-            "command" => task.command = unquoted(value),
+            "command" | "script" => task.command = unquoted(value),
             "inputs" if !value.trim().is_empty() => task.inputs = listed(value),
             "tags" => task.tags = listed(value),
             _ => {}
@@ -576,7 +576,7 @@ fn moons_files_are_read() {
     let project = project("boomdrive");
     assert_eq!(
         project.tasks.keys().collect::<Vec<_>>(),
-        ["format", "lint", "test", "typecheck"]
+        ["format", "lint", "test", "test-files", "typecheck"]
     );
     assert!(project.tasks["test"]
         .inputs
