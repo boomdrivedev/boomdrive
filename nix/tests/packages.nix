@@ -20,27 +20,15 @@ let
   eachOf = given: check: lib.concatMap (system: check system given.packages.${system}) systems;
   each = eachOf outputs;
 
-  # The runner's source: this tree's top-level entries, and every file
-  # under crates/, each as the source's filter takes it or leaves it.
-  # The entries leave out those .gitignore names at the top of the tree:
-  # git tracks none of them, so the flake's own tree never holds one, and
-  # a task beside the check may make one while it runs, as cargo makes
-  # target/. The filter reads the root apart from this listing, and
-  # takes an entry its read did not see, so such an entry made between
-  # the two reads failed the case.
-  ignored = lib.pipe (builtins.readFile ../../.gitignore) [
-    (lib.splitString "\n")
-    (lib.filter (line: line != "" && !lib.hasPrefix "#" line))
-    (map (line: lib.removeSuffix "/" (lib.removePrefix "/" line)))
-    (lib.filter (name: !lib.hasInfix "/" name))
-  ];
-  entries = removeAttrs (builtins.readDir ../..) ignored;
+  # The runner's source: the entries of this tree it copies, each under
+  # its own name. The case lists no entry of the tree's root, which a task
+  # beside the check may make and take away while it runs, as cargo makes
+  # target/.
   held = [
     "Cargo.lock"
     "Cargo.toml"
     "crates"
   ];
-  crateFiles = map toString (lib.filesystem.listFilesRecursive ../../crates);
 
   # A tool's plugin, held to the lock's tag of the tool.
   pluginOf =
@@ -219,23 +207,20 @@ in
     let
       inherit (packages.boomdrive) src;
       name = "packages.${system}.boomdrive";
+      taken = lib.sort lib.lessThan (map toString (src.paths or [ ]));
+      tree = map (entry: "${self.outPath}/${entry}") held;
     in
-    t.expect (
-      toString src.origSrc == self.outPath
-    ) "${name}'s source is of ${toString src.origSrc}, not this tree"
-    ++ lib.concatLists (
-      lib.mapAttrsToList (
-        entry: type:
-        let
-          takes = src.filter "${self.outPath}/${entry}" type;
-          holds = builtins.elem entry held;
-        in
-        t.expect (takes == holds) "${name}'s source ${if takes then "takes" else "leaves out"} ${entry}"
-      ) entries
-    )
+    t.expect (taken == tree) "${name}'s source is of ${toString taken}, not ${toString tree}"
     ++ lib.concatMap (
-      file: t.expect (src.filter file "regular") "${name}'s source leaves out ${file}"
-    ) crateFiles
+      entry:
+      let
+        stored = /. + "${self.outPath}/${entry}";
+        copy = builtins.unsafeDiscardStringContext "cp -R ${stored} \"$out/${entry}\"";
+      in
+      t.expect (lib.hasInfix copy (
+        builtins.unsafeDiscardStringContext (src.buildCommand or "")
+      )) "${name}'s source does not copy this tree's ${entry} as ${entry}"
+    ) held
   );
 
   # The runner's version is its tree's, Cargo.toml's under

@@ -1,13 +1,20 @@
 //! flume host's socket as the runner asks it (the change
 //! the-runner-hears-flume-by-subscription): a status ask, a subscription,
-//! another protocol, protocol 4, an error line and no flume host, each against a
-//! flume host of the test's own on a scratch socket. It lives here, and not
-//! beside the module, so that no source of the runner's names a listener
-//! (core.3).
+//! another protocol, the least Flume's protocol, an error line, no flume
+//! host, and the repositories ask taken and refused (the change
+//! the-runner-links-drives-and-gives-flume-their-repositories), each
+//! against a flume host of the test's own on a scratch socket. It lives
+//! here, and not beside the module, so that no source of the runner's
+//! names a listener (core.3).
 
+mod fakes;
+
+use boomdrive::config::Address;
 use boomdrive::flume::{Reply, Unrun};
-use boomdrive::flume_host::{status, Subscription, Where};
+use boomdrive::flume_host::{give, status, Subscription, Where, PROTOCOL};
+use boomdrive::given::GivenDrive;
 use boomdrive::run::Edge;
+use fakes::StubHost;
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::Path;
@@ -42,6 +49,12 @@ fn host_until(
     })
 }
 
+/// flume host's answer to the hello at the least Flume, naming its
+/// protocol.
+fn hello() -> String {
+    format!(r#"{{"version":"0.45.0","protocol":{PROTOCOL},"pid":1,"since":"x"}}"#)
+}
+
 /// As [`host_until`], closing once its lines are written.
 fn host(socket: &Path, lines: Vec<String>) -> std::thread::JoinHandle<Vec<String>> {
     let (close, closed) = std::sync::mpsc::channel();
@@ -56,10 +69,7 @@ fn a_status_ask() {
     let document = r#"{"status":{"places":[] , "host":{}}}"#;
     let served = host(
         &socket,
-        vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
-            format!(r#"{{"document":{document}}}"#),
-        ],
+        vec![hello(), format!(r#"{{"document":{document}}}"#)],
     );
     assert_eq!(status(&socket, &[]), Ok(Reply::Given(document.to_string())));
     let asked = served.join().unwrap();
@@ -73,7 +83,8 @@ fn a_status_ask() {
 }
 
 /// The running spec's "Another protocol": flume host 0.38.3's hello,
-/// naming protocol 1.
+/// naming protocol 1, the words naming it and the protocol the runner
+/// takes.
 #[test]
 fn another_protocol() {
     let dir = tempfile::tempdir().unwrap();
@@ -96,7 +107,10 @@ fn another_protocol() {
         panic!("a status from protocol 1");
     };
     assert!(words.contains("speaks protocol 1"), "{words}");
-    assert!(words.contains("the runner speaks protocol 4"), "{words}");
+    assert!(
+        words.contains(&format!("the runner speaks protocol {PROTOCOL}")),
+        "{words}"
+    );
     assert_eq!(
         served.join().unwrap(),
         "",
@@ -104,18 +118,20 @@ fn another_protocol() {
     );
 }
 
-/// The running spec's "Protocol 4": a hello naming protocol 4, then a
-/// document, which the runner reads as Flume's status after its ask.
+/// The running spec's "The least Flume's protocol": a hello naming the
+/// protocol of flume host at the least Flume, then a document, which the
+/// runner reads as Flume's status after its ask.
 #[test]
-fn protocol_4() {
+fn the_least_flumes_protocol() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("host.sock");
     let document = r#"{"status":{"places":[],"host":{"room":1}}}"#;
     let served = host(
         &socket,
         vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":7,"since":"2026-12-04T00:00:00Z"}"#
-                .to_string(),
+            format!(
+                r#"{{"version":"0.45.0","protocol":{PROTOCOL},"pid":7,"since":"2026-12-05T00:00:00Z"}}"#
+            ),
             format!(r#"{{"document":{document}}}"#),
         ],
     );
@@ -146,10 +162,7 @@ fn an_error_line() {
     let socket = dir.path().join("host.sock");
     let _served = host(
         &socket,
-        vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
-            r#"{"error":"unknown variant `x`"}"#.to_string(),
-        ],
+        vec![hello(), r#"{"error":"unknown variant `x`"}"#.to_string()],
     );
     assert_eq!(
         status(&socket, &[]),
@@ -172,7 +185,7 @@ fn a_subscription() {
     let served = host_until(
         &socket,
         vec![
-            r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#.to_string(),
+            hello(),
             format!(r#"{{"document":{one}}}"#),
             format!(r#"{{"document":{one}}}"#),
             format!(r#"{{"document":{two}}}"#),
@@ -246,7 +259,7 @@ fn a_subscription() {
 fn the_asks_name_the_folders_read() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("host.sock");
-    let hello = r#"{"version":"0.41.0","protocol":4,"pid":1,"since":"x"}"#;
+    let hello = hello();
     let document = r#"{"status":{"places":[],"host":{}}}"#;
     let served = host(
         &socket,
@@ -338,4 +351,51 @@ fn the_asks_name_the_folders_read() {
         ]
     );
     assert_eq!(wakes.load(Ordering::SeqCst), 0);
+}
+
+/// `id` with `repositories`, as a keeping pass gives them.
+fn given(id: &str, repositories: &[&str]) -> GivenDrive {
+    GivenDrive {
+        id: id.to_string(),
+        repositories: repositories
+            .iter()
+            .map(|address| Address::parse(address).expect("an address"))
+            .collect(),
+    }
+}
+
+/// The repositories ask in the form flume's `drive-repositories` spec
+/// gives it at Flume 0.45.0, each drive in order with its repositories,
+/// taken by the stub flume host, and one ask naming no drive.
+#[test]
+fn the_drives_repositories_asked_in_flumes_form() {
+    let answers = tempfile::tempdir().unwrap();
+    let host = StubHost::new(answers.path());
+    let drives = [
+        given("drv-b", &["boomdrivedev/flume", "boomdrivedev/sluice"]),
+        given("drv-a", &["madswan-dev/website"]),
+    ];
+    assert_eq!(give(&host.socket, &drives), Ok(()));
+    assert_eq!(give(&host.socket, &[]), Ok(()));
+    assert_eq!(
+        host.asks(),
+        [
+            r#"{"ask":"repositories","drives":{"drv-b":["boomdrivedev/flume","boomdrivedev/sluice"],"drv-a":["madswan-dev/website"]}}"#,
+            r#"{"ask":"repositories","drives":{}}"#,
+        ]
+    );
+}
+
+/// The running spec's "A flume host that refuses the ask": its words are
+/// the give's error.
+#[test]
+fn a_flume_host_that_refuses_the_ask() {
+    let answers = tempfile::tempdir().unwrap();
+    let host = StubHost::new(answers.path());
+    host.refuse_repositories(Some("unknown ask"));
+    assert_eq!(
+        give(&host.socket, &[given("drv-a", &["agentplot/flume"])]),
+        Err("unknown ask".to_string())
+    );
+    assert_eq!(host.given().len(), 1);
 }

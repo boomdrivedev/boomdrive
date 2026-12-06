@@ -16,7 +16,8 @@
 //! SHA-1 of flume's state folder, `$XDG_STATE_HOME/flume` or
 //! `~/.local/state/flume`, resolved. Each line is one JSON object: the
 //! runner says `{"hello":"boomdrive/<version>"}`, takes flume host's answer
-//! only where it names `protocol` 4, flume 0.41.0's, then asks. Each `{"document":…}` holds
+//! only where it names [`PROTOCOL`], 4, that of flume host at the least
+//! Flume, 0.45.0, then asks. Each `{"document":…}` holds
 //! what `flume --json status` prints, and the runner keeps its bytes as
 //! flume host sent them (core.11, core.27). A refusal in the document is
 //! Flume's refusal, as the command's exit 1 was.
@@ -28,6 +29,7 @@
 //! (the-service-manager-starts-each-resident).
 
 use crate::flume::{Act, Cli, Flume, LaunchArgs, Reply, Unrun};
+use crate::given::GivenDrive;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::ffi::OsString;
@@ -42,9 +44,13 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// socket is in, in place of `/tmp`'s.
 pub const USER_SCRATCH: &str = "FLUME_USER_SCRATCH";
 
-/// The protocol the runner speaks with flume host: flume 0.41.0's, whose
-/// `status` and `subscribe` asks are those the runner asks (the change
-/// the-runner-launches-into-each-drives-store, design Decision 4).
+/// The protocol the runner speaks with flume host: that of flume host at
+/// the least Flume, [`crate::flume::LEAST`], 0.45.0, whose `status`,
+/// `subscribe` and `repositories` asks are those the runner asks; flume
+/// 0.45.0 added the `repositories` ask to protocol 4, changing no answer
+/// of the others (the change
+/// the-runner-links-drives-and-gives-flume-their-repositories, design
+/// Decision 5).
 pub const PROTOCOL: u64 = 4;
 
 /// How long the runner waits for flume host to answer its hello.
@@ -337,6 +343,62 @@ pub fn status(socket: &Path, repositories: &[String]) -> Result<Reply, Unrun> {
         .line_within(ANSWER_WAIT, "the status ask")
         .map_err(Unrun)?;
     connection.document(&line).map_err(Unrun)
+}
+
+/// The ask that gives flume host `drives`, as flume's `drive-repositories`
+/// spec gives it at Flume 0.45.0:
+/// `{"ask":"repositories","drives":{<drive id>:[<owner>/<name>, ...]}}`,
+/// each drive in order, naming none where `drives` is empty.
+pub fn repositories(drives: &[GivenDrive]) -> serde_json::Value {
+    let drives: serde_json::Map<String, serde_json::Value> = drives
+        .iter()
+        .map(|drive| {
+            let addresses = drive
+                .repositories
+                .iter()
+                .map(|address| serde_json::Value::String(address.to_string()))
+                .collect();
+            (drive.id.clone(), serde_json::Value::Array(addresses))
+        })
+        .collect();
+    serde_json::json!({ "ask": "repositories", "drives": drives })
+}
+
+/// flume host's answer to the repositories ask.
+#[derive(Deserialize)]
+struct Taken {
+    taken: Option<bool>,
+    error: Option<String>,
+}
+
+/// Gives flume host on `socket` the drives' repositories, whole, on a
+/// connection of its own: the hello, [`repositories`], flume host's
+/// answer, and the close, each wait bounded as a status ask's. Taken where
+/// flume host answers `{"taken":true}`; else why, flume host's own words
+/// where it answers `{"error":…}` (the change
+/// the-runner-links-drives-and-gives-flume-their-repositories, design
+/// Decisions 4 and 5).
+pub fn give(socket: &Path, drives: &[GivenDrive]) -> Result<(), String> {
+    let mut connection = Connection::open(socket)?;
+    connection.send(&repositories(drives))?;
+    let line = connection.line_within(ANSWER_WAIT, "the repositories ask")?;
+    let unread = |why: String| {
+        format!(
+            "flume host on {} answered the repositories ask with a line the runner cannot \
+             read ({why}): {line}",
+            socket.display()
+        )
+    };
+    match serde_json::from_str::<Taken>(&line) {
+        Ok(Taken {
+            taken: Some(true), ..
+        }) => Ok(()),
+        Ok(Taken {
+            error: Some(words), ..
+        }) => Err(words),
+        Ok(_) => Err(unread("neither taken nor an error".to_string())),
+        Err(error) => Err(unread(error.to_string())),
+    }
 }
 
 /// What the subscription holds.
