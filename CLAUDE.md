@@ -226,7 +226,10 @@ queue runs the gate, `#check-static`, one time. Do not run
 owns the flake and `.github/workflows/cache.yml`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
 (`site-address/`) and `root`. A quick, narrow call,
-`cargo check` or one unit test, is fine to run directly.
+`cargo check` or one unit test, is fine to run directly. A project's
+`test` always runs its whole suite and takes no argument after `--`; a
+run narrowed to some tests is its project's `test-files`, which is never
+cached, as `moon run boomdrive:test-files -- --test rules`.
 `devenv shell -- moon run :#check-static` runs the gate's layer, and
 `devenv shell -- moon run :#check-fast` the fast layer.
 
