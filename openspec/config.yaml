@@ -102,6 +102,7 @@ rules:
   specs:
     - "A spec changes only through a delta in the change that builds it, and each scenario is one a moon task proves. A scenario no existing check proves is a check this change adds, in its tasks; never a step done by hand."
     - "For the site's specs and changes: requirements use the glossary's words (site/src/content/terms/terms.yaml) and say what a reader sees, each scenario proved by a task of the site's or, where a page's look is the point, by what a browser shows. Where the change draws something that moves or has colour, its scenarios cover light and dark, phone width, scripts off and reduced motion."
+    - "Before you commit a change's specs, run the repository's check of each open change as it would archive (`moon run root:changes` in the shell) and fix each requirement it refuses. A requirement, as the archive writes it, holds 500 characters or less (open-changes-archive-cleanly)."
   design:
     - "Name by its name each claim in Boom that this design relies on. Where the design departs from a claim, name the claim and say why. A rule or decision the design makes is proposed to Boom as a claim, never written as a file."
     - "For the site's specs and changes: name each section of site/docs/site-design.md the design relies on. Where it departs from a decision there, name the decision and say why."
@@ -111,6 +112,7 @@ rules:
     - "A task that adds a crate adds it to the cargo workspace's `members` and as a moon project of its own in .moon/workspace.yml, with its language declared and check-fast tasks for format, lint, type check and test, one task per check, its format, lint and type check also tagged check-static (the merge-gate spec), each declaring its inputs, /devenv.nix, /devenv.lock and /.prototools among them (each-part-is-a-moon-project, one-task-per-check)."
     - "A task that adds a tool pins its version in devenv.nix or .prototools, never a range, and runs it from there in every task (tools-at-their-pinned-versions)."
     - "A task that adds a file type has treefmt.nix claim it with a formatter or name it in an exclude, with its reason, in the same task (each-tracked-file-has-a-formatter)."
+    - "A task that edits a spec names `moon run root:changes` as its check (open-changes-archive-cleanly)."
     - "No task runs the repository's whole checks, `sluice exec main` or a layer of them, and no task checks a task group or the projects the change touches: a group is a heading, for reading, and the change's verify runs the repository's whole checks once, before sluice runs its gate at the merge (flume's one-agent-codes-a-change-and-its-whole-checks-run-once-at-verify)."
     - "For the site's specs and changes: each task names how it is proved, a check-fast task of the site's, a command and what it reports, or what a browser shows (light and dark, phone width, scripts off, reduced motion) where the page's look is the point."
     - "For the site's specs and changes: a task that writes words under site/src/content/ proves Vale reports no error or warning on them."
