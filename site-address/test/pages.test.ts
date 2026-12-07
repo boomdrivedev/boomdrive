@@ -1,8 +1,8 @@
-// The site-address spec's scenarios on the Pages domain's resource: "The
-// program sets the Pages site's custom domain" (but "The domain waits on
-// the records", address.test.ts's), "HTTPS is enforced once GitHub's
-// certificate is approved", "The resource finds its domain again and
-// removes it" and "GitHub's refusals name the call and never the token".
+// The Pages domain's resource: "The program sets the Pages site's custom
+// domain" (but "The domain waits on the records", address.test.ts's),
+// "HTTPS is enforced once GitHub's certificate is approved", "The
+// resource finds its domain again and removes it" and "GitHub's refusals
+// name the call and never the token".
 // Each runs the provider against a stub of GitHub's API on Effect's test
 // clock, which the run moves on 30 seconds at a time while the provider
 // waits, and asserts no bound on real time

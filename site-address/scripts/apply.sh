@@ -1,8 +1,7 @@
 #!/bin/sh
 # site-address:apply: the user's apply of the site's address, from their
-# Mac (design Decision 6 of the change the-site-serves-at-boomdrive-dev).
-# It is the only way the program is applied, and it runs in no layer and
-# never in CI. It:
+# Mac. It is the only way the program is applied, and it runs in no layer
+# and never in CI. It:
 #   - refuses --yes and -y, wherever they are, so that Alchemy shows its
 #     plan and asks before it applies; refuses any stage but boomdrive-dev,
 #     by --stage or ALCHEMY_STAGE; refuses any argument of its own but
