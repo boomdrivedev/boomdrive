@@ -79,6 +79,15 @@ Considered and not taken:
 
 "Carrying the control plane's work" says that the hello names each drive's target and that crew's implementation writes `drive.rec`, with its record and its descriptor, beside `repositories.rec`.
 
+### Decision 6: The runner's lock check takes hyper as an HTTP client
+
+The bolt's base moves the weir crates to `5d17713`, whose `weir-attach` takes `reqwest`, and with it `hyper`, `hyper-util` and `hyper-rustls`, each with its client alone. `tests/no_listener.rs` holds `no-connection-comes-in-to-a-host` by the lock, which records no crate's features. It names no crate that only serves, `axum` and the others, and it finds each package of the lock that takes a hyper crate and is no HTTP client: a crate that serves through hyper takes hyper itself, so it is found. The rule does not change.
+
+Considered and not taken:
+
+1. Reading hyper's features with `cargo metadata` in the test. The test would run cargo, which needs the registry or a vendored copy wherever the suite runs, the flake's build among them.
+2. Dropping hyper from the check. A crate that serves through hyper would then pass.
+
 ## Risks / Trade-offs
 
 - [crew does not read `drive.rec` until it holds the descriptor] → The file is the runner's report and is ready for crew to read. Until crew's change lands, crew reads the branch as before.

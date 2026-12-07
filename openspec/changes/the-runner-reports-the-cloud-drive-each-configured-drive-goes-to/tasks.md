@@ -24,3 +24,4 @@
 ## 5. The change
 
 - [x] 5.1 The change archives alone into a scratch copy of the specs, each spec it writes passing OpenSpec's strict check (`open-changes-archive-cleanly`). True when `sluice exec main -- moon run root:changes` passes.
+- [x] 5.2 `crates/boomdrive/tests/no_listener.rs` reads the lock as the bolt's base gives it, hyper 1.13.1 taken by reqwest under weir-attach: `SERVERS` names only the crates that only serve, and `served` finds each package of the lock that takes `hyper`, `hyper-util` or `hyper-rustls` and is none of the HTTP clients `reqwest`, `hyper-util` and `hyper-rustls`, which `no_listener_in_the_code` holds empty and `a_listener_is_seen` holds naming `a-server takes hyper` in a lock of its own (`no-connection-comes-in-to-a-host`; design Decision 6). True when `devenv shell -- cargo test -p boomdrive --test no_listener` passes.
