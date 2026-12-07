@@ -309,8 +309,7 @@ ul.plain li {
    border, no colour of its own, so it follows light and dark as the page
    does. The line wraps, breaking the address where it must, so it reads
    whole at phone width and the page never scrolls sideways; the copy is
-   still one line, since the wrap is the browser's (design Decision 4 of
-   the change the-quick-start-is-one-line-for-an-agent). */
+   still one line, since the wrap is the browser's. */
 .start-line {
   margin: 1.4em 0 2em;
 }
