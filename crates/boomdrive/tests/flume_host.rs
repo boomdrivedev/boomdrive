@@ -50,7 +50,7 @@ fn host_until(
 /// flume host's answer to the hello at the least Flume, naming its
 /// protocol.
 fn hello() -> String {
-    format!(r#"{{"version":"0.45.0","protocol":{PROTOCOL},"pid":1,"since":"x"}}"#)
+    format!(r#"{{"version":"0.46.0","protocol":{PROTOCOL},"pid":1,"since":"x"}}"#)
 }
 
 /// As [`host_until`], closing once its lines are written.
@@ -127,7 +127,7 @@ fn the_least_flumes_protocol() {
         &socket,
         vec![
             format!(
-                r#"{{"version":"0.45.0","protocol":{PROTOCOL},"pid":7,"since":"2026-12-05T00:00:00Z"}}"#
+                r#"{{"version":"0.46.0","protocol":{PROTOCOL},"pid":7,"since":"2026-12-05T00:00:00Z"}}"#
             ),
             format!(r#"{{"document":{document}}}"#),
         ],

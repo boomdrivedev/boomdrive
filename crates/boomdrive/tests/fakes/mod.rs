@@ -137,6 +137,12 @@ struct State {
     recipients: BTreeMap<String, Vec<String>>,
     /// The time the next record of a drop or a done is tidied at.
     tidied_at: u64,
+    /// The host's feed's last number, which the next end's delivery
+    /// follows.
+    fed: u64,
+    /// Each recipient's position in the host's feed, by its name: each end
+    /// whose number is at or before it is delivered to the recipient.
+    positions: BTreeMap<String, u64>,
     /// Every call left unrun, with these words.
     unrun: Option<String>,
     /// The identity of each place's agent that is not quiet, by its place.
@@ -265,9 +271,12 @@ impl FakeFlume {
 
     /// Adds to the place standing at `place` its end `key`, pending for
     /// each of `pending_for`, its delivery keyed `<name>/t/<key>`, `<name>`
-    /// the place's last path segment.
+    /// the place's last path segment, and numbered next in the host's feed,
+    /// as Flume 0.46.0 numbers each delivery in the order it records them.
     pub fn end(&self, place: &str, key: &str, pending_for: &[&str]) {
         let mut state = self.state();
+        state.fed += 1;
+        let number = state.fed;
         let entry = state
             .places
             .iter_mut()
@@ -277,6 +286,7 @@ impl FakeFlume {
         let end = json!({
             "key": key,
             "delivery": format!("{name}/t/{key}"),
+            "number": number,
             "pending_for": pending_for,
         });
         match entry["ends"].as_array_mut() {
@@ -658,39 +668,61 @@ impl Flume for FakeFlume {
         let mut state = self.state();
         let mut confirmed = Vec::new();
         for key in keys {
-            let under = |entry: &Value| {
+            let end_of = |entry: &Value| {
                 entry["ends"]
                     .as_array()
-                    .is_some_and(|ends| ends.iter().any(|end| end["delivery"] == key.as_str()))
+                    .and_then(|ends| ends.iter().find(|end| end["delivery"] == key.as_str()))
+                    .cloned()
             };
-            let Some(at) = state.places.iter().position(under) else {
+            let Some(end) = state.places.iter().find_map(end_of) else {
                 return Ok(Reply::Refused(format!(
                     "the delivery key {key} was not confirmed as {recipient}: \
                      no delivery is under it"
                 )));
             };
-            let entry = &mut state.places[at];
-            let mut before = true;
-            for end in entry["ends"].as_array_mut().into_iter().flatten() {
-                if end["delivery"] != key.as_str() {
-                    continue;
+            let pending = |end: &Value| {
+                end["pending_for"]
+                    .as_array()
+                    .is_some_and(|pending| pending.iter().any(|name| name == recipient))
+            };
+            let before = !pending(&end);
+            // A confirm of a numbered key moves the recipient's position to
+            // its number, delivering each end at or before it; one of a key
+            // with no number delivers that end alone.
+            let delivered: Box<dyn Fn(&Value) -> bool> = match end["number"].as_u64() {
+                Some(number) => {
+                    let position = state.positions.entry(recipient.to_string()).or_default();
+                    *position = (*position).max(number);
+                    let position = *position;
+                    Box::new(move |end: &Value| {
+                        end["number"].as_u64().is_some_and(|n| n <= position)
+                    })
                 }
-                if let Some(pending) = end["pending_for"].as_array_mut() {
-                    let was = pending.len();
-                    pending.retain(|name| name != recipient);
-                    before = pending.len() == was;
+                None => Box::new(|end: &Value| end["delivery"] == key.as_str()),
+            };
+            for entry in &mut state.places {
+                for end in entry["ends"].as_array_mut().into_iter().flatten() {
+                    if !delivered(end) {
+                        continue;
+                    }
+                    if let Some(pending) = end["pending_for"].as_array_mut() {
+                        pending.retain(|name| name != recipient);
+                    }
                 }
             }
-            if entry["phase"].get("tidied").is_some() {
+            // A record pending for nobody is removed, as the settle after
+            // would remove it.
+            state.places.retain_mut(|entry| {
+                if entry["phase"].get("tidied").is_none() {
+                    return true;
+                }
                 let pending = pending_of(entry);
-                // A record pending for nobody is removed, as the settle
-                // after would remove it.
                 if pending.is_empty() {
-                    state.places.remove(at);
-                } else {
-                    entry["phase"]["tidied"]["pending_for"] = json!(pending);
+                    return false;
                 }
-            }
+                entry["phase"]["tidied"]["pending_for"] = json!(pending);
+                true
+            });
             confirmed.push(json!({ "key": key, "at": "2026-11-09T12:00:00Z", "before": before }));
         }
         Ok(Reply::Given(printed(&json!({ "confirmed": confirmed }))))

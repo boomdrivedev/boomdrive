@@ -8,8 +8,11 @@
 //! the place's record past its tidy, until the runner confirms each by
 //! `flume confirm` once its control plane has taken it. A fix Flume makes
 //! of such a place takes its recipients, the runner's among them, and the
-//! runner, carrying no launch of the fix, confirms its ends at once. A
-//! launch passes
+//! runner, carrying no launch of the fix, may confirm its ends at once.
+//! Flume keeps the runner's position in the host's feed, and a confirm of
+//! a key delivers each earlier end owed to the runner, so the runner
+//! confirms in the feed's order only
+//! (the-runner-confirms-as-boomdrive-in-feed-order-only). A launch passes
 //! its kind to `--kind` as the control plane gave it and never `--kinds`,
 //! since where a host's kinds come from is its Flume configuration's, and
 //! every other flag only where the launch gives it. Each answer is read by
@@ -25,15 +28,19 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Output, Stdio};
 
-/// The least Flume the runner launches and confirms with: 0.45.0, the
-/// first whose flume host takes the drives' repositories,
-/// `{"ask":"repositories"}`, on its socket, which speaks protocol
-/// [`crate::flume_host::PROTOCOL`], 4
-/// (each-release-names-each-tools-least-version). Its launch takes a
-/// drive, `flume launch --drive <id>`, as every Flume's since 0.41.0, and
-/// its ends a recipient confirms by key, `flume confirm --recipient=<name>
-/// -- <key>…`, as every Flume's since 0.21.0.
-pub const LEAST: (u32, u32, u32) = (0, 45, 0);
+/// The least Flume the runner launches and confirms with: 0.46.0, the
+/// first that keeps each recipient's position in the host's feed, so a
+/// confirm of a key delivers each earlier end owed to the recipient, and
+/// whose status gives each end's delivery its number in that feed, by
+/// which the runner confirms in the feed's order
+/// (each-release-names-each-tools-least-version). Its flume host takes the
+/// drives' repositories, `{"ask":"repositories"}`, on its socket, which
+/// speaks protocol [`crate::flume_host::PROTOCOL`], 4, as every Flume's
+/// since 0.45.0; its launch takes a drive, `flume launch --drive <id>`, as
+/// every Flume's since 0.41.0; and its ends a recipient confirms by key,
+/// `flume confirm --recipient=<name> -- <key>…`, as every Flume's since
+/// 0.21.0.
+pub const LEAST: (u32, u32, u32) = (0, 46, 0);
 
 /// The runner's own name as a recipient of the places it launches: fixed
 /// and the same on every host, since one runner serves a host. No pane
@@ -86,7 +93,7 @@ pub fn runs_with(said: &str) -> Result<(), String> {
     let (major, minor, patch) = LEAST;
     let least = format!(
         "boomdrive launches with Flume {major}.{minor}.{patch} or later, \
-         the first whose flume host takes the drives' repositories"
+         the first that numbers each end in the host's feed"
     );
     let said = said.trim();
     match version(said) {
@@ -218,10 +225,12 @@ pub trait Flume: Sync {
     /// Each end under `keys`, its delivery keys in the order given,
     /// confirmed as `recipient`: `flume confirm --recipient=<recipient> --
     /// <key>…`, by the arguments a confirm act runs, naming no repository.
-    /// The runner confirms as [`RECIPIENT`]: the ends of a place a launch
-    /// it carries holds only once its control plane has taken the status
-    /// that gave them (each-recipient-confirms-its-own-ends), and those of
-    /// any other place at once, since no control plane takes them.
+    /// The runner confirms as [`RECIPIENT`], in the order of the host's
+    /// feed, since Flume moves the recipient's position to the number of
+    /// each key it confirms: the ends of a place a launch it carries holds
+    /// only once its control plane has taken the status that gave them
+    /// (each-recipient-confirms-its-own-ends), and those of any other place
+    /// at once, since no control plane takes them.
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun>;
 }
 
@@ -522,29 +531,29 @@ mod tests {
     #[test]
     fn versions_taken() {
         for said in [
-            "flume 0.45.0",
-            "flume 0.45.0\n",
-            "flume 0.45.1 (77d5b93)",
-            "flume 0.46.0-dev",
-            "flume 0.45",
+            "flume 0.46.0",
+            "flume 0.46.0\n",
+            "flume 0.46.1 (77d5b93)",
+            "flume 0.47.0-dev",
+            "flume 0.46",
             "flume 1.0.0",
         ] {
             assert_eq!(runs_with(said), Ok(()), "{said:?}");
         }
-        assert_eq!(version("flume 0.45.1 (77d5b93)"), Some((0, 45, 1)));
+        assert_eq!(version("flume 0.46.1 (77d5b93)"), Some((0, 46, 1)));
     }
 
     #[test]
     fn a_flume_older_than_the_least_is_refused() {
-        let least = "boomdrive launches with Flume 0.45.0 or later, \
-                     the first whose flume host takes the drives' repositories";
+        let least = "boomdrive launches with Flume 0.46.0 or later, \
+                     the first that numbers each end in the host's feed";
         assert_eq!(
             runs_with("flume 0.38.3\n"),
             Err(format!("flume --version says \"flume 0.38.3\": {least}"))
         );
         assert_eq!(
-            runs_with("flume 0.44.1"),
-            Err(format!("flume --version says \"flume 0.44.1\": {least}"))
+            runs_with("flume 0.45.2"),
+            Err(format!("flume --version says \"flume 0.45.2\": {least}"))
         );
         for said in ["flume", "", "sluice 0.20.0", "flume x.y.z", "flume 0"] {
             assert_eq!(

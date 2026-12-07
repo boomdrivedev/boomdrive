@@ -18,16 +18,19 @@
 //!
 //! The pass carries each place's status against Flume's listing as it
 //! stands once the answers it took are made, opens each terminal pulled,
-//! and sends the whole report. Once its control plane has taken a report
-//! holding a place's status, it confirms to Flume, as the runner, each end
-//! that status gives owed to it that Flume still lists owed, so no end
-//! leaves Flume before its control plane holds it. Each end Flume lists
-//! owed to it on a place no launch it carries holds, such as Flume's fix
-//! of a base place it launched, which takes the base place's recipients,
-//! or the place of a launch its control plane let go, it confirms at
-//! once, since no control plane takes it. An act on a place the
-//! listing read before the pull does not hold reads Flume's status of the
-//! place first, and takes Flume's refusal of it as its answer
+//! and sends the whole report. It then confirms to Flume, as the runner,
+//! the ends Flume still lists owed to it, in the order of their numbers in
+//! the host's feed, and stops at the first it may not confirm, since Flume
+//! takes a confirm as delivering every earlier end owed to the runner: so
+//! no end leaves Flume before its control plane holds it
+//! (the-runner-confirms-as-boomdrive-in-feed-order-only). An end of a
+//! place's status it may confirm once its control plane has taken a
+//! report holding that status. An end on a place no launch it carries
+//! holds, such as Flume's fix of a base place it launched, which takes the
+//! base place's recipients, or the place of a launch its control plane let
+//! go, it may confirm at once, since no control plane takes it. An act on
+//! a place the listing read before the pull does not hold reads Flume's
+//! status of the place first, and takes Flume's refusal of it as its answer
 //! (flume-refuses-an-act-on-a-place-it-does-not-hold). A drop Flume
 //! refuses as its agent not quiet is asked again, forced, once
 //! [`DROP_WAIT`] has passed on the runner's clock, and the act is answered
@@ -669,11 +672,12 @@ impl Carrier<'_> {
             self.relays.open(terminal, &work.report);
         }
         let sent = work.send(say);
-        // An end Flume owes the runner on a place a launch it carries
-        // holds is confirmed only once its control plane has taken the
-        // status that gives it, in a pass whose share the file holds after
-        // the answer; one on a place no launch it carries holds is
-        // confirmed at once; and none below the least Flume.
+        // The ends Flume owes the runner are confirmed in feed order, up to
+        // the first the pass may not confirm. An end on a place a launch it
+        // carries holds may be confirmed only once its control plane has
+        // taken the status that gives it, in a pass whose share the file
+        // holds after the answer; one on a place no launch it carries holds
+        // may be at once; and none below the least Flume.
         if work.below_least.is_none() {
             let taken = match &sent {
                 Some((answer, true)) => Some(answer),
@@ -1838,42 +1842,47 @@ impl Work<'_> {
         }
     }
 
-    /// Confirms to Flume, as the runner, each end of a place it owes the
-    /// runner, once the control plane's `answer` names the status that
-    /// gives it taken, and only while Flume still lists it owed: for each
-    /// launch the pull gives, in its order, that the report, after the
-    /// answer, holds answered `launched` at a place in a repository whose
-    /// clone stands, named or dropped, whose carried status is listed and
-    /// named taken, the delivery key of each end the status gives pending
-    /// for [`flume::RECIPIENT`], in the status's order, that Flume's
-    /// listing, read once more after the send and only where some key is to
-    /// be confirmed, still gives pending for it, by one `flume confirm` for
-    /// the launch. The send may take long, and Flume may forget a place's
-    /// record meanwhile: a key the listing no longer gives owed is not
-    /// confirmed, since Flume can only refuse it, and where the listing
-    /// cannot be read nothing is confirmed that pass. Nothing of Flume's
-    /// answer is carried or kept. A confirmation Flume refuses, or could
-    /// not be run for, is said in one line and made again at a later pass
-    /// whose report is taken, whose carried status and Flume's listing give
-    /// the ends pending still. A launch the report no longer holds, let go
-    /// or its lease refused, has nothing confirmed this way: its place is
-    /// one no launch the runner carries holds.
+    /// Confirms to Flume, as the runner, the ends Flume owes it, in the
+    /// order of the host's feed only, up to the first end the pass may not
+    /// confirm, and none past it: Flume moves the runner's position to the
+    /// number of each key it confirms, delivering every earlier end owed
+    /// to it, so a confirm out of that order would let Flume drop an end
+    /// its control plane has not taken
+    /// (the-runner-confirms-as-boomdrive-in-feed-order-only).
     ///
-    /// Then, with or without a report taken, it confirms each end owed to
-    /// the runner on a place no launch it carries holds, since no control
-    /// plane takes those: Flume's fixes of a base place it launched, which
-    /// take the base place's recipients, and the places of launches its
-    /// control plane let go. Each is a place the pass's listing gives with
-    /// an end pending for the runner, at none of the place directories a
-    /// launch of the report file or of the part's share holds, read once
-    /// the answer is taken, and not marked as the runner's for a launch the
-    /// pull offers, one in flight, or one another part owns, whose own
-    /// pass judges it. Its keys are those Flume's listing, read once more
-    /// as above, still gives pending, by one `flume confirm` for the place,
-    /// after the launches', in the listing's order, and what Flume refuses
-    /// or could not be run for is said in one line naming the part.
+    /// The pass may confirm two sorts of end. One is an end of a launch
+    /// the pull gives, in its order, that the report, after the answer,
+    /// holds answered `launched` at a place in a repository whose clone
+    /// stands, named or dropped, whose carried status is listed and named
+    /// taken in the control plane's `answer`: each end that status gives
+    /// pending for [`flume::RECIPIENT`]. The other, with or without a
+    /// report taken, is an end owed to the runner on a place no launch it
+    /// carries holds, which no control plane takes ([`Work::uncarried`]):
+    /// Flume's fixes of a base place it launched, which take the base
+    /// place's recipients, and the places of launches its control plane
+    /// let go. A launch the report no longer holds, let go or its lease
+    /// refused, has its place among those.
+    ///
+    /// Where the pass may confirm any end, Flume's listing is read once
+    /// more after the send: the send may take long, and Flume may confirm
+    /// or forget an end meanwhile. Each end that listing gives pending for
+    /// the runner is taken in the order of its number in the host's feed,
+    /// and the pass confirms each in turn while it is one the pass may
+    /// confirm. It stops at the first that is not: an end of a launch
+    /// whose status its control plane has not taken, one of another
+    /// part's launch, whose own pass confirms it, or one of a launch the
+    /// pull offers or holds in flight. An end that names no number in the
+    /// feed stops it too, said in one line. Where the listing cannot be
+    /// read nothing is confirmed that pass.
+    ///
+    /// The keys go to Flume in feed order, one `flume confirm` for each
+    /// run of keys of one launch or of one place. Nothing of Flume's
+    /// answer is carried or kept. A confirmation Flume refuses, or could
+    /// not be run for, is said in one line, prefixed with the launch's id,
+    /// or naming the part for a place no launch holds, and ends the pass's
+    /// confirms; a later pass makes it again.
     fn confirm(&self, answer: Option<&Reported>, say: &mut dyn FnMut(String)) {
-        let mut owed = Vec::new();
+        let mut may: BTreeMap<String, Confirmer> = BTreeMap::new();
         for offer in offers(self.wants) {
             let id = &offer.id;
             if !answer.is_some_and(|answer| answer.statuses_taken.contains(id)) {
@@ -1904,17 +1913,21 @@ impl Work<'_> {
             let Some(entry) = carried_entry(launched, place) else {
                 continue;
             };
-            let keys = facts::owed(&entry, flume::RECIPIENT);
-            if keys.is_empty() {
-                continue;
-            }
             let named = facts::location(&entry).unwrap_or(place).to_string();
-            owed.push((Some(id), place.to_string(), named, keys));
+            for key in facts::owed(&entry, flume::RECIPIENT) {
+                may.entry(key).or_insert_with(|| Confirmer::Launch {
+                    id: id.clone(),
+                    named: named.clone(),
+                });
+            }
         }
         for (place, keys) in self.uncarried(say) {
-            owed.push((None, place.clone(), place, keys));
+            for key in keys {
+                may.entry(key)
+                    .or_insert_with(|| Confirmer::Place(place.clone()));
+            }
         }
-        if owed.is_empty() {
+        if may.is_empty() {
             return;
         }
         let folders = hello::folders(&self.carrier.clones.drives());
@@ -1926,29 +1939,38 @@ impl Work<'_> {
             return;
         };
         let recipient = flume::RECIPIENT;
-        for (id, place, named, mut keys) in owed {
-            let still = facts::entry(&listing, &place)
-                .map(|entry| facts::owed(entry, recipient))
-                .unwrap_or_default();
-            keys.retain(|key| still.contains(key));
-            if keys.is_empty() {
-                continue;
+        let mut runs: Vec<(&Confirmer, Vec<String>)> = Vec::new();
+        for owed in facts::feed(&listing, recipient) {
+            if owed.number.is_none() {
+                say(self.carrier.line(&format!(
+                    "Flume gives the end {} of {} pending for {recipient} with no number \
+                     in the host's feed: no end after it is confirmed this pass",
+                    owed.key, owed.place
+                )));
+                break;
             }
-            // A launch's line names its id; a place no launch holds has
-            // none, and its line names the part.
-            let line = |words: String| match id {
-                Some(id) => format!("{id}: {words}"),
-                None => self.carrier.line(&words),
+            let Some(confirmer) = may.get(owed.key) else {
+                break;
             };
-            match self.carrier.flume.confirm(recipient, &keys) {
-                Ok(Reply::Given(_)) => {}
-                Ok(Reply::Refused(words)) => say(line(format!(
-                    "Flume refused to confirm the ends of {named} as {recipient}: {words}"
-                ))),
-                Err(Unrun(why)) => say(line(format!(
-                    "the ends of {named} could not be confirmed: {why}"
-                ))),
+            match runs.last_mut() {
+                Some((last, keys)) if *last == confirmer => keys.push(owed.key.to_string()),
+                _ => runs.push((confirmer, vec![owed.key.to_string()])),
             }
+        }
+        for (confirmer, keys) in runs {
+            let (named, line) = match confirmer {
+                Confirmer::Launch { id, named } => (named, format!("{id}: ")),
+                Confirmer::Place(place) => (place, self.carrier.line("")),
+            };
+            let words = match self.carrier.flume.confirm(recipient, &keys) {
+                Ok(Reply::Given(_)) => continue,
+                Ok(Reply::Refused(words)) => {
+                    format!("Flume refused to confirm the ends of {named} as {recipient}: {words}")
+                }
+                Err(Unrun(why)) => format!("the ends of {named} could not be confirmed: {why}"),
+            };
+            say(format!("{line}{words}"));
+            return;
         }
     }
 
@@ -2328,6 +2350,15 @@ fn same_repository(one: &str, other: &str) -> bool {
         (Ok(one), Ok(other)) => one == other,
         _ => one == other,
     }
+}
+
+/// Whose end a pass may confirm as the runner: a launch's, by its id and
+/// its place as its carried status names it, or that of a place no launch
+/// the runner carries holds, as Flume's listing names it.
+#[derive(Debug, PartialEq, Eq)]
+enum Confirmer {
+    Launch { id: Id, named: String },
+    Place(String),
 }
 
 /// The entry of the place at `place` in the status `launched` carries.

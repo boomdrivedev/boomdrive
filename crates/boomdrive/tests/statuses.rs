@@ -654,6 +654,15 @@ fn a_fix_held(pending_for: &[&str]) -> (Bench, Fake, String) {
     let bench = Bench::new();
     let mut plane = Fake::holding(vec![Want::Offer(planned("a", "a"))]);
     bench.pass(&mut plane);
+    let fix = a_fix_of_a(&bench);
+    bench.flume.tidy_held(&fix, 1793559700, pending_for);
+    bench.flume.take_calls();
+    (bench, plane, format!("{fix}@1793559700"))
+}
+
+/// Flume's own fix of the place launched as `a`, standing live, which
+/// takes `a`'s recipients and bears no mark; and its place.
+fn a_fix_of_a(bench: &Bench) -> String {
     let fix = place_of("a-1");
     bench.flume.stand(json!({
         "place": fix,
@@ -666,9 +675,7 @@ fn a_fix_held(pending_for: &[&str]) -> (Bench, Fake, String) {
         "fix_of": { "place": place_of("a"), "number": 1 },
         "recipients_from": { "from": "base-place" },
     }));
-    bench.flume.tidy_held(&fix, 1793559700, pending_for);
-    bench.flume.take_calls();
-    (bench, plane, format!("{fix}@1793559700"))
+    fix
 }
 
 /// A tidied fix of a carried bolt: Flume's fix of `a`'s place, tidied
@@ -773,6 +780,213 @@ fn a_carried_launchs_ends_wait_for_its_control_plane() {
     home.take_status(Id::new("home/a"));
     bench.pass_of("home", &bench.flume, &mut home);
     assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
+}
+
+/// The delivery key of the landing of the place launched as `b`.
+const B_LANDING: &str = "b/t/submission/1/landed";
+
+/// Whether Flume holds the record of the place launched as `launch` with
+/// its landing pending for the runner.
+fn held_for_the_runner_still(bench: &Bench, launch: &str) -> bool {
+    bench
+        .flume
+        .entry(&place_of(launch))
+        .is_some_and(|held| held["phase"]["tidied"]["pending_for"] == json!(["boomdrive"]))
+}
+
+/// A bench that launched `a` and `b`, each naming `scratch/planner`, whose
+/// Flume then landed and tidied `a`'s place, then `b`'s, holding each
+/// record with its landing pending for the runner alone, so `a`'s landing
+/// comes before `b`'s in the host's feed.
+fn two_held_for_the_runner() -> (Bench, Fake) {
+    let bench = Bench::new();
+    let mut plane = Fake::holding(vec![
+        Want::Offer(planned("a", "a")),
+        Want::Offer(planned("b", "b")),
+    ]);
+    bench.pass(&mut plane);
+    bench
+        .flume
+        .tidy_held(&place_of("a"), 1793559694, &["boomdrive"]);
+    bench
+        .flume
+        .tidy_held(&place_of("b"), 1793559695, &["boomdrive"]);
+    bench.flume.take_calls();
+    (bench, plane)
+}
+
+/// An end not yet taken holds back every confirm after it: `a`'s landing
+/// comes first in the host's feed and its status is left, `b`'s comes
+/// after and its status is taken, and no pass confirms either, so Flume
+/// still owes the runner both. Confirming `b`'s landing alone would move
+/// the runner's position past `a`'s, and Flume would drop it.
+#[test]
+fn an_end_not_yet_taken_holds_back_every_confirm_after_it() {
+    let (bench, mut plane) = two_held_for_the_runner();
+    plane.leave_status(Id::new("a"));
+    for _ in 0..2 {
+        let (passed, lines) = bench.pass(&mut plane);
+        assert!(passed.reported);
+        assert_eq!(lines, [] as [String; 0]);
+        assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
+    }
+    assert!(held_for_the_runner_still(&bench, "a"));
+    assert!(held_for_the_runner_still(&bench, "b"));
+}
+
+/// Once it is taken, the confirms run on in order: the pass whose answer
+/// names `a`'s status taken too confirms `a`'s landing, then `b`'s, in
+/// the order of the host's feed, and the pass after confirms nothing.
+#[test]
+fn once_taken_the_confirms_run_on_in_order() {
+    let (bench, mut plane) = two_held_for_the_runner();
+    plane.leave_status(Id::new("a"));
+    bench.pass(&mut plane);
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
+    plane.take_status(Id::new("a"));
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(
+        confirmed(&bench),
+        [vec![LANDING.to_string()], vec![B_LANDING.to_string()]]
+    );
+    assert!(bench.flume.entry(&place_of("a")).is_none());
+    assert!(bench.flume.entry(&place_of("b")).is_none());
+    bench.pass(&mut plane);
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0], "confirmed once");
+}
+
+/// An end on a place no carried launch holds does not hold the order
+/// back: Flume's own fix of `a`'s place lands first in the host's feed,
+/// then `a`'s place, then `b`'s; with `a`'s status taken and `b`'s left,
+/// one pass confirms the fix's landing at once, then `a`'s, in that
+/// order, and stops at `b`'s.
+#[test]
+fn an_end_no_carried_launch_holds_does_not_hold_the_order_back() {
+    let bench = Bench::new();
+    let mut plane = Fake::holding(vec![
+        Want::Offer(planned("a", "a")),
+        Want::Offer(planned("b", "b")),
+    ]);
+    bench.pass(&mut plane);
+    let fix = a_fix_of_a(&bench);
+    bench.flume.tidy_held(&fix, 1793559693, &["boomdrive"]);
+    bench
+        .flume
+        .tidy_held(&place_of("a"), 1793559694, &["boomdrive"]);
+    bench
+        .flume
+        .tidy_held(&place_of("b"), 1793559695, &["boomdrive"]);
+    plane.leave_status(Id::new("b"));
+    bench.flume.take_calls();
+    let (passed, lines) = bench.pass(&mut plane);
+    assert!(passed.reported);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(
+        confirmed(&bench),
+        [vec![FIX_LANDING.to_string()], vec![LANDING.to_string()]]
+    );
+    assert!(bench.flume.entry(&fix).is_none());
+    assert!(bench.flume.entry(&place_of("a")).is_none());
+    assert!(held_for_the_runner_still(&bench, "b"));
+}
+
+/// Another part's end holds a part's confirms back: part `home` carries
+/// `home/a` at `a`'s place and part `away` carries `away/b` at `b`'s;
+/// `a`'s place lands first in the host's feed, then `b`'s, and each
+/// control plane takes its status. `away`'s pass confirms nothing, the
+/// first end owed being `home`'s; `home`'s confirms `a`'s landing and
+/// stops at `b`'s; and `away`'s next pass confirms `b`'s.
+#[test]
+fn another_parts_end_holds_a_parts_confirms_back() {
+    let bench = Bench::new();
+    let mut home = Fake::owning("home/");
+    home.set_wants(vec![Want::Offer(planned("home/a", "a"))]);
+    let mut away = Fake::owning("away/");
+    away.set_wants(vec![Want::Offer(planned("away/b", "b"))]);
+    bench.pass_of("home", &bench.flume, &mut home);
+    bench.pass_of("away", &bench.flume, &mut away);
+    bench
+        .flume
+        .tidy_held(&place_of("a"), 1793559694, &["boomdrive"]);
+    bench
+        .flume
+        .tidy_held(&place_of("b"), 1793559695, &["boomdrive"]);
+    bench.flume.take_calls();
+    let (passed, lines) = bench.pass_of("away", &bench.flume, &mut away);
+    assert!(passed.reported);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
+    bench.pass_of("home", &bench.flume, &mut home);
+    assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
+    assert!(held_for_the_runner_still(&bench, "b"));
+    bench.pass_of("away", &bench.flume, &mut away);
+    assert_eq!(confirmed(&bench), [vec![B_LANDING.to_string()]]);
+    assert!(bench.flume.entry(&place_of("b")).is_none());
+}
+
+/// A refused confirmation ends the pass's confirms: with both statuses
+/// taken and Flume refusing `a`'s landing, the pass says one line for it
+/// and asks nothing of `b`'s, which comes after it in the host's feed;
+/// and the next pass, Flume taking it, confirms both in order.
+#[test]
+fn a_refused_confirmation_ends_the_passs_confirms() {
+    let (bench, mut plane) = two_held_for_the_runner();
+    let words = "the host's state is held by another";
+    bench
+        .flume
+        .confirm_answers(LANDING, Ok(Reply::Refused(words.into())));
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        lines,
+        [format!(
+            "a: Flume refused to confirm the ends of {}@1793559694 as boomdrive: {words}",
+            place_of("a")
+        )]
+    );
+    assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
+    assert!(held_for_the_runner_still(&bench, "b"));
+    bench.flume.confirm_as_flume(LANDING);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(
+        confirmed(&bench),
+        [vec![LANDING.to_string()], vec![B_LANDING.to_string()]]
+    );
+}
+
+/// An end with no number holds the order back: Flume gives a record, no
+/// launch's, whose drop is pending for the runner with a delivery but no
+/// number in the host's feed, beside `a`'s landing, taken; the pass says
+/// one line naming that end and its record, and confirms nothing.
+#[test]
+fn an_end_with_no_number_holds_the_order_back() {
+    let (bench, mut plane, _) = held_for_the_runner();
+    let record = format!("{}@1793559690", place_of("c"));
+    bench.flume.stand(json!({
+        "place": record,
+        "repository": bench.container(KEPT),
+        "kind": "fix",
+        "name": "c",
+        "mark": null,
+        "phase": { "tidied": { "over": "dropped", "at": 1793559690, "pending_for": ["boomdrive"] } },
+        "ends": [{
+            "key": "over/dropped",
+            "delivery": "c/t/over/dropped",
+            "pending_for": ["boomdrive"],
+        }],
+    }));
+    let (passed, lines) = bench.pass(&mut plane);
+    assert!(passed.reported);
+    assert_eq!(
+        lines,
+        [format!(
+            "boomdrive: {PART}: Flume gives the end c/t/over/dropped of {record} pending for \
+             boomdrive with no number in the host's feed: no end after it is confirmed this pass"
+        )]
+    );
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
+    assert!(held_for_the_runner_still(&bench, "a"));
 }
 
 /// A control plane that, as it takes each report, has Flume forget the
