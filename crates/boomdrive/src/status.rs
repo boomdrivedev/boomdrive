@@ -1,12 +1,13 @@
-//! The runner's status (the status spec; design Decisions 2 and 4 of the
-//! change the-runner-names-a-view-it-leaves): each kept repository's view
-//! that the runner leaves away from origin's default branch, in the
-//! configuration's order, with the commit it stands at and how far behind
-//! origin it is as of the runner's last pass. The runner keeps it at
-//! `<data>/status.json`, outside every clone, written whole through a
-//! temporary file and a rename and only where it differs. A pass reads it
-//! to name each view it leaves once, and `boomdrive status` prints it,
-//! reading neither git nor the forge, taking no lock and writing nothing.
+//! The runner's status
+//! (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them):
+//! each kept repository's view that the runner leaves away from origin's
+//! default branch, in the configuration's order, with the commit it
+//! stands at and how far behind origin it is as of the runner's last pass.
+//! The runner keeps it at `<data>/status.json`, outside every clone,
+//! written whole through a temporary file and a rename and only where it
+//! differs. A pass reads it to name each view it leaves once, and
+//! `boomdrive status` prints it, reading neither git nor the forge, taking
+//! no lock and writing nothing.
 
 use crate::config::{self, Env};
 use serde::{Deserialize, Serialize};
@@ -90,9 +91,8 @@ pub fn write(data: &Path, status: &Status) -> Result<(), String> {
 
 /// The line naming the view `left`: `<address>: view left at <view>, at
 /// <commit>, <n> commits behind origin/<default>`, the commit at seven
-/// characters (the views spec's "A left view's line names its commit and
-/// how far behind origin it is"). The pass and `boomdrive status` both
-/// say it, so the two never name a view differently.
+/// characters. The pass and `boomdrive status` both say it, so the two
+/// never name a view differently.
 pub fn line(left: &Left) -> String {
     format!(
         "{}: view left at {}, at {}, {} behind origin/{}",
@@ -116,12 +116,12 @@ pub struct Answer {
     pub stderr: String,
 }
 
-/// What `boomdrive status` answers from the runner's status in `data`
-/// (the status spec): each entry's [`line`], one to a line, or, where
-/// `json`, the status on one line as `serde_json` writes it, exit 0; and
-/// where the file is missing, cannot be read or is not the runner's
-/// object, nothing on standard output, the file and why on standard
-/// error, exit 1. It reads the file alone.
+/// What `boomdrive status` answers from the runner's status in `data`:
+/// each entry's [`line`], one to a line, or, where `json`, the status on
+/// one line as `serde_json` writes it, exit 0; and where the file is
+/// missing, cannot be read or is not the runner's object, nothing on
+/// standard output, the file and why on standard error, exit 1. It reads
+/// the file alone.
 pub fn answer(data: &Path, json: bool) -> Answer {
     let shown = file(data).display().to_string();
     let refused = |stderr: String| Answer {
@@ -154,9 +154,8 @@ pub fn answer(data: &Path, json: bool) -> Answer {
     }
 }
 
-/// `boomdrive status [--json]` (design Decision 4 of the change
-/// the-runner-names-a-view-it-leaves): the runner's data directory found
-/// as `boomdrive run` finds it, from the process's environment, and the
+/// `boomdrive status [--json]`: the runner's data directory found as
+/// `boomdrive run` finds it, from the process's environment, and the
 /// [`answer`] from its status printed. `HOME` unset is named on standard
 /// error, exit 2. It takes no lock and writes nothing, so it answers
 /// while the runner runs.
@@ -201,9 +200,9 @@ mod tests {
         }
     }
 
-    /// The views spec's "A left view's line names its commit and how far
-    /// behind origin it is": the commit at seven characters, and `1
-    /// commit` where the count is one.
+    /// A left view's line names its commit and how far behind origin it
+    /// is: the commit at seven characters, and `1 commit` where the count
+    /// is one.
     #[test]
     fn a_line_names_its_commit_and_count() {
         for (behind, count) in [(0, "0 commits"), (1, "1 commit"), (2, "2 commits")] {
@@ -217,9 +216,9 @@ mod tests {
         }
     }
 
-    /// The status spec's "The runner writes its status whole, only where
-    /// it differs": a second write of the same status leaves the file's
-    /// modified time and bytes as they were, and no partial file.
+    /// The runner writes its status whole, only where it differs: a second
+    /// write of the same status leaves the file's modified time and bytes
+    /// as they were, and no partial file.
     #[test]
     fn a_status_is_written_only_where_it_differs() {
         let data = tempfile::tempdir().expect("a data directory");
@@ -257,10 +256,9 @@ mod tests {
     }
 
     /// The table of cases of what `boomdrive status` answers from the
-    /// status it reads, `tests/status-cases/` (the status spec;
-    /// wrong-input-is-one-table-of-cases-for-each-input,
-    /// an-example-a-test-checks-is-a-file-of-its-own; design Decision 6 of
-    /// the change the-runner-names-a-view-it-leaves): each case's
+    /// status it reads, `tests/status-cases/`
+    /// (wrong-input-is-one-table-of-cases-for-each-input,
+    /// an-example-a-test-checks-is-a-file-of-its-own): each case's
     /// `status.json`, missing in one, in a data directory of its own, its
     /// `args`, and its `answer`, `exit <n>`, then `--- stdout` and standard
     /// output's words, then `--- stderr` and standard error's words, the

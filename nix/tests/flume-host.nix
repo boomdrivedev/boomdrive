@@ -1,8 +1,9 @@
-# The service-modules spec's "Flume's resident runs with the runner" (the
-# change the-runner-starts-no-settle): with the runner on, Flume's own
+# Flume's resident runs with the runner: with the runner on, Flume's own
 # module runs the set's Flume's `flume host` as the user's service, the
 # launchd agent flume-host on nix-darwin and the user unit flume-host on
-# NixOS, and no job, unit or step of the system runs a settle (core.13).
+# NixOS (the-service-manager-starts-each-resident), and no job, unit or
+# step of the system runs a settle
+# (flume-host-keeps-the-watch-over-the-host).
 t:
 let
   inherit (t) lib;

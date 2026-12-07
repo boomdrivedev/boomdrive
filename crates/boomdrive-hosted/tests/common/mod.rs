@@ -1,9 +1,9 @@
 //! What every test of the protocol checks with: validators built from one
 //! version's files alone, each under its `$id`, with every other address
-//! refused, so that nothing is fetched (core.42; design Decision 14), the
-//! version's examples, and the fake hosted control plane. Each version is
-//! a [`Version`]; the free functions are [`current`]'s, the version the
-//! runner speaks, as `protocol/spoken.json` marks it.
+//! refused, so that nothing is fetched, the version's examples, and the
+//! fake hosted control plane. Each version is a [`Version`]; the free
+//! functions are [`current`]'s, the version the runner speaks, as
+//! `protocol/spoken.json` marks it.
 
 #![allow(dead_code)]
 
@@ -35,7 +35,7 @@ pub const V1: Version = Version {
 };
 
 /// Version 2, as releases from `v0.8.0` to the last before version 3
-/// spoke it (record 0037).
+/// spoke it.
 pub const V2: Version = Version {
     number: v2::VERSION,
     address: v2::ADDRESS,
@@ -44,7 +44,7 @@ pub const V2: Version = Version {
 
 /// Version 3, as releases from `v0.18.0` to the last before version 4
 /// spoke it, version 2 whole but for a control plane's hold and an
-/// observing connection (record 0052).
+/// observing connection.
 pub const V3: Version = Version {
     number: v3::VERSION,
     address: v3::ADDRESS,
@@ -52,8 +52,7 @@ pub const V3: Version = Version {
 };
 
 /// Version 4, as releases from `v0.21.0` to the last before version 5
-/// spoke it, version 3 whole but for a forge token's ask and answers
-/// (record 0053).
+/// spoke it, version 3 whole but for a forge token's ask and answers.
 pub const V4: Version = Version {
     number: v4::VERSION,
     address: v4::ADDRESS,
@@ -61,7 +60,7 @@ pub const V4: Version = Version {
 };
 
 /// Version 5, version 4 whole but for its observing forms, which it does
-/// not have, and a report's unleased places (record 0054).
+/// not have, and a report's unleased places.
 pub const V5: Version = Version {
     number: v5::VERSION,
     address: v5::ADDRESS,

@@ -1,6 +1,4 @@
-// The Boomdrive launcher's menu on macOS (record 0023 as amended on
-// 2026-11-11; design Decision 3 of the change
-// each-drive-opens-from-the-launcher): Boomdrive.app's executable, a
+// The Boomdrive launcher's menu on macOS: Boomdrive.app's executable, a
 // status item titled Boomdrive in the menu bar. Its menu holds an item for
 // each drive of the bundle's Info.plist, BoomdriveDrives, titled the
 // drive's name, then Default stream, then Quit Boomdrive. Picking a
@@ -11,8 +9,8 @@
 // alert titled Boomdrive gives the error's own words.
 //
 // It runs from the person's opening it until they quit it or log out: no
-// module or service starts it (core.13, core.46). It runs Flume's command
-// through the script alone, and names no multiplexer (core.29).
+// module or service starts it. It runs Flume's command through the script
+// alone, and names no multiplexer (only-flume-host-relays-a-terminal).
 #import <AppKit/AppKit.h>
 
 @interface BoomdriveMenu : NSObject <NSApplicationDelegate>

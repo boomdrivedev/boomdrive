@@ -1,7 +1,6 @@
-//! `boomdrive-control`'s shared cases, run against crew's implementation
-//! over a bare state repository holding crew's records (the
-//! control-plane-interface spec's "crew's implementation passes"; Task
-//! notes 8.8).
+//! `boomdrive-control`'s shared cases, which every implementation passes,
+//! run against crew's implementation over a bare state repository holding
+//! crew's records.
 
 mod common;
 
@@ -118,9 +117,8 @@ impl Harness for Crews {
     }
 }
 
-/// The control-plane-interface spec's "Crew's control plane is read on
-/// the host": crew's roles run on the host, so its launches naming no
-/// recipient keep Flume's default.
+/// Crew's control plane is read on the host: crew's roles run on the
+/// host, so its launches naming no recipient keep Flume's default.
 #[test]
 fn crews_control_plane_is_read_on_the_host() {
     let crew = Crews::default().plane(&[]);

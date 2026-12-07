@@ -1,9 +1,9 @@
-//! Each drive's VS Code workspace at the repository root (core.43; record
-//! 0017 as revised; design Decision 1): `<repository_root>/<drive>.code-workspace`,
-//! whose `folders` are exactly the drive's kept repositories and whose
-//! other members are kept as they were. A file the runner cannot read as
-//! a JSON object, a link or a folder at its path is left as it is and
-//! named, never with the file's text (core.11).
+//! Each drive's VS Code workspace at the repository root,
+//! `<repository_root>/<drive>.code-workspace`, whose `folders` are exactly
+//! the drive's kept repositories and whose other members are kept as they
+//! were (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked).
+//! A file the runner cannot read as a JSON object, a link or a folder at
+//! its path is left as it is and named, never with the file's text.
 
 use crate::config::Config;
 use serde::Serialize;
@@ -99,8 +99,8 @@ pub fn stands(path: &Path) -> io::Result<Stands> {
     }
 }
 
-/// Design Decisions 4 and 5, for what `stands` at a workspace's path and
-/// the `folders` wanted there. Nothing there is made, `folders` and an
+/// What becomes of what `stands` at a workspace's path, with the
+/// `folders` wanted there. Nothing there is made, `folders` and an
 /// empty `settings`. A JSON object whose `folders` equal the wanted ones,
 /// as JSON values, is left; any other has its `folders` set where they
 /// stand, or added first where it has none, and every other member kept
@@ -130,7 +130,7 @@ pub fn decide(stands: &Stands, folders: &[String]) -> Act {
 
 /// The JSON object a workspace's path holds, as `stands` there reads,
 /// none where nothing is there; or what is wrong with what stands, never
-/// with the file's text (core.11): a link, no file, a file the runner
+/// with the file's text: a link, no file, a file the runner
 /// does not read as JSON, or JSON that is not an object.
 pub fn object(stands: &Stands) -> Result<Option<Map<String, Value>>, String> {
     match stands {

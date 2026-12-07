@@ -1,8 +1,7 @@
-//! The tools' versions as the hello names them (design Decision 6), read
-//! from stub programs written into the test's own temporary directory:
-//! the first line each printed, a tool not there named missing (the
-//! work-into-flume spec's "A tool missing"), and no multiplexer's version
-//! run (the work-into-flume spec's "No multiplexer's version"; core.29).
+//! The tools' versions as the hello names them, read from stub programs
+//! written into the test's own temporary directory: the first line each
+//! printed, a tool not there named missing, and no multiplexer's version
+//! run (only-flume-host-relays-a-terminal).
 
 use boomdrive::hello::{self, Cli, Tools};
 use boomdrive_control::{Capacity, Report, ToolVersion};
@@ -94,9 +93,9 @@ fn a_tool_that_fails_or_prints_nothing_is_missing() {
     );
 }
 
-/// The work-into-flume spec's "No multiplexer's version": a hello made
-/// with programs given for `flume`, `sluice`, `git` and `herdr` names the
-/// first three alone, and the program given for `herdr` never runs.
+/// No multiplexer's version: a hello made with programs given for
+/// `flume`, `sluice`, `git` and `herdr` names the first three alone, and
+/// the program given for `herdr` never runs.
 #[test]
 fn the_hello_runs_no_multiplexer() {
     let dir = tempfile::tempdir().unwrap();

@@ -1,8 +1,6 @@
-# The way-in spec's evaluated cases: the launcher, a menu-bar app on macOS
-# and a desktop entry on Linux, made for the drives it is given, and each
-# system's shell (design Decisions 3 and 4 of the change
-# herdr-and-ghostty-come-with-the-flake-and-an-app-opens-the-agents, and
-# Decisions 3 to 5 of the change each-drive-opens-from-the-launcher).
+# The way in's evaluated cases: the launcher, a menu-bar app on macOS and
+# a desktop entry on Linux, made for the drives it is given, and each
+# system's shell.
 t:
 let
   inherit (t) lib outputs;
@@ -12,8 +10,7 @@ let
   launcherText = builtins.readFile ../packages/launcher.sh;
   toPlist = lib.generators.toPlist { escape = true; };
 
-  # Two drives, the second opening a session of its own name (Task notes
-  # 2.3).
+  # Two drives, the second opening a session of its own name.
   twoDrives = [
     {
       drive = "garden";
@@ -58,7 +55,7 @@ let
     ) "the aarch64-darwin launcher's script is not launcher.sh";
 
   # The aarch64-darwin launcher made for two drives: its Info.plist gives
-  # them in order, and its menu is the set's (design Decision 5).
+  # them in order, and its menu is the set's.
   menuOnMacOS =
     let
       set = launcherOf "aarch64-darwin";
@@ -107,7 +104,7 @@ let
     ) "the set's x86_64-linux desktop entry gives Actions: ${entry}";
 
   # The menu's source reads its drives, titles its item and runs the
-  # bundle's script (design Decision 3).
+  # bundle's script.
   menuSource =
     let
       source = builtins.readFile ../packages/launcher.m;
@@ -139,8 +136,7 @@ let
     ) "the x86_64-linux launcher's script is not launcher.sh";
 
   # The x86_64-linux launcher made for `drives`: its desktop entry's
-  # lines, the lines of each action's section, and the script it runs
-  # (design Decision 4).
+  # lines, the lines of each action's section, and the script it runs.
   linuxMadeFor =
     drives:
     let
@@ -186,12 +182,7 @@ let
     t.expect (builtins.elem line (made.actionOf "home")) "the x86_64-linux desktop entry's action home has no ${line}: ${made.entry}";
 
   # Each system's shell: a derivation of the set's thirteen tools and the
-  # hook (design Decision 4; design Decision 4 of the change
-  # worktrunk-comes-with-the-flake; design Decision 10 of the change
-  # crews-companions-come-with-the-flake; design Decision 8 of the change
-  # timber-comes-with-boomdrives-flake; design Decision 5 of the change
-  # the-set-carries-rex-matched-to-flume; design Decision 6 of the change
-  # the-set-turns-boom-on-with-its-own-switch).
+  # hook.
   hookText = builtins.readFile ../shell-hook.sh;
   shellOf =
     system:

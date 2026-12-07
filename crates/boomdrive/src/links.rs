@@ -1,6 +1,4 @@
-//! The links of the runner's drives to drives in the cloud (the change
-//! the-runner-links-drives-and-gives-flume-their-repositories, design
-//! Decisions 2 and 3).
+//! The links of the runner's drives to drives in the cloud.
 //!
 //! A configured drive that names no `cloud_id` is linked once, by its
 //! name, to the one drive that the host's attachments name whose name in
@@ -28,7 +26,7 @@ pub const FILE: &str = "drive-links.json";
 
 /// Whether `name`, a drive's name in `host.toml`, matches the configured
 /// drive `drive`: in lower case, with each space and each `_` read as
-/// `-`, it is the drive's name (design Decision 2).
+/// `-`, it is the drive's name.
 pub fn matches(name: &str, drive: &str) -> bool {
     reading(name) == drive
 }
@@ -83,7 +81,7 @@ impl Links {
     /// The links of `<data>/drive-links.json`, read now, and the line the
     /// start says where the file is there and does not read: a missing
     /// file is no links, and a file that does not read links no drive in
-    /// the run (design Decision 3).
+    /// the run.
     pub fn read(data: &Path) -> (Links, Option<String>) {
         let file = data.join(FILE);
         let (state, line) = match fs::read_to_string(&file) {
@@ -127,8 +125,7 @@ impl Links {
     /// now, matches its name, that drive, which it is linked to, the link
     /// kept and its line said. Where two or more match, none, and the
     /// matches are said where they differ from the ones last said of the
-    /// drive; where one or none matches, what was last said is forgotten
-    /// (design Decision 2).
+    /// drive; where one or none matches, what was last said is forgotten.
     pub fn cloud_drive(
         &self,
         drive: &str,
@@ -275,7 +272,7 @@ mod tests {
     proptest! {
         /// A name matches its drive in any case, with each `-` written as
         /// `-`, ` ` or `_`; a name whose reading is another drive's, or
-        /// the drive's with more after it, does not (design Decision 2).
+        /// the drive's with more after it, does not.
         #[test]
         fn a_name_matches_its_drive_in_any_case_with_spaces_or_underscores(
             drive in a_drive_name(),
@@ -293,7 +290,8 @@ mod tests {
         }
     }
 
-    /// The decision's own examples.
+    /// A name in another case matches its drive, and one with more after
+    /// the drive's name does not.
     #[test]
     fn afterthought_matches_afterthought() {
         assert!(matches("Afterthought", "afterthought"));
@@ -371,7 +369,8 @@ mod tests {
         }
     }
 
-    /// The work-into-flume spec's "A start keeps the link".
+    /// A start keeps the link: the next start reads it from the file,
+    /// though the drive's name in `host.toml` is gone.
     #[test]
     fn a_start_keeps_the_link() {
         let scratch = Scratch::new();
@@ -395,7 +394,9 @@ mod tests {
         );
     }
 
-    /// The work-into-flume spec's "A links file that is not JSON".
+    /// A links file that is not JSON, or not of the links' form: the start
+    /// says so, no drive is linked in the run, a `cloud_id` still names its
+    /// drive, and the file is never written.
     #[test]
     fn a_links_file_that_is_not_json() {
         let scratch = Scratch::new();
@@ -436,7 +437,8 @@ mod tests {
         }
     }
 
-    /// The work-into-flume spec's "No links file".
+    /// No links file is no links: the start says nothing and writes
+    /// nothing.
     #[test]
     fn no_links_file() {
         let scratch = Scratch::new();
@@ -448,7 +450,8 @@ mod tests {
         assert_eq!(fs::read_dir(&scratch.data).unwrap().count(), 0);
     }
 
-    /// The work-into-flume spec's "A drive linked by its name".
+    /// A drive linked by its name: each drive is linked to the attached
+    /// drive whose name matches it, and the links are written whole.
     #[test]
     fn a_drive_linked_by_its_name() {
         let scratch = Scratch::new();
@@ -482,8 +485,7 @@ mod tests {
         assert!(!scratch.data.join(format!("{FILE}.partial")).exists());
     }
 
-    /// The work-into-flume spec's "Spaces and underscores read as
-    /// hyphens".
+    /// Spaces and underscores read as hyphens.
     #[test]
     fn spaces_and_underscores_read_as_hyphens() {
         let scratch = Scratch::new();
@@ -495,7 +497,7 @@ mod tests {
         assert_eq!(read(&links, "boom-drive", &named).0, Some("drv-b".into()));
     }
 
-    /// The work-into-flume spec's "No drive of its name".
+    /// No drive of its name: the drive is linked to none.
     #[test]
     fn no_drive_of_its_name() {
         let scratch = Scratch::new();
@@ -505,7 +507,7 @@ mod tests {
         assert!(links.linked().is_empty());
     }
 
-    /// The work-into-flume spec's "A drive with no name in host.toml".
+    /// A drive with no name in `host.toml` matches no configured drive.
     #[test]
     fn a_drive_with_no_name_in_host_toml() {
         let scratch = Scratch::new();
@@ -515,7 +517,8 @@ mod tests {
         assert!(links.linked().is_empty());
     }
 
-    /// The work-into-flume spec's "A drive with a cloud id is not linked".
+    /// A drive with a cloud id is not linked: the id names its cloud drive,
+    /// and nothing is said or written.
     #[test]
     fn a_drive_with_a_cloud_id_is_not_linked() {
         let scratch = Scratch::new();
@@ -537,7 +540,7 @@ mod tests {
         assert!(!scratch.data.join(FILE).exists());
     }
 
-    /// The work-into-flume spec's "A link is said once".
+    /// A link is said once, however often it is read.
     #[test]
     fn a_link_is_said_once() {
         let scratch = Scratch::new();
@@ -549,7 +552,8 @@ mod tests {
         assert_eq!(said, [linked("afterthought", "drv-b", "Afterthought")]);
     }
 
-    /// The work-into-flume spec's "A rename in the cloud keeps the link".
+    /// A rename in the cloud keeps the link, which is kept by the cloud
+    /// drive's id.
     #[test]
     fn a_rename_in_the_cloud_keeps_the_link() {
         let scratch = Scratch::new();
@@ -569,8 +573,8 @@ mod tests {
         );
     }
 
-    /// The work-into-flume spec's "A link removed by hand while the runner
-    /// is stopped".
+    /// A link removed by hand while the runner is stopped is made again at
+    /// the next start, to the drive that matches then.
     #[test]
     fn a_link_removed_by_hand_while_the_runner_is_stopped() {
         let scratch = Scratch::new();
@@ -595,7 +599,7 @@ mod tests {
         );
     }
 
-    /// The work-into-flume spec's "Two matches said once".
+    /// Two matches are said once, and link the drive to none.
     #[test]
     fn two_matches_said_once() {
         let scratch = Scratch::new();
@@ -620,7 +624,7 @@ mod tests {
         assert!(!scratch.data.join(FILE).exists());
     }
 
-    /// The work-into-flume spec's "A third match said again".
+    /// A third match is said again, since the matches changed.
     #[test]
     fn a_third_match_said_again() {
         let scratch = Scratch::new();
@@ -641,7 +645,7 @@ mod tests {
         );
     }
 
-    /// The work-into-flume spec's "One match left links it".
+    /// One match left links it.
     #[test]
     fn one_match_left_links_it() {
         let scratch = Scratch::new();

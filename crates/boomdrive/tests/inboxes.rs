@@ -1,11 +1,9 @@
 //! An inbox the control plane names, read at each new tip of its branch
-//! in the clone and carried as references, over a scratch forge whose
-//! branch holds an `inbox/` written by weir-signals' own write (design
-//! Decision 14; core.5, core.11; the tool-records spec's "An inbox is
-//! read at each new tip of its branch", "An inbox's records are carried
-//! as references", "An inbox weir refuses keeps what was carried" and "An
-//! inbox is carried only from a repository the runner keeps"; Task notes
-//! 5.2).
+//! in the clone and carried as references, a brief by its digest
+//! (a-tools-store-holds-no-repository-content), over a scratch forge whose
+//! branch holds an `inbox/` written by weir-signals' own write. An inbox
+//! weir refuses keeps what was carried, and an inbox is carried only from
+//! a repository the runner keeps.
 
 mod common;
 mod fakes;
@@ -199,7 +197,9 @@ fn expected(inbox: &InboxAt) -> BTreeMap<String, InboxFile> {
         .collect()
 }
 
-/// The tool-records spec's "An inbox carried".
+/// An inbox carried: each record file under `inbox/` with its text, and
+/// each brief by its digest, at the branch's tip, said in one line; no
+/// brief's text and no file outside `inbox/` is in the report.
 #[test]
 fn an_inbox_carried() {
     let inbox = weirs_inbox();
@@ -254,7 +254,8 @@ fn an_inbox_carried() {
     );
 }
 
-/// The tool-records spec's "An unchanged tip".
+/// An unchanged tip: the next pass reads no file again, says nothing and
+/// leaves the report file as it was.
 #[test]
 fn an_unchanged_tip() {
     let scratch = Scratch::new();
@@ -302,7 +303,9 @@ fn a_new_tip_is_read() {
     assert_ne!(carried.tip, first.tip);
 }
 
-/// The tool-records spec's "An inbox weir refuses".
+/// An inbox weir refuses: the new tip is carried with weir's words, said
+/// in one line, and the files carried before stand; the refused tip is
+/// not read again.
 #[test]
 fn an_inbox_weir_refuses() {
     let inbox = weirs_inbox();
@@ -331,8 +334,9 @@ fn an_inbox_weir_refuses() {
     assert_eq!(lines, [] as [String; 0], "the refused tip is read again");
 }
 
-/// The tool-records spec's "A repository not kept": no git command reads
-/// it, since git is not there to run.
+/// A repository not kept: the inbox is not carried, its words naming the
+/// repository, said once, and no git command reads it, since git is not
+/// there to run.
 #[test]
 fn a_repository_not_kept() {
     let mut bench = Bench::new();
@@ -356,7 +360,8 @@ fn a_repository_not_kept() {
     assert_eq!(lines, [] as [String; 0]);
 }
 
-/// The tool-records spec's "No such branch".
+/// No such branch: the inbox is not carried, its words saying origin
+/// holds no such branch.
 #[test]
 fn no_such_branch() {
     let scratch = Scratch::new();

@@ -1,67 +1,67 @@
 # The runner's nix-darwin module, in darwinModules.default: services.boomdrive
-# as a launchd agent of the primary user's login (design Decision 10),
-# since nix-darwin installs user agents for that user alone, with the
-# runner in the system profile and the service's PATH the profiles' (design
-# Decision 11). Each tool of the set is installed by its own module, which
-# flake.nix imports beside this one, and tools.nix sets their options
-# (record 0023); drives.nix gives Flume's module each drive's stream (record
-# 0028), sources.nix declares crew's source to Flume's module (record
-# 0034), crew-drives.nix gives crew's module each drive's machine and its
-# account's state repository (record 0032), and collector.nix turns
-# Flume's and sluice's telemetry on to the collector the host names for its
-# Claude Code sessions, with the runner on (record 0013 as amended on
-# 2026-11-15). Once the Nix store is mounted, the agent runs
-# `boomdrive run --config` with the file rendered from `accounts` and
-# `settings` (design Decision 9), so nix-darwin reloads it when the package
-# or the file changes, and leaves it running when neither does. The
-# activation links the file at the runner's own path, as the primary user,
-# for the commands a person runs by hand. As the same user, with the runner
-# or without, it writes Pending You's folder where Pending You is turned on
-# (record 0044, point 7), and links the herdr plugins apps.nix lists with
-# herdr's own command where herdr is turned on (record 0023): the primary
-# user is the set's user, and without the runner no other step runs as
-# them and no agent is declared (record 0023 as amended on 2026-11-18;
-# design Decision 4 of the change
-# boomdrives-tools-install-on-a-machine-without-the-runner). Where the
-# runner and Flume, with a package, are on, the activation then runs, as
-# the primary user, after Flume's own step, Pending You's folder and
-# herdr's links, activate.sh's `claude` with what sessions.nix gives it,
-# which installs the set's marketplace and the plugins of the tools the
-# host installs, with Pending You's server, into every Claude Code home of
-# Flume's accounts and the default home by Claude Code's own commands
-# (record 0044, point 3, and its amendments of 2026-11-18; design Decision
-# 3 of the change every-claude-code-session-has-boomdrives-plugins).
+# as a launchd agent of the primary user's login, since nix-darwin
+# installs user agents for that user alone, with the runner in the system
+# profile and the service's PATH the profiles'. Each tool of the set is
+# installed by its own module, which flake.nix imports beside this one,
+# and tools.nix sets their options
+# (each-tools-module-writes-its-own-file-from-one-option-per-key);
+# drives.nix gives Flume's module each drive's stream, sources.nix
+# declares crew's source to Flume's module, crew-drives.nix gives crew's
+# module each drive's machine and its account's state repository, and
+# collector.nix turns Flume's and sluice's telemetry on to the collector
+# the host names for its Claude Code sessions, with the runner on
+# (the-module-gives-each-tool-the-settings-the-set-knows). Once the Nix
+# store is mounted, the agent runs `boomdrive run --config` with the file
+# rendered from `accounts` and `settings`, so nix-darwin reloads it when
+# the package or the file changes, and leaves it running when neither
+# does. The activation links the file at the runner's own path, as the
+# primary user, for the commands a person runs by hand. As the same user,
+# with the runner or without, it writes Pending You's folder where
+# Pending You is turned on, and links the herdr plugins apps.nix lists
+# with herdr's own command where herdr is turned on: the primary user is
+# the set's user, and without the runner no other step runs as them and
+# no agent is declared. Where the runner and Flume, with a package, are
+# on, the activation then runs, as the primary user, after Flume's own
+# step, Pending You's folder and herdr's links, activate.sh's `claude`
+# with what sessions.nix gives it, which installs the set's marketplace
+# and the plugins of the tools the host installs, with Pending You's
+# server, into every Claude Code home of Flume's accounts and the default
+# home by Claude Code's own commands
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
 # Beside `logFile`, the agent's log, the module declares `dataDir`, the
 # runner's data folder by the runner's own rule (data-dir.nix) from the
 # primary user's home and the agent's own `XDG_DATA_HOME`, and clones.nix
 # declares `cloneDirs`, each kept repository's clone folder in it: each
 # read-only, read wherever a host names the folder or a clone's, and set
-# by none (record 0036 as amended on 2026-11-11). With crew's module on,
-# the module gives crew's kept repositories,
-# `services.crew.settings.repositories`, one entry for each address of
-# `cloneDirs`, its `dir` the clone's folder and its `checkout` the
-# runner's view under the primary user's home (kept.nix), at the module's
-# own priority, so a host writes none (record 0036 as amended a third
-# time on 2026-11-11). Each activation of a system that imports the
-# module runs, as root and before the user's steps, activate.sh's
-# `managed` on Claude Code's managed telemetry document, claude-code.nix's:
-# where the runner is on and `services.boomdrive.claude-code.telemetry`
-# names a collector, it writes the document every Claude Code session on
-# the host reads, and otherwise it removes the set's own document, since
-# nix-darwin removes no file it wrote outside `/etc` (record 0013 as
-# amended on 2026-11-12). It runs the same step again on Claude Code's
-# managed transcripts document, claude-code.nix's: where Flume is on, with
-# the runner or without, it writes the document that keeps every
-# session's transcript `services.boomdrive.claude-code.cleanupPeriodDays`
-# days, and otherwise it removes the set's own (record 0046). Where the
-# runner is on, each activation runs, as root and before nix-darwin loads
-# its agents, activate.sh's `sign`, which keeps a copy of the package's
-# runner at `/Library/Application Support/Boomdrive/boomdrive` signed with
-# the host's own code-signing identity, so a person's grant of macOS
-# privacy access holds for every later build, and the agent runs that
-# copy (record 0047). With the runner and sluice, caches.nix keeps the
-# host's check caches under the primary user's home, and the module
-# declares their two compiler cache servers as user agents of that login
+# by none. With crew's module on, the module gives crew's kept
+# repositories, `services.crew.settings.repositories`, one entry for each
+# address of `cloneDirs`, its `dir` the clone's folder and its `checkout`
+# the runner's view under the primary user's home (kept.nix), at the
+# module's own priority, so a host writes none
+# (the-module-gives-each-tool-the-settings-the-set-knows). Each activation
+# of a system that imports the module runs, as root and before the user's
+# steps, activate.sh's `managed` on Claude Code's managed telemetry
+# document, claude-code.nix's: where the runner is on and
+# `services.boomdrive.claude-code.telemetry` names a collector, it writes
+# the document every Claude Code session on the host reads, and otherwise
+# it removes the set's own document, since nix-darwin removes no file it
+# wrote outside `/etc`
+# (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector). It
+# runs the same step again on Claude Code's managed transcripts document,
+# claude-code.nix's: where Flume is on, with the runner or without, it
+# writes the document that keeps every session's transcript
+# `services.boomdrive.claude-code.cleanupPeriodDays` days, and otherwise
+# it removes the set's own
+# (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume).
+# Where the runner is on, each activation runs, as root and before
+# nix-darwin loads its agents, activate.sh's `sign`, which keeps a copy of
+# the package's runner at `/Library/Application Support/Boomdrive/boomdrive`
+# signed with the host's own code-signing identity, so a person's grant
+# of macOS privacy access holds for every later build, and the agent runs
+# that copy (on-macos-flume-hosts-service-runs-a-signed-copy). With the
+# runner and sluice, caches.nix keeps the host's check caches under the
+# primary user's home, and the module declares their two compiler cache
+# servers as user agents of that login
 # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
 { packages }:
 {
@@ -82,9 +82,8 @@ let
   file = pkgs.writeText "boomdrive-config.toml" (render (fileOf cfg));
 
   # Claude Code's managed telemetry document, written where the runner is
-  # on and a collector is named, and removed otherwise (the change
-  # every-claude-code-session-exports-to-the-hosts-collector, design
-  # Decisions 6 and 8).
+  # on and a collector is named, and removed otherwise
+  # (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector).
   telemetry = cfg.claude-code.telemetry;
   managed = lib.escapeShellArg "${claudeCode.darwinFolder}/${claudeCode.name}";
   document = pkgs.writeText claudeCode.name (builtins.toJSON (claudeCode.documentOf telemetry));
@@ -95,9 +94,8 @@ let
       "/bin/sh ${./activate.sh} managed ${managed} || true\n";
 
   # Claude Code's managed transcripts document, written where Flume is on,
-  # whether or not the runner is, and removed otherwise (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, design Decisions 2 and
-  # 6).
+  # whether or not the runner is, and removed otherwise
+  # (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume).
   transcriptsPath = lib.escapeShellArg "${claudeCode.darwinFolder}/${claudeCode.transcriptsName}";
   transcripts = pkgs.writeText claudeCode.transcriptsName (
     builtins.toJSON (claudeCode.transcriptsOf cfg.claude-code.cleanupPeriodDays)
@@ -109,8 +107,7 @@ let
       "/bin/sh ${./activate.sh} managed ${transcriptsPath} || true\n";
 
   # herdr's own link of each plugin, where herdr is turned on and a herdr
-  # and a plugin are given (apps.nix; record 0023 as amended on
-  # 2026-11-18).
+  # and a plugin are given (apps.nix).
   linking = cfg.herdr.enable && cfg.herdr.package != null && cfg.herdr.plugins != [ ];
   plugins = lib.escapeShellArgs (
     [
@@ -121,8 +118,8 @@ let
   );
 
   # The runner's copy signed with the host's own identity, in a folder only
-  # root writes, made before the agents load (record 0047; the change
-  # the-runners-macos-grant-outlasts-a-new-build, design Decisions 3 and 6).
+  # root writes, made before the agents load
+  # (on-macos-flume-hosts-service-runs-a-signed-copy).
   runner = "${cfg.package}/bin/boomdrive";
   signedFolder = "/Library/Application Support/Boomdrive";
   signing = lib.escapeShellArgs [
@@ -133,8 +130,7 @@ let
   ];
   # The agent's line: once the store's volume is mounted, the signed copy
   # where its source names this package's runner, and the package's own
-  # runner otherwise, each holding the job's process by exec (design
-  # Decision 5).
+  # runner otherwise, each holding the job's process by exec.
   running = [
     "run"
     "--config"
@@ -150,7 +146,7 @@ let
   home = if user == null then null else config.users.users.${user}.home or null;
 
   # Pending You's folder, where Pending You is turned on and its package is
-  # given (companions.nix; record 0044, point 7, as amended on 2026-11-18).
+  # given (companions.nix).
   writingFolder = cfg.pendingyou.enable && cfg.pendingyou.package != null;
 
   # Whether millpond's host configuration is linked: where its switch is on
@@ -178,8 +174,7 @@ let
   ];
 
   # The install into Claude Code's homes, on the service's PATH and then
-  # ~/.local/bin, where Claude Code's own installer puts `claude` (design
-  # Decision 3 of the change every-claude-code-session-has-boomdrives-plugins).
+  # ~/.local/bin, where Claude Code's own installer puts `claude`.
   claude = lib.escapeShellArgs (
     [ "claude" ]
     ++ sessions.argumentsOf {
@@ -221,8 +216,7 @@ in
   };
 
   # The agent's own XDG_DATA_HOME, or null where the agent has none or
-  # the runner is not enabled (the change
-  # the-set-names-the-runners-data-folder, design Decisions 1 and 3).
+  # the runner is not enabled.
   options.services.boomdrive.dataDir = lib.mkOption {
     type = lib.types.path;
     readOnly = true;
@@ -258,8 +252,7 @@ in
     { system.activationScripts.postActivation.text = lib.mkBefore (managing + keeping); }
 
     # The primary user's home, wherever a step of the set's runs as them,
-    # with the runner or without (design Decision 4 of the change
-    # boomdrives-tools-install-on-a-machine-without-the-runner).
+    # with the runner or without.
     (lib.mkIf (cfg.enable || millponding || writingFolder || linking) {
       assertions = [
         {
@@ -273,7 +266,8 @@ in
       environment.systemPackages = [ cfg.package ];
 
       # crew's kept repositories, where crew's module is on and the runner
-      # keeps a repository (design Decisions 1, 4 and 6).
+      # keeps a repository
+      # (the-module-gives-each-tool-the-settings-the-set-knows).
       services.crew.settings.repositories =
         lib.mkIf (config.services.crew.enable && cfg.cloneDirs != { })
           (keptOf {
@@ -335,14 +329,12 @@ in
     })
 
     # The set's user's steps, wherever each one's tool is on, with the runner
-    # or without, after the runner's link where the runner is on (record
-    # 0023 as amended on 2026-11-18; design Decision 4 of the change
-    # boomdrives-tools-install-on-a-machine-without-the-runner). Each runs
+    # or without, after the runner's link where the runner is on. Each runs
     # as the primary user under their own home, as the link is. millpond's
-    # host configuration is linked first (record 0033), then Pending
-    # You's folder is written before the plugins, so Pending You for Herdr
-    # finds its launcher at its first link; the plugins are linked the same
-    # way, each refusal said and stopping none.
+    # host configuration is linked first, then Pending You's folder is
+    # written before the plugins, so Pending You for Herdr finds its
+    # launcher at its first link; the plugins are linked the same way, each
+    # refusal said and stopping none.
     (lib.mkIf (millponding || writingFolder || linking) {
       system = {
         requiresPrimaryUser =
@@ -366,9 +358,8 @@ in
 
     # The host's check caches' two compiler cache servers, each a user agent
     # of the primary user's login kept alive as the runner's is, whose line
-    # waits for /nix/store as the runner's does (caches.nix; design
-    # Decision 3 of the change
-    # an-agents-checks-share-the-hosts-caches-with-the-merge-queue). Each
+    # waits for /nix/store as the runner's does (caches.nix;
+    # a-places-checks-share-the-hosts-caches-with-the-merge-queue). Each
     # runs as an interactive job, as the runner does, since the server runs
     # the compiles of its clients, which a background job's limits would
     # slow.
@@ -393,10 +384,11 @@ in
     # The places' server's refresh, a user agent of the same login that
     # launchd starts every `refreshSeconds`, never keeps alive and never
     # runs twice at once, whose line waits for /nix/store as the servers'
-    # do (caches.nix; Decision 1 of the change
-    # the-places-cache-server-sees-the-queues-writes). It runs as an
-    # interactive job, as the servers do, since each compile through the
-    # places' server waits for it while it holds the places' lock.
+    # do (caches.nix;
+    # the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
+    # It runs as an interactive job, as the servers do, since each compile
+    # through the places' server waits for it while it holds the places'
+    # lock.
     (lib.mkIf cfg.caches.enable (
       let
         name = "boomdrive-sccache-places-refresh";

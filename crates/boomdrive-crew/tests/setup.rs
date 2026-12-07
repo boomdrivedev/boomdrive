@@ -1,10 +1,9 @@
-//! crew's side of a drive's setup over stand-in programs (the setup spec;
-//! design Decisions 4, 5 and 11 of the change
-//! a-persons-drive-is-set-up-by-one-command): `hostname`, `gh` and `crew`
-//! are `sh` scripts in a scratch `bin`, each appending its arguments to a
-//! calls file and answering what the test put beside it, so no test runs
-//! the host's programs or reaches the network. Every test runs on a
-//! scratch home, under core.41's neutral names.
+//! crew's side of a drive's setup over stand-in programs: `hostname`,
+//! `gh` and `crew` are `sh` scripts in a scratch `bin`, each appending
+//! its arguments to a calls file and answering what the test put beside
+//! it, so no test runs the host's programs or reaches the network. Every
+//! test runs on a scratch home, under neutral names
+//! (no-private-text-or-real-host-name-in-the-repository).
 
 #![cfg(unix)]
 
@@ -169,7 +168,8 @@ fn not_there(stand: &Stand) {
     );
 }
 
-/// The setup spec's "No state repository".
+/// No state repository: where gh cannot resolve it, it is made private,
+/// and crew runs once.
 #[test]
 fn no_state_repository_is_made_private() {
     let stand = Stand::new();
@@ -198,7 +198,8 @@ fn no_state_repository_is_made_private() {
     assert_eq!(stand.calls("crew").len(), 1);
 }
 
-/// The setup spec's "The state repository there".
+/// The state repository there is left as it is, read by `gh repo view`
+/// alone.
 #[test]
 fn a_state_repository_there_is_left() {
     let stand = Stand::new();
@@ -212,8 +213,9 @@ fn a_state_repository_there_is_left() {
     );
 }
 
-/// The setup spec's "The forge refuses", and a view gh refuses for
-/// another reason.
+/// The forge refuses: gh's refusal to make the state repository, or to
+/// view it for another reason, is carried as the tool's, and crew does
+/// not run.
 #[test]
 fn the_forges_refusal_is_carried() {
     let stand = Stand::new();
@@ -253,8 +255,8 @@ fn the_forges_refusal_is_carried() {
     assert!(stand.calls("crew").is_empty());
 }
 
-/// The setup spec's "crew's answer carried", with the command that
-/// starts crew's agents, and crew run once with task 3.2's arguments.
+/// crew's answer carried as crew printed it, with the command that starts
+/// crew's agents, and crew run once with `drive_set`'s arguments.
 #[test]
 fn crews_answer_is_carried_as_crew_printed_it() {
     let stand = Stand::new();
@@ -285,7 +287,7 @@ fn crews_answer_is_carried_as_crew_printed_it() {
     assert_eq!(stand.calls("crew"), [args.join(" ")]);
 }
 
-/// The setup spec's "crew refuses".
+/// crew refuses: its refusal is carried with its words, as the tool's.
 #[test]
 fn crews_refusal_is_carried() {
     let stand = Stand::new();
@@ -309,8 +311,8 @@ fn crews_refusal_is_carried() {
     );
 }
 
-/// The setup spec's "A host name crew refuses", and "crew missing" on
-/// crew's side.
+/// A host name crew refuses, and crew missing on crew's side, are each
+/// refused as the host's to fix, before gh or crew runs.
 #[test]
 fn a_host_name_crew_refuses() {
     let stand = Stand::new();

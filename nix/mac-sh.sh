@@ -1,14 +1,14 @@
 #!/bin/sh
 # nix:mac-sh: every script of the modules and the packages, which a Mac
-# runs by its /bin/sh, is one macOS's /bin/sh reads (record 0020 as
-# amended on 2026-11-15): nix/modules/activate.sh, which the nix-darwin
-# module's activation runs as `/bin/sh activate.sh`, and
-# nix/packages/launcher.sh, the launcher's script, run by its `#!/bin/sh`.
-# The shell is devenv.nix's bash 3.2.57, the version macOS's /bin/sh is,
-# given by BOOMDRIVE_MAC_SH and the same on every host that runs the gate
-# (core.8). It reads each script in POSIX mode, as /bin/sh does, with
-# `-n`, running none. Each failure is one line, nix: mac-sh: <script>:
-# <what>.
+# runs by its /bin/sh, is one macOS's /bin/sh reads
+# (the-gate-reads-each-mac-script-with-macos-bin-sh):
+# nix/modules/activate.sh, which the nix-darwin module's activation runs
+# as `/bin/sh activate.sh`, and nix/packages/launcher.sh, the launcher's
+# script, run by its `#!/bin/sh`. The shell is devenv.nix's bash 3.2.57,
+# the version macOS's /bin/sh is, given by BOOMDRIVE_MAC_SH and the same
+# on every host that runs the gate (tools-at-their-pinned-versions). It
+# reads each script in POSIX mode, as /bin/sh does, with `-n`, running
+# none. Each failure is one line, nix: mac-sh: <script>: <what>.
 set -eu
 
 if [ -z "${BOOMDRIVE_MAC_SH:-}" ]; then

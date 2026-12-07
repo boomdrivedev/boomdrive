@@ -1,6 +1,5 @@
 # The runner's data folder from a home and an XDG_DATA_HOME, by the
-# runner's own rule, `data_dir` and `xdg` in crates/boomdrive/src/config.rs
-# (the change the-set-names-the-runners-data-folder, design Decision 2):
+# runner's own rule, `data_dir` and `xdg` in crates/boomdrive/src/config.rs:
 # `$XDG_DATA_HOME/boomdrive` where `dataHome` is absolute, else
 # `~/.local/share/boomdrive` under `home`, an empty or relative `dataHome`
 # taken as unset. Each join is Rust's `PathBuf::push`: a `/` added only

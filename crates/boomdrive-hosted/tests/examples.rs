@@ -1,12 +1,11 @@
 //! The spoken version's examples, each a whole message under
 //! `examples/from-runner/` or `examples/to-runner/`, pass their
 //! direction's envelope, and the runner's types read each and write it
-//! back as it was (design Decisions 2, 13 and 14 of
-//! the-runner-dials-the-hosted-control-plane). Version 1's, version 2's
-//! version 3's and version 4's examples still pass their own version's
-//! envelopes (records 0037, 0052, 0053 and 0054). Version 6's examples
-//! pass version 6's envelopes and read into the runner's types, its
-//! `newest_release` among them, while the runner speaks version 5.
+//! back as it was. Version 1's, version 2's, version 3's and version
+//! 4's examples still pass their own version's envelopes. Version 6's
+//! examples pass version 6's envelopes and read into the runner's
+//! types, its `newest_release` among them, while the runner speaks
+//! version 5.
 
 mod common;
 
@@ -18,8 +17,7 @@ use serde::Serialize;
 use serde_json::Value;
 use std::collections::BTreeSet;
 
-/// Every kind a runner sends, and every kind a control plane sends
-/// (design Decision 5).
+/// Every kind a runner sends, and every kind a control plane sends.
 const FROM_RUNNER: [&str; 8] = [
     "enroll",
     "hello",
@@ -88,9 +86,8 @@ fn every_example_passes_its_directions_schema() {
     }
 }
 
-/// The runner-protocol spec's "Every example read and written back":
-/// each of version 5's, a hello and a report each read as the one form
-/// version 5 has.
+/// Every example read and written back: each of version 5's, a hello
+/// and a report each read as the one form version 5 has.
 #[test]
 fn every_example_read_and_written_back() {
     read_and_written_back::<FromRunner>("from-runner", &from_runner());
@@ -111,9 +108,9 @@ fn every_example_read_and_written_back() {
     );
 }
 
-/// The runner-protocol spec's "Every kind has an example": each kind of a
-/// direction is held by one example of it or more, and no example holds
-/// a kind of the other direction's or of none.
+/// Every kind has an example: each kind of a direction is held by one
+/// example of it or more, and no example holds a kind of the other
+/// direction's or of none.
 #[test]
 fn every_kind_has_an_example() {
     for (direction, listed) in [
@@ -132,8 +129,8 @@ fn every_kind_has_an_example() {
     }
 }
 
-/// The runner-protocol spec's "A message refused": either end's
-/// `message_refused` names a message by its id, with words.
+/// A message refused: either end's `message_refused` names a message by
+/// its id, with words.
 #[test]
 fn a_message_refused() {
     let from = example("from-runner", "message_refused.json");
@@ -146,10 +143,9 @@ fn a_message_refused() {
     }
 }
 
-/// The runner-protocol spec's "Enrollment's examples": the examples of
-/// `enroll`, `enrolled` and `enroll_refused` each pass their direction's
-/// envelope, read into their direction's type as their own kind, and
-/// write back equal (design Decision 12).
+/// Enrollment's examples: the examples of `enroll`, `enrolled` and
+/// `enroll_refused` each pass their direction's envelope, read into
+/// their direction's type as their own kind, and write back equal.
 #[test]
 fn enrollments_examples() {
     let value = example("from-runner", "enroll.json");
@@ -187,9 +183,8 @@ fn enrollments_examples() {
     assert_eq!(serde_json::to_value(&refused).unwrap(), value, "{name}");
 }
 
-/// The runner-protocol spec's "A terminal's messages": an example of each
-/// terminal kind, and of a frame with and without a redraw, passes its
-/// direction's envelope (design Decision 10).
+/// A terminal's messages: an example of each terminal kind, and of a
+/// frame with and without a redraw, passes its direction's envelope.
 #[test]
 fn a_terminals_messages() {
     let from = from_runner();
@@ -221,10 +216,10 @@ fn a_terminals_messages() {
     assert_eq!(redraws, [false, true], "a frame without and with a redraw");
 }
 
-/// The runner-protocol spec's "Version 1's examples still pass": each
-/// example of version 1 passes its direction's envelope of version 1,
-/// which the runner no longer speaks and a control plane may still take
-/// (core.42; record 0037).
+/// Version 1's examples still pass: each example of version 1 passes
+/// its direction's envelope of version 1, which the runner no longer
+/// speaks and a control plane may still take
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn version_1s_examples_still_pass() {
     let directions = [
@@ -248,10 +243,10 @@ fn version_1s_examples_still_pass() {
     }
 }
 
-/// The runner-protocol spec's "Version 2's examples still pass": each
-/// example of version 2 passes its direction's envelope of version 2,
-/// which the runner no longer speaks and a control plane may still take
-/// (core.42; record 0052).
+/// Version 2's examples still pass: each example of version 2 passes
+/// its direction's envelope of version 2, which the runner no longer
+/// speaks and a control plane may still take
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn version_2s_examples_still_pass() {
     let directions = [
@@ -275,10 +270,10 @@ fn version_2s_examples_still_pass() {
     }
 }
 
-/// The runner-protocol spec's "Version 3's examples still pass": each
-/// example of version 3 passes its direction's envelope of version 3,
-/// which the runner no longer speaks and a control plane may still take
-/// (core.42; record 0053).
+/// Version 3's examples still pass: each example of version 3 passes
+/// its direction's envelope of version 3, which the runner no longer
+/// speaks and a control plane may still take
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn version_3s_examples_still_pass() {
     let v3 = common::V3;
@@ -303,10 +298,10 @@ fn version_3s_examples_still_pass() {
     }
 }
 
-/// The runner-protocol spec's "Version 4's examples still pass": each
-/// example of version 4 passes its direction's envelope of version 4,
-/// which the runner no longer speaks and a control plane may still take
-/// (core.42; record 0054).
+/// Version 4's examples still pass: each example of version 4 passes
+/// its direction's envelope of version 4, which the runner no longer
+/// speaks and a control plane may still take
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn version_4s_examples_still_pass() {
     let v4 = common::V4;
@@ -331,11 +326,10 @@ fn version_4s_examples_still_pass() {
     }
 }
 
-/// The runner-protocol spec's "A token's Debug names its end alone"
-/// (design Decision 4 of a-cloud-host-gets-its-github-tokens-from-the-cloud;
-/// core.4): version 5's `forge_token_given.json`, read into its type and
-/// written with `{:?}`, names its ask, its repository and its end, and no
-/// character of its token: the text is the same whatever the token is.
+/// A token's Debug names its end alone: version 5's
+/// `forge_token_given.json`, read into its type and written with
+/// `{:?}`, names its ask, its repository and its end, and no character
+/// of its token: the text is the same whatever the token is.
 #[test]
 fn a_tokens_debug_names_its_end_alone() {
     let given = example("to-runner", "forge_token_given.json");
@@ -364,14 +358,13 @@ fn a_tokens_debug_names_its_end_alone() {
     );
 }
 
-/// The runner-protocol spec's "Version 6's examples read": each example
-/// of version 6 passes its direction's envelope of version 6, reads into
-/// the runner's types and writes back equal, and `newest_release.json`
-/// reads as a newest release naming its version; a `newest_release` that
-/// names a field version 6 does not, names no version, or names one that
-/// is no release's, fails version 6's envelope, as does any of them under
-/// version 5 (design Decision 1 of
-/// protocol-version-6-names-the-newest-release).
+/// Version 6's examples read: each example of version 6 passes its
+/// direction's envelope of version 6, reads into the runner's types and
+/// writes back equal, and `newest_release.json` reads as a newest
+/// release naming its version; a `newest_release` that names a field
+/// version 6 does not, names no version, or names one that is no
+/// release's, fails version 6's envelope, as does any of them under
+/// version 5.
 #[test]
 fn version_6s_examples_read() {
     let (v5, v6) = (common::V5, common::V6);
@@ -423,14 +416,12 @@ fn version_6s_examples_read() {
     }
 }
 
-/// The runner-protocol spec's "Version 7's examples read": each example
-/// of version 7 passes its direction's envelope of version 7, reads into
-/// the runner's types and writes back equal, and its hellos name each of
-/// their repositories' statuses once; a hello of version 7 with no
-/// `repository_statuses`, a status of a form version 7 does not name, a
-/// status that names the clone's folder, and any hello of version 7 under
-/// version 6 fail (design Decision 1 of
-/// protocol-version-7-carries-the-binding).
+/// Version 7's examples read: each example of version 7 passes its
+/// direction's envelope of version 7, reads into the runner's types and
+/// writes back equal, and its hellos name each of their repositories'
+/// statuses once; a hello of version 7 with no `repository_statuses`, a
+/// status of a form version 7 does not name, a status that names the
+/// clone's folder, and any hello of version 7 under version 6 fail.
 #[test]
 fn version_7s_examples_read() {
     let (v6, v7) = (common::V6, common::V7);

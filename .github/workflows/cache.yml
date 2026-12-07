@@ -1,16 +1,16 @@
-# The workflow `cache` (record 0020, core.47, design Decision 5): every
-# package the flake gives, the runner's among them, built for each system on
-# GitHub's hosted runner of that system and pushed to the family's cache,
-# boomdrive on Cachix, once for each release, at its tag v*, which the
-# workflow release runs it at, and by hand; no push of a branch runs it, so
-# a release never waits behind a second build of the same work. main holds
-# only what the gate passed, and a release's tag is cut from it. The cache's token is read from 1Password
-# through a service account whose token is the one secret of the
-# environment cachix, which admits main and tags v* alone. Beside the
-# systems' builds, the job boot (aarch64-linux) boots a NixOS system with
-# the module on aarch64-linux, its guest emulated on GitHub's arm runner,
-# which gives no KVM (record 0020 as amended on 2026-11-14): its check on
-# a commit is what a box's pin reads. The nix project's test holds this
+# The workflow `cache` (the-set-reaches-a-host-from-the-familys-cache):
+# every package the flake gives, the runner's among them, built for each
+# system on GitHub's hosted runner of that system and pushed to the
+# family's cache, boomdrive on Cachix, once for each release, at its tag
+# v*, which the workflow release runs it at, and by hand; no push of a
+# branch runs it, so a release never waits behind a second build of the
+# same work. main holds only what the gate passed, and a release's tag is
+# cut from it. The cache's token is read from 1Password through a service
+# account whose token is the one secret of the environment cachix, which
+# admits main and tags v* alone. Beside the systems' builds, the job boot
+# (aarch64-linux) boots a NixOS system with the module on aarch64-linux,
+# its guest emulated on GitHub's arm runner, which gives no KVM: its check
+# on a commit is what a box's pin reads. The nix project's test holds this
 # file to the flake (nix/tests/workflow.nix).
 name: cache
 
@@ -51,10 +51,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     steps:
       # The x64 image's toolchains leave the store and the builds too
-      # little of / for the set (record 0020 as amended on 2026-11-13):
-      # before Nix is installed, its trees that no package's build uses
-      # and dpkg does not own are removed. The arm64 and macOS images
-      # leave room, so their jobs remove nothing.
+      # little of / for the set: before Nix is installed, its trees that
+      # no package's build uses and dpkg does not own are removed. The
+      # arm64 and macOS images leave room, so their jobs remove nothing.
       - name: Free the runner's disk for the store
         if: matrix.system == 'x86_64-linux'
         run: |
@@ -143,11 +142,12 @@ jobs:
 
   # The boot, the flake's checks.aarch64-linux.boot (nix/boot.nix), at
   # every run, on aarch64-linux alone, the system the boxes run, its guest
-  # emulated by QEMU (record 0020 as amended on 2026-11-14). A box takes
-  # only a commit whose boot passed. It waits on no other job, substitutes
-  # what the family's cache holds and builds the rest, reads no token of
-  # the cache's, under no environment, and pushes nothing. Its log holds
-  # the driver's, each wait's time and the whole script's among it.
+  # emulated by QEMU. A box takes only a commit whose boot passed
+  # (the-boot-starts-a-place-before-a-set-reaches-a-box). It waits on no
+  # other job, substitutes what the family's cache holds and builds the
+  # rest, reads no token of the cache's, under no environment, and pushes
+  # nothing. Its log holds the driver's, each wait's time and the whole
+  # script's among it.
   boot:
     name: boot (aarch64-linux)
     runs-on: ubuntu-24.04-arm

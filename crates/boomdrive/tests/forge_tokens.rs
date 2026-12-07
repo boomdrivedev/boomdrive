@@ -1,7 +1,7 @@
-//! The Boomdrive App's tokens (the forge-tokens spec; record 0007 as
-//! amended on 2026-11-11; core.33): a mint from the App's key, over a fake
-//! of GitHub's API on the loopback address (design Decision 9). No test
-//! reaches the network, and each test binary makes its own key (core.4).
+//! The Boomdrive App's tokens: a mint from the App's key, over a fake of
+//! GitHub's API on the loopback address, and a cloud host's tokens asked
+//! of its control plane. No test reaches the network, and each test binary
+//! makes its own key (no-credential-in-the-repository).
 
 mod common;
 mod fakes;
@@ -42,10 +42,9 @@ fn over_http(github: &GitHub, limit: Duration) -> Forge {
     Forge::over(Box::new(Https::at(&github.url).calling_for(limit)))
 }
 
-/// The forge-tokens spec's "A token for one repository", over HTTP: the
-/// contract of the forge's `Https` with GitHub's API, its two calls, their
-/// methods, paths, headers' JWT and body, and the token read from the
-/// answer.
+/// A token for one repository, over HTTP: the contract of the forge's
+/// `Https` with GitHub's API, its two calls, their methods, paths,
+/// headers' JWT and body, and the token read from the answer.
 #[test]
 fn a_token_is_bought_for_its_repository_alone() {
     let scratch = Scratch::new();
@@ -84,7 +83,8 @@ fn a_token_is_bought_for_its_repository_alone() {
     }
 }
 
-/// The forge-tokens spec's "The App is not installed".
+/// The App is not installed: the mint answers so after GitHub's one call
+/// for the installation, and no token is made.
 #[test]
 fn the_app_not_installed_is_its_own_answer() {
     let scratch = Scratch::new();
@@ -106,7 +106,9 @@ fn the_app_not_installed_is_its_own_answer() {
     assert!(github.tokens().is_empty());
 }
 
-/// The forge-tokens spec's "A key others may read".
+/// A key others may read: the mint is refused as the host's to fix,
+/// naming the key file, its mode and `chmod 600`, and GitHub is not
+/// called.
 #[test]
 fn a_key_others_may_read_calls_no_one() {
     let scratch = Scratch::new();
@@ -129,7 +131,8 @@ fn a_key_others_may_read_calls_no_one() {
     assert!(github.requests().is_empty());
 }
 
-/// The forge-tokens spec's "A key file that is no key".
+/// A key file that is no key: the mint is refused as the host's to fix,
+/// naming the file, and GitHub is not called.
 #[test]
 fn a_key_file_that_is_no_key_calls_no_one() {
     let scratch = Scratch::new();
@@ -157,9 +160,8 @@ fn a_key_file_that_is_no_key_calls_no_one() {
     assert!(github.requests().is_empty());
 }
 
-/// The forge-tokens spec's "GitHub refuses the App": named by its call,
-/// status and message, the words holding neither the JWT nor any line of
-/// the key.
+/// GitHub refuses the App: the refusal names its call, status and
+/// message, its words holding neither the JWT nor any line of the key.
 #[test]
 fn a_refused_mint_names_github_and_holds_no_secret() {
     let scratch = Scratch::new();
@@ -194,7 +196,8 @@ fn a_refused_mint_names_github_and_holds_no_secret() {
     }
 }
 
-/// The forge-tokens spec's "GitHub's API never answers".
+/// GitHub's API never answers: the mint is stopped at its limit and
+/// refused, not as the host's to fix, saying GitHub could not be reached.
 #[test]
 fn a_silent_api_is_stopped_at_its_limit() {
     let scratch = Scratch::new();
@@ -286,7 +289,8 @@ fn the_answer(output: &str, token: &str) {
     assert!(output.ends_with('\n'), "{output}");
 }
 
-/// The forge-tokens spec's "A served repository".
+/// A served repository: a `get` mints its token and writes the answer on
+/// standard output alone.
 #[test]
 fn a_get_gives_a_served_repositorys_token_on_standard_output_alone() {
     let scratch = Scratch::new();
@@ -314,7 +318,8 @@ fn a_get_gives_a_served_repositorys_token_on_standard_output_alone() {
     );
 }
 
-/// The forge-tokens spec's "A repository the local layer adds".
+/// A repository the local layer adds is served, its token minted for it
+/// alone.
 #[test]
 fn a_repository_the_local_layer_adds_is_served() {
     let scratch = Scratch::new();
@@ -342,7 +347,7 @@ fn a_repository_the_local_layer_adds_is_served() {
     assert_eq!(github.requests()[1].body, r#"{"repositories":["sluice"]}"#);
 }
 
-/// The forge-tokens spec's "Each get mints".
+/// Each get mints: two `get`s give two tokens, each minted afresh.
 #[test]
 fn each_get_mints() {
     let scratch = Scratch::new();
@@ -386,7 +391,7 @@ fn refused_with(asked: (Result<(), Refused>, String), words: &str) {
     );
 }
 
-/// The forge-tokens spec's "A repository no drive serves".
+/// A repository no drive serves is refused, and GitHub is not called.
 #[test]
 fn a_repository_no_drive_serves_is_refused() {
     let scratch = Scratch::new();
@@ -406,7 +411,8 @@ fn a_repository_no_drive_serves_is_refused() {
     assert!(github.requests().is_empty());
 }
 
-/// The forge-tokens spec's "Another host", and another protocol.
+/// Another host, or another protocol than https, is refused; the host's
+/// name is matched whatever its case.
 #[test]
 fn another_host_is_refused() {
     let scratch = Scratch::new();
@@ -443,7 +449,8 @@ fn another_host_is_refused() {
     assert_eq!(answered, Ok(()));
 }
 
-/// The forge-tokens spec's "No path", and a path that is no address.
+/// A request with no path, or with a path that is no repository's
+/// address, is refused, and GitHub is not called.
 #[test]
 fn a_request_with_no_path_is_refused() {
     let scratch = Scratch::new();
@@ -467,7 +474,8 @@ fn a_request_with_no_path_is_refused() {
     assert!(github.requests().is_empty());
 }
 
-/// The forge-tokens spec's "The App is not installed on the repository".
+/// A repository the App is not installed on is refused, saying to install
+/// the app on it.
 #[test]
 fn a_repository_the_app_is_not_installed_on_is_refused() {
     let scratch = Scratch::new();
@@ -486,7 +494,8 @@ fn a_repository_the_app_is_not_installed_on_is_refused() {
     assert_eq!(github.calls(), ["GET /repos/agentplot/flume/installation"]);
 }
 
-/// The forge-tokens spec's "A token erased and asked for again".
+/// A token erased and asked for again: the erase revokes nothing and
+/// prints nothing, and the next `get` mints afresh.
 #[test]
 fn an_erase_revokes_nothing_and_the_next_get_mints_afresh() {
     let scratch = Scratch::new();
@@ -556,7 +565,9 @@ fn files(dir: &Path) -> Vec<PathBuf> {
     found
 }
 
-/// The forge-tokens spec's "Nothing is left behind".
+/// Nothing is left behind: a `get` and a refused `get` leave the data and
+/// configuration directories as they were, and the refusal holds no
+/// token.
 #[test]
 fn nothing_is_left_behind() {
     let scratch = Scratch::new();
@@ -619,7 +630,8 @@ fn refusal(output: &std::process::Output) -> (Option<i32>, String, String) {
     )
 }
 
-/// The forge-tokens spec's "git asks it to store".
+/// git asks it to store: `store` is a usage error, exit 2, with nothing on
+/// standard output.
 #[test]
 fn a_store_is_a_usage_error() {
     let scratch = Scratch::new();
@@ -632,7 +644,8 @@ fn a_store_is_a_usage_error() {
     assert!(stderr.contains("forge-token"), "{stderr}");
 }
 
-/// The forge-tokens spec's "No [forge]".
+/// No `[forge]` and no control plane that holds the App: exit 2, naming
+/// what the configuration lacks.
 #[test]
 fn no_forge_must_be_fixed() {
     let scratch = Scratch::new();
@@ -648,7 +661,8 @@ fn no_forge_must_be_fixed() {
     );
 }
 
-/// The forge-tokens spec's "A configuration it cannot read".
+/// A configuration it cannot read: exit 2, with one line naming the
+/// file.
 #[test]
 fn a_configuration_it_cannot_read_must_be_fixed() {
     let scratch = Scratch::new();
@@ -678,7 +692,7 @@ fn hosted() -> String {
 /// `boomdrive forge-token <operation>` answered in-process on a cloud
 /// host, its forge asking `tokens`, as the control plane's, with `request`
 /// as its standard input, under the scratch host's configuration: what it
-/// answered, and what it wrote on its standard output (Task notes 4.3).
+/// answered, and what it wrote on its standard output.
 fn ask_a_cloud_host(
     scratch: &Scratch,
     tokens: &boomdrive_control::fake::Tokens,
@@ -722,9 +736,8 @@ fn the_cloud_answer(secret: &str) -> String {
     format!("username=x-access-token\npassword={secret}\npassword_expiry_utc=1795006800\n")
 }
 
-/// The forge-tokens spec's "A get on a cloud host": the three lines with
-/// the control plane's token and its end in Unix seconds, nothing else,
-/// and an answer.
+/// A get on a cloud host: the three lines with the control plane's token
+/// and its end in Unix seconds, nothing else, and an answer.
 #[test]
 fn a_get_on_a_cloud_host() {
     let scratch = Scratch::new();
@@ -751,8 +764,8 @@ fn a_get_on_a_cloud_host() {
     assert_eq!(tokens.asks("agentplot/flume"), 1);
 }
 
-/// The forge-tokens spec's "Each get on a cloud host asks": two `get`s ask
-/// the control plane twice, and each gives the token it was given.
+/// Each get on a cloud host asks: two `get`s ask the control plane twice,
+/// and each gives the token it was given.
 #[test]
 fn each_get_on_a_cloud_host_asks() {
     let scratch = Scratch::new();
@@ -780,8 +793,8 @@ fn each_get_on_a_cloud_host_asks() {
     assert_eq!(tokens.asks("agentplot/flume"), 2);
 }
 
-/// The forge-tokens spec's "A repository no drive serves on a cloud host":
-/// refused naming `someone/else`, and the control plane not asked.
+/// A repository no drive serves on a cloud host: refused naming
+/// `someone/else`, and the control plane not asked.
 #[test]
 fn a_repository_no_drive_serves_on_a_cloud_host() {
     let scratch = Scratch::new();
@@ -797,8 +810,8 @@ fn a_repository_no_drive_serves_on_a_cloud_host() {
     assert_eq!(tokens.asks("someone/else"), 0);
 }
 
-/// The forge-tokens spec's "An erase on a cloud host": nothing printed, an
-/// answer, and the control plane not asked.
+/// An erase on a cloud host: nothing printed, an answer, and the control
+/// plane not asked.
 #[test]
 fn an_erase_on_a_cloud_host() {
     let scratch = Scratch::new();
@@ -817,9 +830,9 @@ fn an_erase_on_a_cloud_host() {
     assert_eq!(tokens.asks("agentplot/flume"), 0);
 }
 
-/// The forge-tokens spec's "The App not installed on a cloud host": refused,
-/// not the host's to fix, saying to install the app on `agentplot/flume`
-/// and holding the control plane's words.
+/// The App not installed on a cloud host: refused, not the host's to fix,
+/// saying to install the app on `agentplot/flume` and holding the control
+/// plane's words.
 #[test]
 fn the_app_not_installed_on_a_cloud_host() {
     let scratch = Scratch::new();
@@ -857,8 +870,8 @@ fn the_app_not_installed_on_a_cloud_host() {
     );
 }
 
-/// The forge-tokens spec's "A cloud host's refusal": refused, not the
-/// host's to fix, in one line holding the control plane's words.
+/// A cloud host's refusal: refused, not the host's to fix, in one line
+/// holding the control plane's words.
 #[test]
 fn a_cloud_hosts_refusal() {
     let scratch = Scratch::new();
@@ -892,10 +905,10 @@ fn a_cloud_hosts_refusal() {
     assert!(!refused.words.contains('\n'), "one line: {}", refused.words);
 }
 
-/// The forge-tokens spec's "Nothing is left behind on a cloud host": a
-/// `get` given the control plane's token, then a `get` the control plane
-/// refuses, leave the scratch host's data and configuration directories as
-/// they were, and no refusal holds the token.
+/// Nothing is left behind on a cloud host: a `get` given the control
+/// plane's token, then a `get` the control plane refuses, leave the
+/// scratch host's data and configuration directories as they were, and no
+/// refusal holds the token.
 #[test]
 fn nothing_is_left_behind_on_a_cloud_host() {
     let scratch = Scratch::new();
@@ -932,13 +945,13 @@ fn nothing_is_left_behind_on_a_cloud_host() {
     assert_eq!((files(&scratch.data()), files(&config_dir)), before);
 }
 
-/// The forge-tokens spec's "A cloud host with no partition's key", by the
-/// binary on the scratch host, its stub `systemd-creds` first on its
-/// `PATH`, so no real store is reached (Task notes 4.3): the hosted control
-/// plane at a loopback port with nothing on it, its partition `home` served
-/// `agentplot/flume` and no key of `home` in the host's store, so it exits
-/// 2, with nothing on standard output and one line naming
-/// the command that enrolls `home`, `--drive home` with its repositories.
+/// A cloud host with no partition's key, by the binary on the scratch
+/// host, its stub `systemd-creds` first on its `PATH`, so no real store is
+/// reached: the hosted control plane at a loopback port with nothing on
+/// it, its partition `home` served `agentplot/flume` and no key of `home`
+/// in the host's store, so it exits 2, with nothing on standard output and
+/// one line naming the command that enrolls `home`, `--drive home` with
+/// its repositories.
 #[test]
 fn a_cloud_host_with_no_partitions_key() {
     let scratch = Scratch::new();
@@ -981,8 +994,8 @@ fn a_cloud_host_with_no_partitions_key() {
     assert!(stderr.contains("--drive home --repository "), "{stderr}");
 }
 
-/// The forge-tokens spec's "A repository no drive serves", by the binary,
-/// whose `--config` names the file.
+/// A repository no drive serves, refused by the binary, whose `--config`
+/// names the file: exit 1, with one line naming the repository.
 #[test]
 fn the_binary_refuses_a_repository_no_drive_serves() {
     let scratch = Scratch::new();
@@ -1018,9 +1031,8 @@ fn token_of(asked: &Asked) -> String {
     }
 }
 
-/// The forge-tokens spec's "A token kept across passes", asked of the
-/// forge: the token is given again, and no App named gives the host's
-/// own helpers.
+/// A token kept across passes, asked of the forge: the token is given
+/// again, and no App named gives the host's own helpers.
 #[test]
 fn a_token_is_given_again_until_five_minutes_before_its_end() {
     let scratch = Scratch::new();
@@ -1046,7 +1058,8 @@ fn a_token_is_given_again_until_five_minutes_before_its_end() {
     assert_eq!(github.tokens().len(), 1);
 }
 
-/// The forge-tokens spec's "A token near its end".
+/// A token near its end, four minutes from it, is bought again at each
+/// ask.
 #[test]
 fn a_token_near_its_end_is_bought_again() {
     let scratch = Scratch::new();
@@ -1079,7 +1092,8 @@ fn a_dropped_token_is_bought_again() {
     assert_eq!(github.tokens(), [first, second]);
 }
 
-/// The forge-tokens spec's "Another App".
+/// Another App drops every token: an ask under another App's key mints
+/// afresh, signed by that key.
 #[test]
 fn another_app_drops_every_token() {
     let scratch = Scratch::new();
@@ -1109,7 +1123,8 @@ fn another_app_drops_every_token() {
     );
 }
 
-/// The forge-tokens spec's "The App's absence kept".
+/// The App's absence kept: where the App is not installed, a second ask
+/// gives no credential and calls GitHub no more.
 #[test]
 fn the_apps_absence_is_kept() {
     let scratch = Scratch::new();
@@ -1129,8 +1144,8 @@ fn the_apps_absence_is_kept() {
 }
 
 /// A forge asking `tokens`, a control plane's that holds the App, as a
-/// cloud host's runner makes it (design Decision 8 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// cloud host's runner makes it: it asks in place of minting, whatever
+/// `[forge]` names.
 fn asking(tokens: &boomdrive_control::fake::Tokens) -> Forge {
     Forge::asking(Box::new(tokens.clone()))
 }
@@ -1149,9 +1164,9 @@ fn ask_a_cloud_host_for_flume(forge: &Forge) -> Asked {
     forge.credential(None, &address("agentplot/flume"))
 }
 
-/// The forge-tokens spec's "A cloud host's token kept across passes": the
-/// control plane's token, ending in an hour, is given again, and the
-/// control plane is asked once.
+/// A cloud host's token kept across passes: the control plane's token,
+/// ending in an hour, is given again, and the control plane is asked
+/// once.
 #[test]
 fn a_cloud_hosts_token_is_kept_across_passes() {
     let tokens = boomdrive_control::fake::Tokens::new();
@@ -1170,8 +1185,8 @@ fn a_cloud_hosts_token_is_kept_across_passes() {
     assert_eq!(tokens.asks("agentplot/flume"), 1);
 }
 
-/// The forge-tokens spec's "A cloud host's token near its end": the
-/// control plane's token ends in four minutes, so it is asked each time.
+/// A cloud host's token near its end: the control plane's token ends in
+/// four minutes, so it is asked each time.
 #[test]
 fn a_cloud_hosts_token_near_its_end_is_asked_again() {
     let tokens = boomdrive_control::fake::Tokens::new();
@@ -1191,9 +1206,9 @@ fn a_cloud_hosts_token_near_its_end_is_asked_again() {
     assert_eq!(tokens.asks("agentplot/flume"), 2);
 }
 
-/// The forge-tokens spec's "A cloud host's refusal kept not at all": the
-/// control plane refuses `agentplot/flume`'s token, so each ask gives no
-/// credential with its words, and the control plane is asked each time.
+/// A cloud host's refusal kept not at all: the control plane refuses
+/// `agentplot/flume`'s token, so each ask gives no credential with its
+/// words, and the control plane is asked each time.
 #[test]
 fn a_cloud_hosts_refusal_is_kept_not_at_all() {
     let tokens = boomdrive_control::fake::Tokens::new();
@@ -1217,10 +1232,9 @@ fn a_cloud_hosts_refusal_is_kept_not_at_all() {
     assert_eq!(tokens.asks("agentplot/flume"), 2);
 }
 
-/// The forge-tokens spec's "The control plane's word kept": the control
-/// plane says the App's installation does not cover `agentplot/flume`, so
-/// each ask gives no credential and no words, and the control plane is
-/// asked once.
+/// The control plane's word kept: the control plane says the App's
+/// installation does not cover `agentplot/flume`, so each ask gives no
+/// credential and no words, and the control plane is asked once.
 #[test]
 fn the_control_planes_word_that_the_app_is_not_installed_is_kept() {
     let tokens = boomdrive_control::fake::Tokens::new();
@@ -1243,13 +1257,13 @@ fn the_control_planes_word_that_the_app_is_not_installed_is_kept() {
     assert_eq!(tokens.asks("agentplot/flume"), 1);
 }
 
-/// The forge-tokens spec's "crew's repository and a cloud's side by
-/// side": the account `own` under crew keeps `agentplot/flume` and the
-/// account `cloud` under the hosted control plane keeps `example/app`.
-/// The hosted plane's forge tokens are opened for `example/app` alone, so
-/// `example/app`'s token is asked of it, and `agentplot/flume`'s is not:
-/// it is minted, and with no `[forge]` named here, refused as the host's to
-/// fix, naming `[forge]` (record 0054; core.33).
+/// crew's repository and a cloud's side by side: the account `own` under
+/// crew keeps `agentplot/flume` and the account `cloud` under the hosted
+/// control plane keeps `example/app`. Each repository's token comes from
+/// its own account's control plane. The hosted plane's forge tokens are
+/// opened for `example/app` alone, so `example/app`'s token is asked of
+/// it, and `agentplot/flume`'s is not: it is minted, and with no `[forge]`
+/// named here, refused as the host's to fix, naming `[forge]`.
 #[test]
 fn crews_repository_and_a_clouds_side_by_side() {
     let text = "accounts.own.control_plane = \"crew\"\n\

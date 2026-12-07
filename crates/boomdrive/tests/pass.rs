@@ -1,10 +1,9 @@
-//! One control pass end to end (design Decisions 5, 7, 9, 17 and 18;
-//! Task notes 9.3): crew's implementation over a state repository on the
-//! scratch forge, a stub `flume` answering as Flume 0.4.1 answered, and
-//! the sibling's clones. crew's start of `a` and `b`, `b` after `a`,
-//! writes two launch requests of a kit's work naming no host or stream.
-//! The first pass claims both, launches `a` and holds `b`; once Flume's
-//! status says `a` landed, the next pass launches `b`.
+//! One control pass end to end: crew's implementation over a state
+//! repository on the scratch forge, a stub `flume` answering as Flume
+//! 0.4.1 answered, and the sibling's clones. crew's start of `a` and `b`,
+//! `b` after `a`, writes two launch requests of a kit's work naming no
+//! host or stream. The first pass claims both, launches `a` and holds
+//! `b`; once Flume's status says `a` landed, the next pass launches `b`.
 //!
 //! Flume's own answers line up: `launch.json` launched `fix--parser`, and
 //! `status.json` lists `fix--parser`'s record once it landed and was
@@ -85,8 +84,7 @@ impl Host {
             tools: FakeTools::default(),
         };
         // The stub `flume` prints nothing for `--version`, which the hello
-        // reads as missing: its launches are tried as before (design
-        // Decision 5).
+        // reads as missing: its launches are tried all the same.
         host.tools.reads(
             "flume",
             ToolVersion::Missing("flume --version printed nothing".to_string()),

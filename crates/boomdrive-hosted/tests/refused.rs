@@ -1,7 +1,6 @@
-//! What version 4 refuses (design Decision 14 of
-//! the-runner-dials-the-hosted-control-plane): each case a valid example
-//! altered, checked against its direction's envelope, refused, and named
-//! in its assertion.
+//! What version 4 refuses: each case a valid example altered, checked
+//! against its direction's envelope, refused, and named in its
+//! assertion.
 
 mod common;
 
@@ -18,8 +17,8 @@ fn altered(direction: &str, name: &str, alter: impl FnOnce(&mut Value)) -> Value
     value
 }
 
-/// The runner-protocol spec's "A message with no id": every message
-/// carries an id of its own, of 1 to 128 letters, digits and `._:/-`.
+/// A message with no id: every message carries an id of its own, of 1
+/// to 128 letters, digits and `._:/-`.
 #[test]
 fn a_message_with_no_id() {
     let validator = from_runner();
@@ -39,11 +38,11 @@ fn a_message_with_no_id() {
     }
 }
 
-/// The runner-protocol spec's "A message of another version": every
-/// message of a version names it, so a hello naming 6 is no message of
-/// version 7 and one naming 7 none of version 6, and each older pair
-/// likewise; and one naming any other number, or the version as text, is
-/// none of the version spoken (core.42; records 0052, 0053 and 0054).
+/// A message of another version: every message of a version names it,
+/// so a hello naming 6 is no message of version 7 and one naming 7 none
+/// of version 6, and each older pair likewise; and one naming any other
+/// number, or the version as text, is none of the version spoken
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn a_message_of_another_version() {
     let validator = from_runner();
@@ -93,8 +92,8 @@ fn a_message_of_another_version() {
     }
 }
 
-/// The runner-protocol spec's "A body of two kinds, or of none": a body
-/// holds exactly one kind version 4 has.
+/// A body of two kinds, or of none: a body holds exactly one kind
+/// version 4 has.
 #[test]
 fn a_body_of_two_kinds_or_of_none() {
     let validator = from_runner();
@@ -123,9 +122,9 @@ fn a_body_of_two_kinds_or_of_none() {
     );
 }
 
-/// The runner-protocol spec's "A body of the other direction": each
-/// direction's envelope takes its own kinds alone, so each example of a
-/// kind one direction alone sends is refused as the other's.
+/// A body of the other direction: each direction's envelope takes its
+/// own kinds alone, so each example of a kind one direction alone sends
+/// is refused as the other's.
 #[test]
 fn a_body_of_the_other_direction() {
     refused(
@@ -156,9 +155,9 @@ fn a_body_of_the_other_direction() {
     }
 }
 
-/// The runner-protocol spec's "Enrollment's kinds in the other direction":
-/// an `enroll` is a runner's alone, and `enrolled` and `enroll_refused` a
-/// control plane's alone, so each is refused as the other's.
+/// Enrollment's kinds in the other direction: an `enroll` is a runner's
+/// alone, and `enrolled` and `enroll_refused` a control plane's alone,
+/// so each is refused as the other's.
 #[test]
 fn enrollments_kinds_in_the_other_direction() {
     let enroll = example("from-runner", "enroll.json");
@@ -179,9 +178,7 @@ fn enrollments_kinds_in_the_other_direction() {
     }
 }
 
-/// The runner-protocol spec's "A forge token's kinds in the other
-/// direction" (design Decision 2 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud): version 4's
+/// A forge token's kinds in the other direction: version 4's
 /// `forge_token` is a runner's alone, and its `forge_token_given` and
 /// `forge_token_refused` a control plane's alone.
 #[test]
@@ -202,10 +199,10 @@ fn a_forge_tokens_kinds_in_the_other_direction() {
     }
 }
 
-/// The runner-protocol spec's "An enroll unsigned, or holding a token": an
-/// `enroll` holds the key's signature, the key is 32 bytes and the
-/// signature 64, and no `enroll` holds a token, which is the request's
-/// bearer (core.4, core.31). The runner's types read no token either.
+/// An enroll unsigned, or holding a token: an `enroll` holds the key's
+/// signature, the key is 32 bytes and the signature 64, and no `enroll`
+/// holds a token, which is the request's bearer. The runner's types
+/// read no token either.
 #[test]
 fn an_enroll_unsigned_or_holding_a_token() {
     let validator = from_runner();
@@ -253,9 +250,9 @@ fn an_enroll_unsigned_or_holding_a_token() {
     );
 }
 
-/// The runner-protocol spec's "A field the version does not name": every
-/// object version 4 names is closed, at every depth. The runner's types
-/// read no such field of version 4's own objects either.
+/// A field the version does not name: every object version 4 names is
+/// closed, at every depth. The runner's types read no such field of
+/// version 4's own objects either.
 #[test]
 fn a_field_the_version_does_not_name() {
     let from = from_runner();
@@ -382,8 +379,8 @@ fn a_field_the_version_does_not_name() {
     );
 }
 
-/// The runner-protocol spec's "An act's outcome": an act or a command is
-/// done or refused, never launched.
+/// An act's outcome: an act or a command is done or refused, never
+/// launched.
 #[test]
 fn an_acts_outcome() {
     let validator = from_runner();
@@ -406,8 +403,8 @@ fn an_acts_outcome() {
     );
 }
 
-/// The runner-protocol spec's "A preview's outcome": what the runner
-/// answered of a preview is held, done or refused, never launched.
+/// A preview's outcome: what the runner answered of a preview is held,
+/// done or refused, never launched.
 #[test]
 fn a_previews_outcome() {
     let validator = from_runner();
@@ -423,8 +420,8 @@ fn a_previews_outcome() {
     );
 }
 
-/// The runner-protocol spec's "A report with no previews": every report
-/// of version 4 holds its `previews`, empty where it answered none.
+/// A report with no previews: every report of version 4 holds its
+/// `previews`, empty where it answered none.
 #[test]
 fn a_report_with_no_previews() {
     let validator = from_runner();
@@ -437,8 +434,7 @@ fn a_report_with_no_previews() {
     refused(&validator, &unpreviewed, "a report with no previews");
 }
 
-/// The fields of sluice's preview no copy holds, nor its status's copy
-/// (design Decision 4 of the-hosted-protocol-carries-land-and-preview).
+/// The fields of sluice's preview no copy holds, nor its status's copy.
 const PREVIEW_OUTPUT: &[&str] = &[
     "output",
     "checkout",
@@ -448,10 +444,10 @@ const PREVIEW_OUTPUT: &[&str] = &[
     "release_failed",
 ];
 
-/// The runner-protocol spec's "A preview's output": neither a preview's
-/// copy nor its status's copy holds its command's output, its checkout,
-/// its names, its ports, its exit or whether its release failed (core.11,
-/// core.27, core.55).
+/// A preview's output: neither a preview's copy nor its status's copy
+/// holds its command's output, its checkout, its names, its ports, its
+/// exit or whether its release failed
+/// (a-tools-store-holds-no-repository-content).
 #[test]
 fn a_previews_output() {
     let validator = from_runner();
@@ -473,8 +469,8 @@ fn a_previews_output() {
     }
 }
 
-/// The runner-protocol spec's "A reported with no report named": a
-/// reported names the report message it answers.
+/// A reported with no report named: a reported names the report message
+/// it answers.
 #[test]
 fn a_reported_with_no_report_named() {
     let validator = to_runner();
@@ -511,10 +507,9 @@ type Holding = (&'static str, &'static str, fn(&mut Value));
 /// answer once its stall's end is added, as [`stalled`] makes it.
 const STALLED: &str = "a stalled place";
 
-/// Version 4's example of a place waiting on an answer, its copy holding
-/// the stall's end Flume 0.21.0 records, cut to what version 4 names of
-/// it: never its move, answerer, stop-short or hold (design Decision 1 of
-/// the-hosted-protocol-carries-every-end-of-a-place).
+/// Version 4's example of a place waiting on an answer, its copy
+/// holding the stall's end Flume 0.21.0 records, cut to what version 4
+/// names of it: never its move, answerer, stop-short or hold.
 fn stalled() -> Value {
     altered(
         "from-runner",
@@ -536,8 +531,8 @@ fn stalled() -> Value {
     )
 }
 
-/// The runner-protocol spec's "Text the cloud does not keep": a place's
-/// status copy holds none of it (core.27).
+/// Text the cloud does not keep: a place's status copy holds none of it
+/// (only-what-a-person-reads-of-a-places-status-reaches-the-cloud).
 #[test]
 fn text_the_cloud_does_not_keep() {
     let validator = from_runner();
@@ -609,9 +604,9 @@ fn text_the_cloud_does_not_keep() {
     }
 }
 
-/// The runner-protocol spec's "A stream's queue": a hello's capacity
-/// holds no stream's queue, which names places of every partition on the
-/// host (core.26).
+/// A stream's queue: a hello's capacity holds no stream's queue, which
+/// names places of every partition on the host
+/// (one-accounts-connection-carries-only-that-accounts-work).
 #[test]
 fn a_streams_queue() {
     let validator = from_runner();
@@ -627,8 +622,8 @@ fn a_streams_queue() {
     refused(&validator, &queued, "a capacity's stream holding its queue");
 }
 
-/// The runner-protocol spec's "A row's log": sluice's entry holds no
-/// failed row's log (core.11).
+/// A row's log: sluice's entry holds no failed row's log
+/// (a-tools-store-holds-no-repository-content).
 #[test]
 fn a_rows_log() {
     let validator = from_runner();
@@ -641,8 +636,8 @@ fn a_rows_log() {
     refused(&validator, &logged, "an entry's failed row holding its log");
 }
 
-/// The runner-protocol spec's "A frame with no offset": every frame
-/// carries its place in its direction's stream.
+/// A frame with no offset: every frame carries its place in its
+/// direction's stream.
 #[test]
 fn a_frame_with_no_offset() {
     let name = "terminal_output.json";
@@ -657,8 +652,8 @@ fn a_frame_with_no_offset() {
     );
 }
 
-/// The runner-protocol spec's "A frame in the clear": a frame carries its
-/// bytes only sealed, in base64url (core.30).
+/// A frame in the clear: a frame carries its bytes only sealed, in
+/// base64url (a-terminal-leaves-the-host-only-encrypted-end-to-end).
 #[test]
 fn a_frame_in_the_clear() {
     let frames = [
@@ -708,8 +703,8 @@ fn a_frame_in_the_clear() {
     }
 }
 
-/// The runner-protocol spec's "An unsigned share": a share holds its
-/// signature and its signing key's certificate (core.30).
+/// An unsigned share: a share holds its signature and its signing key's
+/// certificate (a-terminal-leaves-the-host-only-encrypted-end-to-end).
 #[test]
 fn an_unsigned_share() {
     let validator = to_runner();

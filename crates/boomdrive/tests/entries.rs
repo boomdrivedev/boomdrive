@@ -1,8 +1,6 @@
 //! sluice's entry of each submission Flume names, carried from sluice's
-//! own answer with no log, and read again until it is final (design
-//! Decision 13; core.11; the tool-records spec's "Each submission Flume
-//! names is carried from sluice's own answer", "No log of sluice's is
-//! carried" and "An entry is read until it is final"; Task notes 5.1).
+//! own answer with no log (a-tools-store-holds-no-repository-content),
+//! and read again until it is final.
 
 mod fakes;
 
@@ -82,8 +80,8 @@ fn on(branch: &str, id: u64, state: &str) -> String {
     )
 }
 
-/// The tool-records spec's "An entry carried": sluice is asked in the
-/// clone's container, and what it printed is carried.
+/// An entry carried: sluice is asked in the clone's container, and what
+/// it printed is carried.
 #[test]
 fn an_entry_carried() {
     let (bench, mut plane) = launched();
@@ -113,7 +111,8 @@ fn an_entry_carried() {
     }
 }
 
-/// The tool-records spec's "No submission".
+/// No submission: where the place's status names no submission, sluice
+/// is not asked and no entry is carried.
 #[test]
 fn no_submission() {
     let (bench, mut plane) = launched();
@@ -136,8 +135,8 @@ fn a_launch_held_runs_no_sluice() {
     assert_eq!(bench.sluice.calls(), [] as [Vec<String>; 0]);
 }
 
-/// The tool-records spec's "A failed row without its log", over a row
-/// whose `flaky` reading names a log too.
+/// A failed row is carried without its log, over a row whose `flaky`
+/// reading names a log too, and no log's location is kept.
 #[test]
 fn a_failed_row_without_its_log() {
     for (name, id, task, hash) in [
@@ -176,7 +175,7 @@ fn a_failed_row_without_its_log() {
     }
 }
 
-/// The tool-records spec's "A landed entry".
+/// A landed entry is final, so sluice is not asked for it again.
 #[test]
 fn a_landed_entry() {
     let (bench, mut plane) = launched();
@@ -302,9 +301,9 @@ fn an_entry_sluice_refuses_keeps_what_was_carried() {
     );
 }
 
-/// The tool-records spec's "A refused entry is asked for no more": a
-/// refusal sluice gives at every ask runs sluice once, however many
-/// passes follow, and another entry the status names is asked for.
+/// A refused entry is asked for no more: a refusal sluice gives at every
+/// ask runs sluice once, however many passes follow, and another entry
+/// the status names is asked for.
 #[test]
 fn a_refused_entry_is_asked_for_no_more() {
     let (bench, mut plane) = launched();
@@ -338,9 +337,9 @@ fn a_refused_entry_is_asked_for_no_more() {
     );
 }
 
-/// The tool-records spec's "A number on two branches": sluice is asked
-/// for the entry by its number and the branch whose queue holds it, as
-/// Flume names them, and answers with that branch's entry alone.
+/// A number on two branches: sluice is asked for the entry by its number
+/// and the branch whose queue holds it, as Flume names them, and answers
+/// with that branch's entry alone.
 #[test]
 fn a_number_on_two_branches() {
     let (bench, mut plane) = launched();
@@ -417,9 +416,9 @@ fn a_sluice_not_there() {
     assert!(entry(&bench).is_some(), "sluice is asked again");
 }
 
-/// The tool-records spec's "An entry carried from a repository drained":
-/// once the configuration drops the launch's repository, sluice is asked
-/// in its clone's container, which the runner drains (record 0021).
+/// An entry carried from a repository drained: once the configuration
+/// drops the launch's repository, sluice is asked in its clone's
+/// container, which the runner drains.
 #[test]
 fn an_entry_carried_from_a_repository_drained() {
     let bench = Bench::new();

@@ -1,61 +1,59 @@
 # The runner's NixOS module, in nixosModules.default: services.boomdrive as
 # a systemd user unit of services.boomdrive.user, who lingers, so the
-# runner runs from boot on a host no one logs into (design Decision 10),
-# with the runner in the system profile and the service's PATH the
-# profiles' (design Decision 11). Each tool of the set is installed by its
-# own module, which flake.nix imports beside this one; tools.nix sets
-# their options, and each tool's user, Flume's, sluice's, crew's and
-# timber's, is the set's user, `services.boomdrive.user`, wherever the
-# host names it, with the runner or without, unless the host names the
-# tool's own (record 0023 and its amendments of 2026-11-15 and
-# 2026-11-18); drives.nix gives Flume's module each drive's
-# stream (record 0028), sources.nix declares crew's source to Flume's
-# module (record 0034), crew-drives.nix gives crew's module each drive's
-# machine and its account's state repository (record 0032), and
-# collector.nix turns Flume's and sluice's telemetry on to the collector
-# the host names for its Claude Code sessions, with the runner on (record
-# 0013 as amended on 2026-11-15). The unit runs `boomdrive run --config`
-# with the file rendered from `accounts` and `settings` (design Decision
-# 9). NixOS restarts no changed user unit, so the user's activation links
-# the file at the runner's own path, writes Pending You's folder where
-# Pending You is turned on (record 0044, point 7), links the herdr
-# plugins apps.nix lists with herdr's own command where herdr is turned on
-# (record 0023), runs activate.sh's `claude` with what sessions.nix gives
-# it where Flume, with a package, is on, after Flume's own user snippet,
-# which installs the set's marketplace and the plugins of the tools the
-# host installs, with Pending You's server, into every Claude Code home of
-# Flume's accounts and the default home by Claude Code's own commands
-# (record 0044, point 3, and its amendments of 2026-11-18; design Decision
-# 3 of the change every-claude-code-session-has-boomdrives-plugins), then
-# starts the unit where it is not running and restarts it where the
+# runner runs from boot on a host no one logs into, with the runner in the
+# system profile and the service's PATH the profiles'. Each tool of the
+# set is installed by its own module, which flake.nix imports beside this
+# one, and tools.nix sets their options
+# (each-tools-module-writes-its-own-file-from-one-option-per-key). Each
+# tool's user, Flume's, sluice's, crew's and timber's, is the set's user,
+# `services.boomdrive.user`, wherever the host names it, with the runner
+# or without, unless the host names the tool's own; drives.nix gives
+# Flume's module each drive's stream, sources.nix declares crew's source
+# to Flume's module, crew-drives.nix gives crew's module each drive's
+# machine and its account's state repository, and collector.nix turns
+# Flume's and sluice's telemetry on to the collector the host names for
+# its Claude Code sessions, with the runner on
+# (the-module-gives-each-tool-the-settings-the-set-knows). The unit runs
+# `boomdrive run --config` with the file rendered from `accounts` and
+# `settings`. NixOS restarts no changed user unit, so the user's
+# activation links the file at the runner's own path, writes Pending
+# You's folder where Pending You is turned on, links the herdr plugins
+# apps.nix lists with herdr's own command where herdr is turned on, runs
+# activate.sh's `claude` with what sessions.nix gives it where Flume, with
+# a package, is on, after Flume's own user snippet, which installs the
+# set's marketplace and the plugins of the tools the host installs, with
+# Pending You's server, into every Claude Code home of Flume's accounts
+# and the default home by Claude Code's own commands
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands),
+# then starts the unit where it is not running and restarts it where the
 # running runner's command line is not the unit's; any other user's
-# activation does nothing. Without the runner, the same
-# user's activation writes the folder and links the plugins alone: the
-# user is the set's, `services.boomdrive.user`, who does not linger, and
-# no unit is declared; where such a step runs and no user is named,
-# evaluation fails, naming it (record 0023 as amended on 2026-11-18;
-# design Decision 4 of the change
-# boomdrives-tools-install-on-a-machine-without-the-runner). Beside `user`, the module declares `dataDir`,
-# the runner's data folder by the runner's own rule (data-dir.nix) from
-# that user's home and the unit's own `XDG_DATA_HOME`, and clones.nix
-# declares `cloneDirs`, each kept repository's clone folder in it: each
-# read-only, read wherever a host names the folder or a clone's, and set
-# by none (record 0036 as amended on 2026-11-11). With crew's module on,
-# the module gives crew's kept repositories,
+# activation does nothing. Without the runner, the same user's activation
+# writes the folder and links the plugins alone: the user is the set's,
+# `services.boomdrive.user`, who does not linger, and no unit is
+# declared; where such a step runs and no user is named, evaluation
+# fails, naming it. Beside `user`, the module declares `dataDir`, the
+# runner's data folder by the runner's own rule (data-dir.nix) from that
+# user's home and the unit's own `XDG_DATA_HOME`, and clones.nix declares
+# `cloneDirs`, each kept repository's clone folder in it: each read-only,
+# read wherever a host names the folder or a clone's, and set by none.
+# With crew's module on, the module gives crew's kept repositories,
 # `services.crew.settings.repositories`, one entry for each address of
 # `cloneDirs`, its `dir` the clone's folder and its `checkout` the
 # runner's view under that user's home (kept.nix), at the module's own
-# priority, so a host writes none (record 0036 as amended a third time on
-# 2026-11-11). Where `services.boomdrive.claude-code.telemetry` names a
-# collector, `/etc` holds Claude Code's managed telemetry document,
-# claude-code.nix's, which every Claude Code session on the host reads
-# (record 0013 as amended on 2026-11-12). Wherever Flume is on, with the
-# runner or without, `/etc` holds Claude Code's managed transcripts
-# document beside it, claude-code.nix's, which keeps every session's
-# transcript `services.boomdrive.claude-code.cleanupPeriodDays` days
-# (record 0046). With the runner and sluice, caches.nix keeps the host's
-# check caches under the set's user's home, and the module declares their
-# two compiler cache servers as that user's systemd user services
+# priority, so a host writes none
+# (the-module-gives-each-tool-the-settings-the-set-knows). Where
+# `services.boomdrive.claude-code.telemetry` names a collector, `/etc`
+# holds Claude Code's managed telemetry document, claude-code.nix's,
+# which every Claude Code session on the host reads
+# (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector).
+# Wherever Flume is on, with the runner or without, `/etc` holds Claude
+# Code's managed transcripts document beside it, claude-code.nix's, which
+# keeps every session's transcript
+# `services.boomdrive.claude-code.cleanupPeriodDays` days
+# (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume).
+# With the runner and sluice, caches.nix keeps the host's check caches
+# under the set's user's home, and the module declares their two compiler
+# cache servers as that user's systemd user services
 # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
 { packages }:
 {
@@ -79,8 +77,7 @@ let
   file = pkgs.writeText "boomdrive-config.toml" (render (fileOf cfg));
 
   # herdr's own link of each plugin, where herdr is turned on and a herdr
-  # and a plugin are given (apps.nix; record 0023 as amended on
-  # 2026-11-18).
+  # and a plugin are given (apps.nix).
   linking = cfg.herdr.enable && cfg.herdr.package != null && cfg.herdr.plugins != [ ];
   plugins = lib.escapeShellArgs (
     [
@@ -96,8 +93,7 @@ let
   inherit (account) home;
 
   # Pending You's folder, where Pending You is turned on and its package is
-  # given (companions.nix; record 0044, point 7, as amended on
-  # 2026-11-18), written before the plugins are linked.
+  # given (companions.nix), written before the plugins are linked.
   writingFolder = cfg.pendingyou.enable && cfg.pendingyou.package != null;
 
   # Whether millpond's host configuration is linked: where its switch is on
@@ -109,13 +105,10 @@ let
   };
 
   # The set's user's steps before `keep`, in order: the runner's link with
-  # the runner, millpond's host configuration's link (record 0033), Pending
-  # You's folder, then herdr's links of the plugins,
-  # each wherever its tool is on, with the runner or without (record 0023
-  # as amended on 2026-11-18; design Decision 4 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner); then, with
-  # the runner and Flume, the install into Claude Code's homes (design
-  # Decision 3 of the change every-claude-code-session-has-boomdrives-plugins).
+  # the runner, millpond's host configuration's link, Pending You's folder,
+  # then herdr's links of the plugins, each wherever its tool is on, with
+  # the runner or without; then, with the runner and Flume, the install
+  # into Claude Code's homes.
   steps =
     lib.optional cfg.enable "${pkgs.runtimeShell} ${./activate.sh} link ${file} || true"
     ++ lib.optional millponding "${pkgs.runtimeShell} ${./activate.sh} millpond ${cfg.millpond.file} || true"
@@ -208,8 +201,7 @@ in
 
   # The unit's own XDG_DATA_HOME, or null where the unit has none or the
   # runner is not enabled; the user's manager gives the unit HOME, the
-  # user's home (the change the-set-names-the-runners-data-folder, design
-  # Decisions 1 and 3).
+  # user's home.
   options.services.boomdrive.dataDir = lib.mkOption {
     type = lib.types.path;
     readOnly = true;
@@ -241,10 +233,10 @@ in
   config = lib.mkMerge [
     # Claude Code's managed transcripts document, wherever Flume is on,
     # whether or not the runner is: copied, not linked into the store, as
-    # the telemetry document is (the change
-    # the-set-keeps-claude-codes-transcripts-a-year, design Decisions 2
-    # and 5). Where Flume is off, no entry is declared, and NixOS removes
-    # the file it wrote.
+    # the telemetry document is
+    # (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume).
+    # Where Flume is off, no entry is declared, and NixOS removes the file
+    # it wrote.
     {
       environment.etc = lib.mkIf config.services.flume.enable {
         "${claudeCode.nixosFolder}/${claudeCode.transcriptsName}" = {
@@ -255,12 +247,11 @@ in
     }
 
     # The set's user's steps, in one user activation script, wherever one of
-    # them runs, with the runner or without (design Decision 4 of the change
-    # boomdrives-tools-install-on-a-machine-without-the-runner): run by
-    # every user's nixos-activation.service, inside which a job is never
-    # waited for, with coreutils on its PATH and neither systemctl nor ps,
-    # and by that user's alone. A link that fails says why and stops
-    # nothing else: the unit reads its own --config either way.
+    # them runs, with the runner or without: run by every user's
+    # nixos-activation.service, inside which a job is never waited for, with
+    # coreutils on its PATH and neither systemctl nor ps, and by that user's
+    # alone. A link that fails says why and stops nothing else: the unit
+    # reads its own --config either way.
     (lib.mkIf (steps != [ ]) {
       assertions = [
         # Whether the user is named is read before users.users, so a host
@@ -292,8 +283,7 @@ in
     # Each tool's module links its file for the set's user, unless the host
     # names another, wherever the host names the set's user, with the runner
     # or without; where it names none, each tool's module asks for its own
-    # (record 0023 as amended on 2026-11-18; design Decision 4 of the change
-    # boomdrives-tools-install-on-a-machine-without-the-runner).
+    # (the-module-gives-each-tool-the-settings-the-set-knows).
     (lib.mkIf named {
       services = {
         flume.user = lib.mkDefault user;
@@ -316,9 +306,10 @@ in
 
         # Claude Code's managed telemetry document, where a collector is
         # named: copied, not linked into the store, as Claude Code's files
-        # are (the change every-claude-code-session-exports-to-the-hosts-collector,
-        # design Decisions 6 and 7). With none, no entry is declared, and
-        # NixOS removes the file it wrote.
+        # are
+        # (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector).
+        # With none, no entry is declared, and NixOS removes the file it
+        # wrote.
         etc = lib.mkIf (telemetry.collector != null) {
           "${claudeCode.nixosFolder}/${claudeCode.name}" = {
             text = builtins.toJSON (claudeCode.documentOf telemetry);
@@ -328,7 +319,8 @@ in
       };
 
       # crew's kept repositories, where crew's module is on and the runner
-      # keeps a repository (design Decisions 1, 4 and 6).
+      # keeps a repository
+      # (the-module-gives-each-tool-the-settings-the-set-knows).
       services.crew.settings.repositories =
         lib.mkIf (config.services.crew.enable && cfg.cloneDirs != { })
           (keptOf {
@@ -365,9 +357,8 @@ in
 
     # The host's check caches' two compiler cache servers, each a user
     # service of the set's user, wanted by default.target, so it runs from
-    # boot as the runner does, and restarted always (caches.nix; design
-    # Decision 3 of the change
-    # an-agents-checks-share-the-hosts-caches-with-the-merge-queue).
+    # boot as the runner does, and restarted always (caches.nix;
+    # a-places-checks-share-the-hosts-caches-with-the-merge-queue).
     (lib.mkIf cfg.caches.enable {
       systemd.user.services = lib.mapAttrs (_: server: {
         inherit (server) description environment;
@@ -384,9 +375,9 @@ in
 
     # The places' server's refresh, a user service of the set's user that
     # runs to its end, started by a user timer of its own every
-    # `refreshSeconds`, and never twice at once (caches.nix; Decision 1 of
-    # the change the-places-cache-server-sees-the-queues-writes). It may
-    # wait long for the places' lock, so no timeout ends its start.
+    # `refreshSeconds`, and never twice at once (caches.nix;
+    # the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
+    # It may wait long for the places' lock, so no timeout ends its start.
     (lib.mkIf cfg.caches.enable (
       let
         refresh = caches.refreshOf {

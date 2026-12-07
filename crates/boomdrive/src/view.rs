@@ -1,9 +1,9 @@
-//! A repository's view (design 7): a worktree of its clone at
+//! A repository's view: a worktree of its clone at
 //! `<repository_root>/<owner>/<name>`, detached at `origin/<default>` and
 //! never on a branch. It is made where its folder is missing and never
 //! over a folder that is there, and moved only while it stands where the
 //! runner last put it, clean of tracked changes, so a view the user moved
-//! or is working in is left as they have it (`herdr.14`, carried whole).
+//! or is working in is left as they have it.
 //! When the repository root changes, the old view is removed once it
 //! holds nothing the forge lacks, and the view made at the new path.
 
@@ -48,7 +48,7 @@ pub struct Checkout {
     pub changed: bool,
 }
 
-/// What deciding a view reads (design 7).
+/// What deciding a view reads.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ViewFacts {
     /// What stands at the view's path.
@@ -76,7 +76,7 @@ pub enum ViewAct {
     Occupied,
 }
 
-/// Design 7, for a view whose path is the one the configuration gives:
+/// What becomes of a view whose path is the one the configuration gives:
 /// made where it is missing, never over a folder that is there, and moved
 /// only while it is detached, at the commit the runner last put it at and
 /// clean of tracked changes.
@@ -104,14 +104,13 @@ pub fn decide(facts: &ViewFacts) -> ViewAct {
 }
 
 /// The HEAD of the view the runner leaves away from origin, none where
-/// it does not (the views spec's "The runner names each view it leaves
-/// away from origin"; design Decision 1 of the change
-/// the-runner-names-a-view-it-leaves): a worktree of the clone that
-/// [`decide`] leaves, where origin names a default branch and the
-/// worktree's HEAD is not at its commit. Such a view is on a branch, at a
-/// commit other than the one recorded, at a commit with none recorded, or
-/// holding a tracked change. A view at origin's tip is not left, on a
-/// branch or not.
+/// it does not
+/// (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them):
+/// a worktree of the clone that [`decide`] leaves, where origin names a
+/// default branch and the worktree's HEAD is not at its commit. Such a
+/// view is on a branch, at a commit other than the one recorded, at a
+/// commit with none recorded, or holding a tracked change. A view at
+/// origin's tip is not left, on a branch or not.
 pub fn left(facts: &ViewFacts) -> Option<String> {
     let (Stands::Worktree(checkout), Some(target)) = (&facts.stands, &facts.target) else {
         return None;
@@ -122,8 +121,7 @@ pub fn left(facts: &ViewFacts) -> Option<String> {
 /// How far the view whose HEAD is `head` stands behind origin's default
 /// branch `default`, read in the clone `bare` after its fetch: the count
 /// of commits `refs/remotes/origin/<default>` reaches and `head` does not,
-/// 0 for a view ahead of origin's tip (design Decision 2 of the change
-/// the-runner-names-a-view-it-leaves). A worktree shares the clone's
+/// 0 for a view ahead of origin's tip. A worktree shares the clone's
 /// objects, so `head` is there even on a branch of the user's own.
 pub fn behind(git: &Git, bare: &Path, head: &str, default: &str) -> Result<u64, Words> {
     let said = git.run(
@@ -162,10 +160,10 @@ pub enum OldAct {
     Hold(Vec<Holding>),
 }
 
-/// Design 7, for a view whose recorded path the repository root no longer
-/// gives: removed once it holds nothing the forge lacks (design 8's
-/// removal), left while it holds anything, and forgotten where it is no
-/// longer the clone's worktree.
+/// What becomes of a view whose recorded path the repository root no
+/// longer gives: removed once it holds nothing the forge lacks, left while
+/// it holds anything, and forgotten where it is no longer the clone's
+/// worktree.
 pub fn decide_old(old: &Old) -> OldAct {
     match old {
         Old::Gone => OldAct::Forget,
@@ -264,8 +262,8 @@ fn resolved(path: &Path) -> PathBuf {
 }
 
 /// Whether the folder `path` is a worktree of the clone `bare`: git
-/// there names `bare` as its common repository (afterthought/swancloud's
-/// own test) and `path` itself as its top level, each the same folder on disk.
+/// there names `bare` as its common repository and `path` itself as its
+/// top level, each the same folder on disk.
 fn is_worktree(git: &Git, bare: &Path, path: &Path) -> bool {
     let Ok(said) = git.run(
         At::Dir(path),
@@ -350,9 +348,9 @@ pub fn recorded_path(git: &Git, bare: &Path) -> Result<Option<PathBuf>, Words> {
 
 /// Removes the view at `path`, a worktree of the clone `bare` that holds
 /// nothing the forge lacks, then its owner's folder where that leaves it
-/// empty (design 7; design Decision 10): a folder holding anything else,
-/// an owner's workspace an earlier runner kept among it, is left as it
-/// is. git refuses a view that has changed since.
+/// empty: a folder holding anything else, an owner's workspace an earlier
+/// runner kept among it, is left as it is. git refuses a view that has
+/// changed since.
 pub fn remove(git: &Git, bare: &Path, path: &Path) -> Result<(), Words> {
     git.run(
         At::GitDir(bare),
@@ -430,10 +428,8 @@ mod tests {
         /// A view is left exactly where it is a worktree of the clone
         /// that the runner leaves, origin names a default branch, and its
         /// HEAD is not at that branch's commit: on a branch, away from the
-        /// recorded commit, with none recorded or holding a tracked change
-        /// (the views spec's "The runner names each view it leaves away
-        /// from origin"; design Decision 1 of the change
-        /// the-runner-names-a-view-it-leaves).
+        /// recorded commit, with none recorded or holding a tracked
+        /// change.
         #[test]
         fn a_view_is_left_where_it_is_not_moved_and_not_at_origin(facts in view_facts()) {
             let expected = match (&facts.stands, &facts.target) {

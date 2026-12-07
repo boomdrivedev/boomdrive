@@ -1,11 +1,12 @@
 # The flake's inputs as flake.lock locks them, for the devenv shell and the
 # nix project's checks, which evaluate flake.nix's outputs without nix's
-# flake machinery (design Decision 14). Each node of the lock is its
-# locked source: fetched by builtins.fetchTree, as the devenv shell does
-# outside the gate's sandbox, or, where `paths` names it, read where the
-# shell fetched it to, as the checks do inside it against no store. A
-# flake's node is its outputs, called with its own inputs and `follows`
-# followed from the root, as flake-compat does.
+# flake machinery, since the gate's sandbox has no network and no nix
+# daemon. Each node of the lock is its locked source: fetched by
+# builtins.fetchTree, as the devenv shell does outside the gate's sandbox,
+# or, where `paths` names it, read where the shell fetched it to, as the
+# checks do inside it against no store. A flake's node is its outputs,
+# called with its own inputs and `follows` followed from the root, as
+# flake-compat does.
 {
   lock ? builtins.fromJSON (builtins.readFile ../flake.lock),
   paths ? { },

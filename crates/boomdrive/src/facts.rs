@@ -1,8 +1,7 @@
-//! The facts the runner reads from Flume's answers (design Decisions 6,
-//! 8, 12, 13 and 16), each guarded: a field absent, or of another type
-//! than Flume 0.4.1 prints it, reads as none, so that no answer is misread
-//! as another (crew `read.2`). The runner judges nothing by them but what
-//! those decisions name, and carries every answer whole (core.1, core.11).
+//! The facts the runner reads from Flume's answers, each guarded: a field
+//! absent, or of another type than Flume 0.4.1 prints it, reads as none,
+//! so that no answer is misread as another. The runner judges nothing by
+//! them but what each reading here names, and carries every answer whole.
 //! A place's entry and the host part's fields are sliced as Flume printed
 //! them, and never re-serialised.
 
@@ -22,7 +21,7 @@ pub fn places(answer: &Value) -> &[Value] {
 
 /// Each place's entry in the text of a `flume --json status`, read, with
 /// its text sliced as Flume printed it; none where the text is not JSON or
-/// holds no listing (record 0054).
+/// holds no listing.
 pub fn raw_places(text: &str) -> Vec<(Value, String)> {
     #[derive(Deserialize)]
     struct Places<'a> {
@@ -53,9 +52,8 @@ pub fn raw_places(text: &str) -> Vec<(Value, String)> {
 /// `status.places` sliced as Flume printed it, and no other member of its
 /// `status`, `host` among them. None where the text is not JSON or its
 /// `status` holds no `places`. The cut of a cut is the cut, so a status
-/// cut once reads the same cut again (design Decision 1 of the change
-/// the-runner-reports-each-places-own-status;
-/// the-runners-report-holds-each-places-own-status).
+/// cut once reads the same cut again
+/// (the-runners-report-holds-each-places-own-status).
 pub fn own_status(text: &str) -> Option<String> {
     #[derive(Deserialize)]
     struct Answer<'a> {
@@ -76,8 +74,7 @@ pub fn own_status(text: &str) -> Option<String> {
 
 /// The entry of the place at `location` in `answer`: the place standing
 /// there, else the record Flume keeps of it once tidied while an end of
-/// it is pending, `<location>@<at>`, the latest where it keeps several
-/// (flume's 43, 62).
+/// it is pending, `<location>@<at>`, the latest where it keeps several.
 pub fn entry<'a>(answer: &'a Value, location: &str) -> Option<&'a Value> {
     let places = places(answer);
     if let Some(standing) = places
@@ -141,7 +138,7 @@ pub fn live_or_making(entry: &Value) -> bool {
 /// Whether a place has ended, so Flume holds it no more but as a record:
 /// its phase `tidied` or `gone`, `{"tidied" | "gone": {…}}`. A place over,
 /// whose worktree may stand until Flume tidies it, or one that waits on
-/// its caller, has not ended (record 0021).
+/// its caller, has not ended.
 pub fn ended(entry: &Value) -> bool {
     let Some(phase) = entry.get("phase").and_then(Value::as_object) else {
         return false;
@@ -151,7 +148,7 @@ pub fn ended(entry: &Value) -> bool {
 
 /// Whether the place whose entry is `entry` is tidied and Flume keeps its
 /// record while an end of it is pending for `name`: its phase `{"tidied":
-/// {…, "pending_for": [<name>, …]}}` (flume's 43, 62; record 0030).
+/// {…, "pending_for": [<name>, …]}}`.
 pub fn pending_for(entry: &Value, name: &str) -> bool {
     let Some(phase) = entry.get("phase").and_then(Value::as_object) else {
         return false;
@@ -170,7 +167,7 @@ pub fn pending_for(entry: &Value, name: &str) -> bool {
 /// is pending for `name`, in the order of the entry's `ends`: each end
 /// `{"delivery": <key>, "pending_for": [<name>, …], …}`. An end with no
 /// `delivery` string is left out, since an end with no recipient has no
-/// delivery (design Decision 4; Flume record 0061).
+/// delivery.
 pub fn owed(entry: &Value, name: &str) -> Vec<String> {
     let Some(ends) = entry.get("ends").and_then(Value::as_array) else {
         return Vec::new();
@@ -187,8 +184,8 @@ pub fn owed(entry: &Value, name: &str) -> Vec<String> {
 }
 
 /// The delivery key of each end of a place, `ends[].delivery`, the key
-/// `flume confirm` takes, in Flume's order (Flume record 0061). An end
-/// naming none, or naming one that is not a string, gives none.
+/// `flume confirm` takes, in Flume's order. An end naming none, or naming
+/// one that is not a string, gives none.
 pub fn deliveries(entry: &Value) -> Vec<&str> {
     entry
         .get("ends")
@@ -313,8 +310,7 @@ pub fn streams(answer: &Value) -> Vec<StreamRoom> {
         .collect()
 }
 
-/// The host part's fields the hello carries (design Decision 6), each the
-/// text Flume printed.
+/// The host part's fields the hello carries, each the text Flume printed.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct HostPart {
     pub running: String,
@@ -661,9 +657,7 @@ mod tests {
         /// The place's own status of any answer is its `places` under its
         /// own `status`, as `serde_json` printed them, whichever member
         /// comes first; the cut of the cut is the cut; and a text that is
-        /// no JSON, or whose `status` holds no `places`, gives none
-        /// (design Decision 4 of the change
-        /// the-runner-reports-each-places-own-status).
+        /// no JSON, or whose `status` holds no `places`, gives none.
         #[test]
         fn the_places_own_status(
             places in a_value(),

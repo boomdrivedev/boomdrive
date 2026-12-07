@@ -1,16 +1,13 @@
-//! The control planes this binary carries (design Decisions 1 and 4;
-//! core.2): each implementation's word, as an account's `control_plane`
-//! names it, against the function that opens it and the one that enrolls
-//! a partition of it, where it has one. The list is data, and the one
-//! place outside an implementation that names one: every other module
-//! reaches the control planes through `ControlPlane` alone, every plane an
-//! account names served as parts side by side (record 0054), `boomdrive
-//! enroll` through [`enroll`], and `boomdrive setup` through
-//! [`set_up_entry`] (record 0009 as amended 2026-11-11; design Decision 11
-//! of the change a-persons-drive-is-set-up-by-one-command). A control
-//! plane that holds the Boomdrive App gives the forge tokens of its
-//! accounts' repositories through [`forge_tokens`] (records 0053 and
-//! 0054).
+//! The control planes this binary carries: each implementation's word, as
+//! an account's `control_plane` names it, against the function that opens
+//! it and the one that enrolls a partition of it, where it has one. The
+//! list is data, and the one place outside an implementation that names
+//! one: every other module reaches the control planes through
+//! `ControlPlane` alone, every plane an account names served as parts side
+//! by side, `boomdrive enroll` through [`enroll`], and `boomdrive setup`
+//! through [`set_up_entry`]. A control plane that holds the Boomdrive App
+//! gives the forge tokens of its accounts' repositories through
+//! [`forge_tokens`].
 
 use crate::config::{Address, Config, ControlPlaneTable};
 use boomdrive_control::{ForgeTokens, Part, Wake};
@@ -34,10 +31,11 @@ pub type WakeFor<'a> = &'a dyn Fn(&str) -> Wake;
 /// of the configuration file `file`, keeping what it keeps under the
 /// runner's data directory, each part making a control pass each
 /// `poll_interval`, as its parts: at least one, each label once, in its
-/// table's order, each handed the say and the wake made for its label
-/// (record 0026; design Decision 1), and given `halt`, the runner's, at
-/// which each call to a remote it makes for the runner ends, where it
-/// makes any (record 0042 as amended on 2026-11-12; core.58).
+/// table's order, each handed the say and the wake made for its label, so
+/// each part runs on its own (no-drive-delays-another-drives-work), and
+/// given `halt`, the runner's, at which each call to a remote it makes for
+/// the runner ends, where it makes any
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 pub type Opener = fn(
     table: &toml::Table,
     file: &Path,
@@ -65,8 +63,7 @@ pub type Token<'a> = Box<dyn FnOnce() -> Result<String, String> + 'a>;
 
 /// Opens the forge tokens of an implementation whose control plane holds
 /// the Boomdrive App, from its own table, `[control_plane.<type>]`, of the
-/// configuration file `file`, reading that table alone (design Decision 6
-/// of a-cloud-host-gets-its-github-tokens-from-the-cloud; core.2, core.33).
+/// configuration file `file`, reading that table alone.
 pub type TokensOpener =
     fn(table: &toml::Table, file: &Path) -> Result<Box<dyn ForgeTokens>, String>;
 
@@ -83,7 +80,7 @@ pub struct Entry {
     /// Its enrollment, none where its partitions enroll nothing.
     pub enrolling: Option<Enrolling>,
     /// The keys of its table the runner's local layer may set, each taken
-    /// whole (record 0009 as amended 2026-11-07; core.17).
+    /// whole.
     pub local_keys: &'static [&'static str],
     /// Its own reading of its table, which a local layer's table must
     /// pass to be taken.
@@ -92,18 +89,15 @@ pub struct Entry {
     /// host's forge tokens, what opens them, which `boomdrive forge-token`
     /// and the running runner ask, and the reason the configuration's
     /// `[forge]` is refused beside it; none where the runner holds the
-    /// App's key (record 0007 as amended on 2026-11-09 and 2026-11-18;
-    /// record 0053; core.2, core.33).
+    /// App's key.
     pub holds_the_app: Option<TokensOpener>,
-    /// Its setup of a person's drive, none where it sets up none (record
-    /// 0009 as amended 2026-11-11).
+    /// Its setup of a person's drive, none where it sets up none.
     pub set_up: Option<SetUp>,
 }
 
-/// An implementation's enrollment of a partition (design Decisions 3 and
-/// 4 of a-host-enrolls-from-one-command): the enrollment itself, whether
-/// its own table names one, and its own table with a partition set, each
-/// reading and writing its own keys alone (core.2).
+/// An implementation's enrollment of a partition: the enrollment itself,
+/// whether its own table names one, and its own table with a partition
+/// set, each reading and writing its own keys alone.
 pub struct Enrolling {
     pub enroll: Enroller,
     /// Whether its own table `table`, of the configuration file `file`,
@@ -134,12 +128,11 @@ pub type PartitionSetter = fn(
     file: &Path,
 ) -> Result<toml::Table, String>;
 
-/// An implementation's setup of a drive on a host Nix does not manage
-/// (record 0009 as amended 2026-11-11; design Decision 11 of the change
-/// a-persons-drive-is-set-up-by-one-command): what the host holds of the
-/// drive's answers, those answers settled, the programs it runs found,
-/// and the drive set up. What it holds, settles and finds is its own,
-/// carried by the runner from one step to the next unread.
+/// An implementation's setup of a drive on a host Nix does not manage:
+/// what the host holds of the drive's answers, those answers settled, the
+/// programs it runs found, and the drive set up. What it holds, settles
+/// and finds is its own, carried by the runner from one step to the next
+/// unread.
 pub struct SetUp {
     /// What the host holds of the drive `drive`: from `table`, the
     /// implementation's own table of the runner's file where there is one,
@@ -230,7 +223,7 @@ pub struct Drive<'a> {
 }
 
 /// A repository the drive keeps, with the runner's clone's folder and its
-/// view (core.57).
+/// view, so the implementation's tool is given the runner's own folders.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Kept {
     pub repository: String,
@@ -241,7 +234,8 @@ pub struct Kept {
 /// A drive set up by an implementation: its own table of the runner's
 /// file, with the drive set; its answer, which setup carries as given; a
 /// line for each step; and the command that starts its agents, which
-/// setup names and runs not (core.13).
+/// setup names and runs not, since the runner starts no tool's
+/// long-running process.
 #[derive(Clone, Debug, PartialEq)]
 pub struct DriveSetUp {
     pub table: toml::Table,
@@ -290,8 +284,8 @@ pub struct Enrolled {
 
 /// An enrollment or a drive's setup refused, with words saying why, and
 /// whether the host must be fixed, its configuration, its store, its token
-/// or setup's answers, before it can go (core.39's exit 2), or the control
-/// plane or a tool refused it or could not be reached (exit 1).
+/// or setup's answers, before it can go (exit 2), or the control plane or
+/// a tool refused it or could not be reached (exit 1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
     pub words: String,
@@ -302,7 +296,8 @@ pub struct Refusal {
 /// the runner: crew's control plane pushes nothing, its records are read
 /// at each pull, and nothing of it waits on `poll_interval`. It is given
 /// the runner's halt, at which its listing and every read and write of a
-/// state repository end (record 0042 as amended on 2026-11-12; core.58).
+/// state repository end
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 fn crew(
     table: &toml::Table,
     file: &Path,
@@ -317,7 +312,8 @@ fn crew(
 
 /// The hosted control plane's forge tokens, opened from its table, which
 /// ask it for each token under the key of a partition served the
-/// repository (record 0053).
+/// repository
+/// (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account).
 fn hosted_tokens(table: &toml::Table, file: &Path) -> Result<Box<dyn ForgeTokens>, String> {
     boomdrive_hosted::forge_tokens(table, file)
 }
@@ -407,10 +403,10 @@ fn hosted_read(table: &toml::Table, file: &Path) -> Result<(), String> {
 }
 
 /// The hosted control plane's implementation, a part for each partition,
-/// whose connections' backoff stops at `poll_interval` (core.22), and
-/// which keeps nothing under the data directory (core.35). It makes no git
-/// call, so the runner's halt is not given it (record 0042 as amended on
-/// 2026-11-12).
+/// whose connections' backoff stops at `poll_interval`
+/// (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff), and
+/// which keeps nothing under the data directory. It makes no git call, so
+/// the runner's halt is not given it.
 fn hosted(
     table: &toml::Table,
     file: &Path,
@@ -424,7 +420,8 @@ fn hosted(
 }
 
 /// The hosted implementation's enrollment, its key kept in the host's own
-/// credential store (core.32).
+/// credential store
+/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 fn hosted_enroll(
     table: &toml::Table,
     file: &Path,
@@ -496,10 +493,9 @@ fn listed<'a>(entries: impl Iterator<Item = &'a Entry>) -> String {
 /// list's order, keeping what each keeps under `data_dir`, each part
 /// making a control pass each `poll_interval`, as one list of parts, each
 /// handed the say and the wake `say_for` and `wake_for` make for its
-/// label, and given `halt`, the runner's (record 0042 as amended on
-/// 2026-11-12); or why one could not be opened. A label two parts give is
-/// refused, naming both implementations, since the report file keeps each
-/// part's share by its label (record 0054; core.49).
+/// label, and given `halt`, the runner's; or why one could not be opened.
+/// A label two parts give is refused, naming both implementations, since
+/// the report file keeps each part's share by its label.
 pub fn open(
     table: &ControlPlaneTable,
     file: &Path,
@@ -548,9 +544,7 @@ pub type Opened = Result<Box<dyn ForgeTokens>, String>;
 /// `config`, read from the configuration file `file`, where an account
 /// names it: opened from its own table, or why they could not be, with the
 /// repositories of every account that names it, whose tokens are asked of
-/// it; none where no account names a plane that holds the App (design
-/// Decision 6 of a-cloud-host-gets-its-github-tokens-from-the-cloud;
-/// record 0054; core.33).
+/// it; none where no account names a plane that holds the App.
 pub fn forge_tokens(config: &Config, file: &Path) -> Option<(Opened, Vec<Address>)> {
     let plane = config.control_plane.as_ref()?;
     PLANES.iter().find_map(|entry| {
@@ -575,10 +569,9 @@ pub fn forge_tokens(config: &Config, file: &Path) -> Option<(Opened, Vec<Address
 /// Enrolls the partition `label` of the control plane whose implementation
 /// enrolls, from its own table in `table`, the configuration's
 /// `[control_plane]`, of the configuration file `file`, with the one-time
-/// token `token` gives, or words saying why it could not be read (design
-/// Decision 4). Where `table` holds no table of an implementation that
-/// enrolls, it is refused as the host's to fix before the token is asked
-/// for.
+/// token `token` gives, or words saying why it could not be read. Where
+/// `table` holds no table of an implementation that enrolls, it is refused
+/// as the host's to fix before the token is asked for.
 pub fn enroll(
     table: &ControlPlaneTable,
     file: &Path,
@@ -610,8 +603,7 @@ mod tests {
 
     /// crew's entry holds no App, and the hosted control plane's opens its
     /// forge tokens from a hosted table, reading that table alone, so
-    /// opening them asks no store and no control plane anything (design
-    /// Decision 6 of a-cloud-host-gets-its-github-tokens-from-the-cloud).
+    /// opening them asks no store and no control plane anything.
     #[test]
     fn only_the_hosted_control_plane_holds_the_app() {
         let crew = carried("crew").expect("crew's entry");

@@ -1,7 +1,6 @@
 # A Cargo.lock's git packages against the file of hashes the package that
-# builds it holds for them (Task notes 2.1): each git package has an
-# entry, each entry is a git package, and each entry's revision is the one
-# Cargo.lock names. Each failure names the package and both revisions.
+# builds it holds for them: each git package has an entry, each entry is
+# a git package, and each entry's revision is the one Cargo.lock names. Each failure names the package and both revisions.
 { lib }:
 file: cargoLock: crates:
 let

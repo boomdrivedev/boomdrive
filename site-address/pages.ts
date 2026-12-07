@@ -1,7 +1,6 @@
 // The custom domain of a repository's Pages site, a resource of the site's
-// address's program (design Decision 5 of the change
-// the-site-serves-at-boomdrive-dev), with its provider, over GitHub's Pages
-// API: `GET /repos/{owner}/{repo}/pages` reads the site, and `PUT` sets its
+// address's program, with its provider, over GitHub's Pages API:
+// `GET /repos/{owner}/{repo}/pages` reads the site, and `PUT` sets its
 // `cname` and its `https_enforced`. Alchemy's GitHub package has no Pages
 // resource. Shaped as Alchemy's custom provider guide shapes a resource, as
 // the cloud's WorkOS resources are: one reconcile that converges from any

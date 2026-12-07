@@ -1,19 +1,19 @@
-//! The rules held over the tree (Task notes 9.2). core.2: crew's crate is
-//! the one that names crew, `planes.rs` the one file of the binary's that
-//! names it, and the crates depend on each other as design Decision 1 has
-//! them (the control-plane-interface spec's "Only crew's crate names
-//! crew"); the hosted implementation's crate is the one that holds the
-//! runner's protocol, only the binary's crate depends on it, and
-//! `planes.rs` is the one file of the binary's sources that names it (its
-//! "The protocol is held in the hosted implementation's crate alone").
-//! core.7: every crate is a
-//! moon project of its own, its language declared, whose check-fast tasks
+//! The rules held over the tree. The runner reaches its control plane
+//! through one interface: crew's crate is the one that names crew,
+//! `planes.rs` the one file of the binary's that names it, and the crates
+//! depend on each other as an interface and its implementations; the
+//! hosted implementation's crate is the one that holds the runner's
+//! protocol, only the binary's crate depends on it, and `planes.rs` is the
+//! one file of the binary's sources that names it. Every crate is a moon
+//! project of its own, its language declared, whose check-fast tasks
 //! format, lint, type-check and test it, one task per check, each taking
-//! the sources of every crate it builds. The merge-gate spec: every
-//! branch's gate requires check-static alone, the tasks tagged so each
-//! project's format, lint and type check. core.52: no crate's source asks
-//! sluice for a branch. core.3's test, `no_listener.rs`, reads every
-//! crate's sources beside these.
+//! the sources of every crate it builds (each-part-is-a-moon-project,
+//! one-task-per-check). Every branch's gate requires check-static alone,
+//! the tasks tagged so each project's format, lint and type check. No
+//! crate's source asks sluice for a branch. `no_listener.rs`, the test
+//! that no crate opens a listening socket
+//! (no-connection-comes-in-to-a-host), reads every crate's sources beside
+//! these.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -210,9 +210,9 @@ fn workspace_projects() -> BTreeMap<String, String> {
     projects
 }
 
-/// core.2, the control-plane-interface spec's "Only crew's crate names
-/// crew": no file of `crates/boomdrive/src` but `planes.rs`, and none of
-/// `crates/boomdrive-control`, names `boomdrive_crew`.
+/// Only crew's crate names crew: no file of `crates/boomdrive/src` but
+/// `planes.rs`, and none of `crates/boomdrive-control`, names
+/// `boomdrive_crew`.
 #[test]
 fn only_crews_crate_names_crew() {
     let root = root();
@@ -234,22 +234,23 @@ fn only_crews_crate_names_crew() {
         planes.contains("boomdrive_crew::open"),
         "planes.rs opens crew"
     );
-    // The setup spec's "Only crew's crate names crew": a drive's setup
-    // under crew is crew's implementation's, reached through planes.rs.
+    // A drive's setup under crew is crew's implementation's, reached
+    // through planes.rs.
     assert!(
         planes.contains("boomdrive_crew::setup"),
         "planes.rs sets up crew's drive"
     );
 }
 
-/// core.2 and design Decision 1: `boomdrive-control` depends on no
-/// implementation; `boomdrive-crew` on `boomdrive-control`, weir-branch and
-/// weir-capture; `boomdrive-hosted` on `boomdrive-control` alone of the
-/// tree's crates; and the binary's crate on the interface and the
-/// implementations it lists. Record 0042 as amended on 2026-11-11 and
-/// core.58: weir's crate `weir-bounded`, which runs a git call to a remote
-/// to the family's limit, is the binary's crate's and crew's
-/// implementation's, and no crate of the tree's own holds it.
+/// The crates depend as an interface and its implementations:
+/// `boomdrive-control` depends on no implementation; `boomdrive-crew` on
+/// `boomdrive-control`, weir-branch and weir-capture; `boomdrive-hosted`
+/// on `boomdrive-control` alone of the tree's crates; and the binary's
+/// crate on the interface and the implementations it lists. weir's crate
+/// `weir-bounded`, which runs a git call to a remote to the family's
+/// limit, is the binary's crate's and crew's implementation's, and no
+/// crate of the tree's own holds it
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn the_crates_depend_as_decision_1_has_them() {
     let by_path: BTreeMap<String, BTreeSet<String>> = crates()
@@ -290,8 +291,7 @@ fn the_crates_depend_as_decision_1_has_them() {
     );
 }
 
-/// core.2 and core.42, the control-plane-interface spec's "Only the
-/// hosted implementation's crate holds the protocol": no file of
+/// Only the hosted implementation's crate holds the protocol: no file of
 /// `crates/boomdrive/src` but `planes.rs`, which opens it, and none of
 /// `crates/boomdrive-control` or `crates/boomdrive-crew`, names it; no file
 /// under `crates/` outside `crates/boomdrive-hosted` is a JSON Schema;
@@ -351,9 +351,9 @@ fn only_the_hosted_implementations_crate_holds_the_protocol() {
     }
 }
 
-/// core.7: every crate is a crate of the cargo workspace, and a moon
-/// project of its own in `.moon/workspace.yml`, its language declared as
-/// rust.
+/// Every crate is a crate of the cargo workspace, and a moon project of
+/// its own in `.moon/workspace.yml`, its language declared as rust
+/// (each-part-is-a-moon-project).
 #[test]
 fn every_crate_is_a_moon_project_of_its_own() {
     let projects = workspace_projects();
@@ -378,9 +378,9 @@ fn every_crate_is_a_moon_project_of_its_own() {
     }
 }
 
-/// core.7: each crate's check-fast tasks format, lint, type-check and
-/// test it, one task per check, each one command; its tests run under
-/// cargo-nextest (each-tools-tests-run-under-cargo-nextest).
+/// Each crate's check-fast tasks format, lint, type-check and test it,
+/// one task per check, each one command (one-task-per-check); its tests
+/// run under cargo-nextest (each-tools-tests-run-under-cargo-nextest).
 #[test]
 fn each_check_is_one_task() {
     let checks = [
@@ -420,8 +420,8 @@ fn each_check_is_one_task() {
     }
 }
 
-/// core.7: each check-fast task takes as inputs the sources of every
-/// crate it builds: its own, and each it depends on by path.
+/// Each check-fast task takes as inputs the sources of every crate it
+/// builds: its own, and each it depends on by path.
 #[test]
 fn each_task_takes_the_sources_of_every_crate_it_builds() {
     for name in crates() {
@@ -442,9 +442,8 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// The merge-gate spec's "Every branch's gate requires check-static
-/// alone": each branch `.config/sluice.toml` names requires `#check-static`
-/// and nothing else.
+/// Every branch's gate requires check-static alone: each branch
+/// `.config/sluice.toml` names requires `#check-static` and nothing else.
 #[test]
 fn every_branch_requires_check_static_alone() {
     let text =
@@ -466,10 +465,10 @@ fn every_branch_requires_check_static_alone() {
     }
 }
 
-/// The merge-gate spec's "Every branch's gate requires check-static
-/// alone": the tasks tagged check-static are each project's format, lint
-/// and type check and no other, so no test and no build runs in a gate,
-/// and each keeps its layer's tag, check-fast, to be run by hand.
+/// Every branch's gate requires check-static alone: the tasks tagged
+/// check-static are each project's format, lint and type check and no
+/// other, so no test and no build runs in a gate, and each keeps its
+/// layer's tag, check-fast, to be run by hand.
 #[test]
 fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
@@ -508,9 +507,11 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     assert_eq!(tagged, expected);
 }
 
-/// core.52: no `.rs` file under any crate's `src` holds the argument list
-/// of `sluice branch create` or `sluice branch delete`, so no crate asks
-/// sluice for a branch (Task notes 2.2).
+/// No `.rs` file under any crate's `src` holds the argument list of
+/// `sluice branch create` or `sluice branch delete`, so no crate asks
+/// sluice for a branch: a branch is made, moved or removed only through
+/// Flume's acts on a place
+/// (the-cloud-moves-branches-only-through-flumes-acts-on-a-place).
 #[test]
 fn no_crate_asks_sluice_for_a_branch() {
     let root = root();
@@ -536,12 +537,12 @@ fn no_crate_asks_sluice_for_a_branch() {
     );
 }
 
-/// core.29: no `.rs` file under any crate's `src` but
-/// `crates/boomdrive/src/setup.rs`, whose link of the set's herdr plugins
-/// core.29 allows, holds `HERDR_` or a string literal that begins with a
-/// multiplexer's name, so no code of the runner's names a multiplexer or
-/// runs one's command line (the terminal-relay spec's "The crates'
-/// sources read"; record 0004 as amended on 2026-11-15).
+/// No `.rs` file under any crate's `src` but
+/// `crates/boomdrive/src/setup.rs`, which links the set's herdr plugins,
+/// holds `HERDR_` or a string literal that begins with a multiplexer's
+/// name, so no code of the runner's names a multiplexer or runs one's
+/// command line: the runner reaches an agent's terminal only through
+/// Flume.
 #[test]
 fn no_crate_names_a_multiplexer() {
     let root = root();

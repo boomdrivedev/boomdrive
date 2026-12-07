@@ -14,49 +14,42 @@ path = "src/lib.rs"
 
 [dependencies]
 clap.workspace = true
-# The one interface the runner reaches its control plane through (design
-# Decision 1; core.2).
+# The one interface the runner reaches its control plane through.
 boomdrive-control = { path = "../boomdrive-control" }
 # crew's implementation of it, and the hosted control plane's, which only
-# the list of implementations, src/planes.rs, names (design Decisions 1
-# and 4; core.2).
+# the list of implementations, src/planes.rs, names.
 boomdrive-crew = { path = "../boomdrive-crew" }
 boomdrive-hosted = { path = "../boomdrive-hosted" }
 # `boomdrive enroll`'s token, read without echo where standard input is a
-# terminal (design Decision 4).
+# terminal.
 rpassword.workspace = true
 # SIGINT sent to sluice's ask of a preview at the runner's patience,
-# which ends sluice's wait at the host's bound and nothing else (design
-# Decision 3; core.55).
+# which ends sluice's wait at the host's bound and nothing else.
 libc.workspace = true
 serde.workspace = true
-# A mint's JWT, signed with the Boomdrive App's key, RS256 (record 0007 as
-# amended on 2026-11-11; design Decision 2).
+# A mint's JWT, signed with the Boomdrive App's key, RS256.
 jsonwebtoken.workspace = true
 # A mint's two calls to GitHub's API, over rustls with the host's own
-# roots, each stopped at its limit (design Decision 2; core.28).
+# roots, each stopped at its limit.
 ureq.workspace = true
-# A token's end, GitHub's `expires_at` read as RFC 3339 (design Decision
-# 2).
+# A token's end, GitHub's `expires_at` read as RFC 3339.
 time.workspace = true
 # Each owner's VS Code workspace is read and written with its members in
-# their order (design Decision 4).
+# their order.
 serde_json = { workspace = true, features = ["preserve_order"] }
 # flume host's socket, named by the SHA-1 of flume's state folder as
-# flume host names it (the change the-runner-hears-flume-by-subscription).
+# flume host names it.
 sha1.workspace = true
 sha2.workspace = true
 signal-hook.workspace = true
 toml.workspace = true
 weir-signals.workspace = true
 # A clone's fetch run to the family's limit, in a process group of its own,
-# by weir's crate (weir record 0008; record 0042 as amended on 2026-11-11;
-# core.58).
+# by weir's crate (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 weir-bounded.workspace = true
 # The drives the host's attachments name, read from each account's
 # host.toml by weir's reader, the one flume reads them by
-# (a-hosts-attachment-lies-in-flumes-configuration-folder; the change
-# the-runner-launches-into-each-drives-store, design Decision 3).
+# (a-hosts-attachment-lies-in-flumes-configuration-folder).
 weir-attach.workspace = true
 # The runner's edge: the runtime `main` chooses, whose clock and timers
 # every wait of the loop and of each part's thread is on, its passes
@@ -66,17 +59,20 @@ tokio.workspace = true
 
 [dev-dependencies]
 # The tests' key for the App, made at run time, since no key is committed
-# (core.4; design Decision 9).
+# (no-credential-in-the-repository).
 rsa.workspace = true
 # The set's sluice's signing key, made at run time in OpenSSH's form, so
-# a scratch branch keeps its records on its remote (core.4).
+# a scratch branch keeps its records on its remote
+# (no-credential-in-the-repository).
 base64.workspace = true
 ed25519-dalek.workspace = true
 tempfile.workspace = true
 weir-capture.workspace = true
 # The hosted crate's fake control plane, test code alone on the loopback
-# address, which a pass's report reaches through the hosted
-# implementation, checked against the protocol's version (core.3, core.42).
+# address (no-connection-comes-in-to-a-host), which a pass's report
+# reaches through the hosted implementation, checked against the
+# protocol's version
+# (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 jsonschema.workspace = true
 tokio = { workspace = true, features = ["test-util"] }
 tokio-tungstenite.workspace = true

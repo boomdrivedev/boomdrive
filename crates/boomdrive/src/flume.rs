@@ -1,20 +1,18 @@
-//! Flume's command line (design Decision 9), the one way the runner
-//! reaches Flume (record 0001). Every call puts `--json` first and runs
-//! with `FLUME_RECIPIENT` unset, so a place's recipients are only those
-//! its launch names, and none passes `--force` but a drop asked again
-//! after Flume refused it as its agent not quiet. A launch that names
-//! recipients names the runner one more, [`RECIPIENT`], and one that names
-//! none, of a control plane read through the runner, names the runner
-//! alone, so Flume owes it each end of the place, holding the place's
-//! record past its tidy, until the runner confirms each by `flume confirm`
-//! once its control plane has taken it (core.54; record 0030 as amended
-//! on 2026-11-09 and 2026-11-26). A launch
-//! passes its kind to `--kind` as the control plane gave it and never
-//! `--kinds`, since where a host's kinds come from is its Flume
-//! configuration's (core.5), and every other flag only where the launch
-//! gives it. Each answer is read by Flume's exit and kept as Flume gave
-//! it: the runner rewrites and summarises none, and reads of a refusal
-//! only whether it names the agent not quiet, [`not_quiet`] (core.1).
+//! Flume's command line, the one way the runner reaches Flume. Every call
+//! puts `--json` first and runs with `FLUME_RECIPIENT` unset, so a place's
+//! recipients are only those its launch names, and none passes `--force`
+//! but a drop asked again after Flume refused it as its agent not quiet. A
+//! launch that names recipients names the runner one more, [`RECIPIENT`],
+//! and one that names none, of a control plane read through the runner,
+//! names the runner alone, so Flume owes it each end of the place, holding
+//! the place's record past its tidy, until the runner confirms each by
+//! `flume confirm` once its control plane has taken it. A launch passes
+//! its kind to `--kind` as the control plane gave it and never `--kinds`,
+//! since where a host's kinds come from is its Flume configuration's, and
+//! every other flag only where the launch gives it. Each answer is read by
+//! Flume's exit and kept as Flume gave it: the runner rewrites and
+//! summarises none, and reads of a refusal only whether it names the agent
+//! not quiet, [`not_quiet`].
 
 use serde::de::IgnoredAny;
 use serde::Deserialize;
@@ -27,20 +25,17 @@ use std::process::{Child, Command, Output, Stdio};
 /// The least Flume the runner launches and confirms with: 0.45.0, the
 /// first whose flume host takes the drives' repositories,
 /// `{"ask":"repositories"}`, on its socket, which speaks protocol
-/// [`crate::flume_host::PROTOCOL`], 4 (core.38;
-/// each-release-names-each-tools-least-version; the change
-/// the-runner-links-drives-and-gives-flume-their-repositories, design
-/// Decision 5). Its launch takes a drive, `flume launch --drive <id>`, as
-/// every Flume's since 0.41.0, and its ends a recipient confirms by key,
-/// `flume confirm --recipient=<name> -- <key>…`, as every Flume's since
-/// 0.21.0 (record 0030 as amended on 2026-11-09; Flume record 0061).
+/// [`crate::flume_host::PROTOCOL`], 4
+/// (each-release-names-each-tools-least-version). Its launch takes a
+/// drive, `flume launch --drive <id>`, as every Flume's since 0.41.0, and
+/// its ends a recipient confirms by key, `flume confirm --recipient=<name>
+/// -- <key>…`, as every Flume's since 0.21.0.
 pub const LEAST: (u32, u32, u32) = (0, 45, 0);
 
 /// The runner's own name as a recipient of the places it launches: fixed
 /// and the same on every host, since one runner serves a host. No pane
 /// holds it, so Flume sends it no notice and wakes nothing for it, and
-/// owes it each end of the place until it confirms them (core.54; record
-/// 0030 as amended on 2026-11-09; Flume records 0060 and 0061).
+/// owes it each end of the place until it confirms them.
 pub const RECIPIENT: &str = "boomdrive";
 
 /// The recipients a launch naming `given` is launched with: `given`, as
@@ -49,8 +44,7 @@ pub const RECIPIENT: &str = "boomdrive";
 /// the runner alone where its control plane is `read_through_the_runner`,
 /// since no session or answerer on the host stands for that control
 /// plane; otherwise it is given none, so Flume's default is its
-/// recipient, which naming any would drop (Flume's 7; core.15, core.54;
-/// record 0030 as amended on 2026-11-26).
+/// recipient, which naming any would drop.
 pub fn recipients(given: &[String], read_through_the_runner: bool) -> Vec<String> {
     let mut named = given.to_vec();
     let alone = given.is_empty() && read_through_the_runner;
@@ -84,7 +78,7 @@ pub fn version(said: &str) -> Option<(u32, u32, u32)> {
 
 /// Refused, naming what Flume said and the least the runner launches
 /// with, where `said`, the first line of `flume --version`, is no version
-/// or one older than [`LEAST`] (core.38).
+/// or one older than [`LEAST`].
 pub fn runs_with(said: &str) -> Result<(), String> {
     let (major, minor, patch) = LEAST;
     let least = format!(
@@ -107,12 +101,11 @@ pub struct LaunchArgs {
     /// The clone's container, `--repository`.
     pub container_dir: PathBuf,
     /// Flume's kind, a name or an identity `<source>/<name>@<version>`, as
-    /// the control plane gave it (design Decision 10).
+    /// the control plane gave it.
     pub kind: String,
     pub name: String,
     /// The drive the place goes to, `--drive`: the one drive the host's
-    /// attachments name, else `local` (the change
-    /// the-runner-launches-into-each-drives-store, design Decision 2).
+    /// attachments name, else `local`.
     pub drive: String,
     pub base: Option<String>,
     /// Flume's stream, where the launch names one.
@@ -131,7 +124,7 @@ pub struct LaunchArgs {
     pub brief: Option<String>,
     /// Each agent setting, a field and its value, `--agent <field>=<value>`.
     pub agent_settings: Vec<(String, String)>,
-    /// The runner's own mark, `boomdrive:<id>` (design Decision 11).
+    /// The runner's own mark, `boomdrive:<id>`.
     pub mark: String,
 }
 
@@ -145,15 +138,16 @@ pub enum Act {
     },
     /// Flume's confirm of each of `keys` as `recipient`, exactly those
     /// keys in their order. It names no place, since Flume's key names its
-    /// own: the runner holds each key to its launch's place before it asks
-    /// (core.56; Flume record 0061).
+    /// own: the runner holds each key to its launch's place before it
+    /// asks.
     Confirm {
         recipient: String,
         keys: Vec<String>,
     },
     /// Flume's hold of the move the place waits on its caller for, under
     /// `words`, for `bound_interval` whole seconds, after which Flume lets
-    /// the hold lapse (core.59; Flume's 130).
+    /// the hold lapse
+    /// (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
     Hold {
         words: String,
         bound_interval: u64,
@@ -220,11 +214,10 @@ pub trait Flume: Sync {
     fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun>;
     /// Each end under `keys`, its delivery keys in the order given,
     /// confirmed as `recipient`: `flume confirm --recipient=<recipient> --
-    /// <key>…`, by the arguments a confirm act runs, naming no repository
-    /// (core.56). The runner confirms as
-    /// [`RECIPIENT`], only once its control plane has taken the status
-    /// that gave the ends (design Decision 5; core.54; record 0030 as
-    /// amended on 2026-11-09; Flume record 0061).
+    /// <key>…`, by the arguments a confirm act runs, naming no repository.
+    /// The runner confirms as [`RECIPIENT`], only once its control plane
+    /// has taken the status that gave the ends
+    /// (each-recipient-confirms-its-own-ends).
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun>;
 }
 
@@ -258,9 +251,8 @@ impl Cli {
     /// <place>`, spawned and given back running, its standard input,
     /// output and error piped to the runner. It is held while its terminal
     /// is open, ended by closing its input, Flume's caller's word to end,
-    /// and awaited once (core.13, core.29; Flume's 221 and 222; record 0004
-    /// as amended on 2026-11-15). It is `Cli`'s own and on no trait: only
-    /// the terminals run it.
+    /// and awaited once. It is `Cli`'s own and on no trait: only the
+    /// terminals run it.
     pub fn relay(&self, place: &str) -> std::io::Result<Child> {
         Command::new(&self.program)
             .arg("--json")
@@ -289,7 +281,7 @@ impl Flume for Cli {
             })?;
         let reply = self.run(launch_args(args, Some(&file)));
         // The brief is the control plane's, and no copy of it stays on the
-        // host once Flume has read it (core.11).
+        // host once Flume has read it.
         let _ = fs::remove_file(&file);
         reply
     }
@@ -316,9 +308,9 @@ impl Flume for Cli {
     }
 }
 
-/// `flume launch`'s arguments, in design Decision 9's order, the drive
-/// after the name, the runner's own name after the launch's recipients,
-/// and the brief named by `brief_file`.
+/// `flume launch`'s arguments, in one fixed order, the drive after the
+/// name, the runner's own name after the launch's recipients, and the
+/// brief named by `brief_file`.
 fn launch_args(args: &LaunchArgs, brief_file: Option<&Path>) -> Vec<OsString> {
     let mut words: Vec<OsString> = vec![
         "launch".into(),
@@ -370,8 +362,7 @@ fn launch_args(args: &LaunchArgs, brief_file: Option<&Path>) -> Vec<OsString> {
 }
 
 /// The arguments of Flume's relay of the place at `place`, `relay
-/// <place>`, the place named by its location as every act names it
-/// (core.51).
+/// <place>`, the place named by its location as every act names it.
 pub fn relay_args(place: &str) -> Vec<OsString> {
     vec!["relay".into(), place.into()]
 }
@@ -379,7 +370,7 @@ pub fn relay_args(place: &str) -> Vec<OsString> {
 /// The arguments of `act` on the place at `place`. A confirm is not
 /// passed the place, since `flume confirm` takes none and its keys name
 /// their own. A hold's words follow `--`, so that they are never read as
-/// a flag, and its bound is joined to `--for` in whole seconds (core.59).
+/// a flag, and its bound is joined to `--for` in whole seconds.
 fn act_args(place: &str, act: &Act) -> Vec<OsString> {
     match act {
         Act::Retry {
@@ -428,7 +419,7 @@ fn act_args(place: &str, act: &Act) -> Vec<OsString> {
 /// The arguments of Flume's confirm of `keys` as `recipient`, `confirm
 /// --recipient=<recipient> -- <key>…`: the recipient joined to its flag
 /// and the keys after `--`, so that neither is read as a flag, and no
-/// place named (core.56; Flume record 0061).
+/// place named.
 fn confirm_args(recipient: &str, keys: &[String]) -> Vec<OsString> {
     let mut args: Vec<OsString> = vec![
         "confirm".into(),
@@ -455,8 +446,7 @@ struct Reason {
     reason: String,
 }
 
-/// Flume's answer, read by its exit (design Decision 9), or none where a
-/// signal ended it.
+/// Flume's answer, read by its exit, or none where a signal ended it.
 fn read(output: &Output) -> Result<Reply, Unrun> {
     let Some(code) = output.status.code() else {
         return Err(Unrun(format!("flume was ended: {}", output.status)));

@@ -1,16 +1,16 @@
 #!/bin/sh
-# The nix project's type check and test (design Decision 14): the nix
-# devenv.nix pins evaluates nix/tests, offline and read-only, against a
-# dummy store whose store directory is none of the host's. So it computes
-# every path and writes none, reads the flake's inputs where the devenv
-# shell fetched them (BOOMDRIVE_FLAKE_INPUTS) as plain files, and needs
-# neither the network nor the nix daemon, which the gate's sandbox denies.
-# Its configuration, caches and state are a scratch folder's, never the
-# host's or the home's. The test also runs the activation's cases,
-# nix/tests/activate.sh, the way in's, nix/tests/way-in.sh, the login
-# lines' of the check caches, nix/tests/caches.sh, and the places'
-# compiler cache server's refresh's, nix/tests/caches-refresh.sh, by sh in
-# scratch folders. Each failure is one line, nix: <case>: <what>.
+# The nix project's type check and test: the nix devenv.nix pins evaluates
+# nix/tests, offline and read-only, against a dummy store whose store
+# directory is none of the host's. So it computes every path and writes
+# none, reads the flake's inputs where the devenv shell fetched them
+# (BOOMDRIVE_FLAKE_INPUTS) as plain files, and needs neither the network
+# nor the nix daemon, which the gate's sandbox denies. Its configuration,
+# caches and state are a scratch folder's, never the host's or the home's.
+# The test also runs the activation's cases, nix/tests/activate.sh, the
+# way in's, nix/tests/way-in.sh, the login lines' of the check caches,
+# nix/tests/caches.sh, and the places' compiler cache server's refresh's,
+# nix/tests/caches-refresh.sh, by sh in scratch folders. Each failure is
+# one line, nix: <case>: <what>.
 set -eu
 
 case ${1:-} in

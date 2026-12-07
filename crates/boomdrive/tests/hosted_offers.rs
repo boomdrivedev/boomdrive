@@ -1,8 +1,7 @@
 //! An offer of a hosted control plane carried through one control pass
 //! over the stub `flume`, the hosted implementation reaching the hosted
-//! crate's fake control plane on the loopback address (the
-//! hosted-control-plane spec's "A launch Flume refuses goes up refused";
-//! the work-into-flume spec's "Flume refuses").
+//! crate's fake control plane on the loopback address: a launch Flume
+//! refuses goes up refused.
 
 mod fakes;
 #[path = "../../boomdrive-hosted/tests/common/mod.rs"]
@@ -85,10 +84,10 @@ fn reports(taken: &[Taken]) -> Vec<(Value, Option<String>)> {
         .collect()
 }
 
-/// The hosted-control-plane spec's "A launch Flume refuses goes up
-/// refused": Flume refuses the launch a hosted control plane offers, and
-/// the report the pass sends holds it refused, under its own id, with
-/// Flume's words as Flume gave them, and passes version 5.
+/// A launch Flume refuses goes up refused: Flume refuses the launch a
+/// hosted control plane offers, and the report the pass sends holds it
+/// refused, under its own id, with Flume's words as Flume gave them, and
+/// passes version 5.
 #[test]
 fn a_launch_flume_refuses_goes_up_refused() {
     let fake = Fake::start();

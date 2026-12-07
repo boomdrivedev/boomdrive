@@ -1,11 +1,11 @@
-//! Version 2 of the runner's protocol (record 0037 as amended on
-//! 2026-11-09): its JSON Schema files, draft 2020-12, under
-//! `protocol/v2/`, as every release from `v0.8.0` to the last before
-//! version 3 spoke it. Version 2 is version 3 but for its subprotocol, its
-//! contexts, its files' `$id`s and a control plane's hold, which it does
-//! not have. The runner speaks version 4 alone, so this module holds
-//! version 2's files and no type, and its files never change (core.42;
-//! record 0052).
+//! Version 2 of the runner's protocol: its JSON Schema files, draft
+//! 2020-12, under `protocol/v2/`, as every release from `v0.8.0` to the
+//! last before version 3 spoke it. Version 2 is version 3 but for its
+//! subprotocol, its contexts, its files' `$id`s and a control plane's
+//! hold, which it does not have. The runner speaks version 4 alone, so
+//! this module holds version 2's files and no type, and its files never
+//! change
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 
 /// This version's number, which every message of it names as its
 /// `protocol_version`.

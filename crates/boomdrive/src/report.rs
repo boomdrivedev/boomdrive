@@ -1,12 +1,13 @@
-//! The runner's report file (design Decision 11): the runner's whole
-//! report, kept at `<data>/control/report.json` and written whole through
-//! a temporary file and a rename after every want that changes it, before
-//! the next. A restart reads it, so an act or a command carried out just
-//! before a stop is answered from it and not carried out again (core.10).
-//! Each part of the control plane keeps its share of the one file: the
-//! entries its control plane owns, saved under the file's own lock, every
-//! other part's entries kept as they stand. The file names in `parts` the
-//! labels of the parts whose share it holds (record 0026; core.36).
+//! The runner's report file: the runner's whole report, kept at
+//! `<data>/control/report.json` and written whole through a temporary file
+//! and a rename after every want that changes it, before the next. A
+//! restart reads it, so an act or a command carried out just before a
+//! stop is answered from it and not carried out again
+//! (each-leased-event-names-its-lease-and-each-act-runs-once). Each part
+//! of the control plane keeps its share of the one file: the entries its
+//! control plane owns, saved under the file's own lock, every other part's
+//! entries kept as they stand. The file names in `parts` the labels of the
+//! parts whose share it holds.
 
 use crate::config::Address;
 use crate::{facts, flume};
@@ -85,8 +86,8 @@ fn write(file: &Path, value: &impl Serialize) -> Result<(), String> {
 
 /// The one report file every part of the control plane keeps its share
 /// of, and its own lock, which a part's save holds for that save alone,
-/// never across a tool's call, a pull or a report (record 0026; design
-/// Decision 5).
+/// never across a tool's call, a pull or a report, so no part waits on
+/// another's work (no-drive-delays-another-drives-work).
 #[derive(Debug)]
 pub struct ReportFile {
     path: PathBuf,
@@ -109,8 +110,8 @@ impl ReportFile {
     /// The share of the part `label`, the entries `owns` holds, where the
     /// file names `label` in `parts` or names no `parts`; none where the
     /// file is missing, or names others in `parts` alone, so the part
-    /// takes its share from its pull (core.10). Why the file cannot be
-    /// read, where it cannot.
+    /// takes its share from its pull. Why the file cannot be read, where it
+    /// cannot.
     pub fn share(&self, label: &str, owns: &dyn Fn(&Id) -> bool) -> Result<Option<Report>, String> {
         let Some(written) = read_written(&self.path)? else {
             return Ok(None);
@@ -176,11 +177,10 @@ fn cloned<T: Clone>(entries: &BTreeMap<Id, T>) -> impl Iterator<Item = (Id, T)> 
 }
 
 /// Each launch of `report`, with its place, that holds the repository at
-/// `address` (record 0021; core.5): one whose recorded repository is that
-/// address, as addresses compare, answered `launched` at a place that has
-/// not ended. A launch recording no repository, or one not an address,
-/// holds none. The keeper, the hello and the control pass read draining
-/// by it alike.
+/// `address`: one whose recorded repository is that address, as
+/// addresses compare, answered `launched` at a place that has not ended. A
+/// launch recording no repository, or one not an address, holds none. The
+/// keeper, the hello and the control pass read draining by it alike.
 pub fn holding(report: &Report, address: &Address) -> Vec<(Id, String)> {
     report
         .launches
@@ -201,8 +201,8 @@ pub fn holding(report: &Report, address: &Address) -> Vec<(Id, String)> {
 /// carries of it: the status stands not listed, or the place's entry in it
 /// reads its phase tidied or gone and its record pending for no end of
 /// the runner's, so that a drained clone waits for the runner to confirm
-/// the record's ends and carry the status that follows (record 0030 as
-/// amended on 2026-11-09). A place with no status carried has not ended.
+/// the record's ends and carry the status that follows. A place with no
+/// status carried has not ended.
 fn ended(launched: &Launched, place: &str) -> bool {
     let Some(carried) = &launched.status else {
         return false;
@@ -307,9 +307,9 @@ mod tests {
         (ids, parts)
     }
 
-    /// The work-into-flume spec's "A part's save keeps every other part's
-    /// share": a file holding `home/1` and `work/2`, and `home` saving its
-    /// share holding `home/1` and `home/3`, holds all three and names both.
+    /// A part's save keeps every other part's share: a file holding
+    /// `home/1` and `work/2`, and `home` saving its share holding `home/1`
+    /// and `home/3`, holds all three and names both.
     #[test]
     fn a_save_keeps_every_other_parts_entries() {
         let dir = tempfile::tempdir().unwrap();
@@ -388,10 +388,10 @@ mod tests {
         assert_eq!(work, Some(previewed("work/5")));
     }
 
-    /// The work-into-flume spec's "A file from the release before": a file
-    /// with no `parts` holds every part's share, and goes on holding every
-    /// part's once one of them saves to it. The release before reads the
-    /// file this release writes as the report it holds.
+    /// A file from the release before, with no `parts`, holds every part's
+    /// share, and goes on holding every part's once one of them saves to
+    /// it. The release before reads the file this release writes as the
+    /// report it holds.
     #[test]
     fn a_file_with_no_parts_holds_every_part() {
         let dir = tempfile::tempdir().unwrap();

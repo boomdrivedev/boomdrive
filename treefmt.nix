@@ -3,7 +3,7 @@ let
   # treefmt's rustfmt: rustup's proxy, which runs the toolchain
   # rust-toolchain.toml names, the version .prototools pins, and installs
   # its rustfmt where a host's toolchain lacks it, so treefmt and the
-  # crate's format task run one rustfmt (core.7, core.8).
+  # crate's format task run one rustfmt (tools-at-their-pinned-versions).
   rustfmt = pkgs.writeShellApplication {
     name = "rustfmt";
     runtimeInputs = [ pkgs.rustup ];
@@ -12,14 +12,16 @@ let
 in
 {
   # A tracked file no formatter claims and no exclude names fails the check
-  # (core.7): a new file type is decided in the change that adds it.
+  # (each-tracked-file-has-a-formatter): a new file type is decided in the
+  # change that adds it.
   settings.on-unmatched = "fatal";
 
-  # What no formatter owns, each with its reason (core.7).
+  # What no formatter owns, each with its reason
+  # (each-tracked-file-has-a-formatter).
   settings.excludes = [
-    # Prose: the docs, the README, and OpenSpec's Claude Code
-    # skills and commands as the pinned openspec writes them (record
-    # 0022); no formatter here rewraps prose.
+    # Prose: the docs, the README, and OpenSpec's Claude Code skills and
+    # commands as the pinned openspec writes them; no formatter here
+    # rewraps prose.
     "*.md"
     # Written by cargo and devenv in their own layouts.
     "*.lock"
@@ -28,28 +30,24 @@ in
     # Empty markers that keep OpenSpec's empty directories in the tree.
     "**/.gitkeep"
     # A tool's own answers, as it printed them: the tests hold the runner
-    # to carry each byte as written, so no formatter may change one
-    # (design Decision 21). jsonfmt owns every other JSON file, the tree's
-    # own.
+    # to carry each byte as written, so no formatter may change one.
+    # jsonfmt owns every other JSON file, the tree's own.
     "crates/*/tests/fixtures/**"
     # The files the flake's modules render, as the renderer wrote them:
     # nix:test holds the renderer to each byte, so no formatter may change
-    # one (design Decision 9).
+    # one.
     "nix/tests/files/**"
     # The install's answers to its command line, as it gives them:
     # root:install compares each answer with its case's bytes, so no
-    # formatter may change one (design Decision 6 of the change
-    # the-one-install-adds-crew-and-takes-out-what-it-added).
+    # formatter may change one.
     "install-cases/usage/**"
     # What boomdrive status answers from each status it reads, as it
     # gives it: status_cases compares each answer with its case's bytes,
-    # so no formatter may change one (design Decision 6 of the change
-    # the-runner-names-a-view-it-leaves).
+    # so no formatter may change one.
     "crates/boomdrive/tests/status-cases/**"
     # The site's address's apply's refusals, as it gives them:
     # site-address:test compares each refusal with its case's bytes, so no
-    # formatter may change one (design Decision 6 of the change
-    # the-site-serves-at-boomdrive-dev).
+    # formatter may change one.
     "site-address/apply-cases/**"
     # Drawn diagrams; no formatter keeps them stable.
     "*.svg"
@@ -57,7 +55,8 @@ in
     # frontmatter, and only experimentally.
     "site/**/*.astro"
     # Vale's configuration and rules, and the vocabulary and terms
-    # site/scripts/vocab.ts writes from the glossary (site.4).
+    # site/scripts/vocab.ts writes from the glossary
+    # (the-glossary-is-the-sites-one-vocabulary).
     "site/.vale.ini"
     "site/styles/**"
     # The site's content, written by hand: yamlfmt would unwrap its folded
@@ -109,14 +108,14 @@ in
   # values, never as bytes, so its layout changes nothing they hold.
   programs.jsonfmt.enable = true;
 
-  # Biome formats the site's TypeScript, JavaScript and CSS (record 0038),
-  # and the site's address's TypeScript (site-address/): `biome format`,
-  # not `biome check`, since a lint of their code is a check of its own,
-  # not a formatter's side effect. jsonfmt keeps their JSON, as it keeps
-  # the tree's. Its settings are here, not in a biome.json, since
-  # treefmt-nix hands Biome a generated one; site-address/biome.json holds
-  # the same for the project's own format and lint tasks. Its package is
-  # the shell's, which devenv.nix pins.
+  # Biome formats the site's TypeScript, JavaScript and CSS, and the site's
+  # address's TypeScript (site-address/): `biome format`, not
+  # `biome check`, since a lint of their code is a check of its own, not a
+  # formatter's side effect. jsonfmt keeps their JSON, as it keeps the
+  # tree's. Its settings are here, not in a biome.json, since treefmt-nix
+  # hands Biome a generated one; site-address/biome.json holds the same for
+  # the project's own format and lint tasks. Its package is the shell's,
+  # which devenv.nix pins.
   programs.biome.enable = true;
   programs.biome.formatCommand = "format";
   # treefmt's `**/` needs a folder between, so each project's root has its
@@ -138,8 +137,7 @@ in
   };
 
   # clang-format lays out the launcher's menu, the tree's one Objective-C
-  # file, in its default style (design Decision 6 of the change
-  # each-drive-opens-from-the-launcher). Its package is clang-tools, which
+  # file, in its default style. Its package is clang-tools, which
   # devenv.nix pins.
   programs.clang-format.enable = true;
   programs.clang-format.includes = [ "nix/packages/*.m" ];

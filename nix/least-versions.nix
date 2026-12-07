@@ -1,9 +1,8 @@
 # The least version of each tool of the set that the set runs with, as a
 # string with no `v`: the oldest release of the tool that a host can run
 # beside this set, which each release's notes name beside the version the
-# set holds (each-release-names-each-tools-least-version; design Decision 1
-# of the change a-set-release-names-each-tools-version). The runner is not
-# here, since a release's version is the runner's own.
+# set holds (each-release-names-each-tools-least-version). The runner is
+# not here, since a release's version is the runner's own.
 #
 # A change that moves a tool's tag sets that tool's least version in the
 # same change: it raises it to the new release where the set relies on what

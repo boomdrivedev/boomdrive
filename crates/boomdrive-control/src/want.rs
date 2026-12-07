@@ -1,7 +1,7 @@
-//! What the control plane wants of the host (design Decision 2): launches
-//! offered under leases, acts on a launch, commands and inboxes to carry,
-//! and previews to bring up or put away, each under an id the control
-//! plane gave, and the terminals it opens.
+//! What the control plane wants of the host: launches offered under leases,
+//! acts on a launch, commands and inboxes to carry, and previews to bring
+//! up or put away, each under an id the control plane gave, and the
+//! terminals it opens.
 //! Every value is plain data but a terminal's link, which is a channel.
 
 use crate::report::At;
@@ -31,8 +31,7 @@ impl fmt::Display for Id {
     }
 }
 
-/// A lease the control plane gives with a launch or a command (cloud
-/// record 0009).
+/// A lease the control plane gives with a launch or a command.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Lease {
     pub number: u64,
@@ -52,11 +51,11 @@ pub enum Want {
     Act(Act),
     Command(Command),
     Inbox(Inbox),
-    /// A preview to bring up or put away (core.55). Versions 3 and 4 of
-    /// the hosted protocol carry it as this writes it, so a hosted control
-    /// plane's preview is carried out as crew's is, and version 2 carries
-    /// it alike; version 1 names none, a release having spoken it (core.42;
-    /// record 0037 as amended on 2026-11-09; records 0052 and 0053).
+    /// A preview to bring up or put away
+    /// (sluice-starts-a-preview-only-at-the-clouds-asking). Versions 3 and
+    /// 4 of the hosted protocol carry it as this writes it, so a hosted
+    /// control plane's preview is carried out as crew's is, and version 2
+    /// carries it alike; version 1 names none, a release having spoken it.
     Preview(Preview),
 }
 
@@ -83,13 +82,13 @@ pub struct Offer {
 }
 
 /// What Flume is to be given for one place. Its kind is the only word of
-/// kinds it holds: no kinds file and no kind's source (core.5).
+/// kinds it holds: no kinds file and no kind's source.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Launch {
     /// The repository's address, `owner/name`.
     pub repository: String,
     /// Flume's kind, a name or an identity `<source>/<name>@<version>`, as
-    /// the control plane gave it (design Decision 10).
+    /// the control plane gave it.
     pub kind: String,
     pub name: String,
     pub base: Option<String>,
@@ -144,12 +143,11 @@ pub enum ActSort {
     /// The landing of its launch's work, written as the word `land`. It
     /// holds nothing but its launch, named by the act around it, and the
     /// runner carries it out as Flume's retry of the submission of that
-    /// launch's place, naming no stage and no words (core.53). Versions 3
-    /// and 4 of the hosted protocol carry it as this writes it, so a hosted
+    /// launch's place, naming no stage and no words
+    /// (a-land-is-flumes-retry-of-the-places-submission). Versions 3 and 4
+    /// of the hosted protocol carry it as this writes it, so a hosted
     /// control plane's land is carried out as crew's is, and version 2
-    /// carries it alike; version 1 names none, a release having spoken it
-    /// (core.42; record 0037 as amended on 2026-11-09; records 0052 and
-    /// 0053).
+    /// carries it alike; version 1 names none, a release having spoken it.
     Land,
     /// A reader's confirmation of ends of its launch's place, written as
     /// `{"confirm": {"recipient": …, "deliveries": […]}}`. It asks that
@@ -157,26 +155,26 @@ pub enum ActSort {
     /// delivered to the one `recipient` it names; `deliveries` holds each
     /// key as Flume gave it, in the control plane's order. The runner
     /// carries it out as Flume's confirm of exactly those keys as that
-    /// recipient, each held to the launch's place (core.56). Versions 3
-    /// and 4 of the hosted protocol carry it as this writes it, so a hosted
-    /// control plane's confirm is carried out as crew's is, and version 2
-    /// carries it alike; version 1 names none, a release having spoken it
-    /// (core.42; records 0037, 0052 and 0053).
+    /// recipient, each held to the launch's place. Versions 3 and 4 of the
+    /// hosted protocol carry it as this writes it, so a hosted control
+    /// plane's confirm is carried out as crew's is, and version 2 carries
+    /// it alike; version 1 names none, a release having spoken it.
     Confirm {
         recipient: String,
         deliveries: Vec<String>,
     },
     /// A hold of the move its launch's place waits on its caller for,
     /// written as `{"hold": {"words": …, "bound_interval": …}}`. It asks
-    /// that the move be held under `words`, the control plane's own,
-    /// saying who makes the move and how, for `bound_interval` whole
-    /// seconds from when Flume takes it, after which Flume lets the hold
-    /// lapse. The runner carries it out as Flume's hold of that waiting
-    /// move, with exactly those words and that bound (core.59; Flume's
-    /// 130). Versions 3 and 4 of the hosted protocol carry it as this
-    /// writes it, so a hosted control plane's hold is carried out as crew's
-    /// is; version 2 and version 1 name none, each spoken by a release
-    /// before it, and never change (core.42; records 0052 and 0053).
+    /// that the move be held under `words`, the control plane's own, saying
+    /// who makes the move and how, for `bound_interval` whole seconds from
+    /// when Flume takes it, after which Flume lets the hold lapse. The
+    /// runner carries it out as Flume's hold of that waiting move, with
+    /// exactly those words and that bound
+    /// (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
+    /// Versions 3 and 4 of the hosted protocol carry it as this writes it,
+    /// so a hosted control plane's hold is carried out as crew's is;
+    /// version 2 and version 1 name none, each spoken by a release before
+    /// it, and never change.
     Hold {
         words: String,
         bound_interval: u64,
@@ -198,12 +196,12 @@ pub struct Command {
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum CommandSort {
-    /// A branch made from `from` (cloud record 0017). A control plane
-    /// may still send it, as version 1 of the hosted protocol names it,
-    /// which a release has spoken and which is never changed (core.42).
-    /// This binary refuses it, naming sluice: a branch other places land
-    /// on is a Flume place's, launched as any launch and landed on a land
-    /// (core.52, core.53).
+    /// A branch made from `from`. A control plane may still send it, as
+    /// version 1 of the hosted protocol names it, which a release has
+    /// spoken and which is never changed. This binary refuses it, naming
+    /// sluice: a branch other places land on is a Flume place's, launched
+    /// as any launch and landed on a land
+    /// (the-cloud-moves-branches-only-through-flumes-acts-on-a-place).
     Branch {
         repository: String,
         branch: String,
@@ -223,12 +221,12 @@ pub struct Inbox {
     pub branch: String,
 }
 
-/// A preview of a branch at a revision, to bring up or, done, to put
-/// away, under a lease of its own (core.55). It names no word of the tool
-/// that keeps previews. Versions 3 and 4 of the hosted protocol carry it
-/// as this writes it, and version 2 alike; version 1 names no preview, and
-/// never will, a release having spoken it (core.42; record 0037 as amended
-/// on 2026-11-09; records 0052 and 0053).
+/// A preview of a branch at a revision, to bring up or, done, to put away,
+/// under a lease of its own
+/// (sluice-starts-a-preview-only-at-the-clouds-asking). It names no word of
+/// the tool that keeps previews. Versions 3 and 4 of the hosted protocol
+/// carry it as this writes it, and version 2 alike; version 1 names no
+/// preview, and never will, a release having spoken it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Preview {
     pub id: Id,
@@ -242,8 +240,7 @@ pub struct Preview {
     pub done: bool,
 }
 
-/// A terminal the control plane opens on a launch's agent (cloud record
-/// 0016).
+/// A terminal the control plane opens on a launch's agent.
 pub struct Terminal {
     pub id: Id,
     /// The launch whose agent it is, by id.

@@ -1,7 +1,9 @@
 #!/bin/sh
 # The workflow release's asks of git-cliff, under cliff.toml, and its
-# release commit, in the repository it runs in (record 0024, core.48), so
-# root:releases tests what the workflow runs:
+# release commit, in the repository it runs in
+# (boomdrives-version-is-git-cliffs-from-its-conventional-commits,
+# a-release-tags-a-release-commit-off-main), so root:releases tests what
+# the workflow runs:
 #
 #   release.sh next                    the tag of the next version, from
 #                                      the commits since the newest v*
@@ -19,11 +21,10 @@
 # for its context of the release, sets the release's extra.tools to an
 # array of { name, version, least } sorted by name with jq, and has
 # git-cliff render that context under cliff.toml, so the notes stay
-# git-cliff's (each-release-names-each-tools-least-version; design
-# Decision 4 of the change a-set-release-names-each-tools-version). It
-# refuses a versions file that is missing, is not a JSON object, names no
-# tool, or has a tool whose version or least is not a string (exit 1),
-# naming it and printing no notes.
+# git-cliff's (each-release-names-each-tools-least-version). It refuses a
+# versions file that is missing, is not a JSON object, names no tool, or
+# has a tool whose version or least is not a string (exit 1), naming it
+# and printing no notes.
 #
 # next and notes ask with --unreleased. A release's tag names its release
 # commit, cut from a commit of main, off main's history, so git-cliff's

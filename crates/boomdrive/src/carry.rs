@@ -1,51 +1,55 @@
-//! The control pass (design Decision 5). It takes the runner's report,
-//! reads the host from Flume's status, hands the hello to the pull, and
-//! carries each want the pull gives on a thread of its own as soon as the
-//! pull gives it, so no want waits on another want's command (record 0002
-//! as amended on 2026-11-19; core.50; [`crate::hands`]). A pull's launches
-//! take the stream's room in the control plane's order, and each runs at
-//! once; an act on a launch waits only until that launch is made and for
-//! the acts before it on the same launch; acts on different launches run
-//! side by side. Each answer comes back over the part's channel and goes up
-//! in the part's next send, which waits on no command and on no pass's
-//! end: between its passes a part takes each answer as it comes, starts
-//! what waited on it, and sends ([`Carrier::collect`]). A want being
-//! carried is not taken again from a later pull, and an answer for a lease
-//! the control plane let go or refused while its command ran is not
-//! reported (core.10). `run --once`'s one pass, and [`Carrier::pass`],
-//! wait for every command they started before they carry the statuses and
-//! send.
+//! The control pass. It takes the runner's report, reads the host from
+//! Flume's status, hands the hello to the pull, and carries each want the
+//! pull gives on a thread of its own as soon as the pull gives it, so no
+//! want waits on another want's command ([`crate::hands`]). A pull's
+//! launches take the stream's room in the control plane's order, and each
+//! runs at once; an act on a launch waits only until that launch is made
+//! and for the acts before it on the same launch; acts on different
+//! launches run side by side. Each answer comes back over the part's
+//! channel and goes up in the part's next send, which waits on no command
+//! and on no pass's end: between its passes a part takes each answer as it
+//! comes, starts what waited on it, and sends ([`Carrier::collect`]). A
+//! want being carried is not taken again from a later pull, and an answer
+//! for a lease the control plane let go or refused while its command ran
+//! is not reported
+//! (each-leased-event-names-its-lease-and-each-act-runs-once).
+//! `run --once`'s one pass, and [`Carrier::pass`], wait for every command
+//! they started before they carry the statuses and send.
 //!
 //! The pass carries each place's status against Flume's listing as it
-//! stands once the answers it took are made (record 0027), opens each
-//! terminal pulled, and sends the whole report. Once its control plane has
-//! taken a report holding a place's status, it confirms to Flume, as the
-//! runner, each end that status gives owed to it that Flume still lists
-//! owed, so no end leaves Flume before its control plane holds it (record
-//! 0030 as amended on 2026-11-09; core.54). An act on a place the listing
-//! read before the pull does not hold reads Flume's status of the place
-//! first, and takes Flume's refusal of it as its answer (record 0010;
-//! core.51). A drop Flume refuses as its agent not quiet is asked again,
-//! forced, once [`DROP_WAIT`] has passed on the runner's clock, and the
-//! act is answered as Flume answers that forced drop; a drop refused for
-//! any other reason is answered in Flume's words and never forced (the
-//! work-into-flume spec). The runner takes only what it was offered,
-//! launches only through Flume's command line, and carries each answer as
-//! Flume gave it (core.1, core.9, core.10). It reaches its control plane only through
-//! `ControlPlane` (core.2), and acts on no place it did not launch. Work
-//! under a lease that has lapsed by the pass's clock waits for a live one
-//! (core.24). A preview its control plane asks for is brought up in a
-//! repository the runner keeps by sluice's own preview command, on a thread
-//! of its own once every launch its pull offers is under way, its ask
-//! awaited no longer than the runner's patience; sluice's listing of it is
-//! carried until sluice lists it no more; and on its done, only what the
-//! runner asked sluice for is put away, by sluice's own release, with no
-//! output of a command carried (core.55). A pass is over one part of the
-//! control plane (record 0026): it reads and saves that part's share of the
-//! report file alone, and each of its lines names the part's label after
-//! `boomdrive:`. Each act is said on standard error, one line each,
-//! prefixed with its id, which is the part's own, and a pass that changes
-//! nothing says nothing.
+//! stands once the answers it took are made, opens each terminal pulled,
+//! and sends the whole report. Once its control plane has taken a report
+//! holding a place's status, it confirms to Flume, as the runner, each end
+//! that status gives owed to it that Flume still lists owed, so no end
+//! leaves Flume before its control plane holds it. An act on a place the
+//! listing read before the pull does not hold reads Flume's status of the
+//! place first, and takes Flume's refusal of it as its answer
+//! (flume-refuses-an-act-on-a-place-it-does-not-hold). A drop Flume
+//! refuses as its agent not quiet is asked again, forced, once
+//! [`DROP_WAIT`] has passed on the runner's clock, and the act is answered
+//! as Flume answers that forced drop; a drop refused for any other reason
+//! is answered in Flume's words and never forced. The runner takes only
+//! what it was offered, launches only through Flume's command line, and
+//! carries each answer as Flume gave it
+//! (a-host-runs-only-the-work-that-planning-or-a-person-asked-for,
+//! flume-takes-a-launch-only-under-a-lease-while-its-stream-has-room). It
+//! reaches its control plane only through `ControlPlane`, and acts on no
+//! place it did not launch. Work under a lease that has lapsed by the
+//! pass's clock waits for a live one
+//! (an-expired-offer-is-neither-launched-nor-acted-on). A preview its
+//! control plane asks for is brought up in a repository the runner keeps
+//! by sluice's own preview command, on a thread of its own once every
+//! launch its pull offers is under way, its ask awaited no longer than the
+//! runner's patience; sluice's listing of it is carried until sluice lists
+//! it no more; and on its done, only what the runner asked sluice for is
+//! put away, by sluice's own release, with no output of a command carried
+//! (sluice-starts-a-preview-only-at-the-clouds-asking). A pass is over one
+//! part of the control plane, and no part's pass waits on another's
+//! (no-drive-delays-another-drives-work): it reads and saves that part's
+//! share of the report file alone, and each of its lines names the part's
+//! label after `boomdrive:`. Each act is said on standard error, one line
+//! each, prefixed with its id, which is the part's own, and a pass that
+//! changes nothing says nothing.
 
 use crate::attached::{self, Attachments, Unattached};
 use crate::config::{Address, Config, Drive};
@@ -75,9 +79,7 @@ use tokio::time::Instant;
 
 /// How long the runner waits, after Flume refused a drop as its agent not
 /// quiet, before it asks Flume again, forced: time for an agent ending
-/// its turn to go quiet, and little for a dropped agent to submit (the
-/// work-into-flume spec's "A drop Flume refuses as its agent not quiet is
-/// asked again, forced, after a set wait").
+/// its turn to go quiet, and little for a dropped agent to submit.
 pub const DROP_WAIT: Duration = Duration::from_secs(60);
 
 /// How the runner keeps the repository a launch names.
@@ -92,7 +94,7 @@ pub enum Keeping {
     NotNamed,
     /// The configuration does not name it, and its clone stands in this
     /// container, dropped: the keeper fetches it no more, and keeps it only
-    /// while something holds it (core.5).
+    /// while something holds it.
     Dropped(PathBuf),
 }
 
@@ -110,16 +112,14 @@ pub trait Clones {
     /// names whose clone is made, in the configuration's order and as it
     /// writes each, at its clone's container. A drive none of whose
     /// clones is made is given with none, and an address no drive names
-    /// is given in none (design Decision 2).
+    /// is given in none.
     fn drives(&self) -> BTreeMap<String, Vec<KeptRepository>>;
     /// Each address whose clone stands, named or dropped, with its clone's
     /// container, as its clone is found.
     fn containers(&self) -> Vec<(String, PathBuf)>;
     /// The configured drive that keeps `address`: its name, with its
     /// `cloud_id` where it names one; none where no drive keeps `address`
-    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names; the
-    /// change the-runner-links-drives-and-gives-flume-their-repositories,
-    /// design Decision 2).
+    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
     fn drive_of(&self, address: &str) -> Option<ConfiguredDrive>;
 }
 
@@ -247,10 +247,9 @@ pub struct Carrier<'a> {
     /// briefs pass through.
     pub control_dir: &'a Path,
     /// The one report file, of which the pass reads and saves its part's
-    /// share alone (design Decision 5).
+    /// share alone.
     pub report: &'a ReportFile,
-    /// Each clone's lock, which a launch into the clone holds shared
-    /// (design Decision 4).
+    /// Each clone's lock, which a launch into the clone holds shared.
     pub locks: &'a Locks,
     /// The terminals relaying, kept across passes: the pass opens each
     /// terminal pulled, and closes those on a launch it lets go.
@@ -260,17 +259,14 @@ pub struct Carrier<'a> {
     /// What was last said of Flume's version, kept across passes.
     pub least: &'a Least,
     /// The host's attachments, read at each launch's turn for the drive
-    /// it names (the change
-    /// each-drive-of-the-runners-configuration-names-its-cloud-drive,
-    /// design Decision 3).
+    /// it names.
     pub attachments: &'a Attachments,
     /// What was last said of each drive whose `cloud_id` no attachment
     /// names, kept across passes.
     pub unattached: &'a Unattached,
     /// The links of the runner's drives to drives in the cloud, shared by
-    /// the loop and every part's thread (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decision 2).
+    /// the loop and every part's thread
+    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
     pub links: &'a Links,
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
@@ -281,8 +277,7 @@ pub struct Carrier<'a> {
 }
 
 /// The places in kept repositories a part was last given that it did not
-/// launch, kept across its control passes and never written (record
-/// 0054; core.35).
+/// launch, kept across its control passes and never written.
 #[derive(Debug, Default)]
 pub struct Elsewhere {
     last: RefCell<BTreeMap<String, Unleased>>,
@@ -294,8 +289,7 @@ impl Elsewhere {
     /// is not the runner's of a launch `share` holds: by its location as
     /// Flume printed it, with the address and its entry as Flume printed
     /// it, read `now`, or when it was last given where it stands as it
-    /// stood. What it gives is kept for the next pass (record 0054; core.1,
-    /// core.11).
+    /// stood. What it gives is kept for the next pass.
     fn read(
         &self,
         text: &str,
@@ -339,10 +333,11 @@ impl Elsewhere {
 }
 
 /// Whether the control plane's last pull was read, kept across control
-/// passes, so its reach is said once each way: when a pull first cannot
-/// be read, with the pull's words, and when one is next read, and at no
-/// pass between (design Decision 13; core.23). The first pull is said
-/// unread as one after a pull that was read.
+/// passes, so its reach is said once each way: when a pull first cannot be
+/// read, with the pull's words, and when one is next read, and at no pass
+/// between
+/// (a-tool-says-one-line-when-the-cloud-goes-and-one-when-it-returns). The
+/// first pull is said unread as one after a pull that was read.
 #[derive(Debug, Default)]
 pub struct Reach {
     unread: Cell<bool>,
@@ -372,8 +367,7 @@ impl Reach {
 /// What the runner last said of Flume's version, kept across control
 /// passes beside its reach, so a Flume older than the least the runner
 /// launches with is said once while it lasts: at the first pass that reads
-/// it so, and again only once what Flume says changes (design Decision 5;
-/// core.38).
+/// it so, and again only once what Flume says changes.
 #[derive(Debug, Default)]
 pub struct Least {
     said: RefCell<Option<String>>,
@@ -437,9 +431,8 @@ impl Carrier<'_> {
     /// One control pass of the part whose control plane is `plane`, each
     /// line said to `say` as it is said, which waits for every command it
     /// started before it carries the statuses and sends, as `run --once`'s
-    /// pass does (core.50). Its report is the part's share of the report
-    /// file, where the file holds it, else what the pull gives back (design
-    /// Decision 5).
+    /// pass does. Its report is the part's share of the report file, where
+    /// the file holds it, else what the pull gives back.
     pub fn pass(&self, plane: &mut dyn ControlPlane, say: &mut dyn FnMut(String)) -> Passed {
         hands::carried(
             self.flume,
@@ -454,8 +447,8 @@ impl Carrier<'_> {
     /// One control pass of a part that carries its commands across its
     /// passes on `carrying`: the pass starts each want's command and waits
     /// on none, so the part's next pull, listing, report and settle keep
-    /// their own pace (record 0002 as amended on 2026-11-19; core.50). Each
-    /// answer that came back since the part last took one is taken first.
+    /// their own pace. Each answer that came back since the part last took
+    /// one is taken first.
     pub fn carry_pass(
         &self,
         plane: &mut dyn ControlPlane,
@@ -468,7 +461,7 @@ impl Carrier<'_> {
     /// Takes each answer that came back on `carrying` since the part last
     /// took one, between its passes, starts each act or preview of the
     /// last pull that waited on one of them, and sends the part's share
-    /// where it changed, so no answer waits for the next pass (core.50).
+    /// where it changed, so no answer waits for the next pass.
     /// Nothing is pulled and no listing read: Flume's is the last pass's.
     /// Where the share cannot be read, the answers wait for the pass that
     /// reads it.
@@ -484,7 +477,8 @@ impl Carrier<'_> {
     /// Waits for every command in flight on `carrying` to end, as a part
     /// does once the runner stops, takes their answers and sends them,
     /// starting nothing more: a command once started is left to finish,
-    /// and its answer reported once (core.10).
+    /// and its answer reported once
+    /// (each-leased-event-names-its-lease-and-each-act-runs-once).
     pub fn finish(
         &self,
         plane: &mut dyn ControlPlane,
@@ -556,7 +550,7 @@ impl Carrier<'_> {
         say: &mut dyn FnMut(String),
     ) -> Passed {
         // The pass's clock, read once, by which the work under each lease
-        // is judged (core.24).
+        // is judged (an-expired-offer-is-neither-launched-nor-acted-on).
         let now = At::now();
         let kept = match self.report.share(self.label, &|id| plane.owns(id)) {
             Ok(kept) => kept,
@@ -603,7 +597,7 @@ impl Carrier<'_> {
         carrying.begin_pass();
         let mut room = Room::read(listing.as_ref());
         // A launch in flight whose place Flume does not list yet holds its
-        // room, as the control plane's order gave it (core.50).
+        // room, as the control plane's order gave it.
         for (stream, mark) in carrying.launches() {
             let listed = listing
                 .as_ref()
@@ -646,8 +640,7 @@ impl Carrier<'_> {
         }
         // The commands the wants ran may have taken minutes, while Flume
         // moved places on, tidied some and let their records go: the
-        // statuses are carried against its listing as it stands now
-        // (record 0027).
+        // statuses are carried against its listing as it stands now.
         if work.ran {
             status = self.flume.status(&folders);
             work.listing = listing_of(&status, self.label, say);
@@ -657,8 +650,8 @@ impl Carrier<'_> {
         work.carry_entries(say);
         work.carry_previews(say);
         // Every place in a kept repository the part did not launch goes
-        // with its report, with no lease, as Flume's listing gives it
-        // (record 0054).
+        // with its report, with no lease, as Flume's listing gives it, so
+        // the control plane is told of every place in its repositories.
         work.report.unleased = match &status {
             Ok(Reply::Given(text)) => {
                 self.elsewhere
@@ -673,8 +666,8 @@ impl Carrier<'_> {
         let sent = work.send(say);
         // An end Flume owes the runner is confirmed only once its control
         // plane has taken the status that gives it, in a pass whose share
-        // the file holds after the answer, and never below the least Flume
-        // (core.25, core.38, core.54; record 0030 as amended on 2026-11-09).
+        // the file holds after the answer, and never below the least
+        // Flume.
         if let Some((answer, true)) = &sent {
             if work.below_least.is_none() {
                 work.confirm(answer, say);
@@ -707,10 +700,10 @@ struct Work<'p> {
     listing: Option<Value>,
     room: Room,
     /// Why no offer is launched this pass, where Flume is older than the
-    /// least the runner launches with (core.38).
+    /// least the runner launches with.
     below_least: Option<String>,
     /// Whether the pass took the answer of a tool's command: a launch or
-    /// an act of Flume's. A command runs none (record 0027).
+    /// an act of Flume's. A command runs none.
     ran: bool,
     /// The pass's clock, read once at its start.
     now: At,
@@ -718,10 +711,10 @@ struct Work<'p> {
     /// has not been sent.
     unsent: bool,
     /// Whether the share could not be saved, which ends the pass's
-    /// answers (core.25).
+    /// answers.
     halted: bool,
     /// Whether the part is stopping, so it starts no command more: a drop
-    /// refused as not quiet is not asked again (core.10).
+    /// refused as not quiet is not asked again.
     stopping: bool,
 }
 
@@ -729,11 +722,10 @@ impl Work<'_> {
     /// Answers the pull's wants in the control plane's order, starting
     /// each one's command and waiting on none, saving the share once each
     /// is answered, and says whether every want was taken: where the file
-    /// does not hold the share, the pass carries out nothing more
-    /// (core.25).
+    /// does not hold the share, the pass carries out nothing more.
     fn answer_wants(&mut self, say: &mut dyn FnMut(String)) -> bool {
         // A preview's command starts once every launch its pull offers is
-        // under way, and waits on none (core.55).
+        // under way, and waits on none.
         let (previews, rest): (Vec<&Want>, Vec<&Want>) = self
             .wants
             .iter()
@@ -750,9 +742,9 @@ impl Work<'_> {
     /// Starts each want that waited on an answer now taken: an act on a
     /// launch now made, or after an act on the same launch now answered,
     /// a done of a preview whose bring-up has returned, and, where
-    /// `offers`, an offer whose After names a launch now made (core.50,
-    /// core.55). Between passes no offer is taken, since the room is the
-    /// next pass's to read.
+    /// `offers`, an offer whose After names a launch now made. Between
+    /// passes no offer is taken, since the room is the next pass's to
+    /// read.
     fn followers(&mut self, offers: bool, say: &mut dyn FnMut(String)) {
         for want in self.wants {
             let follows = match want {
@@ -770,10 +762,11 @@ impl Work<'_> {
     }
 
     fn want(&mut self, want: &Want, say: &mut dyn FnMut(String)) {
-        // A want in flight is not taken again (core.10), nor one started
-        // this pass whose tool could not be run, which waits for the next
-        // pass; nor one the control plane let go or refused while its
-        // command, or its launch's, ran.
+        // A want in flight is not taken again
+        // (each-leased-event-names-its-lease-and-each-act-runs-once), nor
+        // one started this pass whose tool could not be run, which waits
+        // for the next pass; nor one the control plane let go or refused
+        // while its command, or its launch's, ran.
         let id = want.id();
         if self.carrying.flying(id) || self.carrying.started(id) || self.carrying.gone(id) {
             return;
@@ -794,8 +787,7 @@ impl Work<'_> {
 
     /// Takes each of `done`, the answers of commands that returned, in
     /// their order: an answer for a want, or an act on a launch, the
-    /// control plane let go or refused while it ran is not reported
-    /// (core.10).
+    /// control plane let go or refused while it ran is not reported.
     fn take(&mut self, done: Vec<Done>, say: &mut dyn FnMut(String)) {
         for Done { want, ran, .. } in done {
             let launch = match &want {
@@ -821,17 +813,18 @@ impl Work<'_> {
         }
     }
 
-    /// Takes, leaves or refuses `offer` (design Decision 7). An offer
-    /// whose lease has lapsed is left unanswered, and one already answered
-    /// keeps its answer, until a pull gives it under a live lease (design
-    /// Decision 13; core.24). A launch is taken only for a repository the
-    /// runner keeps (record 0021; core.5): an offer for one it neither
-    /// keeps nor drains is refused before any mark is read, and one in a
-    /// repository it drains is answered `launched` only where Flume's
-    /// listing holds its place under its mark, so a launch made just before
-    /// a stop is not made twice (core.10), and refused otherwise. One taken
-    /// is launched on a thread of its own, its room counted at its turn
-    /// (core.50).
+    /// Takes, leaves or refuses `offer`. An offer whose lease has lapsed
+    /// is left unanswered, and one already answered keeps its answer, until
+    /// a pull gives it under a live lease
+    /// (an-expired-offer-is-neither-launched-nor-acted-on). A launch is
+    /// taken only for a repository the runner keeps
+    /// (flume-takes-a-launch-only-under-a-lease-while-its-stream-has-room):
+    /// an offer for one it neither keeps nor drains is refused before any
+    /// mark is read, and one in a repository it drains is answered
+    /// `launched` only where Flume's listing holds its place under its
+    /// mark, so a launch made just before a stop is not made twice, and
+    /// refused otherwise. One taken is launched on a thread of its own, its
+    /// room counted at its turn.
     fn offer(&mut self, offer: &Offer, say: &mut dyn FnMut(String)) {
         let id = &offer.id;
         let repository = &offer.launch.repository;
@@ -882,7 +875,7 @@ impl Work<'_> {
         // An offer whose After names a launch being made, or whose base is
         // the branch of a place being made, as a unit's on its bolt's, waits
         // until that launch is made, so its answer reads where that launch
-        // stands and its base stands (core.50).
+        // stands and its base stands.
         let after_flying = offer
             .launch
             .after
@@ -914,19 +907,18 @@ impl Work<'_> {
             return;
         }
         // Below the least Flume nothing is launched: a new offer is left
-        // unanswered, and one held stays held (core.38; record 0030).
+        // unanswered, and one held stays held.
         if self.below_least.is_some() {
             return;
         }
         // A clone the keeper let go meanwhile is one not yet made, and the
-        // offer is left unanswered (design Decision 4; core.14).
+        // offer is left unanswered.
         if !container.is_dir() {
             return;
         }
         // Its room is counted now, at its turn, so the launch is the one
         // the control plane's order makes; it then runs at once, on a
-        // thread of its own, waiting only on its own clone's keep
-        // (record 0002 as amended on 2026-11-19; core.50).
+        // thread of its own, waiting only on its own clone's keep.
         self.room.take(stream);
         // The drive in the cloud that the repository's configured drive
         // names, from the pass's configuration, by its `cloud_id`, else
@@ -967,7 +959,7 @@ impl Work<'_> {
 
     /// Takes Flume's answer to `offer`'s launch, `reply`, or none where its
     /// clone was let go before the launch held its lock, which leaves the
-    /// offer unanswered (design Decisions 1 and 9).
+    /// offer unanswered.
     fn launched(
         &mut self,
         offer: &Offer,
@@ -1007,7 +999,7 @@ impl Work<'_> {
 
     /// What `after` still waits on, each launch with where it stands, or
     /// none where every one's place has read landed. The runner reads only
-    /// whether Flume says a place landed (core.1).
+    /// whether Flume says a place landed.
     fn waits(&self, after: &[Id]) -> Option<String> {
         let waiting: Vec<String> = after
             .iter()
@@ -1051,7 +1043,7 @@ impl Work<'_> {
 
     /// The priority `offer` is launched with: the newest an act on it set
     /// while it was not yet launched, in the control plane's order, else
-    /// its own (crew's teams-cross Decision 6).
+    /// its own.
     fn priority(&self, offer: &Offer) -> Option<i64> {
         let mut set = self.wants.iter().filter_map(|want| match want {
             Want::Act(act) if act.launch == offer.id => match act.what {
@@ -1072,8 +1064,8 @@ impl Work<'_> {
     }
 
     /// Whether the runner drains `repository`: a launch of the report
-    /// holds it, at a place that has not ended (record 0021). Only a
-    /// repository whose clone stands dropped is drained.
+    /// holds it, at a place that has not ended. Only a repository whose
+    /// clone stands dropped is drained.
     fn drains(&self, repository: &str) -> bool {
         Address::parse(repository)
             .is_ok_and(|address| !report::holding(&self.report, &address).is_empty())
@@ -1086,16 +1078,17 @@ impl Work<'_> {
             .any(|want| matches!(want, Want::Offer(offer) if offer.id == *id))
     }
 
-    /// Carries out or answers `act` on its launch (design Decision 9). An
-    /// act the report holds is left as it stands, and one whose launch's
-    /// lease in the report has lapsed is left untaken (design Decision 13;
-    /// core.24). One on a launch being made waits until it is made. A
-    /// confirm as the runner, or of no key, is refused at once, running
-    /// nothing (core.56), as is a hold with no words (core.59). One on its
-    /// launch's place is Flume's own command there, run on a thread of its
-    /// own once every act before it on the same launch is answered, so
-    /// acts on one launch run one at a time in the control plane's order
-    /// and acts on different launches side by side (core.50).
+    /// Carries out or answers `act` on its launch. An act the report
+    /// holds is left as it stands, and one whose launch's lease in the
+    /// report has lapsed is left untaken
+    /// (an-expired-offer-is-neither-launched-nor-acted-on). One on a launch
+    /// being made waits until it is made. A confirm as the runner, or of no
+    /// key, is refused at once, running nothing
+    /// (each-recipient-confirms-its-own-ends), as is a hold with no words.
+    /// One on its launch's place is Flume's own command there, run on a
+    /// thread of its own once every act before it on the same launch is
+    /// answered, so acts on one launch run one at a time in the control
+    /// plane's order and acts on different launches side by side.
     fn act(&mut self, act: &Act, say: &mut dyn FnMut(String)) {
         if self.report.acts.contains_key(&act.id) {
             return;
@@ -1149,8 +1142,8 @@ impl Work<'_> {
     }
 
     /// Whether an act before `act` in the control plane's order, on the
-    /// same launch, is not yet answered: in flight,
-    /// or left by a Flume that could not be run (core.50).
+    /// same launch, is not yet answered: in flight, or left by a Flume
+    /// that could not be run.
     fn earlier_on_launch(&self, act: &Act) -> bool {
         self.wants
             .iter()
@@ -1166,11 +1159,11 @@ impl Work<'_> {
     }
 
     /// Takes what Flume's command on `act`'s launch's place gave, `ran`,
-    /// as the act's answer (core.51, core.56). A drop Flume refused as its
-    /// agent not quiet is not answered: it is asked again, forced, and
-    /// the forced drop's answer is the act's. Where Flume could not be
-    /// run, or the runner stopped before it asked again forced, nothing is
-    /// kept, and the next pass carries it out.
+    /// as the act's answer. A drop Flume refused as its agent not quiet
+    /// is not answered: it is asked again, forced, and the forced drop's
+    /// answer is the act's. Where Flume could not be run, or the runner
+    /// stopped before it asked again forced, nothing is kept, and the next
+    /// pass carries it out.
     fn acted_on(&mut self, act: &Act, ran: ActRan, say: &mut dyn FnMut(String)) {
         let Some(place) = self
             .report
@@ -1235,7 +1228,7 @@ impl Work<'_> {
     /// which Flume refused as its agent not quiet with `words`, once
     /// [`DROP_WAIT`] has passed on the runner's clock: a job of the act's
     /// own, in flight while it waits, so the act is not taken again and
-    /// the acts after it on its launch wait for its answer (core.50).
+    /// the acts after it on its launch wait for its answer.
     /// Flume's force acts only on an agent that is not quiet, so one that
     /// went quiet meanwhile is dropped as the unforced drop would drop it
     /// (flume-never-ends-an-agent-that-is-not-quiet-unless-forced).
@@ -1262,7 +1255,7 @@ impl Work<'_> {
     /// carries it when made; a drop is done, and the launch is never made;
     /// a retry, a land, a confirm, a hold or a done is refused, naming
     /// where the launch stands, and a land or a hold so refused changes
-    /// nothing of the launch when it is made (core.53, core.56, core.59).
+    /// nothing of the launch when it is made.
     fn act_unlaunched(&mut self, act: &Act, say: &mut dyn FnMut(String)) {
         let launched = &self.report.launches[&act.launch];
         let (lease, answer) = (launched.lease, launched.answer.clone());
@@ -1359,13 +1352,14 @@ impl Work<'_> {
         changed || recorded
     }
 
-    /// Answers `command` (core.16, core.52). A command the report holds
-    /// is left as it stands, under the lease the control plane gives now
-    /// (core.10). One whose lease has lapsed is left untaken (design
-    /// Decision 13; core.24). Every other is refused, naming its tool, a
-    /// branch command's being sluice: this binary carries no tool's
-    /// command, so it reads neither the command's repository nor its
-    /// clone, and runs nothing.
+    /// Answers `command`. A command the report holds is left as it
+    /// stands, under the lease the control plane gives now. One whose
+    /// lease has lapsed is left untaken
+    /// (an-expired-offer-is-neither-launched-nor-acted-on). Every other is
+    /// refused, naming its tool, a branch command's being sluice
+    /// (the-cloud-moves-branches-only-through-flumes-acts-on-a-place): this
+    /// binary carries no tool's command, so it reads neither the command's
+    /// repository nor its clone, and runs nothing.
     fn command(&mut self, command: &Command, say: &mut dyn FnMut(String)) {
         if let Some(commanded) = self.report.commands.get_mut(&command.id) {
             commanded.lease = command.lease;
@@ -1397,16 +1391,17 @@ impl Work<'_> {
         self.report.commands.insert(command.id.clone(), commanded);
     }
 
-    /// Answers or starts `preview` (core.55). A preview the report holds
-    /// `done` or `refused` keeps its answer, under the lease the control
-    /// plane gives now (core.10), and one whose lease has lapsed is left
-    /// untaken, one held not asked again (core.24). A bring-up in a
+    /// Answers or starts `preview`
+    /// (sluice-starts-a-preview-only-at-the-clouds-asking). A preview the
+    /// report holds `done` or `refused` keeps its answer, under the lease
+    /// the control plane gives now, and one whose lease has lapsed is left
+    /// untaken, one held not asked again
+    /// (an-expired-offer-is-neither-launched-nor-acted-on). A bring-up in a
     /// repository the runner neither keeps nor drains, or one it drains, is
     /// refused, since nothing new is made in one, and one whose clone is
-    /// not yet made waits (core.5). A done whose repository has no clone is
-    /// refused, since its checkout went with the clone. Every other runs
-    /// sluice's command on a thread of its own, waiting on no other want's
-    /// command (core.50; design Decision 5).
+    /// not yet made waits. A done whose repository has no clone is refused,
+    /// since its checkout went with the clone. Every other runs sluice's
+    /// command on a thread of its own, waiting on no other want's command.
     fn preview(&mut self, preview: &Preview, say: &mut dyn FnMut(String)) {
         if let Some(previewed) = self.report.previews.get_mut(&preview.id) {
             previewed.lease = preview.lease;
@@ -1433,9 +1428,9 @@ impl Work<'_> {
     }
 
     /// Starts `preview`'s bring-up by `sluice preview <branch> <revision>
-    /// --json`, in its repository's clone, once (design Decisions 2 and
-    /// 3). A preview held whose done the pull gives is not asked again: the
-    /// done puts away what sluice holds of it.
+    /// --json`, in its repository's clone, once. A preview held whose done
+    /// the pull gives is not asked again: the done puts away what sluice
+    /// holds of it.
     fn bring_up(&mut self, preview: &Preview) {
         let Keeping::Ready(container) = self.carrier.clones.keeping(&preview.repository) else {
             return;
@@ -1526,10 +1521,10 @@ impl Work<'_> {
 
     /// Starts the putting away, on `preview`'s done, of what the report
     /// holds of its repository and revision asked of sluice, by one `sluice
-    /// release <name> --json` in its repository's clone, named or dropped
-    /// (design Decision 6), once no bring-up of that revision is in flight.
-    /// The name is the one sluice gave the first such preview, in its answer
-    /// or else its listing, else the revision. Where the report holds none,
+    /// release <name> --json` in its repository's clone, named or dropped,
+    /// once no bring-up of that revision is in flight. The name is the one
+    /// sluice gave the first such preview, in its answer or else its
+    /// listing, else the revision. Where the report holds none,
     /// the done is refused and sluice is not run, so a person's own preview
     /// is never put away.
     fn release(&mut self, preview: &Preview, say: &mut dyn FnMut(String)) {
@@ -1674,24 +1669,21 @@ impl Work<'_> {
         true
     }
 
-    /// Carries Flume's status of each launch's place (design Decision 12;
-    /// core.11): the place's own status of `flume --json status
-    /// --repository <container> <place>`'s answer, on one line,
-    /// `{"status":{"places":<places>}}`, `<places>` its `status.places` as
-    /// Flume printed them and no part of the host's, or the line Flume
-    /// printed where it holds no `status.places` (design Decision 2 of the
-    /// change the-runner-reports-each-places-own-status;
-    /// the-runners-report-holds-each-places-own-status). A place is followed
-    /// only through its repository's clone, named or dropped, which the
-    /// keeper drains while the place has not ended; where no clone stands,
-    /// Flume is asked nothing, and the status last carried stands (record
-    /// 0021). No old name of a repository is matched to a new one. Flume's
-    /// listing as it stands once the wants are
-    /// answered decides when it is read again (record 0027): only where the
-    /// place's entry there, the place standing or else its tidied record
-    /// `<location>@<at>`, differs, as JSON, from its entry in the answer
-    /// carried. A place the listing no longer holds is
-    /// asked for once a pass, and where Flume refuses, the last status
+    /// Carries Flume's status of each launch's place: the place's own
+    /// status of `flume --json status --repository <container> <place>`'s
+    /// answer, on one line, `{"status":{"places":<places>}}`, `<places>`
+    /// its `status.places` as Flume printed them and no part of the host's,
+    /// or the line Flume printed where it holds no `status.places`
+    /// (the-runners-report-holds-each-places-own-status). A place is
+    /// followed only through its repository's clone, named or dropped,
+    /// which the keeper drains while the place has not ended; where no
+    /// clone stands, Flume is asked nothing, and the status last carried
+    /// stands. No old name of a repository is matched to a new one. Flume's
+    /// listing as it stands once the wants are answered decides when it is
+    /// read again: only where the place's entry there, the place standing
+    /// or else its tidied record `<location>@<at>`, differs, as JSON, from
+    /// its entry in the answer carried. A place the listing no longer holds
+    /// is asked for once a pass, and where Flume refuses, the last status
     /// carried stands, not listed. The first status carried that reads the
     /// place landed tells the keeper, where the configuration names the
     /// repository, so it is fetched at once; a dropped repository is
@@ -1749,21 +1741,22 @@ impl Work<'_> {
         self.listing = Some(listing);
     }
 
-    /// Carries sluice's entry of each launch's submission (design
-    /// Decision 13; core.11): of `sluice status <id> --branch <branch>
-    /// --json`, run in the clone of the launch's repository, named or
-    /// dropped, the fields the cloud's copy of an entry holds, each as
-    /// sluice printed it, and no log. The entry is the one the status
-    /// carried for the launch names, by its number and the branch whose
-    /// queue holds it, since sluice numbers each branch's queue on its
-    /// own; a launch whose status names none runs no sluice. An entry is
-    /// read again at each pass until its state is final, and carried anew
-    /// only when what is carried of it changes. Where sluice refuses, the
-    /// entry last carried stands, not listed, and the refusal is kept and
-    /// said once: sluice is asked for that entry no more, and is asked
-    /// again only for another entry the status names. Where sluice could
-    /// not be run, nothing is kept, and the next pass asks again. Only
-    /// the launches the pull gives are read, whose repositories it names.
+    /// Carries sluice's entry of each launch's submission: of
+    /// `sluice status <id> --branch <branch> --json`, run in the clone of
+    /// the launch's repository, named or dropped, the fields the cloud's
+    /// copy of an entry holds, each as sluice printed it, and no log
+    /// (a-tools-store-carries-only-the-fields-its-schema-names). The entry
+    /// is the one the status carried for the launch names, by its number
+    /// and the branch whose queue holds it, since sluice numbers each
+    /// branch's queue on its own; a launch whose status names none runs no
+    /// sluice. An entry is read again at each pass until its state is
+    /// final, and carried anew only when what is carried of it changes.
+    /// Where sluice refuses, the entry last carried stands, not listed, and
+    /// the refusal is kept and said once: sluice is asked for that entry no
+    /// more, and is asked again only for another entry the status names.
+    /// Where sluice could not be run, nothing is kept, and the next pass
+    /// asks again. Only the launches the pull gives are read, whose
+    /// repositories it names.
     fn carry_entries(&mut self, say: &mut dyn FnMut(String)) {
         for offer in offers(self.wants) {
             let id = &offer.id;
@@ -1839,8 +1832,7 @@ impl Work<'_> {
 
     /// Confirms to Flume, as the runner, each end of a place it owes the
     /// runner, once the control plane's `answer` names the status that
-    /// gives it taken, and only while Flume still lists it owed (design
-    /// Decision 3; core.54; record 0030 as amended on 2026-11-09): for each
+    /// gives it taken, and only while Flume still lists it owed: for each
     /// launch the pull gives, in its order, that the report, after the
     /// answer, holds answered `launched` at a place in a repository whose
     /// clone stands, named or dropped, whose carried status is listed and
@@ -1852,11 +1844,11 @@ impl Work<'_> {
     /// record meanwhile: a key the listing no longer gives owed is not
     /// confirmed, since Flume can only refuse it, and where the listing
     /// cannot be read nothing is confirmed that pass. Nothing of Flume's
-    /// answer is carried or kept (core.11). A confirmation Flume refuses,
-    /// or could not be run for, is said in one line and made again at a
-    /// later pass whose report is taken, whose carried status and Flume's
-    /// listing give the ends pending still. A launch the report no longer
-    /// holds, let go or its lease refused, has nothing confirmed (core.10).
+    /// answer is carried or kept. A confirmation Flume refuses, or could
+    /// not be run for, is said in one line and made again at a later pass
+    /// whose report is taken, whose carried status and Flume's listing give
+    /// the ends pending still. A launch the report no longer holds, let go
+    /// or its lease refused, has nothing confirmed.
     fn confirm(&self, answer: &Reported, say: &mut dyn FnMut(String)) {
         let mut owed = Vec::new();
         for offer in offers(self.wants) {
@@ -1928,19 +1920,18 @@ impl Work<'_> {
         }
     }
 
-    /// Carries sluice's listing of each preview the runner holds up (design
-    /// Decision 5; core.11, core.55): of `sluice previews --json`, read once
-    /// a pass in the clone, named or dropped, of each repository of a
-    /// preview the pull gives, not marked done, that the report holds held
-    /// or brought up, and whose status is not carried as unlisted, the row
-    /// whose `name` is the one sluice's answer gave, or, for a preview held,
-    /// the row whose `revision` begins with the revision it names, with no
-    /// output of its command. A preview the listing holds no more keeps its
-    /// status, not listed, and is read no more. A listing that cannot be
-    /// read leaves each status as it was, said in one line. sluice's
-    /// listing releases each preview nobody can use before it lists them,
-    /// which is sluice's (sluice's 101 and 123). None of it is Flume's, so
-    /// it sets no `ran` (record 0027).
+    /// Carries sluice's listing of each preview the runner holds up: of
+    /// `sluice previews --json`, read once a pass in the clone, named or
+    /// dropped, of each repository of a preview the pull gives, not marked
+    /// done, that the report holds held or brought up, and whose status is
+    /// not carried as unlisted, the row whose `name` is the one sluice's
+    /// answer gave, or, for a preview held, the row whose `revision` begins
+    /// with the revision it names, with no output of its command. A preview
+    /// the listing holds no more keeps its status, not listed, and is read
+    /// no more. A listing that cannot be read leaves each status as it was,
+    /// said in one line. sluice's listing releases each preview nobody can
+    /// use before it lists them, which is sluice's own doing. None of it is
+    /// Flume's, so it sets no `ran`.
     fn carry_previews(&mut self, say: &mut dyn FnMut(String)) {
         let mut repositories: Vec<(&str, Vec<&Id>)> = Vec::new();
         for want in self.wants {
@@ -2020,10 +2011,9 @@ impl Work<'_> {
         }
     }
 
-    /// Carries the inbox `inbox` names (design Decision 14; core.5,
-    /// core.11). An inbox in a repository the configuration does not keep,
-    /// one the runner drains among them, is answered with words naming it,
-    /// and nothing of it read; one whose
+    /// Carries the inbox `inbox` names. An inbox in a repository the
+    /// configuration does not keep, one the runner drains among them, is
+    /// answered with words naming it, and nothing of it read; one whose
     /// clone is not yet made waits; one on a branch origin does not hold
     /// is answered with words naming the branch. Otherwise its branch's
     /// tip in the clone is read, and, where it moved since the tip last
@@ -2162,12 +2152,11 @@ impl Work<'_> {
         }
     }
 
-    /// Takes the control plane's answer to a report (design Decision 11).
-    /// What it carries no more leaves the report. What it refused, its
-    /// lease no longer the runner's, leaves the report too, so the runner
-    /// neither acts on it nor reports it again; its place is left on the
-    /// host as Flume holds it, and named, and nothing of it is removed
-    /// (core.10).
+    /// Takes the control plane's answer to a report. What it carries no
+    /// more leaves the report. What it refused, its lease no longer the
+    /// runner's, leaves the report too, so the runner neither acts on it
+    /// nor reports it again; its place is left on the host as Flume holds
+    /// it, and named, and nothing of it is removed.
     fn reported(&mut self, reported: &Reported, say: &mut dyn FnMut(String)) {
         for id in reported.let_go.iter().chain(reported.refused.keys()) {
             self.carrying.let_go(id);
@@ -2309,8 +2298,9 @@ impl Standing {
 
 /// The runner's words refusing `what`, where it is a confirm the runner
 /// carries out for no control plane: one made as the runner's own name,
-/// whose ends the runner carries and confirms itself (core.54), or one
-/// naming no key, which confirms nothing (core.56).
+/// whose ends the runner carries and confirms itself
+/// (each-recipient-confirms-its-own-ends), or one naming no key, which
+/// confirms nothing.
 fn refused_confirm(what: &ActSort) -> Option<String> {
     let ActSort::Confirm {
         recipient,
@@ -2333,8 +2323,7 @@ fn refused_confirm(what: &ActSort) -> Option<String> {
 
 /// The runner's words refusing `what`, where it is a hold with no words,
 /// which would take the place out of stalling with nothing said of who
-/// makes the move (core.59; Flume's 130). The runner judges no words but
-/// their absence.
+/// makes the move. The runner judges no words but their absence.
 fn refused_hold(what: &ActSort) -> Option<String> {
     match what {
         ActSort::Hold { words, .. } if words.is_empty() => {
@@ -2350,8 +2339,7 @@ fn sort(what: &ActSort) -> String {
         ActSort::Retry { .. } => "retry".to_string(),
         ActSort::Land => "land".to_string(),
         ActSort::Confirm { recipient, .. } => format!("confirm as {recipient}"),
-        // A hold's words stay out of its line, as a retry's do (core.11,
-        // core.59).
+        // A hold's words stay out of its line, as a retry's do.
         ActSort::Hold { bound_interval, .. } => format!("hold for {bound_interval}s"),
         ActSort::Drop => "drop".to_string(),
         ActSort::Priority(priority) => format!("priority {priority}"),
@@ -2373,8 +2361,8 @@ fn place_of(entry: &Value) -> Option<String> {
 
 /// Room on the host and in each of its streams, as the pass's one
 /// `flume --json status` gives it, counted down as the pass launches
-/// (design Decision 8; core.9). Room is Flume's: the runner reads it and
-/// adds no bound of its own.
+/// (flume-takes-a-launch-only-under-a-lease-while-its-stream-has-room).
+/// Room is Flume's: the runner reads it and adds no bound of its own.
 struct Room {
     host: Option<facts::Room>,
     streams: Vec<facts::StreamRoom>,
@@ -2438,15 +2426,14 @@ fn count_down(room: &mut Option<facts::Room>) {
 
 /// The branch Flume's place for a launch of `kind` named `name` works on,
 /// `<kind>/<name>`, the kind's own name where it is an identity
-/// `<source>/<name>@<version>` (Flume's 202).
+/// `<source>/<name>@<version>`.
 fn branch_of(kind: &str, name: &str) -> String {
     let kind = kind.split('@').next().unwrap_or(kind);
     let kind = kind.rsplit('/').next().unwrap_or(kind);
     format!("{kind}/{name}")
 }
 
-/// The runner's mark on the place it launches for `id`, `boomdrive:<id>`
-/// (design Decision 11).
+/// The runner's mark on the place it launches for `id`, `boomdrive:<id>`.
 pub fn mark(id: &Id) -> String {
     format!("boomdrive:{id}")
 }
@@ -2455,8 +2442,8 @@ pub fn mark(id: &Id) -> String {
 /// every field as the launch gives it, the drive `drive` the host's
 /// attachments name, its priority `priority`, whether its control plane is
 /// `read_through_the_runner`, and the runner's mark. It names no stream,
-/// priority or intent of the runner's own (core.9), and no kinds file
-/// (core.5).
+/// priority or intent of the runner's own
+/// (flume-runs-a-launch-as-planning-gave-it), and no kinds file.
 fn launch_args(
     offer: &Offer,
     container: &Path,
@@ -2493,13 +2480,12 @@ fn launch_args(
 }
 
 /// When the control pass after one that began at `began` and ended at
-/// `ended` is due (design Decisions 5 and 13; core.22): `poll_interval`
-/// after `began`, or, after a pass that `reported`, sooner, by the
-/// midpoint between `ended` and the earliest expiry of a lease the runner
-/// holds not yet lapsed, `left` after `ended`, so the lease is renewed
-/// before it lapses; and never before `ended`. A lapsed lease, or a pass
-/// that did not report, hastens none: while the control plane cannot be
-/// reached, a pass sooner renews nothing.
+/// `ended` is due: `poll_interval` after `began`, or, after a pass that
+/// `reported`, sooner, by the midpoint between `ended` and the earliest
+/// expiry of a lease the runner holds not yet lapsed, `left` after `ended`,
+/// so the lease is renewed before it lapses; and never before `ended`. A
+/// lapsed lease, or a pass that did not report, hastens none: while the
+/// control plane cannot be reached, a pass sooner renews nothing.
 pub fn next_due(
     began: Instant,
     ended: Instant,
@@ -2553,10 +2539,9 @@ mod tests {
         At::parse(text).unwrap()
     }
 
-    /// The work-into-flume spec's "Renewed before it lapses": a lease
-    /// expiring 40 seconds after the end of the pass that took it, with
-    /// `poll_interval` one minute, has the next pass due no later than 20
-    /// seconds after that pass ended.
+    /// Renewed before it lapses: a lease expiring 40 seconds after the end
+    /// of the pass that took it, with `poll_interval` one minute, has the
+    /// next pass due no later than 20 seconds after that pass ended.
     #[test]
     fn renewed_before_it_lapses() {
         let began = Instant::now();
@@ -2571,11 +2556,11 @@ mod tests {
         assert_eq!(next_due(began, slow, minute, None, true), slow);
     }
 
-    /// The running spec's "A lapsed lease": with `poll_interval` one
-    /// minute, a lease that lapsed before a pass that began at 10:00:00,
-    /// and the control plane unreachable, the next pass begins at
-    /// 10:01:00, and none between. A lapsed lease has no time left, so it
-    /// hastens no pass, whether the pass reported or not.
+    /// A lapsed lease: with `poll_interval` one minute, a lease that lapsed
+    /// before a pass that began at 10:00:00, and the control plane
+    /// unreachable, the next pass begins at 10:01:00, and none between. A
+    /// lapsed lease has no time left, so it hastens no pass, whether the
+    /// pass reported or not.
     #[test]
     fn a_lapsed_lease() {
         let ten = at("2026-11-01T10:00:00Z");
@@ -2592,10 +2577,9 @@ mod tests {
         assert_eq!(next_due(began, ended, minute, lapsed, true), began + minute);
     }
 
-    /// The running spec's "A pass that did not report": with
-    /// `poll_interval` one minute, a lease expiring 40 seconds after a
-    /// pass that began at 10:00:00, and that pass's report not sent, the
-    /// next pass begins at 10:01:00.
+    /// A pass that did not report: with `poll_interval` one minute, a lease
+    /// expiring 40 seconds after a pass that began at 10:00:00, and that
+    /// pass's report not sent, the next pass begins at 10:01:00.
     #[test]
     fn a_pass_that_did_not_report() {
         let ten = at("2026-11-01T10:00:00Z");
@@ -2689,11 +2673,10 @@ mod tests {
         assert_eq!(clones.made(), ["agentplot/flume"]);
     }
 
-    /// With task 2.2, the work-into-flume spec's "Each drive's
-    /// repositories with their folders": each drive is given with each
-    /// address it names whose clone is made, at its container, a drive
-    /// with none made is given with none, and a clone no drive names is
-    /// in none (design Decision 2).
+    /// Each drive's repositories with their folders: each drive is given
+    /// with each address it names whose clone is made, at its container, a
+    /// drive with none made is given with none, and a clone no drive names
+    /// is in none.
     #[test]
     fn each_drive_names_its_repositories_whose_clones_are_made() {
         let address = |text: &str| Address::parse(text).unwrap();
@@ -2750,10 +2733,10 @@ mod tests {
             .all(|kept| kept.address != "example/kit"));
     }
 
-    /// The work-into-flume spec's "A cloud id written while the runner
-    /// runs", as the clones of two passes read it: a drive that names no
-    /// `cloud_id` is given with none, and the same drive once the local
-    /// layer names one with it, read from the pass's configuration.
+    /// A cloud id written while the runner runs, as the clones of two
+    /// passes read it: a drive that names no `cloud_id` is given with none,
+    /// and the same drive once the local layer names one with it, read from
+    /// the pass's configuration.
     #[test]
     fn a_cloud_id_written_while_the_runner_runs() {
         let managed = "[accounts.own.drives.home]\nrepositories = [\"agentplot/flume\"]\n";

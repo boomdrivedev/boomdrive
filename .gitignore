@@ -14,8 +14,9 @@ devenv.local.nix
 /target
 
 # Claude Code's project files, which devenv writes from devenv.nix at each
-# entry to the shell (record 0022), and the settings Claude Code writes
-# for a person's own use of a checkout (record 0054)
+# entry to the shell (boomdrives-devenv-declares-its-mcp-servers), and the
+# settings Claude Code writes for a person's own use of a checkout, which
+# no commit holds (a-tasks-key-names-only-files-the-commit-holds)
 /.mcp.json
 /.claude/settings.json
 /.claude/settings.local.json

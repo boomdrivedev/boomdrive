@@ -1,23 +1,21 @@
 #!/bin/sh
-# The activation's cases (design Decision 14, Task notes 5.2), which
-# nix/check.sh test runs beside the evaluated ones: each runs
-# nix/modules/activate.sh by sh in a scratch folder of its own, with a
-# scratch HOME, the module's file in a store of its own, and stubs of
-# systemctl and ps first on PATH that record their calls, and of id. The
-# stubs answer from the case's folder: id the user running it, alice
-# unless `user` says another, and its uid, the system's own unless `uid`
-# says another; systemctl's show the unit's MainPID, 0 unless `MainPID`
-# says another; and ps the command line in `args`. The plugins' cases add
-# a stub of herdr, run by its path as the modules run it, that records its
-# arguments and the HERDR_* variables it sees, and refuses the plugin
-# `refuse` names, saying `manifest not found`. The managed document's
-# cases write in a scratch folder standing for Claude Code's
-# managed-settings.d, as the case's own user. The signing's cases add
-# stubs of security, codesign and openssl (record 0047; design Decision 7
-# of the change the-runners-macos-grant-outlasts-a-new-build), described
-# at freshSign, and a keychain that is a word they take, never a keychain.
-# Each case runs with a TMPDIR of its own. It prints each failure as one
-# line, nix: <case>: <what>, and nothing where every case holds.
+# The activation's cases, which nix/check.sh test runs beside the
+# evaluated ones: each runs nix/modules/activate.sh by sh in a scratch
+# folder of its own, with a scratch HOME, the module's file in a store of
+# its own, and stubs of systemctl and ps first on PATH that record their
+# calls, and of id. The stubs answer from the case's folder: id the user
+# running it, alice unless `user` says another, and its uid, the system's
+# own unless `uid` says another; systemctl's show the unit's MainPID, 0
+# unless `MainPID` says another; and ps the command line in `args`. The
+# plugins' cases add a stub of herdr, run by its path as the modules run
+# it, that records its arguments and the HERDR_* variables it sees, and
+# refuses the plugin `refuse` names, saying `manifest not found`. The
+# managed document's cases write in a scratch folder standing for Claude
+# Code's managed-settings.d, as the case's own user. The signing's cases
+# add stubs of security, codesign and openssl, described at freshSign, and
+# a keychain that is a word they take, never a keychain. Each case runs
+# with a TMPDIR of its own. It prints each failure as one line, nix:
+# <case>: <what>, and nothing where every case holds.
 set -eu
 
 activate=$(cd "$(dirname "$0")/../modules" && pwd)/activate.sh
@@ -310,8 +308,7 @@ expect "$named" "plugins with no plugin called $(called)" missing "$calls"
 
 # A case's Pending You folder's source, laid out as the module's store
 # folder is, its files read-only as the store keeps them, and the folder
-# the step writes in the case's home (design Decision 8 of the change
-# crews-companions-come-with-the-flake).
+# the step writes in the case's home.
 freshFolder() {
   fresh
   source=$dir/store/pendingyou-folder
@@ -459,22 +456,22 @@ run pendingyou "$source"
 expect "$named" "pendingyou with no folder exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "pendingyou with no folder made $folder" missing "$folder"
 
-# A case of the install into Claude Code's homes (design Decisions 2 to 4
-# and 6, Task notes 3.1, of the change
-# every-claude-code-session-has-boomdrives-plugins): a marketplace in the
-# case's store listing flume at 0.31.0, timber at 0.7.0, pendingyou and
-# plannotator, Pending You's server's file, `serverFile`, which the step is
-# given only where a case sets `server` to it, `-` by default, and stubs of flume, run by its
-# path, and of claude, first on PATH. flume records its calls with the
-# others, and for `--json status` prints `status.json`, an empty pool by
-# default, or refuses where the case removed it, exiting 1. claude records
-# each call, after the CLAUDE_CONFIG_DIR it sees or `unset`, in
-# `claude-calls`; for `plugin list --json` it prints the home's
-# `plugins.json`, `$CLAUDE_CONFIG_DIR/plugins.json` or else
-# `$HOME/.claude/plugins.json`, or `[]` where there is none; and it
-# refuses the call whose line in `claude-calls` is the first line of
-# `refuse`, printing `{"outcome":"failed","message":"<words>"}` with the
-# words of its second line and exiting 1. jq is the shell's own.
+# A case of the install into Claude Code's homes
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
+# a marketplace in the case's store listing flume at 0.31.0, timber at
+# 0.7.0, pendingyou and plannotator, Pending You's server's file,
+# `serverFile`, which the step is given only where a case sets `server` to
+# it, `-` by default, and stubs of flume, run by its path, and of claude,
+# first on PATH. flume records its calls with the others, and for
+# `--json status` prints `status.json`, an empty pool by default, or
+# refuses where the case removed it, exiting 1. claude records each call,
+# after the CLAUDE_CONFIG_DIR it sees or `unset`, in `claude-calls`; for
+# `plugin list --json` it prints the home's `plugins.json`,
+# `$CLAUDE_CONFIG_DIR/plugins.json` or else `$HOME/.claude/plugins.json`,
+# or `[]` where there is none; and it refuses the call whose line in
+# `claude-calls` is the first line of `refuse`, printing
+# `{"outcome":"failed","message":"<words>"}` with the words of its second
+# line and exiting 1. jq is the shell's own.
 if ! jq=$(command -v jq); then
   echo "nix: Claude Code's homes: found no jq on PATH for the step's cases"
   jq=jq
@@ -731,11 +728,13 @@ run claude "$flume" "$jq" "$market" "$server"
 expect "$named" "claude with no plugin exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "claude with no plugin ran claude" missing "$claudes"
 
-# The only Claude Code commands the step runs are the six the
-# service-modules spec names (design Decision 10 of the change
-# every-claude-code-session-has-boomdrives-plugins): read in activate.sh,
-# where each of its calls of Claude Code is one of them and `claude` runs
-# in one place, and in every call the cases above recorded.
+# The only Claude Code commands the step runs are six:
+# `plugin marketplace add`, `plugin list`, `plugin install`,
+# `plugin update`, `plugin uninstall` and `mcp add-json`
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
+# They are read in activate.sh, where each of its calls of Claude Code is
+# one of them and `claude` runs in one place, and in every call the cases
+# above recorded.
 named="The step's commands"
 read=$(grep -v '^[[:space:]]*#' "$activate" | grep -E '(^|[[:space:]])ask [a-z]' | sed 's/^[[:space:]]*//')
 # The patterns name activate.sh's own words, its `$` among them, as written.
@@ -754,12 +753,10 @@ for command in "plugin marketplace add" "plugin list" "plugin install" "plugin u
   expect "$named" "no case recorded claude $command" names "$recorded" "claude $command" ""
 done
 
-# The login environment's lines, nix/modules/plugin-dirs.sh (design
-# Decision 8, Task notes 4.1, of the change
-# every-claude-code-session-has-boomdrives-plugins): run by sh in the
-# case's home, `$2` times, with CLAUDE_CODE_PLUGIN_DIRS exported as `$1`,
-# or unset where `$1` is `unset`; what a process started after them sees of
-# the variable, `unset` where it sees none.
+# The login environment's lines, nix/modules/plugin-dirs.sh: run by sh in
+# the case's home, `$2` times, with CLAUDE_CODE_PLUGIN_DIRS exported as
+# `$1`, or unset where `$1` is `unset`; what a process started after them
+# sees of the variable, `unset` where it sees none.
 pluginDirs=$(cd "$(dirname "$0")/../modules" && pwd)/plugin-dirs.sh
 dirsAfter() {
   HOME=$home given=$1 times=$2 lines=$pluginDirs sh -c '
@@ -813,8 +810,7 @@ expect "$named" "the lines with no folder give CLAUDE_CODE_PLUGIN_DIRS $seen, no
 # A case's managed telemetry document: its source in the case's store,
 # read-only as the store keeps it, and its path in a scratch folder that
 # stands for Claude Code's managed-settings.d, missing until a case makes
-# it (design Decision 9 and Task notes 1.3 of the change
-# every-claude-code-session-exports-to-the-hosts-collector).
+# it.
 freshManaged() {
   fresh
   document=$dir/store/10-boomdrive-telemetry.json

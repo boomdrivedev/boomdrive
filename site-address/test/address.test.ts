@@ -1,5 +1,5 @@
-// The site-address spec's scenarios on the declaration: "The records", "A
-// stage the program does not know" and "The domain waits on the records".
+// The program's declaration: "The records", "A stage the program does not
+// know" and "The domain waits on the records".
 import { describe, expect, test } from "bun:test";
 import { declaration, stage } from "../address.ts";
 

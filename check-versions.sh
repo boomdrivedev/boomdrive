@@ -1,15 +1,16 @@
 #!/bin/sh
 # shellcheck disable=SC2016 # awk programs name their own $fields.
-# main's tree names 0.0.0 (record 0024, core.48): Cargo.toml's
+# main's tree names 0.0.0 (main-names-version-0-0-0): Cargo.toml's
 # [workspace.package] gives version 0.0.0, every crate its [workspace]
 # members lists takes it (version.workspace = true), Cargo.lock's
 # entries with no source are exactly those crates, each giving it, and
-# install.sh's `version=` gives it. A
-# release's version is written into the tree only by its release commit,
-# which `release.sh commit` cuts off main with set-version.sh, so this is
-# a check of a candidate's tree, which the gate runs as root:versions and
-# never at a tag. It names the file or the crate and both versions.
-# root:releases runs it on scratch copies of the tree's manifests too.
+# install.sh's `version=` gives it. A release's version is written into
+# the tree only by its release commit, which `release.sh commit` cuts off
+# main with set-version.sh (a-release-tags-a-release-commit-off-main), so
+# this is a check of a candidate's tree, which the gate runs as
+# root:versions and never at a tag. It names the file or the crate and
+# both versions. root:releases runs it on scratch copies of the tree's
+# manifests too.
 #
 #   sh check-versions.sh [<root>]
 #

@@ -1,11 +1,13 @@
-//! The cut of a tool's answer to its copy (design Decision 9; core.11,
-//! core.27, core.42): a place's status, sluice's entry, sluice's answer
-//! and listing of a preview and its answer to a release, Flume's host
-//! part, and from version 7 Flume's status of a repository, each cut by walking the spoken version's own definition of its copy, so
-//! the schema is the one list of what goes up, then checked against that
-//! definition before it goes. The cut keeps each value as the tool printed
-//! it and writes none again. Because every object of the spoken version is closed,
-//! the check holds the line and the cut only makes a copy that passes.
+//! The cut of a tool's answer to its copy
+//! (a-tools-store-carries-only-the-fields-its-schema-names): a place's
+//! status, sluice's entry, sluice's answer and listing of a preview and
+//! its answer to a release, Flume's host part, and from version 7 Flume's
+//! status of a repository, each cut by walking the spoken version's own
+//! definition of its copy, so the schema is the one list of what goes up,
+//! then checked against that definition before it goes. The cut keeps
+//! each value as the tool printed it and writes none again. Because every
+//! object of the spoken version is closed, the check holds the line and
+//! the cut only makes a copy that passes.
 
 use crate::check;
 use crate::protocol::spoken;
@@ -44,8 +46,7 @@ pub const END_RECORD: &str = "place-status.schema.json#/$defs/end_record";
 pub const END_DELIVERY: &str = "place-status.schema.json#/$defs/end_delivery";
 
 /// A place's status as its copy: the copy, and Flume's ends it could not
-/// carry whole, each by its index in Flume's `ends` (design Decision 2 of
-/// the-hosted-protocol-carries-every-end-of-a-place).
+/// carry whole, each by its index in Flume's `ends`.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PlaceCopy {
     /// The copy, which passes the spoken version's `place_status`.
@@ -94,7 +95,7 @@ pub fn place_status(text: &str) -> Result<PlaceCopy, String> {
 }
 
 /// The copy of one place's entry, `text` as Flume's listing printed it,
-/// cut as [`place_status`] cuts a place's status (record 0054).
+/// cut as [`place_status`] cuts a place's status.
 pub fn place_entry(text: &str) -> Result<PlaceCopy, String> {
     let place: Value =
         serde_json::from_str(text).map_err(|_| "Flume's entry is no JSON".to_string())?;
@@ -186,8 +187,7 @@ pub fn submission_entry(text: &str) -> Result<Value, String> {
 
 /// The copy of a preview, `text` as the runner carries sluice's answer to
 /// a preview's ask or a row of its listing, cut and checked; or why it is
-/// none, naming a path and never a value (design Decision 5 of
-/// the-hosted-protocol-carries-land-and-preview).
+/// none, naming a path and never a value.
 pub fn preview(text: &str) -> Result<Value, String> {
     let preview: Value =
         serde_json::from_str(text).map_err(|_| "sluice's preview is no JSON".to_string())?;

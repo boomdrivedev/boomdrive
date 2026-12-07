@@ -1,11 +1,11 @@
-//! Each partition's connection (the hosted-control-plane spec's "Every
-//! connection proves the host's key", "Each partition keeps one outgoing
-//! connection, its whole hello first", "A connection lost is tried again
-//! on a bounded backoff with jitter", "A partition's reach is said once
-//! each way" and "Every message the runner is sent is checked before it
-//! is read"; design Decisions 5, 6 and 10), over the fake hosted control
-//! plane on the loopback address. The backoff, the pings and the reach
-//! run on tokio's paused clock, whose time the fake's checks never read.
+//! Each partition's connection, over the fake hosted control plane on the
+//! loopback address: every connection proves the host's key; each
+//! partition keeps one outgoing connection, its whole hello first; a
+//! connection lost is tried again on a bounded backoff with jitter; each
+//! partition's reach is said once each way; and every message the runner
+//! is sent is checked before it is read. The backoff, the pings and the
+//! reach run on tokio's paused clock, whose time the fake's checks never
+//! read.
 
 mod common;
 
@@ -316,11 +316,12 @@ async fn a_key_refused() {
     assert_eq!(Instant::now() - began, POLL_INTERVAL * 2);
 }
 
-/// The hosted-control-plane spec's "A control plane that speaks version
-/// 1 alone": an upgrade answered without `boomdrive.v5` is said once,
-/// naming the partition and `boomdrive.v5`, each later attempt waits for
-/// the backoff's cap, and no message is sent (design Decision 4 of
-/// the-hosted-protocol-carries-every-end-of-a-place; core.22, core.23).
+/// A control plane that speaks version 1 alone: an upgrade answered
+/// without `boomdrive.v5` is said once, naming the partition and
+/// `boomdrive.v5`, each later attempt waits for the backoff's cap, and no
+/// message is sent
+/// (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff,
+/// a-tool-says-one-line-when-the-cloud-goes-and-one-when-it-returns).
 #[tokio::test(start_paused = true)]
 async fn a_control_plane_that_speaks_version_1_alone() {
     let fake = Fake::start();
@@ -664,12 +665,9 @@ fn a_pulled_with_a_field_unnamed() {
     );
 }
 
-/// A `pulled` of `version`, under the id `id`, fails the spoken version's check,
-/// is answered with `message_refused` naming it, its words saying so, and
-/// the pull gives none of its wants (design Decision 4 of
-/// the-hosted-protocol-carries-every-end-of-a-place and of
-/// the-hosted-protocol-carries-a-hold, and design Decision 4 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// A `pulled` of `version`, under the id `id`, fails the spoken version's
+/// check, is answered with `message_refused` naming it, its words saying
+/// so, and the pull gives none of its wants.
 fn a_message_of(version: common::Version, id: &str) {
     let fake = Fake::start();
     let key = home_key();
@@ -717,29 +715,29 @@ fn a_message_of(version: common::Version, id: &str) {
     );
 }
 
-/// The hosted-control-plane spec's "A message of version 1": a `pulled`
-/// naming `protocol_version` 1 fails version 5's check.
+/// A message of version 1: a `pulled` naming `protocol_version` 1 fails
+/// version 5's check.
 #[test]
 fn a_message_of_version_1() {
     a_message_of(common::V1, "plane:first");
 }
 
-/// The hosted-control-plane spec's "A message of version 2": a `pulled`
-/// naming `protocol_version` 2 fails version 5's check (record 0052).
+/// A message of version 2: a `pulled` naming `protocol_version` 2 fails
+/// version 5's check.
 #[test]
 fn a_message_of_version_2() {
     a_message_of(common::V2, "plane:second");
 }
 
-/// The hosted-control-plane spec's "A message of version 3": a `pulled`
-/// naming `protocol_version` 3 fails version 5's check (record 0053).
+/// A message of version 3: a `pulled` naming `protocol_version` 3 fails
+/// version 5's check.
 #[test]
 fn a_message_of_version_3() {
     a_message_of(common::V3, "plane:third");
 }
 
-/// The hosted-control-plane spec's "A message of version 4": a `pulled`
-/// naming `protocol_version` 4 fails version 5's check (record 0054).
+/// A message of version 4: a `pulled` naming `protocol_version` 4 fails
+/// version 5's check.
 #[test]
 fn a_message_of_version_4() {
     a_message_of(common::V4, "plane:fourth");
@@ -815,12 +813,10 @@ fn an_enrollments_answer_on_the_socket_is_refused() {
         .is_some_and(|words| words.contains("runner/enroll")));
 }
 
-/// The hosted-control-plane spec's "A forge token's answer on the
-/// socket" (design Decision 2 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud; core.4): a
-/// `forge_token_given` on `home`'s connection is answered with
-/// `message_refused` naming it, its words naming `runner/forge-token`; no
-/// line holds its token, and the runner is given nothing of it.
+/// A forge token's answer on the socket: a `forge_token_given` on
+/// `home`'s connection is answered with `message_refused` naming it, its
+/// words naming `runner/forge-token`; no line holds its token, and the
+/// runner is given nothing of it.
 #[test]
 fn a_forge_tokens_answer_on_the_socket() {
     let fake = Fake::start();
@@ -954,14 +950,12 @@ fn newest(lines: &[String]) -> Vec<&String> {
         .collect()
 }
 
-/// The hosted-control-plane spec's "A newest release is said once on each
-/// connection" (design Decision 4 of
-/// protocol-version-6-names-the-newest-release): on a connection of
+/// A newest release is said once on each connection: on a connection of
 /// version 6, whose upgrade offers `boomdrive.v6` and whose statement the
-/// fake checks over version 6's context, a `newest_release` is said in one
-/// line naming the runner's version from its hello and the release; the
-/// same release again says nothing; another release is said; and after a
-/// reconnect, the same release is said again. Nothing is refused.
+/// fake checks over version 6's context, a `newest_release` is said in
+/// one line naming the runner's version from its hello and the release;
+/// the same release again says nothing; another release is said; and
+/// after a reconnect, the same release is said again. Nothing is refused.
 #[test]
 fn a_newest_release_is_said_once_on_each_connection() {
     let fake = Fake::speaking(&boomdrive_hosted::protocol::V6);
@@ -998,10 +992,9 @@ fn a_newest_release_is_said_once_on_each_connection() {
     assert_eq!(sent(&fake.taken(), "message_refused"), 0);
 }
 
-/// The hosted-control-plane spec's "Version 5 carries no newest release":
-/// a `newest_release` on a connection of version 5 fails its check and is
-/// answered with `message_refused` naming it, and no line names a
-/// release.
+/// Version 5 carries no newest release: a `newest_release` on a
+/// connection of version 5 fails its check and is answered with
+/// `message_refused` naming it, and no line names a release.
 #[test]
 fn version_5_carries_no_newest_release() {
     let fake = Fake::speaking(&boomdrive_hosted::protocol::V5);
@@ -1023,11 +1016,9 @@ fn version_5_carries_no_newest_release() {
     assert!(newest(&lines.all()).is_empty(), "{:#?}", lines.all());
 }
 
-/// The hosted-control-plane spec's "A hello of version 7 names its
-/// repositories' statuses" (design Decision 1 of
-/// protocol-version-7-carries-the-binding): a connection of version 7,
-/// whose upgrade offers `boomdrive.v7`, sends its hello with each
-/// repository's status as it was handed, which the fake takes; a
+/// A hello of version 7 names its repositories' statuses: a connection of
+/// version 7, whose upgrade offers `boomdrive.v7`, sends its hello with
+/// each repository's status as it was handed, which the fake takes; a
 /// connection of version 6 sends no hello that names a status, and says
 /// why it is not sent.
 #[test]

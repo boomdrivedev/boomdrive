@@ -1,7 +1,7 @@
 //! A role's run, offered while crew's records want it and none stands,
 //! and declared done once its turn has delivered, as crew's `asks.py`
-//! reads them (design Decision 19; Task notes 8.6). The cases are crew's
-//! `role-runs` scenarios and `tests/py/test_asks.py` at `9913f249`.
+//! reads them. The cases are crew's own for a role's run, and those of
+//! its `tests/py/test_asks.py` at `9913f249`.
 
 mod common;
 

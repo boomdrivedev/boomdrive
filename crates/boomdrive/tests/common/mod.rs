@@ -1,9 +1,9 @@
-//! The scratch host every test runs on (design 11): a temporary directory
-//! holding the home, a git configuration, a forge standing in for GitHub,
-//! and a stub `flume` that answers nothing. Every git call a
-//! test makes, and every one the runner makes in it, runs under its
-//! environment, so no test reads the user's git configuration, reaches
-//! the network or holds a credential (core.4), and every run of the
+//! The scratch host every test runs on: a temporary directory holding the
+//! home, a git configuration, a forge standing in for GitHub, and a stub
+//! `flume` that answers nothing. Every git call a test makes, and every
+//! one the runner makes in it, runs under its environment, so no test
+//! reads the user's git configuration, reaches the network or holds a
+//! credential (no-credential-in-the-repository), and every run of the
 //! runner's binary finds the stub first on its `PATH`, so none reaches a
 //! Flume of the host's.
 
@@ -71,8 +71,8 @@ struct Seen {
 /// A silent remote of [`Scratch::silent`]'s, which says when it takes a
 /// connection and when every connection it took has been closed by its far
 /// end: how a test sees a try's git and its helper end, since neither is a
-/// process the test started (the-runners-stop-ends-its-calls-in-flight,
-/// design Decision 9).
+/// process the test started
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[derive(Clone, Debug, Default)]
 pub struct Silent(Arc<(Mutex<Seen>, Condvar)>);
 
@@ -273,10 +273,11 @@ impl Scratch {
 
     /// Guards `branch` in the bare clone `bare` as sluice's protection
     /// guards a branch it keeps, by a stand-in `reference-transaction`
-    /// hook (sluice's 124): it refuses every write that moves or deletes
-    /// the branch where it stands, and, where `creations`, every write
-    /// that makes it too. Each write it refuses is a line of the file it
-    /// gives, `<old> <new> <ref>`, which it makes empty.
+    /// hook (the-protection-refuses-a-change-of-a-guarded-refs-value): it
+    /// refuses every write that moves or deletes the branch where it
+    /// stands, and, where `creations`, every write that makes it too. Each
+    /// write it refuses is a line of the file it gives, `<old> <new> <ref>`,
+    /// which it makes empty.
     pub fn guard(&self, bare: &Path, branch: &str, creations: bool) -> PathBuf {
         let refused = self.root.join(format!("refused-{branch}"));
         std::fs::write(&refused, "").expect("the guard's file");
@@ -314,14 +315,14 @@ impl Scratch {
         refused
     }
 
-    /// Makes `address`'s origin silent (record 0042's design Decision 6):
-    /// a listener on the loopback address of the test's own, which takes
-    /// every connection and holds it open without a byte, and GitHub's
-    /// https address of `address` rewritten to it over http, which git
-    /// prefers to the forge's shorter rewrite. Nothing reaches the network
-    /// (core.4). What it gives says when a connection is taken and when
-    /// every one taken is closed, so a test sees a try's helper end
-    /// (the-runners-stop-ends-its-calls-in-flight, design Decision 9).
+    /// Makes `address`'s origin silent: a listener on the loopback address
+    /// of the test's own, which takes every connection and holds it open
+    /// without a byte, and GitHub's https address of `address` rewritten
+    /// to it over http, which git prefers to the forge's shorter rewrite.
+    /// Nothing reaches the network. What it gives says when a connection
+    /// is taken and when every one taken is closed, so a test sees a
+    /// try's helper end
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn silent(&self, address: &str) -> Silent {
         let listener = TcpListener::bind("127.0.0.1:0").expect("a silent listener");
         let port = listener.local_addr().expect("its address").port();
@@ -362,14 +363,13 @@ impl Scratch {
     }
 
     /// One pass as [`Scratch::pass`] makes it, whose git stops a call to
-    /// a remote at `limit` (record 0042's design Decision 6).
+    /// a remote at `limit`.
     pub fn pass_trying_for(&self, text: &str, limit: Duration) -> (Outcome, Vec<String>) {
         self.pass_with(&self.runner_git().trying_for(limit), text)
     }
 
     /// One pass as [`Scratch::pass`] makes it, each fetch given what
-    /// `forge` gives under the configuration's `[forge]` (design Decision
-    /// 9).
+    /// `forge` gives under the configuration's `[forge]`.
     pub fn pass_with_forge(&self, text: &str, forge: &Forge) -> (Outcome, Vec<String>) {
         self.pass_by(&self.runner_git(), forge, text)
     }

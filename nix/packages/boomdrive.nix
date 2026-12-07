@@ -1,13 +1,13 @@
-# The runner, built from this tree as sluice's flake builds sluice (design
-# Decision 3): Rust at the version .prototools names, from rust-overlay;
-# the crates by Cargo.lock's own checksums, and its git crates by the
-# hashes git-crates.nix holds beside their revisions. Its source is
-# Cargo.toml, Cargo.lock and crates/ alone, so no other file of the tree
-# changes its path. Each of the three is copied on its own, so evaluating
-# the source never lists the tree's root: a task beside the evaluation may
-# make an entry there and take it away, as cargo makes target/ by a
-# folder of its own beside it that it renames. The gate runs its tests, so
-# the build runs none.
+# The runner, built from this tree as sluice's flake builds sluice: Rust
+# at the version .prototools names, from rust-overlay; the crates by
+# Cargo.lock's own checksums, and its git crates by the hashes
+# git-crates.nix holds beside their revisions. Its source is Cargo.toml,
+# Cargo.lock and crates/ alone, so no other file of the tree changes its
+# path. Each of the three is copied on its own, so evaluating the source
+# never lists the tree's root: a task beside the evaluation may make an
+# entry there and take it away, as cargo makes target/ by a folder of its
+# own beside it that it renames. The gate runs its tests, so the build
+# runs none.
 {
   lib,
   makeRustPlatform,

@@ -1,40 +1,39 @@
-//! One pass over the configuration (design 9): each configured
-//! repository in the file's order, its clone made or fetched, its HEAD
-//! settled and its view kept, then each dropped repository let go, kept
-//! while a place the runner launched there has not ended (record 0021),
-//! then, where the configuration asks, each drive's VS Code workspace
-//! kept at the repository root and each departed drive's taken, once no
-//! clone the runner holds records the drive (core.43; design Decision 8).
-//! A removed view's owner folder goes only where it is then empty, and
-//! the pass touches no workspace in an owner's folder. While a local
-//! layer stands that the configuration could not take, no repository is
-//! let go and no workspace is set or taken, since that layer may name
-//! them (record 0009 as amended 2026-11-07). Each repository is
-//! independent: a failure in one is named and the next is kept. Each is
-//! kept or let go under its clone's lock, which a launch into the clone
-//! takes shared, and after each the pass runs the loop's hook, which keeps
-//! the landings told since, so a landing waits for no more than the
-//! repository in hand (record 0026; design Decisions 3 and 4). A pass
-//! stopped keeps no further repository and no workspace. Each fetch, a new
-//! clone's first among them, is given what the forge gives for its
-//! repository: the App's token alone where the configuration names
-//! `[forge]`, no credential where the App is not installed there or no
-//! token could be minted, and the host's own helpers where it names no
-//! `[forge]`; a fetch that fails drops the repository's kept token (record
-//! 0007 as amended on 2026-11-11; design Decision 5). The pass says
-//! each act and each thing it names as one line, `<owner>/<name>:
-//! <words>`, and a pass with nothing to say writes nothing. A view the
-//! pass leaves away from origin's default branch is named in one line,
-//! once while it stays at one commit, and the pass keeps the runner's
-//! status of each view it leaves, `<data>/status.json`, as it keeps each
-//! repository, each entry of a repository let go leaving it at the pass's
-//! end (the views spec; the status spec; design Decisions 3 and 4 of the
-//! change the-runner-names-a-view-it-leaves). git's own
+//! One pass over the configuration: each configured repository in the
+//! file's order, its clone made or fetched, its HEAD settled and its view
+//! kept, then each dropped repository let go, kept while a place the
+//! runner launched there has not ended, then, where the configuration
+//! asks, each drive's VS Code workspace kept at the repository root and
+//! each departed drive's taken, once no clone the runner holds records
+//! the drive
+//! (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked). A
+//! removed view's owner folder goes only where it is then empty, and the
+//! pass touches no workspace in an owner's folder. While a local layer
+//! stands that the configuration could not take, no repository is let go
+//! and no workspace is set or taken, since that layer may name them. Each
+//! repository is independent: a failure in one is named and the next is
+//! kept. Each is kept or let go under its clone's lock, which a launch
+//! into the clone takes shared, and after each the pass runs the loop's
+//! hook, which keeps the landings told since, so a landing waits for no
+//! more than the repository in hand, never for another drive's whole pass
+//! (no-drive-delays-another-drives-work). A pass stopped keeps no further
+//! repository and no workspace. Each fetch, a new clone's first among
+//! them, is given what the forge gives for its repository: the App's
+//! token alone where the configuration names `[forge]`, no credential
+//! where the App is not installed there or no token could be minted, and
+//! the host's own helpers where it names no `[forge]`; a fetch that fails
+//! drops the repository's kept token. The pass says each act and each
+//! thing it names as one line, `<owner>/<name>: <words>`, and a pass with
+//! nothing to say writes nothing. A view the pass leaves away from
+//! origin's default branch is named in one line, once while it stays at
+//! one commit, and the pass keeps the runner's status of each view it
+//! leaves, `<data>/status.json`, as it keeps each repository, each entry
+//! of a repository let go leaving it at the pass's end. git's own
 //! collection is off in every clone the pass keeps, and once it has kept
-//! and let go of every repository, kept the workspaces and cleared partial
-//! clones, the pass packs each kept clone past git's own bounds, holding
-//! no lock, reading its stop before each and running the loop's hook
-//! after each it packs (record 0051; core.14).
+//! and let go of every repository, kept the workspaces and cleared
+//! partial clones, the pass packs each kept clone past git's own bounds,
+//! holding no lock, reading its stop before each and running the loop's
+//! hook after each it packs
+//! (flume-hosts-clone-is-the-hosts-one-clone-of-a-repository).
 
 use crate::clone::{self, Found};
 use crate::code_workspace::{self, Act, Wanted};
@@ -79,16 +78,16 @@ impl Outcome {
 
 /// What a pass runs after each repository it keeps or lets go of, and
 /// whether it changed a clone, so the pass reads its clones again: the
-/// loop's keeping of the landings told since (design Decision 3).
+/// loop's keeping of the landings told since.
 pub type Between<'a> = &'a mut dyn FnMut() -> bool;
 
 /// The runner's seam to the keeping of its clones: a keeping pass over a
 /// configuration, and the keeping of one repository alone at a landing
-/// told of it, each repository under its lock among the clones' `locks`
-/// (design 9; design Decision 3), the clones it holds, as a part's pass
-/// reads them, and whether it can keep them at all, which the runner's
-/// start checks where design 10 checks git's version. [`Keeping`] keeps
-/// the host's clones by git; the runner's loop, its parts and
+/// told of it, each repository under its lock among the clones' `locks`,
+/// the clones it holds, as a part's pass reads them, and whether it can
+/// keep them at all, which the runner's start checks once it has read the
+/// configuration and before it makes the data directory. [`Keeping`]
+/// keeps the host's clones by git; the runner's loop, its parts and
 /// `run --once` reach them through it alone.
 pub trait Keeper: Send + Sync {
     /// Whether the keeper can keep the clones, or why not.
@@ -126,7 +125,7 @@ pub struct Keeping {
 }
 
 impl Keeper for Keeping {
-    /// git is 2.48 or later (design 10).
+    /// git is 2.48 or later.
     fn ready(&self) -> Result<(), String> {
         self.git.check_version()
     }
@@ -174,16 +173,16 @@ impl Keeper for Keeping {
     }
 }
 
-/// One pass over `config`, the runner's clones kept in `data`, each
-/// fetch given what `forge` gives for its repository, each repository
-/// under its lock among `locks`, `between` run after each, each line said
-/// to `say` as it is said. Where `config`'s local layer was not taken, its
-/// managed layer's repositories are kept and none is let go. Once every
+/// One pass over `config`, the runner's clones kept in `data`, each fetch
+/// given what `forge` gives for its repository, each repository under its
+/// lock among `locks`, `between` run after each, each line said to `say`
+/// as it is said. Where `config`'s local layer was not taken, its managed
+/// layer's repositories are kept and none is let go. Once every
 /// repository is kept and let go of, the workspaces kept and partial
-/// clones cleared, each kept clone past git's own bounds is packed, in the
-/// configuration's order, under no lock, `between` run after each it
-/// packs (record 0051). Once `stop` is set, no further repository is kept
-/// or let go, no workspace is kept, no clone is packed, and the pass ends.
+/// clones cleared, each kept clone past git's own bounds is packed, in
+/// the configuration's order, under no lock, `between` run after each it
+/// packs. Once `stop` is set, no further repository is kept or let go, no
+/// workspace is kept, no clone is packed, and the pass ends.
 #[allow(clippy::too_many_arguments)]
 pub fn pass(
     git: &Git,
@@ -238,7 +237,7 @@ pub fn pass(
         }
         // The runner's report is read under the clone's lock, after any
         // launch into the clone has ended, so what holds it is read as it
-        // stands (record 0021; record 0026).
+        // stands.
         let address = &found.address;
         let lock = locks.keep(address);
         let launched = report::read(&report::file(&report::control_dir(data)));
@@ -275,12 +274,13 @@ pub fn pass(
 /// Packs each clone of a repository `config` keeps, in the
 /// configuration's order, that `clones`, the pass's clones, holds and
 /// whose occasion has come, more than git's own bound of loose objects or
-/// packs (record 0051; core.14). A dropped repository's clone is not
-/// packed, as it is not fetched. No clone's lock is held, so no launch
-/// into a clone waits on its pack. `stop` is read before each clone, and
-/// none is packed once it is set; a pack in flight runs to its end. After
-/// each clone it packs, or whose pack fails, `between` keeps the landings
-/// told since, and the clones are found again where it changed one. A clone packed says
+/// packs (flume-hosts-clone-is-the-hosts-one-clone-of-a-repository). A
+/// dropped repository's clone is not packed, as it is not fetched. No
+/// clone's lock is held, so no launch into a clone waits on its pack.
+/// `stop` is read before each clone, and none is packed once it is set; a
+/// pack in flight runs to its end. After each clone it packs, or whose
+/// pack fails, `between` keeps the landings told since, and the clones
+/// are found again where it changed one. A clone packed says
 /// `<address>: packed <n> loose objects and <m> packs`, its counts before
 /// the pack, and one below both bounds says nothing. A count or a pack
 /// that fails is named, `<address>: not packed: <git's words>`, and fails
@@ -336,22 +336,24 @@ fn pack_kept(
 }
 
 /// The workspaces `config` wants, none where it does not ask for them
-/// (core.43), or where its local layer was not taken (design Decision 5).
+/// (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked),
+/// or where its local layer was not taken.
 fn wanted_workspaces(config: &Config) -> Option<Vec<Wanted>> {
     (config.code_workspaces && !holds_back(config)).then(|| code_workspace::wanted(config))
 }
 
 /// Whether `config` stands on its managed layer alone because a local
 /// layer there was not taken: the repositories and folders that layer may
-/// name are then neither let go nor set (design Decision 5).
+/// name are then neither let go nor set.
 fn holds_back(config: &Config) -> bool {
     matches!(config.local, LocalLayer::NotTaken { .. })
 }
 
 /// Keeps `address` alone, just as a pass keeps it, against `config`, its
-/// fetch given what `forge` gives, under its lock among `locks` (design
-/// 9): what a landing told of it runs. An address `config` does not name
-/// is named, and nothing is cloned or fetched for it (core.5).
+/// fetch given what `forge` gives, under its lock among `locks`: what a
+/// landing told of it runs. An address `config` does not name is named,
+/// and nothing is cloned or fetched for it
+/// (flume-host-keeps-only-the-repositories-its-drives-name).
 pub fn keep_one(
     git: &Git,
     forge: &Forge,
@@ -401,12 +403,11 @@ fn find(git: &Git, data: &Path, say: &mut dyn FnMut(String)) -> Option<Vec<Found
 /// Keeps `address`, which `config` names, its clone among `clones` where
 /// it has one, its fetch given what `forge` gives for it under `config`'s
 /// `[forge]`, each line said with its address. The clone records the
-/// drive `config` names it under (design Decision 7), and the drive it
-/// records once kept joins `standing`. The runner's status in `data` is
-/// read before the repository is kept, its entry set to the view it leaves
-/// or removed after, and written where it differs, its entries in
-/// `config`'s order of kept repositories (the status spec; design
-/// Decision 4 of the change the-runner-names-a-view-it-leaves).
+/// drive `config` names it under, and the drive it records once kept
+/// joins `standing`. The runner's status in `data` is read before the
+/// repository is kept, its entry set to the view it leaves or removed
+/// after, and written where it differs, its entries in `config`'s order
+/// of kept repositories.
 #[allow(clippy::too_many_arguments)]
 fn keep_configured(
     git: &Git,
@@ -446,8 +447,8 @@ fn keep_configured(
 /// The runner's status in `data`, as a pass reads it before it keeps a
 /// repository: one that cannot be read, or is not the runner's object, is
 /// named and taken as naming no view, and the write after the repository
-/// is kept makes it whole again (the status spec's "The runner writes its
-/// status whole, only where it differs").
+/// is kept makes it whole again, since the runner writes its status
+/// whole, only where it differs.
 fn read_status(data: &Path, say: &mut dyn FnMut(String)) -> Status {
     match status::read(data) {
         Ok(read) => read.unwrap_or_default(),
@@ -486,9 +487,7 @@ fn with_entry(config: &Config, mut read: Status, address: &Address, entry: Optio
 /// repository `config` no longer keeps, whether or not its view is
 /// removed, and writes it where it differs: at the end of a pass that was
 /// not stopped and whose configuration's local layer was taken, as the
-/// workspaces are kept (the status spec's "The runner's status follows
-/// each repository it keeps"; design Decision 4 of the change
-/// the-runner-names-a-view-it-leaves).
+/// workspaces are kept.
 fn forget_dropped(data: &Path, config: &Config, say: &mut dyn FnMut(String)) -> Outcome {
     let mut read = read_status(data, say);
     read.left
@@ -512,10 +511,11 @@ fn write_status(data: &Path, kept: &Status, say: &mut dyn FnMut(String)) -> Outc
 }
 
 /// Keeps each drive's VS Code workspace the configuration wants, the
-/// `workspaces` (design Decision 1; core.43): made, its folders
-/// set, or left as it is and named. A workspace whose folders are the
-/// wanted ones says nothing. One that cannot be read or written is named,
-/// and fails the pass.
+/// `workspaces`
+/// (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked):
+/// made, its folders set, or left as it is and named. A workspace whose
+/// folders are the wanted ones says nothing. One that cannot be read or
+/// written is named, and fails the pass.
 fn keep_workspaces(workspaces: &[Wanted], say: &mut dyn FnMut(String)) -> Outcome {
     let mut outcome = Outcome::Kept;
     for wanted in workspaces {
@@ -560,18 +560,17 @@ fn keep_workspace(wanted: &Wanted, say: &mut dyn FnMut(String)) -> Outcome {
 }
 
 /// Lets go of the clone `found`, whose address the configuration no
-/// longer names (design 8). It is never fetched. While a launch of the
-/// runner's report holds it at a place that has not ended, each such
-/// place with its launch among the `launched`, it is drained: kept as it
-/// is, neither fetched nor moved, and named held by each (record 0021;
-/// core.5). Once nothing holds it and neither it nor its view holds
-/// anything the forge lacks, the view is removed, then the view's owner
-/// folder if empty, then the container, then the container's owner folder
-/// if empty (design Decision 10). Until then nothing is touched, and each
-/// thing that holds them is named. A folder at the view's path that is
-/// not the clone's worktree is left as it is. A clone left standing has
-/// the drive it records join `standing`. Each line of the clone's says
-/// its address.
+/// longer names. It is never fetched. While a launch of the runner's
+/// report holds it at a place that has not ended, each such place with
+/// its launch among the `launched`, it is drained: kept as it is, neither
+/// fetched nor moved, and named held by each. Once nothing holds it and
+/// neither it nor its view holds anything the forge lacks, the view is
+/// removed, then the view's owner folder if empty, then the container,
+/// then the container's owner folder if empty. Until then nothing is
+/// touched, and each thing that holds them is named. A folder at the
+/// view's path that is not the clone's worktree is left as it is. A clone
+/// left standing has the drive it records join `standing`. Each line of
+/// the clone's says its address.
 fn let_go(
     git: &Git,
     found: &Found,
@@ -657,15 +656,15 @@ fn remove_dropped(
     Removed::Gone
 }
 
-/// Takes the workspace of each drive that has gone with its last clone
-/// (design Decision 8; core.43): each drive one of `clones` recorded when
-/// the pass found it, that `config` does not name and that no clone in
-/// `standing` records once the pass has kept and let go. Its workspace at
-/// `config`'s repository root is removed where it is a file the runner
-/// reads as a JSON object, its partial file with it, and one line names
-/// it; anything else there is left as it is and named. A drive's record
-/// that is no drive's name names no workspace. A workspace that cannot
-/// be read or removed is named, and fails the pass.
+/// Takes the workspace of each drive that has gone with its last clone:
+/// each drive one of `clones` recorded when the pass found it, that
+/// `config` does not name and that no clone in `standing` records once
+/// the pass has kept and let go. Its workspace at `config`'s repository
+/// root is removed where it is a file the runner reads as a JSON object,
+/// its partial file with it, and one line names it; anything else there
+/// is left as it is and named. A drive's record that is no drive's name
+/// names no workspace. A workspace that cannot be read or removed is
+/// named, and fails the pass.
 fn take_departed(
     config: &Config,
     clones: &[Found],
@@ -734,22 +733,21 @@ fn take_workspace(file: &Path, drive: &str, say: &mut dyn FnMut(String)) -> Outc
     }
 }
 
-/// Keeps `address`: makes its clone where it has none (design 4), else
-/// fetches the one `found` (design 5), the clone recording `drive`, the
-/// drive the configuration names it under, where it records another or
-/// none (design Decision 7), and git's own collection turned off in it
-/// before its fetch where its config says otherwise (record 0051); then
-/// settles its HEAD on origin's default branch (design 6), then keeps its
-/// view at `view` (design 7). A view the runner put where the repository
-/// root no longer gives is let go of first. The drive the clone records once kept joins `standing`. Each
-/// line of the repository's says its address. The fetch is given what
-/// `forge` gave, `asked`; one that fails drops the repository's kept
-/// token, and its line gives git's words, then the mint's where a mint was
-/// refused. Gives, with the outcome, the repository's entry in the
-/// runner's status once kept: `before`, its entry before, where the fetch
-/// or a read failed; none where it has no clone, origin names no default
-/// branch, or no view is kept at `view`; and else the view's own, as
-/// [`keep_view`] gives it.
+/// Keeps `address`: makes its clone where it has none, else fetches the
+/// one `found`, the clone recording `drive`, the drive the configuration
+/// names it under, where it records another or none, and git's own
+/// collection turned off in it before its fetch where its config says
+/// otherwise; then settles its HEAD on origin's default branch, then
+/// keeps its view at `view`. A view the runner put where the repository
+/// root no longer gives is let go of first. The drive the clone records
+/// once kept joins `standing`. Each line of the repository's says its
+/// address. The fetch is given what `forge` gave, `asked`; one that fails
+/// drops the repository's kept token, and its line gives git's words,
+/// then the mint's where a mint was refused. Gives, with the outcome, the
+/// repository's entry in the runner's status once kept: `before`, its
+/// entry before, where the fetch or a read failed; none where it has no
+/// clone, origin names no default branch, or no view is kept at `view`;
+/// and else the view's own, as [`keep_view`] gives it.
 #[allow(clippy::too_many_arguments)]
 fn keep(
     git: &Git,
@@ -855,8 +853,8 @@ fn no_token(asked: &Asked) -> String {
 }
 
 /// Records in the clone `bare` of `address` that the configuration names
-/// it under `drive` (design Decision 7). A record that cannot be written
-/// is named, and fails the pass.
+/// it under `drive`. A record that cannot be written is named, and fails
+/// the pass.
 fn record_drive(
     git: &Git,
     address: &Address,
@@ -873,11 +871,13 @@ fn record_drive(
     }
 }
 
-/// Turns git's own collection off in the clone `bare` of `address`, before
-/// its fetch, the first command of the pass that would start a collection
-/// (record 0051; core.14). A key that cannot be written is named, and
-/// fails the pass, and the keep goes on to the fetch, the HEAD and the
-/// view, as every clone was kept before its collection was off.
+/// Turns git's own collection off in the clone `bare` of `address`,
+/// before its fetch, the first command of the pass that would start a
+/// collection, since the runner alone packs and prunes its clones
+/// (flume-hosts-clone-is-the-hosts-one-clone-of-a-repository). A key that
+/// cannot be written is named, and fails the pass, and the keep goes on
+/// to the fetch, the HEAD and the view, as every clone was kept before
+/// its collection was off.
 fn turn_collection_off(
     git: &Git,
     address: &Address,
@@ -896,11 +896,11 @@ fn turn_collection_off(
 }
 
 /// Settles the clone's HEAD on `default`, origin's default branch, making
-/// that branch where the clone lacks it (design 6). No branch the clone
-/// has is moved: each is read at origin's tracking ref, and a branch
-/// sluice keeps is its copy (core.14). A HEAD that cannot be settled is
-/// named and fails the pass, and the view is still kept, since it reads
-/// only `origin/<default>`.
+/// that branch where the clone lacks it. No branch the clone has is
+/// moved: each is read at origin's tracking ref, and a branch sluice
+/// keeps is its copy. A HEAD that cannot be settled is named and fails
+/// the pass, and the view is still kept, since it reads only
+/// `origin/<default>`.
 fn settle(git: &Git, bare: &Path, default: &str, say: &mut dyn FnMut(String)) -> Outcome {
     match clone::settle_head(git, bare, default) {
         Ok(true) => {
@@ -916,18 +916,15 @@ fn settle(git: &Git, bare: &Path, default: &str, say: &mut dyn FnMut(String)) ->
 }
 
 /// Keeps the view at `path` of the clone `bare` of `address`, whose
-/// origin's default branch is `default` (design 7): makes it where it is
-/// missing, names a folder there that is not the clone's worktree, and
-/// moves it while it stands where the runner last put it. A view made or
-/// moved is recorded in the clone. A view the runner leaves away from
-/// origin (`view::left`) is counted behind origin and named in one line,
+/// origin's default branch is `default`: makes it where it is missing,
+/// names a folder there that is not the clone's worktree, and moves it
+/// while it stands where the runner last put it. A view made or moved is
+/// recorded in the clone. A view the runner leaves away from origin
+/// (`view::left`) is counted behind origin and named in one line,
 /// `status::line`, only where `before`, its entry in the runner's status
-/// before the pass, is missing or names another commit (the views spec's
-/// "A view left is named once while it stays at one commit"; design
-/// Decision 3 of the change the-runner-names-a-view-it-leaves). Gives,
-/// with the outcome, the view's entry: the view's own where it is left,
-/// `before` where the view or its count cannot be read, and none
-/// otherwise.
+/// before the pass, is missing or names another commit. Gives, with the
+/// outcome, the view's entry: the view's own where it is left, `before`
+/// where the view or its count cannot be read, and none otherwise.
 fn keep_view(
     git: &Git,
     address: &Address,
@@ -1006,12 +1003,12 @@ fn keep_view(
 
 /// Lets go of the view the clone `bare` of `address` records where
 /// `path`, the view's path now, is not that one, the repository root
-/// having changed (design 7). The old view is removed while it holds
-/// nothing the forge lacks, its owner's folder with it where that is then
-/// empty (design Decision 10), else left and named; where it is gone or
-/// no longer the clone's worktree, it is forgotten and any folder there
-/// left untouched. Breaks with the outcome where no view is to be kept at
-/// `path` this pass, and else goes on with the let-go's own.
+/// having changed. The old view is removed while it holds nothing the
+/// forge lacks, its owner's folder with it where that is then empty, else
+/// left and named; where it is gone or no longer the clone's worktree, it
+/// is forgotten and any folder there left untouched. Breaks with the
+/// outcome where no view is to be kept at `path` this pass, and else goes
+/// on with the let-go's own.
 fn let_go_of_old_view(
     git: &Git,
     address: &Address,
@@ -1067,8 +1064,7 @@ fn short(commit: &str) -> &str {
 }
 
 /// Removes each `.<name>.partial` folder an earlier run left in `data`,
-/// other than one of `clones`, a repository's own name ending so
-/// (design 9's step 5).
+/// other than one of `clones`, a repository's own name ending so.
 fn clear_partials(data: &Path, clones: &[Found], say: &mut dyn FnMut(String)) -> Outcome {
     let Ok(owners) = fs::read_dir(clone::repositories(data)) else {
         return Outcome::Kept;
@@ -1106,14 +1102,15 @@ fn clear_partials(data: &Path, clones: &[Found], say: &mut dyn FnMut(String)) ->
 /// Each drive's VS Code workspace at the repository root, where the
 /// configuration asks: its folders the drive's kept repositories, set at
 /// every pass, the rest of the file kept, and a file the runner cannot
-/// read left as it is and named (the views spec; core.43; record 0017 as
-/// revised; design Decision 1). These read the configuration and the
-/// files at the repository root, and a pass over drives that keep no
-/// repository, so none runs git (logic-is-tested-as-units-and-few-tests-
-/// run-the-binary); `tests/code_workspaces.rs` and
-/// `tests/drive_workspaces.rs` keep those whose clones record their
-/// drives in git. A departed drive's workspace is taken here from the
-/// clones a pass found, as `clone::find` gives them.
+/// read left as it is and named
+/// (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked).
+/// These read the configuration and the files at the repository root, and
+/// a pass over drives that keep no repository, so none runs git
+/// (logic-is-tested-as-units-and-few-tests-run-the-binary);
+/// `tests/code_workspaces.rs` and `tests/drive_workspaces.rs` keep those
+/// whose clones record their drives in git. A departed drive's workspace
+/// is taken here from the clones a pass found, as `clone::find` gives
+/// them.
 #[cfg(test)]
 mod workspaces {
     use super::{keep_workspaces, pass, take_departed, wanted_workspaces, Outcome};
@@ -1276,9 +1273,9 @@ mod workspaces {
         }
     }
 
-    /// The views spec's "The first workspaces": each drive's, at the
-    /// repository root alone, its folders its repositories in the file's
-    /// order, and `settings` after them.
+    /// The first workspaces: each drive's, at the repository root alone,
+    /// its folders its repositories in the file's order, and `settings`
+    /// after them.
     #[test]
     fn the_first_workspaces() {
         let home = Home::new();
@@ -1320,7 +1317,7 @@ mod workspaces {
         );
     }
 
-    /// The views spec's "No workspace asked for": a pass writes none.
+    /// No workspace asked for: a pass writes none.
     #[test]
     fn no_workspace_asked_for() {
         let home = Home::new();
@@ -1333,8 +1330,8 @@ mod workspaces {
         assert_eq!(lines, [] as [String; 0]);
     }
 
-    /// The views spec's "A kept repository with no view": its folder is
-    /// in the workspace all the same.
+    /// A kept repository with no view: its folder is in the workspace all
+    /// the same.
     #[test]
     fn a_kept_repository_with_no_view() {
         let home = Home::new();
@@ -1352,8 +1349,8 @@ mod workspaces {
         assert_eq!(lines, [written(&file, "agentplot/flume, agentplot/empty")]);
     }
 
-    /// The views spec's "A drive keeping none": a pass, at its end,
-    /// writes the drive's workspace with no folders.
+    /// A drive keeping none: a pass, at its end, writes the drive's
+    /// workspace with no folders.
     #[test]
     fn a_drive_keeping_none() {
         let home = Home::new();
@@ -1367,8 +1364,8 @@ mod workspaces {
         assert_eq!(lines, [written(&file, "no folders")]);
     }
 
-    /// The views spec's "A new root": the drive's workspace is made afresh
-    /// at the new root, and the one at the old root is left as it was.
+    /// A new root: the drive's workspace is made afresh at the new root,
+    /// and the one at the old root is left as it was.
     #[test]
     fn a_new_root() {
         let home = Home::new();
@@ -1394,7 +1391,8 @@ mod workspaces {
         assert_eq!(lines, [written(&new, "agentplot/flume")]);
     }
 
-    /// The views spec's "The user's settings kept".
+    /// The user's settings kept: the folders are set, and every other
+    /// member of the workspace stays as it was, in its order.
     #[test]
     fn the_users_settings_kept() {
         let home = Home::new();
@@ -1435,8 +1433,7 @@ mod workspaces {
         assert_eq!(lines, [written(&file, "agentplot/flume, agentplot/sluice")]);
     }
 
-    /// The views spec's "Folders edited by hand": set back at the next
-    /// pass.
+    /// Folders edited by hand: set back at the next pass.
     #[test]
     fn folders_edited_by_hand() {
         let home = Home::new();
@@ -1464,8 +1461,8 @@ mod workspaces {
         );
     }
 
-    /// The views spec's "A quiet pass leaves the workspaces": each file is
-    /// neither written nor said.
+    /// A quiet pass leaves the workspaces: each file is neither written
+    /// nor said.
     #[test]
     fn a_quiet_pass_leaves_the_workspaces() {
         let home = Home::new();
@@ -1498,8 +1495,8 @@ mod workspaces {
         }
     }
 
-    /// The views spec's "A comment in the workspace": the file is left as
-    /// it is and named at every pass, its words never quoted.
+    /// A comment in the workspace: the file is left as it is and named at
+    /// every pass, its words never quoted.
     #[test]
     fn a_comment_in_the_workspace() {
         let home = Home::new();
@@ -1532,8 +1529,8 @@ mod workspaces {
         assert_eq!(fs::read_to_string(&file).expect("the workspace"), mine);
     }
 
-    /// The views spec's "A link at the workspace's path": the link and its
-    /// target are left as they are, and named.
+    /// A link at the workspace's path: the link and its target are left
+    /// as they are, and named.
     #[test]
     fn a_link_at_the_workspaces_path() {
         let home = Home::new();
@@ -1557,9 +1554,9 @@ mod workspaces {
         assert_eq!(fs::read_to_string(&elsewhere).expect("its target"), theirs);
     }
 
-    /// The views spec's "A workspace that cannot be written": no file can
-    /// be made at the repository root, so the file is named and the pass
-    /// fails, the file as it was and no partial file left.
+    /// A workspace that cannot be written: no file can be made at the
+    /// repository root, so the file is named and the pass fails, the file
+    /// as it was and no partial file left.
     #[test]
     fn a_workspace_that_cannot_be_written() {
         let home = Home::new();
@@ -1634,8 +1631,8 @@ mod workspaces {
         )
     }
 
-    /// The views spec's "A workspace of the person's own": the departed
-    /// drive's workspace goes, and one no clone's drive names is left.
+    /// A workspace of the person's own: the departed drive's workspace
+    /// goes, and one no clone's drive names is left.
     #[test]
     fn a_workspace_of_the_persons_own() {
         let home = Home::new();
@@ -1653,8 +1650,8 @@ mod workspaces {
         assert_eq!(fs::read_to_string(&notes).expect("the person's"), theirs);
     }
 
-    /// The views spec's "A departed drive's workspace the runner cannot
-    /// read": left as it is and named, its words never quoted.
+    /// A departed drive's workspace the runner cannot read: left as it is
+    /// and named, its words never quoted.
     #[test]
     fn a_departed_drives_workspace_the_runner_cannot_read() {
         let home = Home::new();
@@ -1674,10 +1671,10 @@ mod workspaces {
         assert_eq!(fs::read_to_string(&file).expect("the workspace"), mine);
     }
 
-    /// The views spec's "Its repositories moved": the drive's one
-    /// repository is named by another drive, so its clone, found
-    /// recording the departed drive, records the other once kept, and the
-    /// departed drive's workspace goes.
+    /// Its repositories moved: the drive's one repository is named by
+    /// another drive, so its clone, found recording the departed drive,
+    /// records the other once kept, and the departed drive's workspace
+    /// goes.
     #[test]
     fn its_repositories_moved() {
         let home = Home::new();
@@ -1700,8 +1697,9 @@ mod workspaces {
 }
 
 /// A landing on a repository the configuration does not name, kept alone
-/// as the runner's loop keeps a landing: it runs no git, since the address
-/// is named and nothing is cloned or fetched for it (core.5;
+/// as the runner's loop keeps a landing: it runs no git, since the
+/// address is named and nothing is cloned or fetched for it
+/// (flume-host-keeps-only-the-repositories-its-drives-name;
 /// logic-is-tested-as-units-and-few-tests-run-the-binary).
 #[cfg(test)]
 mod landings {
@@ -1711,7 +1709,8 @@ mod landings {
     use crate::git::Git;
     use crate::locks::Locks;
 
-    /// The clones spec's "Told of a repository it does not keep".
+    /// Told of a repository it does not keep: the address is named, and
+    /// no clone or view is made for it.
     #[test]
     fn told_of_a_repository_it_does_not_keep() {
         let home = tempfile::tempdir().expect("a home");

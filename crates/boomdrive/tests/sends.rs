@@ -1,13 +1,11 @@
-//! The runner carries its work side by side (record 0002 as amended on
-//! 2026-11-19; core.50; the work-into-flume spec's "Each want is carried
-//! on a thread of its own" and "Each answer goes up once it is made"):
-//! each launch, act and preview runs its command on a thread of its own as
-//! soon as the pull gives it, so a slow launch holds no other launch and no
-//! land; an act on a launch waits only until that launch is made; each
-//! answer comes back over the part's channel and goes up in the part's
-//! next send, between its passes; a want in flight is not taken again from
-//! a later pull; and an answer for a lease the control plane let go or
-//! refused while its command ran is not reported (core.10).
+//! The runner carries its work side by side: each launch, act and
+//! preview runs its command on a thread of its own as soon as the pull
+//! gives it, so a slow launch holds no other launch and no land; an act
+//! on a launch waits only until that launch is made; each answer comes
+//! back over the part's channel and goes up in the part's next send,
+//! between its passes; a want in flight is not taken again from a later
+//! pull; and an answer for a lease the control plane let go or refused
+//! while its command ran is not reported.
 
 mod fakes;
 
@@ -117,10 +115,9 @@ fn carried(bench: &Bench, body: impl FnOnce(&Part)) {
     );
 }
 
-/// The work-into-flume spec's "A slow launch holds no other launch": the
-/// pull offers `a`, whose launch is readied only once `b`'s has been asked
-/// of Flume, then `b`. Both are launched in the one pass, `b` while `a`'s
-/// launch runs.
+/// A slow launch holds no other launch: the pull offers `a`, whose launch
+/// is readied only once `b`'s has been asked of Flume, then `b`. Both are
+/// launched in the one pass, `b` while `a`'s launch runs.
 #[test]
 fn a_slow_launch_holds_no_other_launch() {
     let bench = Bench::new();
@@ -137,10 +134,10 @@ fn a_slow_launch_holds_no_other_launch() {
     assert_eq!(answered(sent, Outcome::Launched), ["a", "b"]);
 }
 
-/// The work-into-flume spec's "A slow launch holds no land": the runner
-/// holds `x` at a place Flume stands, and the pull offers `x` and `a`,
-/// whose launch is readied only once `x`'s land has been asked of Flume,
-/// then gives a land of `x`. The land runs while `a`'s launch does.
+/// A slow launch holds no land: the runner holds `x` at a place Flume
+/// stands, and the pull offers `x` and `a`, whose launch is readied only
+/// once `x`'s land has been asked of Flume, then gives a land of `x`. The
+/// land runs while `a`'s launch does.
 #[test]
 fn a_slow_launch_holds_no_land() {
     let bench = Bench::new();
@@ -174,12 +171,11 @@ fn a_slow_launch_holds_no_land() {
     );
 }
 
-/// The work-into-flume spec's "Each answer goes up once it is made": a
-/// part's pass starts `a`'s launch, which is slow, and `b`'s, and ends
-/// without waiting on either; `b`'s answer goes up as soon as it comes
-/// back, while `a`'s launch still runs, and `a`'s once it is made, each
-/// between the part's passes. A later pass while `a`'s launch runs takes
-/// it no more.
+/// Each answer goes up once it is made: a part's pass starts `a`'s
+/// launch, which is slow, and `b`'s, and ends without waiting on either;
+/// `b`'s answer goes up as soon as it comes back, while `a`'s launch
+/// still runs, and `a`'s once it is made, each between the part's
+/// passes. A later pass while `a`'s launch runs takes it no more.
 #[test]
 fn each_answer_goes_up_once_it_is_made() {
     let bench = Bench::new();
@@ -204,11 +200,11 @@ fn each_answer_goes_up_once_it_is_made() {
     });
 }
 
-/// The work-into-flume spec's "An act waits only until its launch is
-/// made": a pull gives the offer `a`, whose launch is slow, then a
-/// priority of `a`. The priority is neither run nor refused while `a`'s
-/// launch runs, at that pass or the next; once `a` is made, it is run on
-/// its place and its answer goes up, between the part's passes.
+/// An act waits only until its launch is made: a pull gives the offer
+/// `a`, whose launch is slow, then a priority of `a`. The priority is
+/// neither run nor refused while `a`'s launch runs, at that pass or the
+/// next; once `a` is made, it is run on its place and its answer goes up,
+/// between the part's passes.
 #[test]
 fn an_act_waits_only_until_its_launch_is_made() {
     let bench = Bench::new();
@@ -240,11 +236,10 @@ fn an_act_waits_only_until_its_launch_is_made() {
     });
 }
 
-/// The work-into-flume spec's "An answer for a lease let go while its
-/// command ran": the runner holds `x` at a place Flume stands, a land of
-/// `x` runs slowly, and the control plane refuses `x`'s lease at the
-/// part's next pass. Once the land returns, its answer is not reported,
-/// said in one line.
+/// An answer for a lease let go while its command ran: the runner holds
+/// `x` at a place Flume stands, a land of `x` runs slowly, and the
+/// control plane refuses `x`'s lease at the part's next pass. Once the
+/// land returns, its answer is not reported, said in one line.
 #[test]
 fn an_answer_for_a_lease_refused_while_its_command_ran() {
     let bench = Bench::new();
@@ -273,9 +268,9 @@ fn an_answer_for_a_lease_refused_while_its_command_ran() {
     });
 }
 
-/// The work-into-flume spec's "A command in flight when the runner
-/// stops": a part's pass starts `a`'s slow launch, and the runner stops;
-/// the part waits for the launch to end, takes its answer and sends it.
+/// A command in flight when the runner stops: a part's pass starts `a`'s
+/// slow launch, and the runner stops; the part waits for the launch to
+/// end, takes its answer and sends it.
 #[test]
 fn a_command_in_flight_when_the_runner_stops() {
     let bench = Bench::new();
@@ -302,10 +297,10 @@ fn a_command_in_flight_when_the_runner_stops() {
     });
 }
 
-/// The work-into-flume spec's "A slow launch keeps its room": stream
-/// `work` has room for one, a part's pass starts `a`'s slow launch into
-/// it, and its next pass, whose listing does not hold `a`'s place yet, is
-/// offered `b` into `work`. `b` is not launched while `a`'s launch runs.
+/// A slow launch keeps its room: stream `work` has room for one, a part's
+/// pass starts `a`'s slow launch into it, and its next pass, whose
+/// listing does not hold `a`'s place yet, is offered `b` into `work`. `b`
+/// is not launched while `a`'s launch runs.
 #[test]
 fn a_slow_launch_keeps_its_room() {
     let bench = Bench::new();

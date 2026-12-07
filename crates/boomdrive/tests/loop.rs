@@ -1,9 +1,8 @@
 //! The library's loop, run in a thread on the scratch host, told of a
 //! landing during a keeping pass: the host's own keeping pass hears it
-//! between two repositories over real git (the clones spec's "Told during
-//! a keeping pass"; design 10). The rest of the loop's logic, its
-//! landings, failures, readings of the configuration and ticks, is proven
-//! on a paused clock with no process in `keeping.rs`
+//! between two repositories over real git. The rest of the loop's logic,
+//! its landings, failures, readings of the configuration and ticks, is
+//! proven on a paused clock with no process in `keeping.rs`
 //! (logic-is-tested-as-units-and-few-tests-run-the-binary). The runner
 //! runs a stub `flume` and a stub `millpond` of the test's, and no Flume
 //! or millpond of the host's.
@@ -134,7 +133,7 @@ fn cloned(scratch: &Scratch, address: &str, commit: &str) -> [String; 2] {
 
 /// The lines said when origin's `main` of `address` moved to `commit`:
 /// the view following, and nothing of the clone's own `main`, which the
-/// runner never moves (core.14).
+/// runner never moves.
 fn moved(address: &str, commit: &str) -> [String; 1] {
     [format!(
         "{address}: view moved to origin/main at {}",
@@ -151,9 +150,9 @@ fn fetched(scratch: &Scratch, address: &str) -> String {
     )
 }
 
-/// The clones spec's "Told during a keeping pass": told of a landing on
-/// `agentplot/timber` while the pass keeps `agentplot/flume`, its fetch
-/// held, the runner keeps the landing after `agentplot/flume` and before
+/// Told during a keeping pass: told of a landing on `agentplot/timber`
+/// while the pass keeps `agentplot/flume`, its fetch held, the runner
+/// keeps the landing after `agentplot/flume` and before
 /// `agentplot/sluice`.
 #[test]
 fn told_during_a_keeping_pass() {

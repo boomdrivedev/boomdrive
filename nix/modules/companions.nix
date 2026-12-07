@@ -1,26 +1,24 @@
-# crew's companions, which the Boomdrive module installs (record 0044,
-# point 8; design Decisions 6 and 9 of the change
-# crews-companions-come-with-the-flake): Pending You, Plannotator and
-# plannotator-tui, none of which gives a nix-darwin or NixOS module. Each
-# package is the set's for the host's system by default, so it is the path
-# the family's cache holds whatever nixpkgs the host runs (core.47); a
-# host's own replaces it, and `null` installs none. Each is turned on by a
-# switch of its own, `services.boomdrive.<companion>.enable`, on by default
-# where `services.boomdrive` and `services.crew` both are, and goes in the
+# crew's companions, which the Boomdrive module installs: Pending You,
+# Plannotator and plannotator-tui, none of which gives a nix-darwin or
+# NixOS module. Each package is the set's for the host's system by
+# default, so it is the path the family's cache holds whatever nixpkgs the
+# host runs (the-set-reaches-a-host-from-the-familys-cache); a host's own
+# replaces it, and `null` installs none. Each is turned on by a switch of
+# its own, `services.boomdrive.<companion>.enable`, on by default where
+# `services.boomdrive` and `services.crew` both are, and goes in the
 # system profile wherever its switch is on, with the runner or without,
-# with `pendingyou-signin` beside a Pending You (record 0044 as amended on
-# 2026-11-18; record 0023 as amended that day; design Decisions 1 and 2 of
-# the change boomdrives-tools-install-on-a-machine-without-the-runner;
-# core.63). apps.nix links their herdr plugins, and darwin.nix and
-# nixos.nix write Pending You's folder where its switch is on (record
-# 0044, point 7). With the runner and Flume, darwin.nix and nixos.nix run
-# activate.sh's `claude`, which installs the set's marketplace into every
-# Claude Code home of Flume's accounts and the default home by Claude
-# Code's own commands, Pending You's and Plannotator's plugins where each
-# one's switch is on, with Pending You's server where its folder is
-# written; sessions.nix puts the folder's wake mod on each login's
-# `CLAUDE_CODE_PLUGIN_DIRS` (record 0044, points 3 and 5, and its
-# amendments of 2026-11-18).
+# with `pendingyou-signin` beside a Pending You
+# (each-tool-of-the-set-has-a-switch-of-its-own). apps.nix links their
+# herdr plugins, and darwin.nix and nixos.nix write Pending You's folder
+# where its switch is on. With the runner and Flume, darwin.nix and
+# nixos.nix run activate.sh's `claude`, which installs the set's
+# marketplace into every Claude Code home of Flume's accounts and the
+# default home by Claude Code's own commands, Pending You's and
+# Plannotator's plugins where each one's switch is on, with Pending You's
+# server where its folder is written
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands);
+# sessions.nix puts the folder's wake mod on each login's
+# `CLAUDE_CODE_PLUGIN_DIRS`.
 { packages }:
 {
   config,
@@ -51,11 +49,11 @@ let
     };
 
   # The one command the person runs, once for the computer, to sign
-  # Claude Code's connection and herdr's popup in to Pending You (design
-  # Decision 9): Claude Code's with the folder's own Claude folder,
-  # `signin`, which names Pending You's server with the folder's headers
-  # helper, and herdr's with the same arguments but `--force`, which
-  # `app login` does not take. Each approval is the person's, in the
+  # Claude Code's connection and herdr's popup in to Pending You: Claude
+  # Code's with the folder's own Claude folder, `signin`, which names
+  # Pending You's server with the folder's headers helper, and herdr's
+  # with the same arguments but `--force`, which `app login` does not
+  # take. Each approval is the person's, in the
   # browser or by a code on the phone. No step of the modules runs it.
   signinOf =
     package:
@@ -77,8 +75,8 @@ let
     };
 
   # A companion's switch, on by default with the runner and crew, a host's
-  # own value winning, with the runner or without (design Decisions 1 and 2
-  # of the change boomdrives-tools-install-on-a-machine-without-the-runner).
+  # own value winning, with the runner or without
+  # (each-tool-of-the-set-has-a-switch-of-its-own).
   switch =
     what:
     mkOption {
@@ -109,8 +107,8 @@ in
     plannotator-tui.package = installed "plannotator-tui" "plannotator-tui, which reviews a document in a herdr pane beside the agent's, installed where `services.boomdrive.plannotator-tui.enable` is on; a host's own replaces it, and `null` installs none. Where its pane opens is the person's, in ~/.config/plannotator-tui/config.toml.";
   };
 
-  # Each companion's install reads its own switch (design Decision 1 of the
-  # change boomdrives-tools-install-on-a-machine-without-the-runner).
+  # Each companion's install reads its own switch
+  # (each-tool-of-the-set-has-a-switch-of-its-own).
   config = lib.mkMerge [
     (installing "pendingyou" (package: [ (signinOf package) ]))
     (installing "plannotator" (_: [ ]))

@@ -1,10 +1,10 @@
-//! A partition's enrollment (design Decision 4; record 0006; core.31):
-//! its key made in memory, registered with the control plane by one
-//! `POST runner/enroll` that bears the one-time token, and kept in the
-//! host's credential store only once `enrolled` answers. The answer is
-//! checked against version 5 before it is read (design Decision 10). The
-//! enrollment writes no configuration and nothing in the data directory
-//! (core.35), and no output of it holds the token (core.4).
+//! A partition's enrollment
+//! (a-hosts-identity-is-a-key-pair-made-on-the-host): its key made in
+//! memory, registered with the control plane by one `POST runner/enroll`
+//! that bears the one-time token, and kept in the host's credential store
+//! only once `enrolled` answers. The answer is checked against version 5
+//! before it is read. The enrollment writes no configuration and nothing
+//! in the data directory, and no output of it holds the token.
 
 use crate::check;
 use crate::key::{self, Store};
@@ -33,8 +33,8 @@ pub struct Enrolled {
 
 /// An enrollment refused, with words saying why, and whether the host must
 /// be fixed, its configuration, its store or its token, before an
-/// enrollment can go (core.39's exit 2), or the control plane refused it or
-/// could not be reached (exit 1).
+/// enrollment can go (exit 2), or the control plane refused it or could
+/// not be reached (exit 1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refusal {
     pub words: String,

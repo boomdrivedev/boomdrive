@@ -1,9 +1,7 @@
 # Annotate, plannotator/herdr-annotate, the herdr plugin whose `doc` pane
-# `plannotator-tui herdr open` opens (record 0044, points 2 and 6; design
-# Decision 4 of the change crews-companions-come-with-the-flake). It tags
-# no release of its own, so it is the commit the lock names, its version
-# its manifest's, and the test holds the plannotator-tui it pins to the
-# set's.
+# `plannotator-tui herdr open` opens. It tags no release of its own, so it
+# is the commit the lock names, its version its manifest's, and the test
+# holds the plannotator-tui it pins to the set's.
 #
 # It is copied with its `bin` filled, so herdr's link runs its two build
 # steps and each exits 0 having fetched nothing: `herdr-annotate.exe` is

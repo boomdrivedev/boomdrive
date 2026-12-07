@@ -1,6 +1,5 @@
 #!/bin/sh
-# The login lines' cases (design Decision 4 of the change
-# an-agents-checks-share-the-hosts-caches-with-the-merge-queue), which
+# The login lines' cases (the-set-keeps-the-hosts-check-caches), which
 # nix/check.sh test runs beside the evaluated ones: each runs
 # nix/modules/caches.sh by sh in a scratch folder of its own, after the
 # four variables caches.nix writes before it, the set's user's home,

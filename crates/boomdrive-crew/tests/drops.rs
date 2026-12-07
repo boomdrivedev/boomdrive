@@ -1,7 +1,6 @@
 //! A launch a drop names, offered and claimed only where the runner
 //! launched it, let go where the runner holds it unlaunched, and its drop
-//! given to the runner that holds it whatever the plan holds (the change
-//! a-dropped-launch-is-never-offered, design Decisions 1 to 6). Each test
+//! given to the runner that holds it whatever the plan holds. Each test
 //! runs over one bare state repository, `host-a` and `host-b` its hosts.
 
 mod common;
@@ -91,9 +90,9 @@ fn held(n: u64) -> Report {
     )
 }
 
-/// The crew-control-plane spec's "A drop naming another host": a drop
-/// counts whatever host it names, so the launch it names is given no
-/// offer, and the drop, naming another host, is given nothing.
+/// A drop naming another host: a drop counts whatever host it names, so
+/// the launch it names is given no offer, and the drop, naming another
+/// host, is given nothing.
 #[test]
 fn a_drop_naming_another_host() {
     let state = State::new();

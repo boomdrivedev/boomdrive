@@ -1,15 +1,16 @@
 #!/bin/sh
-# The places' server's refresh's cases (Decisions 1 and 2 of the change
-# the-places-cache-server-sees-the-queues-writes), which nix/check.sh test
-# runs beside the evaluated ones: each runs nix/modules/caches-refresh.sh
-# by sh in a scratch folder of its own, with the flock the devenv shell
-# pins, a fake sccache and a fake socat. The fake sccache says each stop
-# with the socket it was given, and fails it where the case has no
-# server. The fake socat says each try to reach the socket, and answers
-# from the case's count of tries on. Each fake says too whether the places'
-# lock was free to share as it ran. A compile is a holder of the lock
-# shared, as rustc's wrapper holds it. It prints each failure as one line,
-# nix: <case>: <what>, and nothing where every case holds.
+# The places' server's refresh's cases
+# (the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it),
+# which nix/check.sh test runs beside the evaluated ones: each runs
+# nix/modules/caches-refresh.sh by sh in a scratch folder of its own, with
+# the flock the devenv shell pins, a fake sccache and a fake socat. The
+# fake sccache says each stop with the socket it was given, and fails it
+# where the case has no server. The fake socat says each try to reach the
+# socket, and answers from the case's count of tries on. Each fake says too
+# whether the places' lock was free to share as it ran. A compile is a
+# holder of the lock shared, as rustc's wrapper holds it. It prints each
+# failure as one line, nix: <case>: <what>, and nothing where every case
+# holds.
 set -eu
 
 refresh=$(cd "$(dirname "$0")/../modules" && pwd)/caches-refresh.sh

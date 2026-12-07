@@ -1,10 +1,7 @@
 //! A control plane's confirm of a reader's ends, carried out as Flume's
 //! confirm of exactly the keys it names, as the recipient it names, each
-//! key held to the launch's place, and refused as the runner or of no key
-//! (core.56; the work-into-flume spec's "A confirm is Flume's confirm of
-//! the keys it names, as the recipient it names", "Each key a confirm
-//! names is the delivery of an end of its launch's place" and "A confirm
-//! as the runner, or of no key, is refused"; design Decisions 2 to 4).
+//! key held to the launch's place, and refused as the runner or of no
+//! key.
 
 mod fakes;
 
@@ -58,7 +55,8 @@ fn pull(bench: &Bench, plane: &mut Fake, id: &str, what: ActSort) -> Vec<String>
     lines
 }
 
-/// The work-into-flume spec's "A confirm".
+/// A confirm is Flume's confirm of only the keys it names, as the
+/// recipient it names, and is answered done.
 #[test]
 fn a_confirm_names_only_the_keys_it_was_given() {
     let (bench, mut plane) = launched(&[K1, K2]);
@@ -84,7 +82,7 @@ fn a_confirm_names_only_the_keys_it_was_given() {
     );
 }
 
-/// The work-into-flume spec's "A confirm Flume refuses".
+/// A confirm Flume refuses is answered with Flume's refusal and words.
 #[test]
 fn flumes_refusal_is_the_confirms_answer() {
     let (bench, mut plane) = launched(&[K1, K2]);
@@ -110,7 +108,9 @@ fn flumes_refusal_is_the_confirms_answer() {
     assert_eq!(acted.words, Some(words));
 }
 
-/// The work-into-flume spec's "A key of another place".
+/// A key of another place: a confirm naming a key that is no end of its
+/// launch's place is refused, naming that key and the place, and Flume is
+/// asked nothing.
 #[test]
 fn a_key_of_no_end_of_the_launchs_place_is_refused() {
     let bench = Bench::new();
@@ -133,7 +133,8 @@ fn a_key_of_no_end_of_the_launchs_place_is_refused() {
     assert_eq!(bench.flume.acts(), []);
 }
 
-/// The work-into-flume spec's "A tidied place's record".
+/// A tidied place's record: a key of the record Flume holds of a tidied
+/// place is confirmed as any other.
 #[test]
 fn a_tidied_places_record_is_confirmed() {
     let (bench, mut plane) = launched(&[K1]);
@@ -153,7 +154,9 @@ fn a_tidied_places_record_is_confirmed() {
     assert_eq!(acted.outcome, Outcome::Done);
 }
 
-/// The work-into-flume spec's "A place the listing does not hold".
+/// A place the listing does not hold: the confirm's keys are held to the
+/// place's own status, read from Flume, and a key not among its ends is
+/// refused.
 #[test]
 fn a_place_the_listing_does_not_hold_is_held_to_its_status() {
     let (bench, mut plane) = launched(&[K1]);
@@ -174,7 +177,7 @@ fn a_place_the_listing_does_not_hold_is_held_to_its_status() {
         confirm("scratch/planner", &[K1]),
     );
     // The place's status is read for the confirm, ahead of it, and read
-    // again for the status carried once Flume ran it (record 0021).
+    // again for the status carried once Flume ran it.
     assert_eq!(
         bench.flume.commands()[..2],
         [
@@ -197,7 +200,8 @@ fn a_place_the_listing_does_not_hold_is_held_to_its_status() {
     assert!(words.contains(K3) && words.contains(&p), "{words}");
 }
 
-/// The work-into-flume spec's "A confirm as the runner".
+/// A confirm as the runner is refused, naming the runner, and Flume is
+/// asked nothing.
 #[test]
 fn a_confirm_as_the_runner_is_refused() {
     let (bench, mut plane) = launched(&[K1]);
@@ -209,7 +213,7 @@ fn a_confirm_as_the_runner_is_refused() {
     assert!(words.contains("boomdrive"), "{words}");
 }
 
-/// The work-into-flume spec's "A confirm of no key".
+/// A confirm of no key is refused, and Flume is asked nothing.
 #[test]
 fn a_confirm_of_no_key_is_refused() {
     let (bench, mut plane) = launched(&[K1]);

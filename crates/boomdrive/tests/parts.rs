@@ -2,18 +2,15 @@
 //! on its edge's paused clock: its control passes on a timer of their own,
 //! one at once when its implementation wakes it and the timer kept from
 //! the woken pass, a quiet pass saying nothing, a part's reach said once
-//! each way, a slow or a failing part delaying no other, a stop with a
-//! part's pass under way, the ticks the first passes share, the
-//! configuration broken or its poll interval changed while running, a
-//! keeping pass under way, and the leases that hasten a pass or set none
-//! sooner (the running spec's "On the control timer", "Woken by the
-//! control plane", "One part woken", "Three passes unread, then read",
-//! "Each part's reach its own", "A slow part", "A failing part", "Stopped
-//! with a part's pass under way", "Passes back to back share their ticks",
-//! "The configuration broken while running", "A keeping pass under way",
-//! "A lapsed lease", "A pass that did not report" and "Each part on its
-//! own timer", and the configuration spec's "A poll interval changed
-//! while running"; core.13, core.22, core.23, core.49, core.50). The
+//! each way
+//! (a-tool-says-one-line-when-the-cloud-goes-and-one-when-it-returns), a
+//! slow or a failing part delaying no other
+//! (no-drive-delays-another-drives-work), a stop with a part's pass under
+//! way, the ticks the first passes share, the configuration broken or its
+//! poll interval changed while running, a keeping pass under way, and the
+//! leases that hasten a pass, or set none sooner where the control plane
+//! cannot be reached
+//! (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff). The
 //! runner starts over a keeper and tools held in memory, so no test starts
 //! a process, git or a socket, and its clock moves only when a test moves
 //! it (logic-is-tested-as-units-and-few-tests-run-the-binary;
@@ -33,10 +30,9 @@ use held::{
 use std::thread;
 use std::time::Duration;
 
-/// The running spec's "On the control timer", over a part: `home`'s first
-/// control pass follows the first keeping pass, and the next come each
-/// `poll_interval`, a second, while the keeping pass keeps its own
-/// `fetch_interval`, an hour.
+/// On the control timer, over a part: `home`'s first control pass follows
+/// the first keeping pass, and the next come each `poll_interval`, a
+/// second, while the keeping pass keeps its own `fetch_interval`, an hour.
 #[test]
 fn control_passes_on_their_own_timer() {
     let clock = Clock::paused();
@@ -57,10 +53,9 @@ fn control_passes_on_their_own_timer() {
     running.stop();
 }
 
-/// The running spec's "Woken by the control plane": woken through the
-/// wake its implementation was handed for `home` at its opening, a
-/// control pass of `home` runs at once, and none follows it within the
-/// hour's interval.
+/// Woken by the control plane: woken through the wake its implementation
+/// was handed for `home` at its opening, a control pass of `home` runs at
+/// once, and none follows it within the hour's interval.
 #[test]
 fn woken_by_the_control_plane() {
     let clock = Clock::paused();
@@ -83,9 +78,9 @@ fn woken_by_the_control_plane() {
     running.stop();
 }
 
-/// The running spec's "One part woken": the wake handed for `home` makes
-/// `home`'s control pass at once, and `work`'s next pass begins when its
-/// own timer says, an hour on.
+/// One part woken: the wake handed for `home` makes `home`'s control pass
+/// at once, and `work`'s next pass begins when its own timer says, an hour
+/// on.
 #[test]
 fn one_part_woken() {
     let clock = Clock::paused();
@@ -113,9 +108,9 @@ fn one_part_woken() {
     running.stop();
 }
 
-/// The running spec's "Woken by the control plane", its timer: the pass
-/// after the woken one comes `poll_interval`, four seconds, after the
-/// woken pass's start, not after the start of the pass before it.
+/// Woken by the control plane, its timer: the pass after the woken one
+/// comes `poll_interval`, four seconds, after the woken pass's start, not
+/// after the start of the pass before it.
 #[test]
 fn the_timer_kept_from_the_woken_pass() {
     let clock = Clock::paused();
@@ -139,9 +134,8 @@ fn the_timer_kept_from_the_woken_pass() {
     running.stop();
 }
 
-/// A control pass that changes nothing says nothing (design Decision 5):
-/// over a control plane wanting nothing, the runner says nothing until it
-/// stops.
+/// A control pass that changes nothing says nothing: over a control plane
+/// wanting nothing, the runner says nothing until it stops.
 #[test]
 fn a_quiet_control_pass_says_nothing() {
     let clock = Clock::paused();
@@ -156,10 +150,10 @@ fn a_quiet_control_pass_says_nothing() {
     assert_eq!(said, ["boomdrive: stopped"]);
 }
 
-/// The running spec's "Three passes unread, then read": `home` refuses
-/// three pulls in a row with `no network`, then gives the fourth. One
-/// line names `home` unread, and one, at the fourth pass, says it is read
-/// again; the passes after say nothing of it.
+/// Three passes unread, then read: `home` refuses three pulls in a row
+/// with `no network`, then gives the fourth. One line names `home`
+/// unread, and one, at the fourth pass, says it is read again; the passes
+/// after say nothing of it.
 #[test]
 fn three_passes_unread_then_read() {
     let clock = Clock::paused();
@@ -191,9 +185,9 @@ fn three_passes_unread_then_read() {
     assert_eq!(after, ["boomdrive: stopped"]);
 }
 
-/// The running spec's "Each part's reach its own": `home` refuses every
-/// pull, and `work` gives every pull. One line names `home` as unread,
-/// and no line names `work`'s reach.
+/// Each part's reach its own: `home` refuses every pull, and `work` gives
+/// every pull. One line names `home` as unread, and no line names
+/// `work`'s reach.
 #[test]
 fn each_parts_reach_its_own() {
     let clock = Clock::paused();
@@ -226,10 +220,10 @@ fn each_parts_reach_its_own() {
     );
 }
 
-/// The running spec's "A failing part": `home` refuses every pull and
-/// report with `no network`, and `work` offers a launch whose stream has
-/// room. `work`'s launch is made and reported, and one line says `home`
-/// cannot be read.
+/// A failing part: `home` refuses every pull and report with
+/// `no network`, and `work` offers a launch whose stream has room.
+/// `work`'s launch is made and reported, and one line says `home` cannot
+/// be read.
 #[test]
 fn a_failing_part() {
     let clock = Clock::paused();
@@ -261,8 +255,8 @@ fn a_failing_part() {
     assert_eq!(named, [unread], "{said:#?}");
 }
 
-/// The running spec's "A slow part": `home`'s pull answers only once the
-/// test lets it go, and `work` offers a launch whose stream has room.
+/// A slow part: `home`'s pull answers only once the test lets it go, and
+/// `work` offers a launch whose stream has room.
 /// `work`'s launch is made and reported while `home`'s pull waits, and
 /// `work`'s next control pass begins `poll_interval` after the start of
 /// its last.
@@ -297,10 +291,10 @@ fn a_slow_part() {
     running.stop();
 }
 
-/// The running spec's "Stopped with a part's pass under way": stopped
-/// while `home`'s control pass waits on its pull and `work` waits for its
-/// next pass, `work` begins no pass, `home`'s pass ends with its report
-/// saved, the runner says it stopped, and no pass begins after that line.
+/// Stopped with a part's pass under way: stopped while `home`'s control
+/// pass waits on its pull and `work` waits for its next pass, `work`
+/// begins no pass, `home`'s pass ends with its report saved, the runner
+/// says it stopped, and no pass begins after that line.
 #[test]
 fn stopped_with_a_parts_pass_under_way() {
     let clock = Clock::paused();
@@ -341,11 +335,11 @@ fn stopped_with_a_parts_pass_under_way() {
     );
 }
 
-/// The running spec's "Passes back to back share their ticks": the first
-/// keeping pass and the first control pass run back to back, and one tick
-/// of the inbox `home` follows them; no other runs before the next turn,
-/// an hour on. Flume is asked through the runner's tools, which hold no
-/// settle of Flume's, so none can be asked (core.13).
+/// Passes back to back share their ticks: the first keeping pass and the
+/// first control pass run back to back, and one tick of the inbox `home`
+/// follows them; no other runs before the next turn, an hour on. Flume is
+/// asked through the runner's tools, which hold no settle of Flume's, so
+/// none can be asked (flume-host-keeps-the-watch-over-the-host).
 #[test]
 fn passes_back_to_back_share_their_ticks() {
     let clock = Clock::paused();
@@ -362,9 +356,9 @@ fn passes_back_to_back_share_their_ticks() {
     running.stop();
 }
 
-/// The running spec's "The configuration broken while running": `home`'s
-/// next control pass names the file and acts on nothing, and once the
-/// file is valid again, the pass after acts as before.
+/// The configuration broken while running: `home`'s next control pass
+/// names the file and acts on nothing, and once the file is valid again,
+/// the pass after acts as before.
 #[test]
 fn the_configuration_broken_while_running() {
     let clock = Clock::paused();
@@ -393,8 +387,8 @@ fn the_configuration_broken_while_running() {
     running.stop();
 }
 
-/// The configuration spec's "A poll interval changed while running": the
-/// control passes keep the interval the runner started with, a second.
+/// A poll interval changed while running: the control passes keep the
+/// interval the runner started with, a second.
 #[test]
 fn a_poll_interval_changed_while_running() {
     let clock = Clock::paused();
@@ -414,9 +408,9 @@ fn a_poll_interval_changed_while_running() {
     running.stop();
 }
 
-/// The running spec's "A keeping pass under way": a keeping pass is held
-/// under the clone's lock of [`KEPT`], and `work`'s control passes fall
-/// due meanwhile: they pull, answer and report while it is held.
+/// A keeping pass under way: a keeping pass is held under the clone's
+/// lock of [`KEPT`], and `work`'s control passes fall due meanwhile: they
+/// pull, answer and report while it is held.
 #[test]
 fn a_keeping_pass_under_way() {
     let clock = Clock::paused();
@@ -424,7 +418,7 @@ fn a_keeping_pass_under_way() {
     let text = carrying("1s").replace("fetch_interval = \"1h\"", "fetch_interval = \"3s\"");
     let running = Running::over(clock, &text, vec![("work", work)], FakeFlume::new(), None);
     // `work/1` is launched before the keeping pass is held: a launch into
-    // the clone waits on its keep (core.49; record 0026).
+    // the clone waits on its keep.
     running.until_starting("work/1: launched at ");
     running.hold_keeping();
     running.advance(3 * SECOND);
@@ -446,10 +440,10 @@ fn a_keeping_pass_under_way() {
     running.stop();
 }
 
-/// The running spec's "A lapsed lease", over the runner: the report file
-/// holds a launch under a lease that lapsed, and the control plane cannot
-/// be reached, so the next control pass comes `poll_interval`, two
-/// seconds, after the one before, never back to back.
+/// A lapsed lease, over the runner: the report file holds a launch under
+/// a lease that lapsed, and the control plane cannot be reached, so the
+/// next control pass comes `poll_interval`, two seconds, after the one
+/// before, never back to back.
 #[test]
 fn a_lapsed_lease_sets_no_pass_sooner() {
     let clock = Clock::paused();
@@ -475,11 +469,11 @@ fn a_lapsed_lease_sets_no_pass_sooner() {
     running.stop();
 }
 
-/// The running spec's "A pass that did not report", over the runner: the
-/// report file holds a launch under a lease that lapses in seconds, and
-/// the control plane takes no report, so no pass comes sooner than
-/// `poll_interval`, an hour; hastened by the lease, the next would come
-/// within half the time it has left, two and a half seconds.
+/// A pass that did not report, over the runner: the report file holds a
+/// launch under a lease that lapses in seconds, and the control plane
+/// takes no report, so no pass comes sooner than `poll_interval`, an
+/// hour; hastened by the lease, the next would come within half the time
+/// it has left, two and a half seconds.
 #[test]
 fn a_pass_that_did_not_report_sets_no_pass_sooner() {
     let clock = Clock::paused();
@@ -504,10 +498,10 @@ fn a_pass_that_did_not_report_sets_no_pass_sooner() {
     running.stop();
 }
 
-/// The running spec's "Each part on its own timer": `work` holds a lease
-/// expiring eight seconds after a pass of `work` that reported, so
-/// `work`'s next pass comes by the midpoint of the time left, and
-/// `home`'s keeps its own `poll_interval`, eight seconds.
+/// Each part on its own timer: `work` holds a lease expiring eight
+/// seconds after a pass of `work` that reported, so `work`'s next pass
+/// comes by the midpoint of the time left, and `home`'s keeps its own
+/// `poll_interval`, eight seconds.
 #[test]
 fn each_part_on_its_own_timer() {
     let clock = Clock::paused();

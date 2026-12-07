@@ -1,12 +1,11 @@
-# The booted-system spec over the boot's definition (design Decision 10 of
-# the change a-booted-nixos-system-proves-the-set): checks.aarch64-linux.boot
-# read as the flake gives it, its `config`, its machine `nodes.box`, what
-# it passes through (its `answers`, and, by the change
-# the-boot-starts-a-place-with-the-sets-flume, the stand-in, its wrapper
-# and acts, alice's own claude, the kinds and their folder, and the making
-# of the box's repository), and its script's text, without building it.
-# GitHub's arm runner boots it; the gate holds what it is. typecheck's
-# "The boot" holds that its derivation evaluates.
+# The cases over the boot's definition
+# (the-boot-starts-a-place-before-a-set-reaches-a-box):
+# checks.aarch64-linux.boot read as the flake gives it, its `config`, its
+# machine `nodes.box`, what it passes through (its `answers`, the stand-in,
+# its wrapper and acts, alice's own claude, the kinds and their folder, and
+# the making of the box's repository), and its script's text, without
+# building it. GitHub's arm runner boots it; the gate holds what it is.
+# typecheck's "The boot" holds that its derivation evaluates.
 t:
 let
   inherit (t) lib;
@@ -110,7 +109,7 @@ let
         lib.concatStringsSep "${name}(" (lib.take (i + 1) (lib.splitString "${name}(" script))
       );
 
-  # The runner's unit in alice's manager, read as root (design Decision 5).
+  # The runner's unit in alice's manager, read as root.
   isActive = "systemctl --user --machine=alice@.host is-active boomdrive.service";
   restarts = "systemctl --user --machine=alice@.host show boomdrive.service --property=NRestarts";
   steps = {
@@ -133,10 +132,9 @@ let
   login = "su -l alice";
   lastLogin = lastAt login;
 
-  # Each tool's answer, as the booted-system spec names it: its program's
-  # `--version`, wt's for worktrunk, crew's `_release` and Rex's
-  # `version`, each holding the set's version of that tool (design
-  # Decision 6; record 0023 as amended on 2026-11-18).
+  # Each tool's answer: its program's `--version`, wt's for worktrunk,
+  # crew's `_release` and Rex's `version`, each holding the set's version
+  # of that tool.
   tools = [
     "boomdrive"
     "flume"
@@ -164,7 +162,7 @@ let
     version = heldOf name;
   }) tools;
   # The version a tool's answer holds: its package's, but millpond's,
-  # whose `--version` names the revision it was built from (record 0033).
+  # whose `--version` names the revision it was built from.
   heldOf = name: if name == "millpond" then set.millpond.src.rev else set.${name}.version;
   answers = boot.answers or [ ];
   answersLine = "answers = json.loads(${builtins.toJSON (builtins.toJSON answers)})";
@@ -172,7 +170,7 @@ let
   # The set's packages the machine's system profile holds, but those that
   # are no tool: `default`, the runner again, and the Boomdrive launcher,
   # an entry that runs `flume open`, which the boot leaves to the gate's
-  # evaluated cases (design Non-Goals).
+  # evaluated cases.
   installed = builtins.filter (
     name:
     !lib.elem name [
@@ -196,9 +194,7 @@ let
   required = builtins.attrNames (lib.filterAttrs (_: on: on) boot.config.requiredFeatures);
 
   # The stand-in, its wrapper and its acts, as the boot passes them
-  # through (the change the-boot-starts-a-place-with-the-sets-flume, design
-  # Decisions 1, 2 and 10), and the acts' file as nix/boot-stand-in.nix
-  # renders it.
+  # through, and the acts' file as nix/boot-stand-in.nix renders it.
   standIn = boot.standIn or null;
   wrapper = boot.wrapper or null;
   acts = boot.acts or null;
@@ -238,11 +234,10 @@ let
       );
   credential =
     name: builtins.match ".*(TOKEN|KEY|CREDENTIAL|SECRET|PASSWORD|AUTH).*" (lib.toUpper name) != null;
-  # alice's own claude, as the boot passes it through (design Decision 4).
+  # alice's own claude, as the boot passes it through.
   otherClaude = boot.otherClaude or null;
   # The boot's kinds and the folder that carries them, as the boot passes
-  # them through, and the kinds' file as the folder renders it (design
-  # Decision 7).
+  # them through, and the kinds' file as the folder renders it.
   kinds = boot.kinds or null;
   kindsFolder = boot.kindsFolder or null;
   kindsFile = (pkgs.formats.toml { }).generate "kinds.toml" kinds;
@@ -255,8 +250,7 @@ let
     lib.splitString "\n" (bare (kindsFolder.buildCommand or ""))
   );
   # The making of the box's repository, as the boot passes it through, the
-  # lines it runs, and the call of the script that runs it as alice
-  # (design Decision 6).
+  # lines it runs, and the call of the script that runs it as alice.
   repository = boot.repository or null;
   makes = [
     "git config --global user.name \"The boot\""
@@ -278,7 +272,7 @@ let
   # their loop.
   lastAnswer = firstAt "raise Exception(\n            f\"{answer['command']} answers";
   # The script's finding of alice's own claude, by her login shell, and its
-  # failure where her shell finds another (design Decision 4).
+  # failure where her shell finds another.
   finds = [
     "found = box.succeed(\"su -l alice -c \" + shlex.quote(\"command -v claude\")).strip()"
     "real = box.succeed(\"readlink -f \" + shlex.quote(found)).strip()"
@@ -291,12 +285,12 @@ let
     (firstAt "\n    ${lib.last finds}\n        f\"alice's login shell finds claude")
   ];
   # The wait for Flume's resident in alice's manager, and the launch of the
-  # place as alice in the box's repository (design Decisions 7 and 8).
+  # place as alice in the box's repository.
   flumeHost = "systemctl --user --machine=alice@.host is-active flume-host.service";
   launchLine = "launch = \"cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${bare "${kindsFolder}"}/kinds.toml --recipient boot\"";
   launchAt = firstAt "\nbox.succeed(\"su -l alice -c \" + shlex.quote(launch))\n";
   # The script's reading of the place's stage from Flume's status, each
-  # line as the script holds it, and its two failures (design Decision 8).
+  # line as the script holds it, and its two failures.
   polls = [
     "ends = [\"delivered\", \"refused\", \"never_begun\", \"stuck\", \"lost\", \"stopped\", \"ended_short\"]"
     "def work():"
@@ -331,7 +325,7 @@ let
     "    raise Exception(f\"boot--first's stage work did not end delivered at its first start: {json.dumps(stage)}\")"
   ];
   # zsh's init options, each of which the boot's machine leaves at
-  # nixpkgs' default (design Decision 5).
+  # nixpkgs' default.
   zshInits = [
     "shellInit"
     "loginShellInit"

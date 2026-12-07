@@ -1,14 +1,10 @@
 //! A retry, a land, a drop, a priority and a done are Flume's own
 //! commands on the launch's place, each answered as Flume answered it
-//! (design Decision 9; the work-into-flume spec's "A retry, a land, a
-//! drop, a priority and a done are Flume's own commands on the launch's
-//! place"; Task notes 4.5; core.53). They run over a stub `flume` whose
-//! listing is Flume 0.4.1's own, so each launch is found by the mark the
-//! scratch host's places carry. None is forced but a drop Flume refused
-//! as its agent not quiet, which is asked again forced after the runner's
-//! wait, over the fake Flume (the work-into-flume spec's "A drop Flume
-//! refuses as its agent not quiet is asked again, forced, after a set
-//! wait").
+//! (a-land-is-flumes-retry-of-the-places-submission). They run over a
+//! stub `flume` whose listing is Flume 0.4.1's own, so each launch is
+//! found by the mark the scratch host's places carry. None is forced but
+//! a drop Flume refused as its agent not quiet, which is asked again
+//! forced after the runner's set wait, over the fake Flume.
 
 mod fakes;
 
@@ -61,7 +57,8 @@ fn acting(
     (bench, acted.outcome, acted.words, lines)
 }
 
-/// The work-into-flume spec's "A retry with words".
+/// A retry with words is Flume's retry of the place at the stage named,
+/// with the words given, and is answered done.
 #[test]
 fn a_retry_with_words() {
     let stub = Stub::new();
@@ -107,10 +104,10 @@ fn a_retry_of_the_submission() {
     );
 }
 
-/// The work-into-flume spec's "A land": a land of a `change` is Flume's
-/// retry of its place's submission, naming no stage and no words, and no
-/// other act (core.53). The listing is Flume 0.4.1's, its `change` place
-/// marked for the launch `home/12`.
+/// A land of a `change` is Flume's retry of its place's submission,
+/// naming no stage and no words, and no other act
+/// (a-land-is-flumes-retry-of-the-places-submission). The listing is
+/// Flume 0.4.1's, its `change` place marked for the launch `home/12`.
 #[test]
 fn a_land() {
     let stub = Stub::new();
@@ -161,7 +158,7 @@ fn a_priority() {
     assert_eq!(outcome, Outcome::Done);
 }
 
-/// The work-into-flume spec's "A done", on the delivered role's run
+/// A done is Flume's done of the place, here the delivered role's run
 /// Flume 0.4.1 tidied.
 #[test]
 fn a_done() {
@@ -174,8 +171,8 @@ fn a_done() {
 }
 
 /// A refusal carried with Flume's words: Flume 0.4.1 refuses a retry of
-/// a place whose agent is not quiet, and the runner never forces it (the
-/// work-into-flume spec's "A refusal of a retry is never forced").
+/// a place whose agent is not quiet, and the runner never forces a
+/// retry.
 #[test]
 fn a_refusal_carried_with_flumes_words() {
     let stub = Stub::new();
@@ -220,11 +217,11 @@ fn dropping() -> (Bench, Fake, String) {
     (bench, plane, fakes::place_of("a"))
 }
 
-/// The work-into-flume spec's "A drop refused as not quiet is asked again
-/// and forced", the regression of a dropped place whose agent was not
-/// quiet coding on to its submission: Flume refuses the drop, the runner
-/// says so, waits [`DROP_WAIT`] on its clock and asks again forced, and
-/// the act's one answer, reported, is the forced drop's.
+/// A drop refused as not quiet is asked again and forced, the regression
+/// of a dropped place whose agent was not quiet coding on to its
+/// submission: Flume refuses the drop, the runner says so, waits
+/// [`DROP_WAIT`] on its clock and asks again forced, and the act's one
+/// answer, reported, is the forced drop's.
 #[test]
 fn a_drop_refused_as_not_quiet_is_asked_again_and_forced() {
     let (bench, mut plane, p) = dropping();
@@ -262,8 +259,8 @@ fn a_drop_refused_as_not_quiet_is_asked_again_and_forced() {
     }
 }
 
-/// The work-into-flume spec's "A drop refused for another reason is not
-/// forced".
+/// A drop refused for another reason is not forced: the runner waits
+/// for nothing, and the act is answered with Flume's refusal.
 #[test]
 fn a_drop_refused_for_another_reason_is_not_forced() {
     let (bench, mut plane, p) = dropping();
@@ -287,7 +284,8 @@ fn a_drop_refused_for_another_reason_is_not_forced() {
     )));
 }
 
-/// The work-into-flume spec's "A forced drop refused".
+/// A forced drop refused: the act's answer is the forced drop's refusal,
+/// with Flume's words.
 #[test]
 fn a_forced_drop_refused() {
     let (bench, mut plane, p) = dropping();
@@ -311,9 +309,9 @@ fn a_forced_drop_refused() {
     );
 }
 
-/// The work-into-flume spec's "The runner stops during the wait": no
-/// forced drop is run and no answer kept, and the next pass carries the
-/// act out again from its unforced drop.
+/// The runner stops during the wait: no forced drop is run and no answer
+/// kept, and the next pass carries the act out again from its unforced
+/// drop.
 #[test]
 fn the_runner_stops_during_the_wait() {
     let (bench, mut plane, p) = dropping();
@@ -409,7 +407,8 @@ fn statuses_read(calls: &[Call], of: &str) -> Vec<String> {
 /// Acts on a place Flume no longer stands, ahead of an offer in the
 /// control plane's order, are each answered with Flume's refusal of the
 /// place's status, read once and never again, while the offer is
-/// launched, and no act's command is run (core.50, core.51).
+/// launched, and no act's command is run
+/// (flume-refuses-an-act-on-a-place-it-does-not-hold).
 #[test]
 fn a_launch_ahead_of_acts_on_places_that_are_over() {
     let bench = Bench::new();
@@ -477,9 +476,7 @@ fn a_launch_ahead_of_acts_on_places_that_are_over() {
 
 /// An act answered with Flume's refusal of its place's status runs no
 /// command, so the pass reads Flume's listing once, and carries the
-/// statuses against it (the work-into-flume spec's "The statuses are
-/// carried against Flume's listing as it stands once the wants are
-/// answered"; record 0027; core.51).
+/// statuses against it as it stands once the wants are answered.
 #[test]
 fn an_act_refused_by_its_places_status_reads_the_listing_once() {
     let bench = Bench::new();
@@ -503,9 +500,9 @@ fn an_act_refused_by_its_places_status_reads_the_listing_once() {
     );
 }
 
-/// The work-into-flume spec's "An act on a place the listing does not
-/// hold, which Flume stands": where Flume gives the place's status, the
-/// act is Flume's own command on it, and Flume's answer is the act's.
+/// An act on a place the listing does not hold, which Flume stands: where
+/// Flume gives the place's status, the act is Flume's own command on it,
+/// and Flume's answer is the act's.
 #[test]
 fn an_act_on_a_place_the_listing_does_not_hold_which_flume_stands() {
     let bench = Bench::new();
@@ -529,9 +526,8 @@ fn an_act_on_a_place_the_listing_does_not_hold_which_flume_stands() {
     );
 }
 
-/// The work-into-flume spec's "A place whose status Flume could not be
-/// read for": the act is kept unanswered, named, and carried out at the
-/// next pass.
+/// A place whose status Flume could not be read for: the act is kept
+/// unanswered, named, and carried out at the next pass.
 #[test]
 fn an_act_whose_places_status_flume_could_not_be_read_for() {
     let bench = Bench::new();
@@ -618,8 +614,8 @@ fn a_drop_ahead_of_its_held_launch_keeps_it_unmade() {
     );
 }
 
-/// The running spec's "A part's line names its label": a line of `home`'s
-/// pass names `home` after `boomdrive:`.
+/// A part's line names its label: a line of `home`'s pass names `home`
+/// after `boomdrive:`.
 #[test]
 fn a_parts_line_names_its_label() {
     let bench = Bench::new();

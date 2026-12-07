@@ -1,9 +1,9 @@
 //! Each kept repository's view under the repository root: made where it is
 //! missing, never over a folder that is there, only ever detached, and
 //! moved only while it stands where the runner last put it, whatever
-//! guards the clone's own default branch (the views spec; the clones
-//! spec's default branch and repository root; design 7; core.14).
-//! An old root's owner folder goes with its workspace (core.43).
+//! guards the clone's own default branch, which the runner never moves.
+//! Under an old root, an owner's folder that holds a workspace from
+//! before is left with it as it was.
 
 mod common;
 
@@ -60,7 +60,7 @@ fn made(path: &Path, default: &str, commit: &str) -> String {
 
 /// The lines a pass says when origin's `main` moved to `commit`: the
 /// view's move, where `view`, and nothing of the clone's own `main`,
-/// which the runner never moves (core.14).
+/// which the runner never moves.
 fn moved(commit: &str, view: bool) -> Vec<String> {
     let mut lines = Vec::new();
     if view {
@@ -73,8 +73,8 @@ fn moved(commit: &str, view: bool) -> Vec<String> {
 }
 
 /// The one line a pass says of `path`'s view of `agentplot/flume`, left
-/// at `commit`, `count` commits behind `origin/main` (the views spec's "A
-/// left view's line names its commit and how far behind origin it is").
+/// at `commit`, `count` commits behind `origin/main`: a left view's line
+/// names its commit and how far behind origin it is.
 fn left(path: &Path, commit: &str, count: u64) -> String {
     let count = match count {
         1 => "1 commit".to_string(),
@@ -627,9 +627,9 @@ fn a_new_root_the_old_folder_replaced() {
     assert_eq!(lines, Vec::<String>::new());
 }
 
-/// The views spec's "A new root, an owner's workspace from before": the
-/// old view is removed and its owner's folder, holding a workspace an
-/// earlier runner kept there, is left with it as it was.
+/// A new root, an owner's workspace from before: the old view is removed
+/// and its owner's folder, holding a workspace an earlier runner kept
+/// there, is left with it as it was.
 #[test]
 fn a_new_root_an_owners_workspace_from_before() {
     let scratch = Scratch::new();
@@ -691,9 +691,8 @@ fn commit_in_view(scratch: &Scratch, view: &Path, file: &str, text: &str) -> Str
     head(scratch, view)
 }
 
-/// The views spec's "On a branch of the user's": the view on `mine` at
-/// the user's commit is named left two commits behind, and stays on
-/// `mine` with that commit.
+/// On a branch of the user's: the view on `mine` at the user's commit is
+/// named left two commits behind, and stays on `mine` with that commit.
 #[test]
 fn on_a_branch_of_the_users() {
     let scratch = Scratch::new();
@@ -719,8 +718,8 @@ fn on_a_branch_of_the_users() {
     assert_eq!(read(&view.join("README")), "a scratch repository\n");
 }
 
-/// The views spec's "Never recorded as the runner's": with no commit
-/// recorded, the view is left where it was and named one commit behind.
+/// Never recorded as the runner's: with no commit recorded, the view is
+/// left where it was and named one commit behind.
 #[test]
 fn never_recorded_as_the_runners() {
     let scratch = Scratch::new();
@@ -742,9 +741,9 @@ fn never_recorded_as_the_runners() {
     assert_eq!(read(&view.join("README")), "a scratch repository\n");
 }
 
-/// The views spec's "Left with an uncommitted change": the view held
-/// where the runner put it by a tracked change is named one commit
-/// behind, and the change is as it was.
+/// Left with an uncommitted change: the view held where the runner put it
+/// by a tracked change is named one commit behind, and the change is as
+/// it was.
 #[test]
 fn left_with_an_uncommitted_change() {
     let scratch = Scratch::new();
@@ -765,8 +764,8 @@ fn left_with_an_uncommitted_change() {
     assert_eq!(read(&view.join("README")), "mine\n");
 }
 
-/// The views spec's "A view at origin's tip is not left": a branch of the
-/// user's at origin's tip is said nothing of.
+/// A view at origin's tip is not left: a branch of the user's at origin's
+/// tip is said nothing of.
 #[test]
 fn a_view_at_origins_tip_is_not_left() {
     let scratch = Scratch::new();
@@ -788,9 +787,9 @@ fn a_view_at_origins_tip_is_not_left() {
     assert_eq!(head(&scratch, &view), put);
 }
 
-/// The views spec's "Moved by the user": the view the runner put at
-/// origin's tip `c2`, moved by the user to `c1`, is named in exactly its
-/// line and stays detached at `c1`.
+/// Moved by the user: the view the runner put at origin's tip `c2`, moved
+/// by the user to `c1`, is named in exactly its line and stays detached
+/// at `c1`.
 #[test]
 fn moved_by_the_user() {
     let scratch = Scratch::new();
@@ -818,8 +817,8 @@ fn moved_by_the_user() {
     assert_eq!(read(&view.join("README")), "a scratch repository\n");
 }
 
-/// The views spec's "Ahead of origin": a commit of the user's on origin's
-/// tip is named `0 commits behind origin/main`.
+/// Ahead of origin: a commit of the user's on origin's tip is named
+/// `0 commits behind origin/main`.
 #[test]
 fn ahead_of_origin() {
     let scratch = Scratch::new();
@@ -849,9 +848,9 @@ fn ahead_of_origin() {
     assert_eq!(read(&view.join("notes")), "mine\n");
 }
 
-/// The views spec's "Origin moves on past a left view": a view named left
-/// at `c1` is said nothing of at the next two passes, origin gaining a
-/// commit before each.
+/// Origin moves on past a left view: a view named left at `c1` is said
+/// nothing of at the next two passes, origin gaining a commit before
+/// each.
 #[test]
 fn origin_moves_on_past_a_left_view() {
     let scratch = Scratch::new();
@@ -877,8 +876,8 @@ fn origin_moves_on_past_a_left_view() {
     }
 }
 
-/// The views spec's "Moved again by the user": a view named left at `c1`,
-/// then moved by the user to `c0`, is named left at `c0` once.
+/// Moved again by the user: a view named left at `c1`, then moved by the
+/// user to `c0`, is named left at `c0` once.
 #[test]
 fn moved_again_by_the_user() {
     let scratch = Scratch::new();
@@ -909,10 +908,10 @@ fn moved_again_by_the_user() {
     assert_eq!(head(&scratch, &view), c0);
 }
 
-/// The views spec's "Moved again by the runner": a view named left at
-/// `c0`, moved back by the user to `c1`, where the runner put it, is moved
-/// to origin's `c2` with the move's line alone; moved to `c0` again, it is
-/// named left again.
+/// Moved again by the runner: a view named left at `c0`, moved back by
+/// the user to `c1`, where the runner put it, is moved to origin's `c2`
+/// with the move's line alone; moved to `c0` again, it is named left
+/// again.
 #[test]
 fn moved_again_by_the_runner() {
     let scratch = Scratch::new();
@@ -945,10 +944,10 @@ fn moved_again_by_the_runner() {
     assert_eq!(read(&view.join("README")), "a scratch repository\n");
 }
 
-/// The views spec's "Put at origin's tip by the user": a view named left
-/// on the user's branch, then put by the user at `origin/main`, is said
-/// nothing of; once origin moves on, it is named left at the commit the
-/// user put it at.
+/// Put at origin's tip by the user: a view named left on the user's
+/// branch, then put by the user at `origin/main`, is said nothing of;
+/// once origin moves on, it is named left at the commit the user put it
+/// at.
 #[test]
 fn put_at_origins_tip_by_the_user() {
     let scratch = Scratch::new();

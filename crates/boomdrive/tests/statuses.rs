@@ -1,13 +1,9 @@
 //! Flume's status of each place the runner launched, carried as Flume
 //! gave it and read again only when the place's entry in the pass's
-//! listing changes; a landing told to the keeper once; no place but the
-//! runner's own acted on or carried; and each act said in one line, a
-//! quiet pass saying nothing (design Decisions 5 and 12; core.11; the
-//! work-into-flume spec's "Flume's status of each place is carried as
-//! Flume gave it", "A place the listing no longer holds keeps its last
-//! status", "A landing is told to the keeper once", "The runner acts only
-//! on its own places" and "The runner says each act, one line each"; Task
-//! notes 4.7).
+//! listing changes; a place the listing no longer holds keeping its last
+//! status; a landing told to the keeper once; no place but the runner's
+//! own acted on or carried; and each act said in one line, a quiet pass
+//! saying nothing (the-runners-report-holds-each-places-own-status).
 
 mod fakes;
 
@@ -85,12 +81,12 @@ fn stalled(answer: &str) -> String {
     printed(&value)
 }
 
-/// The work-into-flume spec's "The status byte for byte", and a carried
-/// place read again only when its entry changes, over Flume 0.4.1's own
-/// answers: `status-answer.json` is `fix--tabs`'s status, whose entry
-/// `status.json` holds as it stands. The status carried is the place's
-/// own, the answer's `status.places` as Flume printed them, with no host
-/// part.
+/// The status carried byte for byte, and a carried place read again only
+/// when its entry changes, over Flume 0.4.1's own answers:
+/// `status-answer.json` is `fix--tabs`'s status, whose entry `status.json`
+/// holds as it stands. The status carried is the place's own, the
+/// answer's `status.places` as Flume printed them, with no host part
+/// (the-runners-report-holds-each-places-own-status).
 #[test]
 fn the_status_byte_for_byte() {
     let bench = Bench::new();
@@ -145,12 +141,11 @@ fn the_status_byte_for_byte() {
     assert!(status.at >= before);
 }
 
-/// The work-into-flume spec's "A launch read through the runner alone":
-/// an offer that names no recipient, from a control plane read through
-/// the runner, is launched with the runner alone as its recipient, and the
-/// question its place stops short on, `status-answer.json`'s, reaches the
-/// report the control plane takes, in the place's own status of Flume's
-/// answer (core.54; record 0030 as amended on 2026-11-26).
+/// A launch read through the runner alone: an offer that names no
+/// recipient, from a control plane read through the runner, is launched
+/// with the runner alone as its recipient, and the question its place
+/// stops short on, `status-answer.json`'s, reaches the report the control
+/// plane takes, in the place's own status of Flume's answer.
 #[test]
 fn a_launch_read_through_the_runner_alone() {
     let bench = Bench::new();
@@ -202,8 +197,9 @@ fn a_launch_read_through_the_runner_alone() {
     );
 }
 
-/// The work-into-flume spec's "Only the host changed": `status.json` and
-/// `status-bounded.json` differ only in Flume's host part.
+/// Only the host changed: where `status.json` and `status-bounded.json`
+/// differ only in Flume's host part, no place is read again and the report
+/// stays as it was.
 #[test]
 fn only_the_host_changed() {
     let bench = Bench::new();
@@ -220,9 +216,9 @@ fn only_the_host_changed() {
     assert_eq!(lines, [] as [String; 0]);
 }
 
-/// The work-into-flume spec's "A place tidied": a carried place the
-/// listing no longer holds is asked for once a pass, and where Flume
-/// refuses, its last status stands, not listed.
+/// A place tidied: a carried place the listing no longer holds is asked
+/// for once a pass, and where Flume refuses, its last status stands, not
+/// listed.
 #[test]
 fn a_place_tidied() {
     let bench = Bench::new();
@@ -256,11 +252,12 @@ fn a_place_tidied() {
     assert_eq!(carried(&bench, "a"), tidied);
 }
 
-/// The work-into-flume spec's "A place tidied while the pass answers its
-/// wants": a carried place that lands and is tidied while the pass
-/// launches another is carried that pass as Flume's record of it,
-/// `<location>@<at>`, tidied and landed, though the listing the pass read
-/// before the launch holds it live (record 0027).
+/// A place tidied while the pass answers its wants: a carried place that
+/// lands and is tidied while the pass launches another is carried that
+/// pass as Flume's record of it, `<location>@<at>`, tidied and landed,
+/// though the listing the pass read before the launch holds it live. Each
+/// status is carried against the listing as it stands once the pass's
+/// launches have run.
 #[test]
 fn a_place_tidied_while_the_pass_answers_its_wants() {
     let bench = Bench::new();
@@ -304,9 +301,8 @@ fn a_place_tidied_while_the_pass_answers_its_wants() {
     assert_eq!(carried(&bench, "a"), status);
 }
 
-/// The work-into-flume spec's "A pass that answers a command reads the
-/// listing once": a command runs no tool, so it makes Flume's listing be
-/// read no second time (record 0027; design Decision 6; Task notes 1.4).
+/// A pass that answers a command reads the listing once: a command runs
+/// no tool, so it makes Flume's listing be read no second time.
 #[test]
 fn a_pass_that_answers_a_command_reads_the_listing_once() {
     let bench = Bench::new();
@@ -345,14 +341,13 @@ fn a_pass_that_answers_a_command_reads_the_listing_once() {
     );
 }
 
-/// The work-into-flume spec's "A landing held for the runner": a carried
-/// place that lands and is tidied between two passes, its record held for
-/// the runner alone, is carried as `<location>@<at>`, tidied and landed,
-/// reported, and, once the control plane's answer names its status taken,
-/// its landing confirmed once as the runner, after its status is read and
-/// with no inbox; and at the pass after, Flume refusing the place's
-/// status, that status stands, not listed, and nothing is confirmed
-/// (design Decisions 3 to 5; Task notes 5.2).
+/// A landing held for the runner: a carried place that lands and is
+/// tidied between two passes, its record held for the runner alone, is
+/// carried as `<location>@<at>`, tidied and landed, reported, and, once
+/// the control plane's answer names its status taken, its landing
+/// confirmed once as the runner, after its status is read and with no
+/// inbox; and at the pass after, Flume refusing the place's status, that
+/// status stands, not listed, and nothing is confirmed.
 #[test]
 fn a_landing_held_for_the_runner() {
     let bench = Bench::new();
@@ -410,11 +405,10 @@ fn a_landing_held_for_the_runner() {
     assert_eq!(lines, [] as [String; 0]);
 }
 
-/// The work-into-flume spec's "A drop held for the runner": an act drops
-/// a launch whose place Flume then tidies, holding its record for the
-/// runner, and the pass carries the record, tidied and dropped, as the
-/// launch's status and, once its answer names that status taken, confirms
-/// the drop's end once (design Decisions 3 to 5).
+/// A drop held for the runner: an act drops a launch whose place Flume
+/// then tidies, holding its record for the runner, and the pass carries
+/// the record, tidied and dropped, as the launch's status and, once its
+/// answer names that status taken, confirms the drop's end once.
 #[test]
 fn a_drop_held_for_the_runner() {
     let bench = Bench::new();
@@ -446,11 +440,11 @@ fn a_drop_held_for_the_runner() {
     assert!(!carried(&bench, "a").listed);
 }
 
-/// The work-into-flume spec's "A live place's end": a stage's end of a
-/// live place, pending for the runner and `scratch/planner`, is confirmed
-/// as the runner once the answer to the report names the status taken,
-/// and the next pass, Flume giving the end pending for `scratch/planner`
-/// alone, confirms nothing (design Decisions 3 and 4).
+/// A live place's end: a stage's end of a live place, pending for the
+/// runner and `scratch/planner`, is confirmed as the runner once the
+/// answer to the report names the status taken, and the next pass, Flume
+/// giving the end pending for `scratch/planner` alone, confirms nothing
+/// (each-recipient-confirms-its-own-ends).
 #[test]
 fn a_live_places_end() {
     let bench = Bench::new();
@@ -494,10 +488,9 @@ fn held_for_the_runner() -> (Bench, Fake, String) {
     (bench, plane, format!("{place}@1793559694"))
 }
 
-/// The work-into-flume spec's "A report not taken": a pass whose report
-/// the control plane refuses confirms nothing, and the record stays
-/// pending for the runner; the next pass, its report taken, confirms the
-/// landing (design Decision 3).
+/// A report not taken: a pass whose report the control plane refuses
+/// confirms nothing, and the record stays pending for the runner; the
+/// next pass, its report taken, confirms the landing.
 #[test]
 fn a_report_not_taken() {
     let (bench, mut plane, record) = held_for_the_runner();
@@ -515,10 +508,9 @@ fn a_report_not_taken() {
     assert!(bench.flume.entry(&place_of("a")).is_none());
 }
 
-/// The work-into-flume spec's "A status not taken": a report the control
-/// plane takes, leaving the launch's status, confirms nothing of it; a
-/// later pass whose answer names it taken confirms the landing (design
-/// Decision 3).
+/// A status not taken: a report the control plane takes, leaving the
+/// launch's status, confirms nothing of it; a later pass whose answer
+/// names it taken confirms the landing.
 #[test]
 fn a_status_not_taken() {
     let (bench, mut plane, record) = held_for_the_runner();
@@ -536,13 +528,12 @@ fn a_status_not_taken() {
     assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
 }
 
-/// The work-into-flume spec's "The report file lost": the control plane
-/// took a report carrying `a` live; its place then lands and is tidied,
-/// held for the runner; a pass whose report is refused confirms nothing;
-/// and with the report file removed, the next pass takes `a` from its
-/// pull, carries the record from Flume, still pending for the runner, and
-/// confirms its landing once its answer names the status taken (design
-/// Decision 3; Task notes 5.3).
+/// The report file lost: the control plane took a report carrying `a`
+/// live; its place then lands and is tidied, held for the runner; a pass
+/// whose report is refused confirms nothing; and with the report file
+/// removed, the next pass takes `a` from its pull, carries the record from
+/// Flume, still pending for the runner, and confirms its landing once its
+/// answer names the status taken.
 #[test]
 fn the_report_file_lost() {
     let bench = Bench::new();
@@ -573,9 +564,9 @@ fn the_report_file_lost() {
     assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
 }
 
-/// The work-into-flume spec's "Nothing confirmed below the least": with
-/// Flume older than the least, a record held for the runner is carried and
-/// reported, and no `flume confirm` is run (design Decisions 3 and 7).
+/// Nothing confirmed below the least: with Flume older than the least
+/// version that confirms, a record held for the runner is carried and
+/// reported, and no `flume confirm` is run.
 #[test]
 fn nothing_confirmed_below_the_least() {
     let (bench, mut plane, record) = held_for_the_runner();
@@ -597,11 +588,11 @@ fn nothing_confirmed_below_the_least() {
     assert_eq!(held["phase"]["tidied"]["pending_for"], json!(["boomdrive"]));
 }
 
-/// The work-into-flume spec's "A record pending for a recipient too": a
-/// record Flume holds for the runner and for `scratch/planner` has its
-/// landing confirmed once, and at the next pass is carried as Flume gives
-/// it, pending for `scratch/planner` alone, listed, and nothing more is
-/// confirmed (design Decision 4).
+/// A record pending for a recipient too: a record Flume holds for the
+/// runner and for `scratch/planner` has its landing confirmed once, and at
+/// the next pass is carried as Flume gives it, pending for
+/// `scratch/planner` alone, listed, and nothing more is confirmed
+/// (each-recipient-confirms-its-own-ends).
 #[test]
 fn a_record_pending_for_a_recipient_too() {
     let bench = Bench::new();
@@ -630,11 +621,10 @@ fn a_record_pending_for_a_recipient_too() {
     assert!(carried(&bench, "a").listed);
 }
 
-/// The work-into-flume spec's "A record pending for no end of the
-/// runner's": a place launched naming no recipient, as one launched before
-/// the runner named itself one, tidied while its landing is pending for
-/// `scratch/planner` alone, is carried as its record and nothing of it is
-/// confirmed (design Decision 4).
+/// A record pending for no end of the runner's: a place launched naming
+/// no recipient, as one launched before the runner named itself one,
+/// tidied while its landing is pending for `scratch/planner` alone, is
+/// carried as its record and nothing of it is confirmed.
 #[test]
 fn a_record_pending_for_no_end_of_the_runners() {
     let bench = Bench::new();
@@ -679,11 +669,11 @@ impl ControlPlane for Forgetting<'_> {
     }
 }
 
-/// The work-into-flume spec's "A record Flume forgot before the confirm":
-/// the pass carries `P@<at>` pending for the runner, Flume forgets the
-/// record while the report is sent and taken, and no `flume confirm` is
-/// run, so nothing is said; the pass after asks nothing more of it
-/// (design Decision 1 of the-runner-confirms-only-what-flume-still-owes).
+/// A record Flume forgot before the confirm: the pass carries `P@<at>`
+/// pending for the runner, Flume forgets the record while the report is
+/// sent and taken, and no `flume confirm` is run, so nothing is said; the
+/// pass after asks nothing more of it. The runner confirms only an end
+/// that Flume's listing, read once the report is taken, still owes it.
 #[test]
 fn a_record_flume_forgot_before_the_confirm() {
     let (bench, mut plane, record) = held_for_the_runner();
@@ -703,9 +693,9 @@ fn a_record_flume_forgot_before_the_confirm() {
     assert!(!carried(&bench, "a").listed);
 }
 
-/// The work-into-flume spec's "Flume's listing unread at the confirm":
-/// where Flume's listing cannot be read once the report is taken, nothing
-/// is confirmed that pass, and the next pass confirms the landing.
+/// Flume's listing unread at the confirm: where Flume's listing cannot be
+/// read once the report is taken, nothing is confirmed that pass, and the
+/// next pass confirms the landing.
 #[test]
 fn flumes_listing_unread_at_the_confirm() {
     let (bench, mut plane, _) = held_for_the_runner();
@@ -751,10 +741,9 @@ impl ControlPlane for Unlisting<'_> {
     }
 }
 
-/// The work-into-flume spec's "A confirmation Flume could not run": the
-/// pass says one line, prefixed with the launch's id, naming the record
-/// and why, and the next pass, Flume running, confirms the landing (design
-/// Decision 3).
+/// A confirmation Flume could not run: the pass says one line, prefixed
+/// with the launch's id, naming the record and why, and the next pass,
+/// Flume running, confirms the landing.
 #[test]
 fn a_confirmation_flume_could_not_run() {
     let (bench, mut plane, record) = held_for_the_runner();
@@ -777,10 +766,9 @@ fn a_confirmation_flume_could_not_run() {
     );
 }
 
-/// The work-into-flume spec's "A confirmation Flume refuses": the pass
-/// says one line, prefixed with the launch's id, naming the record and
-/// Flume's words, and the next pass confirms the landing again (design
-/// Decision 3).
+/// A confirmation Flume refuses: the pass says one line, prefixed with
+/// the launch's id, naming the record and Flume's words, and the next
+/// pass confirms the landing again.
 #[test]
 fn a_confirmation_flume_refuses() {
     let (bench, mut plane, record) = held_for_the_runner();
@@ -829,7 +817,9 @@ fn a_status_flume_could_not_run() {
     assert_eq!(carried(&bench, "a").text, before.text);
 }
 
-/// The work-into-flume spec's "A landing told once".
+/// A landing told once: the keeper is told of a place's landing at the
+/// pass that first sees it, and at no later pass, the place's tidying
+/// included.
 #[test]
 fn a_landing_told_once() {
     let bench = Bench::new();
@@ -871,11 +861,10 @@ fn asked(bench: &Bench) -> Vec<Call> {
         .collect()
 }
 
-/// The work-into-flume spec's "A place in a repository drained" and "A
-/// landing in a repository not kept": a launch's place is followed to its
-/// end through its repository's clone, which the runner drains once the
-/// configuration drops it, its landing and its tidied record carried, and
-/// no keeper told (record 0021).
+/// A place in a repository drained, and a landing in a repository not
+/// kept: a launch's place is followed to its end through its repository's
+/// clone, which the runner drains once the configuration drops it, its
+/// landing and its tidied record carried, and no keeper told.
 #[test]
 fn a_place_in_a_repository_drained() {
     let (bench, mut plane) = launched_in(KIT);
@@ -927,9 +916,9 @@ fn a_place_in_a_repository_drained() {
     );
 }
 
-/// The work-into-flume spec's "A place in a repository with no clone":
-/// once the runner has no clone of its repository, a launch's place is
-/// asked of Flume no more, and its last status stands.
+/// A place in a repository with no clone: once the runner has no clone of
+/// its repository, a launch's place is asked of Flume no more, and its
+/// last status stands.
 #[test]
 fn a_place_in_a_repository_with_no_clone() {
     let (bench, mut plane) = launched_in("example/old-kit");
@@ -945,9 +934,9 @@ fn a_place_in_a_repository_with_no_clone() {
     assert_eq!(bench.landings(), [] as [String; 0]);
 }
 
-/// The work-into-flume spec's "The user's own place": a place with no
-/// mark, and one marked for a launch the runner does not hold, are read
-/// in the listing and left alone.
+/// The user's own place: a place with no mark, and one marked for a
+/// launch the runner does not hold, are read in the listing and left
+/// alone.
 #[test]
 fn the_users_own_place() {
     let bench = Bench::new();
@@ -976,7 +965,8 @@ fn the_users_own_place() {
     assert_eq!(bench.landings(), [] as [String; 0]);
 }
 
-/// The work-into-flume spec's "A launch said".
+/// A launch said: a pass that launches says one line, prefixed with the
+/// launch's id, naming its place.
 #[test]
 fn a_launch_said() {
     let bench = Bench::new();
@@ -987,7 +977,8 @@ fn a_launch_said() {
     assert!(lines[0].contains(&place_of("a")));
 }
 
-/// The work-into-flume spec's "A quiet pass".
+/// A quiet pass: a pass that launches and acts on nothing new says
+/// nothing.
 #[test]
 fn a_quiet_pass() {
     let bench = Bench::new();

@@ -1,6 +1,6 @@
 //! A launch let go once Flume no longer lists its place and its work has
 //! left crew's plan, and a role's run once a later one is recorded or its
-//! role has gone (design Decision 17; Task notes 8.7).
+//! role has gone.
 
 mod common;
 
@@ -143,9 +143,9 @@ fn a_unit_landed_and_gone_from_the_plan() {
     assert!(pulled.wants.is_empty(), "{:?}", pulled.wants);
 }
 
-/// The crew-control-plane spec's "A bolt landed and gone from the plan":
-/// a bolt's base place, a launch of `bolt/b`, leaves with its act once
-/// the plan holds no `Bolt: b` and Flume no longer lists its place.
+/// A bolt landed and gone from the plan: a bolt's base place, a launch of
+/// `bolt/b`, leaves with its act once the plan holds no `Bolt: b` and
+/// Flume no longer lists its place.
 #[test]
 fn a_bolt_landed_and_gone_from_the_plan() {
     let state = State::new();
@@ -163,9 +163,9 @@ fn a_bolt_landed_and_gone_from_the_plan() {
     assert!(!places.contains("Request:"), "{places}");
 }
 
-/// The crew-control-plane spec's "One partition missing at a report":
-/// `work/main` unread, `home`'s branch is written all the same,
-/// its let-go given, and `work`'s branch named as not written.
+/// One partition missing at a report: `work/main` unread, `home`'s branch
+/// is written all the same, its let-go given, and `work`'s branch named
+/// as not written.
 #[test]
 fn one_partition_missing_at_a_report() {
     let state = State::new();
@@ -384,9 +384,8 @@ fn previewed(outcome: Outcome, done: bool, listed: Option<bool>) -> Previewed {
     }
 }
 
-/// The crew-control-plane spec's "A preview whose work has left the
-/// plan": the bring-up the runner holds is given, and its done by the
-/// done's rule, whatever the plan holds.
+/// A preview whose work has left the plan: the bring-up the runner holds
+/// is given, and its done by the done's rule, whatever the plan holds.
 #[test]
 fn a_preview_whose_work_has_left_the_plan() {
     let state = State::new();
@@ -427,9 +426,8 @@ fn brought_up(state: &State, crew: &mut Crew) {
     assert!(previews.contains("\nRequest: 30\n"), "{previews}");
 }
 
-/// The crew-control-plane spec's "A preview put away, its work gone":
-/// both leave the runner's files, `previews.rec` written as its
-/// descriptor alone.
+/// A preview put away, its work gone: both leave the runner's files,
+/// `previews.rec` written as its descriptor alone.
 #[test]
 fn a_preview_put_away_its_work_gone() {
     let state = State::new();
@@ -444,9 +442,8 @@ fn a_preview_put_away_its_work_gone() {
     assert_eq!(previews, boomdrive_crew::write::PREVIEWS);
 }
 
-/// The crew-control-plane spec's "A preview put away, its work still in
-/// the plan": a done answered goes with the bring-up it put away,
-/// whatever the plan holds (record 0031 as amended on 2026-11-09).
+/// A preview put away, its work still in the plan: a done answered goes
+/// with the bring-up it put away, whatever the plan holds.
 #[test]
 fn a_preview_put_away_its_work_still_in_the_plan() {
     let state = State::new();
@@ -459,8 +456,8 @@ fn a_preview_put_away_its_work_still_in_the_plan() {
     assert_eq!(previews, boomdrive_crew::write::PREVIEWS);
 }
 
-/// The crew-control-plane spec's "A bring-up written after the done
-/// stays": it is crew's new ask, which a later done puts away.
+/// A bring-up written after the done stays: it is crew's new ask, which a
+/// later done puts away.
 #[test]
 fn a_preview_brought_up_after_its_done_stays() {
     let state = State::new();
@@ -483,8 +480,8 @@ fn a_preview_brought_up_after_its_done_stays() {
     assert!(!previews.contains("Request: 31"), "{previews}");
 }
 
-/// The crew-control-plane spec's "A preview sluice no longer lists, its
-/// work gone".
+/// A preview sluice no longer lists, its work gone, is let go and leaves
+/// `previews.rec`.
 #[test]
 fn a_preview_sluice_no_longer_lists_its_work_gone() {
     let state = State::new();
@@ -509,7 +506,7 @@ fn refused() -> Report {
     report
 }
 
-/// The crew-control-plane spec's "A refused preview, its bolt landed".
+/// A refused preview, its bolt landed, is let go.
 #[test]
 fn a_refused_preview_its_bolt_landed() {
     let state = State::new();
@@ -518,8 +515,8 @@ fn a_refused_preview_its_bolt_landed() {
     assert_eq!(let_go(&mut crew, &refused()), ["home/30"]);
 }
 
-/// The crew-control-plane spec's "A refused preview, its bolt still in
-/// the plan".
+/// A refused preview, its bolt still in the plan, stays in
+/// `previews.rec`.
 #[test]
 fn a_refused_preview_its_bolt_still_in_the_plan() {
     let state = State::new();
@@ -530,7 +527,7 @@ fn a_refused_preview_its_bolt_still_in_the_plan() {
     assert!(previews.contains("\nRequest: 30\n"), "{previews}");
 }
 
-/// The crew-control-plane spec's "A preview still up, its work gone".
+/// A preview still up, its work gone, stays in `previews.rec`.
 #[test]
 fn a_preview_still_up_its_work_gone() {
     let state = State::new();

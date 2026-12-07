@@ -1,6 +1,5 @@
 //! crew's records read at one tip of each partition's drive branch, and
-//! each request for this host given as a want under the lease number 1
-//! (design Decision 17; Task notes 8.3).
+//! each request for this host given as a want under the lease number 1.
 
 mod common;
 
@@ -233,8 +232,8 @@ fn a_retry_of_the_submission() {
     );
 }
 
-/// The crew-control-plane spec's "A land": an act landing the launch its
-/// `Of` names, under lease 1 (core.53; crew record 0056).
+/// A land: an act landing the launch its `Of` names, under lease 1
+/// (a-land-is-flumes-retry-of-the-places-submission).
 #[test]
 fn a_land_is_an_act_on_the_launch_it_names() {
     let state = State::new();
@@ -269,7 +268,8 @@ const K1: &str = "change--a/0a1b2c3d/stage/code/1/delivered";
 /// Another delivery of launch 12's place.
 const K2: &str = "change--a/0a1b2c3d/submission/1/landed";
 
-/// The crew-control-plane spec's "A confirm".
+/// A confirm: an act on the launch its `Of` names, holding its recipient
+/// and each of its deliveries, under lease 1.
 #[test]
 fn a_confirm_is_an_act_on_the_launch_it_names() {
     let state = State::new();
@@ -313,8 +313,8 @@ fn a_confirm_is_an_act_on_the_launch_it_names() {
     );
 }
 
-/// The crew-control-plane spec's "A confirm naming no recipient, two, or
-/// no delivery".
+/// A confirm naming no recipient, two, or no delivery is one the runner
+/// refuses, its words saying which.
 #[test]
 fn a_confirm_naming_no_recipient_two_or_no_delivery_is_refused() {
     let state = State::new();
@@ -360,7 +360,8 @@ fn a_confirm_naming_no_recipient_two_or_no_delivery_is_refused() {
 /// Neutral words saying who makes a hold's move and how.
 const WORDS: &str = "the user sends it on the landings card, row 3";
 
-/// The crew-control-plane spec's "A hold".
+/// A hold: an act on the launch its `Of` names, holding its words and its
+/// bound in seconds, under lease 1.
 #[test]
 fn a_hold_is_an_act_on_the_launch_it_names() {
     let state = State::new();
@@ -400,8 +401,8 @@ fn a_hold_is_an_act_on_the_launch_it_names() {
     );
 }
 
-/// The crew-control-plane spec's "A hold naming no words, no bound, or a
-/// bound of no whole seconds".
+/// A hold naming no words, no bound, or a bound of no whole seconds is
+/// one the runner refuses, its words saying which.
 #[test]
 fn a_hold_naming_no_words_no_bound_or_a_bound_of_no_whole_seconds_is_refused() {
     let state = State::new();
@@ -599,10 +600,9 @@ fn a_file_missing_at_the_tip() {
     assert_eq!(ids(&pull(&mut crew, &kept())), ["home/1"]);
 }
 
-/// The crew-control-plane spec's "One partition missing", over parts:
-/// `work`'s state repository holds no `work/main`, and `home`'s part gives
-/// `home`'s requests while `work`'s is unread, naming `work/main`, each
-/// saying through its own say.
+/// One partition missing, over parts: `work`'s state repository holds no
+/// `work/main`, and `home`'s part gives `home`'s requests while `work`'s
+/// is unread, naming `work/main`, each saying through its own say.
 #[test]
 fn one_partition_missing() {
     let state = State::new();
@@ -647,8 +647,8 @@ fn one_partition_missing() {
     assert!(home.iter().all(|line| !line.contains("work")), "{home:?}");
 }
 
-/// The crew-control-plane spec's "No partition read", over parts: every
-/// part is unread, each naming its own.
+/// No partition read, over parts: every part is unread, each naming its
+/// own.
 #[test]
 fn no_partition_read() {
     let state = State::new();
@@ -696,8 +696,8 @@ fn a_state_repository_that_cannot_be_reached_is_named_on_one_line() {
 
 /// A state repository that takes every connection and never answers: a
 /// listener on the loopback address of the test's own, which holds each
-/// connection open on a thread of its own without a byte (record 0042's
-/// design Decision 6). Its address, `http://127.0.0.1:<port>`.
+/// connection open on a thread of its own without a byte. Its address,
+/// `http://127.0.0.1:<port>`.
 fn silent() -> String {
     let listener = TcpListener::bind("127.0.0.1:0").expect("a silent listener");
     let port = listener.local_addr().expect("its address").port();
@@ -710,10 +710,10 @@ fn silent() -> String {
     format!("http://127.0.0.1:{port}")
 }
 
-/// The crew-control-plane spec's "A state repository that never answers
-/// the listing": the listing is stopped at its limit and fails naming
-/// `git ls-remote`, the state repository's URL and the limit (record
-/// 0042).
+/// A state repository that never answers the listing: the listing is
+/// stopped at its limit and fails naming `git ls-remote`, the state
+/// repository's URL and the limit
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_state_repository_that_never_answers_the_listing() {
     let state = State::new();
@@ -738,7 +738,8 @@ fn a_state_repository_that_never_answers_the_listing() {
     );
 }
 
-/// The crew-control-plane spec's "The listing's limit is thirty seconds".
+/// The listing's limit is thirty seconds
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_stores_listing_tries_for_thirty_seconds() {
     let store = Store::new("cache.git".into(), "https://example.invalid/s.git".into());
@@ -746,7 +747,8 @@ fn a_stores_listing_tries_for_thirty_seconds() {
 }
 
 /// The longest a try of weir-branch's may take: weir-bounded's limit and
-/// grace, and a margin for the machine (weir record 0008).
+/// grace, and a margin for the machine
+/// (weir-bounded-holds-the-familys-limit-for-a-call-to-a-remote).
 const WEIRS_TRY: Duration = Duration::from_secs(30 + 2 + 8);
 
 /// The words of weir-branch's fetch of `url`, stopped at weir-bounded's
@@ -765,12 +767,11 @@ fn silent_store(state: &State) -> (Store, String) {
     (Store::new(cache, url.clone()), url)
 }
 
-/// The crew-control-plane spec's "A state repository that never answers
-/// the read": weir-branch's fetch of `<label>/main` is stopped at
-/// weir-bounded's limit, and the read fails naming `git fetch`, the state
-/// repository's URL and the limit (weir record 0008; record 0042 as
-/// amended on 2026-11-11). It runs the whole thirty seconds, beside the
-/// write's test.
+/// A state repository that never answers the read: weir-branch's fetch of
+/// `<label>/main` is stopped at weir-bounded's limit, and the read fails
+/// naming `git fetch`, the state repository's URL and the limit
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). It runs
+/// the whole thirty seconds, beside the write's test.
 #[test]
 fn a_state_repository_that_never_answers_the_read() {
     let state = State::new();
@@ -786,12 +787,12 @@ fn a_state_repository_that_never_answers_the_read() {
     assert!(failed.ends_with(&fetch_stopped(&url)), "{failed}");
 }
 
-/// The crew-control-plane spec's "A state repository that never answers
-/// a write": the write's read of the runner's branch, weir-branch's fetch,
-/// is stopped at weir-bounded's limit, and the write fails naming
-/// `git fetch`, the state repository's URL and the limit, having formed
-/// nothing (weir record 0008; record 0042 as amended on 2026-11-11). Its
-/// push runs to the same limit, which weir-branch's own tests prove.
+/// A state repository that never answers a write: the write's read of the
+/// runner's branch, weir-branch's fetch, is stopped at weir-bounded's
+/// limit, and the write fails naming `git fetch`, the state repository's
+/// URL and the limit, having formed nothing
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Its push
+/// runs to the same limit, which weir-branch's own tests prove.
 #[test]
 fn a_state_repository_that_never_answers_a_write() {
     let state = State::new();
@@ -827,9 +828,9 @@ fn halted_after<T>(halt: &Halt, after: Duration, call: impl FnOnce() -> T) -> (T
 /// the machine.
 const HALTED_WITHIN: Duration = Duration::from_secs(5);
 
-/// The crew-control-plane spec's "A store's branches carry its halt": a
-/// store's halt is never set when made, and every branch it gives carries
-/// it (record 0042 as amended on 2026-11-12).
+/// A store's branches carry its halt: a store's halt is never set when
+/// made, and every branch it gives carries it
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_stores_branches_carry_its_halt() {
     let store = Store::new("cache.git".into(), "https://example.invalid/s.git".into());
@@ -840,11 +841,10 @@ fn a_stores_branches_carry_its_halt() {
     );
 }
 
-/// The crew-control-plane spec's "A listing in flight when the runner
-/// stops" and "A listing's words at the runner's stop": a listing of a
-/// state repository that never answers, its store's halt set 300 ms in,
+/// A listing in flight when the runner stops, and its words: a listing of
+/// a state repository that never answers, its store's halt set 300 ms in,
 /// fails well before its limit with the halted words, naming no limit
-/// (record 0042 as amended on 2026-11-12; core.58).
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_listing_halted_in_flight() {
     let state = State::new();
@@ -870,11 +870,10 @@ fn a_listing_halted_in_flight() {
     assert!(!failed.contains("30s"), "{failed}");
 }
 
-/// The crew-control-plane spec's "A read in flight when the runner stops"
-/// and "A read's words at the runner's stop": weir-branch's fetch of
-/// `home/main`, its store's halt set 300 ms in, fails well before its
-/// limit with the halted words, naming no limit (weir record 0008 as
-/// amended 2026-11-12).
+/// A read in flight when the runner stops, and its words: weir-branch's
+/// fetch of `home/main`, its store's halt set 300 ms in, fails well
+/// before its limit with the halted words, naming no limit
+/// (weir-bounded-holds-the-familys-limit-for-a-call-to-a-remote).
 #[test]
 fn a_read_halted_in_flight() {
     let state = State::new();
@@ -897,11 +896,10 @@ fn a_read_halted_in_flight() {
     assert!(!failed.contains("30s"), "{failed}");
 }
 
-/// The crew-control-plane spec's "A write in flight when the runner
-/// stops" and "A write's words at the runner's stop": a write whose read
-/// of the runner's branch is halted 300 ms in fails well before its limit
-/// with the halted words, having formed nothing (weir record 0008 as
-/// amended 2026-11-12).
+/// A write in flight when the runner stops, and its words: a write whose
+/// read of the runner's branch is halted 300 ms in fails well before its
+/// limit with the halted words, having formed nothing
+/// (weir-bounded-holds-the-familys-limit-for-a-call-to-a-remote).
 #[test]
 fn a_write_halted_in_flight() {
     let state = State::new();
@@ -923,11 +921,11 @@ fn a_write_halted_in_flight() {
     );
 }
 
-/// The crew-control-plane spec's "A pull after the runner's stop" and "A
-/// pull's words after the runner's stop": a part given the runner's halt
-/// already set, over a state repository whose `home/main` holds a launch
-/// for this host, is unread with the halted words, and writes no branch
-/// of the runner's (record 0042 as amended on 2026-11-12; core.58).
+/// A pull after the runner's stop, and its words: a part given the
+/// runner's halt already set, over a state repository whose `home/main`
+/// holds a launch for this host, is unread with the halted words, and
+/// writes no branch of the runner's
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_pull_after_the_runners_stop_is_unread() {
     let state = State::new();
@@ -1052,9 +1050,8 @@ fn refs_of(cache: &Path) -> String {
     git(cache, &["for-each-ref", "--format=%(refname)"], None)
 }
 
-/// The crew-control-plane spec's "Two partitions of one state
-/// repository": each partition reads through a bare cache of its own, and
-/// neither writes in the other's.
+/// Two partitions of one state repository: each partition reads through a
+/// bare cache of its own, and neither writes in the other's.
 #[test]
 fn two_partitions_of_one_state_repository() {
     let state = State::new();
@@ -1075,10 +1072,10 @@ fn two_partitions_of_one_state_repository() {
     assert!(!work_refs.contains("home/"), "{work_refs}");
 }
 
-/// The crew-control-plane spec's "The shared cache of a release before":
-/// opened with the cache a release before shared among `example/state`'s
-/// partitions there, crew's implementation removes it, one line names it,
-/// and each partition's pull fetches into its own cache.
+/// The shared cache of a release before: opened with the cache a release
+/// before shared among `example/state`'s partitions there, crew's
+/// implementation removes it, one line names it, and each partition's
+/// pull fetches into its own cache.
 #[test]
 fn the_shared_cache_of_a_release_before() {
     let state = State::new();
@@ -1104,9 +1101,8 @@ fn the_shared_cache_of_a_release_before() {
     assert!(!shared.exists());
 }
 
-/// The control-plane-interface spec's "crew's partitions as parts": a
-/// table naming `home` and `work` opens two parts, `home` then `work`,
-/// each pulling its own partition alone.
+/// crew's partitions as parts: a table naming `home` and `work` opens two
+/// parts, `home` then `work`, each pulling its own partition alone.
 #[test]
 fn crews_partitions_as_parts() {
     let state = State::new();
@@ -1124,8 +1120,8 @@ fn crews_partitions_as_parts() {
     }
 }
 
-/// The control-plane-interface spec's "crew's ids by partition": each
-/// part owns its own launch numbered 1, and not the other's.
+/// crew's ids by partition: each part owns its own launch numbered 1, and
+/// not the other's.
 #[test]
 fn crews_ids_by_partition() {
     let state = State::new();
@@ -1140,11 +1136,11 @@ fn crews_ids_by_partition() {
     assert!(work.owns(&work_1) && !work.owns(&home_1));
 }
 
-/// The crew-control-plane spec's "One partition missing at a report",
-/// over parts: `work`'s state repository holds no `work/main`, and
-/// `home`'s unit `u` is tidied and gone from its plan. `home`'s part
-/// writes `home/runner/host-a`, its let-go naming `u`'s launch, and
-/// `work`'s part's report is unsent, naming `work/runner/host-a`.
+/// One partition missing at a report, over parts: `work`'s state
+/// repository holds no `work/main`, and `home`'s unit `u` is tidied and
+/// gone from its plan. `home`'s part writes `home/runner/host-a`, its
+/// let-go naming `u`'s launch, and `work`'s part's report is unsent,
+/// naming `work/runner/host-a`.
 #[test]
 fn one_partition_missing_at_a_report() {
     let state = State::new();
@@ -1281,7 +1277,8 @@ fn brought_up(listed: bool) -> Report {
     report
 }
 
-/// The crew-control-plane spec's "A preview".
+/// A preview: given as the runner's want to bring up the repository's
+/// branch at its revision, under the lease.
 #[test]
 fn a_preview() {
     let state = State::new();
@@ -1312,8 +1309,8 @@ fn a_preview() {
     );
 }
 
-/// The crew-control-plane spec's "A preview marked done": given while
-/// the runner holds the bring-up it puts away.
+/// A preview marked done: given while the runner holds the bring-up it
+/// puts away.
 #[test]
 fn a_preview_marked_done() {
     let state = State::new();
@@ -1341,9 +1338,8 @@ fn a_preview_marked_done() {
     );
 }
 
-/// The crew-control-plane spec's "A preview and its done the runner does
-/// not hold": crew put the preview away before the runner answered it,
-/// so neither is given.
+/// A preview and its done the runner does not hold: crew put the preview
+/// away before the runner answered it, so neither is given.
 #[test]
 fn a_preview_and_its_done_the_runner_does_not_hold() {
     let state = State::new();
@@ -1359,9 +1355,8 @@ fn a_preview_and_its_done_the_runner_does_not_hold() {
     assert!(pulled.wants.is_empty(), "{:?}", ids(&pulled));
 }
 
-/// The crew-control-plane spec's "A done of a landed bolt's preview": the
-/// done is given though the bolt has left the plan, while the runner
-/// holds the bring-up it puts away.
+/// A done of a landed bolt's preview: the done is given though the bolt
+/// has left the plan, while the runner holds the bring-up it puts away.
 #[test]
 fn a_done_of_a_landed_bolts_preview() {
     let state = State::new();
@@ -1382,10 +1377,9 @@ fn a_done_of_a_landed_bolts_preview() {
     assert!(done.done);
 }
 
-/// The crew-control-plane spec's "A done written before a later
-/// bring-up": the done is no longer crew's newest of its repository and
-/// revision, so it is not given, and would not put the later bring-up
-/// away.
+/// A done written before a later bring-up: the done is no longer crew's
+/// newest of its repository and revision, so it is not given, and would
+/// not put the later bring-up away.
 #[test]
 fn a_done_of_a_preview_written_before_a_later_bring_up() {
     let state = State::new();
@@ -1402,8 +1396,8 @@ fn a_done_of_a_preview_written_before_a_later_bring_up() {
     assert_eq!(ids(&pulled), ["home/30", "home/32"]);
 }
 
-/// The crew-control-plane spec's "A preview of a bolt gone that the
-/// runner does not hold".
+/// A preview of a bolt gone from the plan, which the runner does not
+/// hold, is not given.
 #[test]
 fn a_preview_of_a_bolt_gone_that_the_runner_does_not_hold() {
     let state = State::new();
@@ -1425,9 +1419,8 @@ fn a_preview_of_a_bolt_gone_that_the_runner_does_not_hold() {
     assert!(pulled.wants.is_empty(), "{:?}", ids(&pulled));
 }
 
-/// The crew-control-plane spec's "A preview with no revision": given as
-/// one the runner refuses, its words naming `Revision`; and one whose
-/// `Done` is no yes or no likewise.
+/// A preview with no revision: given as one the runner refuses, its words
+/// naming `Revision`; and one whose `Done` is no yes or no likewise.
 #[test]
 fn a_preview_with_no_revision() {
     let state = State::new();
@@ -1459,7 +1452,8 @@ fn a_preview_with_no_revision() {
     );
 }
 
-/// The crew-control-plane spec's "A preview naming no host".
+/// A preview naming no host is given nothing and answered nothing, and
+/// one line says so.
 #[test]
 fn a_preview_naming_no_host() {
     let state = State::new();

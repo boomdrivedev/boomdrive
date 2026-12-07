@@ -1,6 +1,6 @@
-//! What a control pass runs over, faked for its tests (design Decision
-//! 21). Flume is held in memory as the places it stands and its host
-//! part, each answer scripted where a test says, and each call recorded.
+//! What a control pass runs over, faked for its tests. Flume is held in
+//! memory as the places it stands and its host part, each answer scripted
+//! where a test says, and each call recorded.
 //! The runner's clones and its tools' versions are what a test sets. A
 //! stub `flume` program stands in where a test runs the pass over
 //! Flume's own command line, a stub `flume` that relays where a terminal
@@ -353,8 +353,8 @@ impl FakeFlume {
 
     /// The place at `place` standing with its agent `identity` not quiet:
     /// its unforced drop or done is refused in Flume's own words, and a
-    /// forced drop acts on it (flume-never-ends-an-agent-that-is-not-
-    /// quiet-unless-forced).
+    /// forced drop acts on it
+    /// (flume-never-ends-an-agent-that-is-not-quiet-unless-forced).
     pub fn not_quiet(&self, place: &str, identity: &str) {
         self.state()
             .not_quiet
@@ -522,7 +522,7 @@ fn pending_of(entry: &Value) -> Vec<String> {
 
 /// A place's ends, one for each of `deliveries`, its delivery's key, each
 /// a stage's end owed to `scratch/planner`, as Flume's status gives them
-/// (Flume record 0061).
+/// (each-end-is-a-delivery-owed-to-each-recipient-until-it-confirms-it).
 pub fn ends(deliveries: &[&str]) -> Value {
     let ends: Vec<Value> = deliveries
         .iter()
@@ -591,7 +591,7 @@ impl Flume for FakeFlume {
         let word = match act {
             Act::Retry { .. } => "retry",
             // A confirm changes no place: Flume answers it with each key
-            // confirmed as the recipient (Flume record 0061).
+            // confirmed as the recipient.
             Act::Confirm { recipient, keys } => {
                 let confirmed: Vec<Value> = keys
                     .iter()
@@ -603,7 +603,7 @@ impl Flume for FakeFlume {
                 } }))));
             }
             // A hold changes no place the fake keeps: Flume answers it as
-            // any act (Flume's 130).
+            // any act.
             Act::Hold { .. } => "hold",
             Act::Drop { .. } => "drop",
             Act::Priority(_) => "priority",
@@ -612,7 +612,8 @@ impl Flume for FakeFlume {
         match act {
             // A drop or a done is an end pending for the place's recipients
             // that are no role's address, the runner's among them, and Flume
-            // keeps the place's record while it is (Flume record 0060).
+            // keeps the place's record while it is
+            // (flume-keeps-only-the-live-state-of-its-places).
             Act::Drop { .. } | Act::Done if self.held_for_runner(place) => {
                 let over = if *act == Act::Done { "done" } else { "dropped" };
                 let at = {
@@ -941,8 +942,9 @@ pub struct Bench {
 }
 
 /// The runner's pause as a bench gives it: each wait recorded and none
-/// waited, so no test waits in real time (a-gate-test-asserts-no-real-
-/// time-bound), and the runner read as running until a test stops it.
+/// waited, so no test waits in real time
+/// (a-gate-test-asserts-no-real-time-bound), and the runner read as
+/// running until a test stops it.
 #[derive(Debug, Default)]
 pub struct Pauses {
     waits: Mutex<Vec<Duration>>,
@@ -1171,8 +1173,8 @@ pub fn offer(id: &str, name: &str) -> Offer {
     }
 }
 
-/// An offer of a launch with every field, design's unit launch: `change`
-/// named `a` in `example/crew` on `bolt/x`.
+/// An offer of a launch with every field: `change` named `a` in
+/// `example/crew` on `bolt/x`.
 pub fn every_field(id: &str) -> Offer {
     let mut offer = offer(id, "a");
     offer.launch = Launch {
@@ -1344,19 +1346,18 @@ impl Stub {
 }
 
 /// The stub `sluice`'s program. Each call claims its number as the stub
-/// `flume`'s does, and writes its arguments,
-/// NUL-terminated, to `call-<n>`, whole once there, and the directory it
-/// ran in to `dir-<n>`.
+/// `flume`'s does, and writes its arguments, NUL-terminated, to
+/// `call-<n>`, whole once there, and the directory it ran in to `dir-<n>`.
 /// Where the test wrote `<what>.wait`, it waits, as sluice's ask of a
 /// preview waits at the host's bound, until it is sent SIGINT, then says
 /// it stopped on standard error and exits 130 with no document, as sluice
-/// does (Task notes 4.3); its wait is a `sleep` it awaits, so its trap
-/// runs at once, and which it ends. Otherwise it prints the file
-/// `<what>.stdout` names, writes `<what>.stderr` on standard error, and
-/// exits with `<what>.exit`'s status, each where the test wrote one,
-/// `<what>` being its command, or `<command>@<branch>`, each `/` of the
-/// branch written `%`, where the call names `--branch <branch>` and the
-/// test wrote `<command>@<branch>.stdout`.
+/// does; its wait is a `sleep` it awaits, so its trap runs at once, and
+/// which it ends. Otherwise it prints the file `<what>.stdout` names,
+/// writes `<what>.stderr` on standard error, and exits with
+/// `<what>.exit`'s status, each where the test wrote one, `<what>` being
+/// its command, or `<command>@<branch>`, each `/` of the branch written
+/// `%`, where the call names `--branch <branch>` and the test wrote
+/// `<command>@<branch>.stdout`.
 /// sluice held in memory, scripted as the stub `sluice` is and answering
 /// as it would, each answer read by `sluice::read`, as `sluice::Cli` reads
 /// sluice's output, with no process: what a bench's passes ask of sluice.
@@ -1656,12 +1657,12 @@ impl SluiceStub {
     }
 }
 
-/// The stub `flume` that relays (design Decision 11). Each run writes its
-/// arguments, NUL-terminated, to `call-<n>`, whole once there, and
-/// whether `FLUME_RECIPIENT` was set to `recipient-<n>`. Where the test
-/// wrote `refuse`, it prints Flume's refusal with that file's text, a
-/// JSON string, as its reason, and exits 1; where it wrote `usage`, it
-/// prints that file's text on standard error and exits 2. Otherwise it
+/// The stub `flume` that relays. Each run writes its arguments,
+/// NUL-terminated, to `call-<n>`, whole once there, and whether
+/// `FLUME_RECIPIENT` was set to `recipient-<n>`. Where the test wrote
+/// `refuse`, it prints Flume's refusal with that file's text, a JSON
+/// string, as its reason, and exits 1; where it wrote `usage`, it prints
+/// that file's text on standard error and exits 2. Otherwise it
 /// copies each line of its standard input to `input-<n>` as it comes, on
 /// a background reader that holds none of its output, and marks
 /// `closed-<n>` once its input has closed. It prints each file `out-<k>`
@@ -1783,9 +1784,9 @@ impl RelayStub {
 /// `call-<n>`, and every call but `--version` is refused. It stands
 /// first on a binary's `PATH` wherever the hosted implementation may look
 /// for the host's credential store, so that on Linux no real
-/// `systemd-creds` runs, and a test sees that no key was kept (design
-/// Decision 14). On macOS the store is the keychain, which the scratch
-/// host's own `HOME` holds none of.
+/// `systemd-creds` runs, and a test sees that no key was kept. On macOS
+/// the store is the keychain, which the scratch host's own `HOME` holds
+/// none of.
 const SYSTEMD_CREDS: &str = r#"#!/bin/sh
 dir=$(dirname "$0")
 n=1
@@ -1835,8 +1836,7 @@ impl CredsStub {
 /// The stub `crew`: each call's arguments in `call-<n>`, exiting 0. It is
 /// first on a binary's `PATH` wherever the runner carries crew's
 /// implementation, which runs `crew _reported <label>` after a report, so
-/// no test runs the host's own `crew` (design Decision 5 of the change
-/// the-runner-runs-crews-command-after-a-report).
+/// no test runs the host's own `crew`.
 const CREW: &str = r#"#!/bin/sh
 dir=$(dirname "$0")
 n=1
@@ -1955,13 +1955,12 @@ impl Drop for HeldFetch {
     }
 }
 
-/// A stub flume host on a scratch socket (the change
-/// the-runner-hears-flume-by-subscription, Decision 7): it answers each
-/// hello with the runner's protocol, `flume_host::PROTOCOL`, and each
-/// `{"ask":"status"}` and `{"ask":"subscribe"}` from the status answer of
-/// the stub `flume` in `answers`, as the stub's `status` would print it,
-/// each document on one line; a subscription is sent a new document each
-/// time that answer changes. Each `{"ask":"repositories",…}` it answers `{"taken":true}`,
+/// A stub flume host on a scratch socket: it answers each hello with the
+/// runner's protocol, `flume_host::PROTOCOL`, and each `{"ask":"status"}`
+/// and `{"ask":"subscribe"}` from the status answer of the stub `flume` in
+/// `answers`, as the stub's `status` would print it, each document on one
+/// line; a subscription is sent a new document each time that answer
+/// changes. Each `{"ask":"repositories",…}` it answers `{"taken":true}`,
 /// as flume host at Flume 0.45.0 does, or, told to refuse it, with an
 /// `error` line of the test's words. It records each ask, and stops
 /// serving when dropped.

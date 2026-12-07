@@ -1,6 +1,4 @@
-# The Boomdrive launcher, of this tree (record 0023 as amended on
-# 2026-11-11; design Decisions 3 to 5 of the change
-# each-drive-opens-from-the-launcher): launcher.sh, which runs
+# The Boomdrive launcher, of this tree: launcher.sh, which runs
 # `flume open` with the session it is given, or with none, at a person's
 # asking, made for `drives`, each `{ drive, session }`. On macOS it is
 # Applications/Boomdrive.app, which nix-darwin places in
@@ -9,11 +7,12 @@
 # BoomdriveDrives. On Linux it is share/applications/boomdrive.desktop,
 # which runs the script in no terminal, with an action for each drive.
 # Made with the set's own nixpkgs, so it is a path the family's cache
-# holds (core.47), and of no host's settings: the set's package takes no
-# drive, and the compiled menu takes none whatever the launcher is made
-# for, so a host's launcher holds the set's one menu path. Each part is
-# written whole and copied into the package, since an app bundle's parts
-# are files, not links; `parts` gives them to the evaluated cases.
+# holds (the-set-reaches-a-host-from-the-familys-cache), and of no host's
+# settings: the set's package takes no drive, and the compiled menu takes
+# none whatever the launcher is made for, so a host's launcher holds the
+# set's one menu path. Each part is written whole and copied into the
+# package, since an app bundle's parts are files, not links; `parts` gives
+# them to the evaluated cases.
 {
   lib,
   runCommand,
@@ -35,8 +34,7 @@ let
   };
 
   # The menu, compiled by the darwin stdenv's compiler against the default
-  # Apple SDK, whose linker signs it ad hoc; it takes no drive (design
-  # Decision 3).
+  # Apple SDK, whose linker signs it ad hoc; it takes no drive.
   menu = stdenv.mkDerivation {
     pname = "boomdrive-menu";
     inherit version;
@@ -55,7 +53,7 @@ let
     meta.platforms = lib.platforms.darwin;
   };
 
-  # The bundle's Info.plist (design Decision 3).
+  # The bundle's Info.plist.
   info = {
     CFBundleName = "Boomdrive";
     CFBundleDisplayName = "Boomdrive";
@@ -73,7 +71,7 @@ let
   };
 
   # A session as one argument of a desktop entry's Exec, which
-  # makeDesktopItem writes as given (design Decision 4): each \, ", ` and
+  # makeDesktopItem writes as given: each \, ", ` and
   # $ escaped and the whole in double quotes, each % doubled so no field
   # code is read, then each \ doubled, the string type's escape, which a
   # reader undoes first.
@@ -86,7 +84,7 @@ let
     );
 
   # The entry's own click opens the default stream, and each drive is an
-  # action of its own, its id and name the drive's (design Decision 4).
+  # action of its own, its id and name the drive's.
   exec = "${script}${script.destination}";
   desktop = makeDesktopItem {
     name = "boomdrive";

@@ -1,9 +1,9 @@
 //! A runner under test held in memory, on a paused clock: its keeper, its
 //! tools and its control planes the test's own, so a test of the runner's
 //! loop starts no process, git or socket, and its clock moves only when
-//! the test moves it (logic-is-tested-as-units-and-few-tests-run-the-
-//! binary; the-runtime-flavour-is-chosen-in-main-and-tests-pause-tokios-
-//! clock).
+//! the test moves it
+//! (logic-is-tested-as-units-and-few-tests-run-the-binary;
+//! the-runtime-flavour-is-chosen-in-main-and-tests-pause-tokios-clock).
 
 #![allow(dead_code)]
 

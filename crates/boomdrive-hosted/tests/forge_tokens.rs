@@ -1,11 +1,10 @@
-//! The hosted control plane's forge tokens (the hosted-control-plane
-//! spec's "A served repository's token is asked by one request of version
-//! 4", "Each partition served the repository is asked in the table's
-//! order", "An ask's answer is checked against version 5 before it is
-//! read" and "A host with no partition's key must be fixed"; design
-//! Decisions 2 and 7 of a-cloud-host-gets-its-github-tokens-from-the-cloud;
-//! record 0053), over the fake hosted control plane on the loopback
-//! address, each partition's key in a store in memory.
+//! The hosted control plane's forge tokens
+//! (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account),
+//! over the fake hosted control plane on the loopback address, each
+//! partition's key in a store in memory. A served repository's token is
+//! asked by one request of version 4, of each partition served the
+//! repository in the table's order; the answer is checked against version
+//! 5 before it is read; and a host with no partition's key must be fixed.
 
 mod common;
 
@@ -76,10 +75,10 @@ fn refusal(asked: &TokenAsked) -> (&str, bool) {
     }
 }
 
-/// The hosted-control-plane spec's "A token given": the ask's body passed
-/// version 5 and named `example/app`, its statement checks over the
-/// context `forge token` with `home`'s key and `example/app`, and the
-/// answer is the fake's token, ending at its time.
+/// A token given: the ask's body passed version 5 and named
+/// `example/app`, its statement checks over the context `forge token`
+/// with `home`'s key and `example/app`, and the answer is the fake's
+/// token, ending at its time.
 #[test]
 fn a_token_given() {
     let fake = Fake::start();
@@ -129,9 +128,8 @@ fn a_token_given() {
     assert_eq!(*status, Some(200));
 }
 
-/// The hosted-control-plane spec's "Each ask signed afresh": two asks'
-/// statements hold nonces that differ, and no upgrade of `runner/connect`
-/// is taken.
+/// Each ask signed afresh: two asks' statements hold nonces that differ,
+/// and no upgrade of `runner/connect` is taken.
 #[test]
 fn each_ask_signed_afresh() {
     let fake = Fake::start();
@@ -167,10 +165,9 @@ fn each_ask_signed_afresh() {
     );
 }
 
-/// The hosted-control-plane spec's "A control plane that never answers":
-/// an ask the fake takes and never answers is refused at the asks' limit,
-/// 500 ms here, well within 5 seconds, its words naming
-/// `runner/forge-token`.
+/// A control plane that never answers: an ask the fake takes and never
+/// answers is refused at the asks' limit, 500 ms here, well within 5
+/// seconds, its words naming `runner/forge-token`.
 #[test]
 fn a_control_plane_that_never_answers() {
     let fake = Fake::start();
@@ -196,10 +193,9 @@ fn a_control_plane_that_never_answers() {
     );
 }
 
-/// The hosted-control-plane spec's "No key of the partition": `home` is
-/// served `example/app` and the store holds no key of it, so the ask is
-/// the host's to fix, naming the whole command that enrolls `home`, and
-/// no request is made.
+/// No key of the partition: `home` is served `example/app` and the store
+/// holds no key of it, so the ask is the host's to fix, naming the whole
+/// command that enrolls `home`, and no request is made.
 #[test]
 fn no_key_of_the_partition() {
     let fake = Fake::start();
@@ -237,10 +233,10 @@ fn askers(taken: &[Taken]) -> Vec<Option<String>> {
         .collect()
 }
 
-/// The hosted-control-plane spec's "The second partition gives it":
-/// `home` and `work` are each served `example/app`; `home` is asked first,
-/// under its own key, and says the App is not installed, then `work`,
-/// under its own, which gives the token.
+/// The second partition gives it: `home` and `work` are each served
+/// `example/app`; `home` is asked first, under its own key, and says the
+/// App is not installed, then `work`, under its own, which gives the
+/// token.
 #[test]
 fn the_second_partition_gives_it() {
     let fake = Fake::start();
@@ -274,10 +270,10 @@ fn the_second_partition_gives_it() {
     );
 }
 
-/// The hosted-control-plane spec's "The App installed under no
-/// partition": each of `home` and `work` says the App's installation does
-/// not cover `example/app`, so the answer is the App's absence, its words
-/// naming each partition with the fake's words for it.
+/// The App installed under no partition: each of `home` and `work` says
+/// the App's installation does not cover `example/app`, so the answer is
+/// the App's absence, its words naming each partition with the fake's
+/// words for it.
 #[test]
 fn the_app_installed_under_no_partition() {
     let fake = Fake::start();
@@ -308,9 +304,9 @@ fn the_app_installed_under_no_partition() {
     assert_eq!(askers(&fake.taken()).len(), 2);
 }
 
-/// The hosted-control-plane spec's "A refusal carried as given": the fake
-/// refuses `home`'s ask with `not_installed` false, so the ask is refused,
-/// its words naming `home` and holding the fake's words as given.
+/// A refusal carried as given: the fake refuses `home`'s ask with
+/// `not_installed` false, so the ask is refused, its words naming `home`
+/// and holding the fake's words as given.
 #[test]
 fn a_refusal_carried_as_given() {
     let fake = Fake::start();
@@ -328,9 +324,9 @@ fn a_refusal_carried_as_given() {
     assert_eq!(self::words(&asked), words);
 }
 
-/// The hosted-control-plane spec's "A repository no partition is served":
-/// a token asked for `example/service`, which no partition names, is
-/// refused naming it, and the fake takes no request.
+/// A repository no partition is served: a token asked for
+/// `example/service`, which no partition names, is refused naming it, and
+/// the fake takes no request.
 #[test]
 fn a_repository_no_partition_is_served() {
     let fake = Fake::start();
@@ -344,10 +340,9 @@ fn a_repository_no_partition_is_served() {
     assert!(fake.taken().is_empty(), "{:#?}", fake.taken());
 }
 
-/// The hosted-control-plane spec's "A control plane that speaks version
-/// 3": a control plane with no `runner/forge-token` answers 404 with no
-/// body, so the ask is refused, its words naming `runner/forge-token` and
-/// 404.
+/// A control plane that speaks version 3: a control plane with no
+/// `runner/forge-token` answers 404 with no body, so the ask is refused,
+/// its words naming `runner/forge-token` and 404.
 #[test]
 fn a_control_plane_that_speaks_version_3() {
     let fake = Fake::start();
@@ -384,10 +379,10 @@ fn given_altered(
     })
 }
 
-/// The hosted-control-plane spec's "A token given with a field unnamed":
-/// a `forge_token_given` holding `scope` fails version 5, so the ask is
-/// refused, its words naming `runner/forge-token` and the schema's path,
-/// and the token is in no words.
+/// A token given with a field unnamed: a `forge_token_given` holding
+/// `scope` fails version 5, so the ask is refused, its words naming
+/// `runner/forge-token` and the schema's path, and the token is in no
+/// words.
 #[test]
 fn a_token_given_with_a_field_unnamed() {
     let fake = Fake::start();
@@ -407,10 +402,10 @@ fn a_token_given_with_a_field_unnamed() {
     assert!(!words.contains("ghs_n0t-sh0wn"), "{words}");
 }
 
-/// The hosted-control-plane spec's "A token for another repository": a
-/// `forge_token_given` for the ask of `example/app` naming
-/// `example/other` is refused, its words naming `runner/forge-token` and
-/// `example/other`, and the token is in no words.
+/// A token for another repository: a `forge_token_given` for the ask of
+/// `example/app` naming `example/other` is refused, its words naming
+/// `runner/forge-token` and `example/other`, and the token is in no
+/// words.
 #[test]
 fn a_token_for_another_repository() {
     let fake = Fake::start();
@@ -432,10 +427,10 @@ fn a_token_for_another_repository() {
     assert!(!words.contains("ghs_n0t-sh0wn"), "{words}");
 }
 
-/// The hosted-control-plane spec's "The ask refused as a message": the
-/// fake answers 400 with `message_refused` naming the ask, with words, so
-/// the ask is refused, its words naming `runner/forge-token` and holding
-/// the fake's words as given.
+/// The ask refused as a message: the fake answers 400 with
+/// `message_refused` naming the ask, with words, so the ask is refused,
+/// its words naming `runner/forge-token` and holding the fake's words as
+/// given.
 #[test]
 fn the_ask_refused_as_a_message() {
     let fake = Fake::start();
