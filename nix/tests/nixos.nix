@@ -1,7 +1,7 @@
-# The service-modules spec on NixOS (design Decisions 10 and 11): the
-# module evaluated in a system of x86_64-linux whose normal users are
-# alice, the service's, and bob, its unit read key by key, alice's
-# lingering, the user activation, and the system profile.
+# The cases on the module on NixOS: the module evaluated in a system of
+# x86_64-linux whose normal users are alice, the service's, and bob, its
+# unit read key by key, alice's lingering, the user activation, and the
+# system profile.
 t:
 let
   inherit (t) lib;
@@ -131,10 +131,9 @@ let
     base.pkgs.procps
     base.config.systemd.package
   ];
-  # alice's alone: the link, the set's herdr plugins' links with the set's
-  # herdr (apps.nix), the install into Claude Code's homes with no crew,
-  # so no companion's plugin and no server (sessions.nix; design Decision
-  # 3 of the change every-claude-code-session-has-boomdrives-plugins), then
+  # alice's alone: the link, the set's herdr plugins' links with the
+  # set's herdr (apps.nix), the install into Claude Code's homes with no
+  # crew, so no companion's plugin and no server (sessions.nix), then
   # keep with the unit's own command line, given ps and systemctl.
   keeps = builtins.unsafeDiscardStringContext ''
     if [ "$(id -un)" = alice ]; then

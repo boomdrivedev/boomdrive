@@ -1,6 +1,5 @@
 #!/bin/sh
-# The modules' activation, run as the service's user (design Decisions 9
-# and 10):
+# The modules' activation, run as the service's user:
 #
 #   activate.sh link <file>
 #   activate.sh millpond <file>
@@ -20,10 +19,10 @@
 # says a line only where it moved or linked something.
 #
 # millpond links ~/.config/millpond/config.toml, under XDG_CONFIG_HOME where
-# it is set, to the module's rendering of millpond's host configuration
-# (record 0033), as link does the runner's file: a link there is
-# replaced, and a file or folder there that is no link is moved once, to
-# config.toml.before-nix, or left where that is there already.
+# it is set, to the module's rendering of millpond's host configuration,
+# as link does the runner's file: a link there is replaced, and a file or
+# folder there that is no link is moved once, to config.toml.before-nix,
+# or left where that is there already.
 #
 # keep is NixOS's step, since NixOS restarts no changed user unit: run by
 # <user>, it starts boomdrive.service where it is not running, restarts it
@@ -35,88 +34,80 @@
 #
 # plugins links each herdr plugin, in order, with herdr's own command,
 # `<herdr> plugin link <plugin>`, which records it in herdr's own file and
-# starts no server (record 0023; design Decision 6 of the change
-# herdr-and-ghostty-come-with-the-flake-and-an-app-opens-the-agents). herdr
-# runs with standard input from /dev/null and every HERDR_* variable of
-# its caller's unset, so it reaches the user's own herdr home and no
-# server's. herdr's answer is left unsaid where the link holds; a link herdr
-# refuses is said in one line naming the plugin and herdr's words, and
-# stops no other. It exits 0.
+# starts no server. herdr runs with standard input from /dev/null and
+# every HERDR_* variable of its caller's unset, so it reaches the user's
+# own herdr home and no server's. herdr's answer is left unsaid where the
+# link holds; a link herdr refuses is said in one line naming the plugin
+# and herdr's words, and stops no other. It exits 0.
 #
 # pendingyou writes Pending You's folder, <folder>, from the store folder
-# <source> the module gives (record 0044, point 7; design Decision 8 of the
-# change crews-companions-come-with-the-flake): each file of <source>, by
-# its path under it, whole, as a regular file with the source's mode
-# writable by its owner, 0755 where the source runs and 0644 where it does
-# not, by a temporary file beside it renamed over its path, and only where
-# no regular file there has the same bytes and mode. A link standing there
-# is replaced. The wake mod's mod/hooks/wake.js, mod/hooks/register.js and
-# mod/hooks/hooks.json go first, in that order, as Pending You's `init`
-# writes them, so a session that reloads the mod finds the modules its
-# hooks name (record 0044, point 5); then the other files by their paths.
-# It makes <folder> with mode 0700 where it is missing, and
-# each folder under it with 0755. It reads, writes and removes nothing else
-# under <folder>: the sign-ins, the computer's key, the cards and the state
-# are the command line's. It says one line naming each file it wrote, and
-# nothing where none differed; a file it cannot write is said in one line
-# naming it and stops the files after it. It exits 0.
+# <source> the module gives: each file of <source>, by its path under it,
+# whole, as a regular file with the source's mode writable by its owner,
+# 0755 where the source runs and 0644 where it does not, by a temporary file
+# beside it renamed over its path, and only where no regular file there has
+# the same bytes and mode. A link standing there is replaced. The wake mod's
+# mod/hooks/wake.js, mod/hooks/register.js and mod/hooks/hooks.json go
+# first, in that order, as Pending You's `init` writes them, so a session
+# that reloads the mod finds the modules its hooks name; then the other
+# files by their paths. It makes <folder> with mode 0700 where it is
+# missing, and each folder under it with 0755. It reads, writes and removes
+# nothing else under <folder>: the sign-ins, the computer's key, the cards
+# and the state are the command line's. It says one line naming each file it
+# wrote, and nothing where none differed; a file it cannot write is said in
+# one line naming it and stops the files after it. It exits 0.
 #
 # claude installs the set's marketplace of Claude Code plugins,
-# <marketplace>, into every Claude Code home of Flume's accounts and
-# Claude Code's default home, by Claude Code's own commands alone (record
-# 0044, points 1 and 3, and its amendments of 2026-11-18; design
-# Decisions 2 to 4 and 6 of the change
-# every-claude-code-session-has-boomdrives-plugins). It finds `claude` on
-# its PATH, and where it finds none it says so in one line and runs
-# nothing. It reads the homes from `<flume> --json status`, with <jq>: the
-# `home` of each account of `.status.host.pools[].accounts[]` whose
-# `program` is `claude` and which gives one, each once, in the order status
-# gives them, after the default home, with CLAUDE_CONFIG_DIR unset; where
-# Flume's status cannot be read, it says so in one line and takes the
+# <marketplace>, into every Claude Code home of Flume's accounts and Claude
+# Code's default home, by Claude Code's own commands alone
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
+# It finds `claude` on its PATH, and where it finds none it says so in one
+# line and runs nothing. It reads the homes from `<flume> --json status`,
+# with <jq>: the `home` of each account of `.status.host.pools[].accounts[]`
+# whose `program` is `claude` and which gives one, each once, in the order
+# status gives them, after the default home, with CLAUDE_CONFIG_DIR unset;
+# where Flume's status cannot be read, it says so in one line and takes the
 # default home alone. In each home, with CLAUDE_CONFIG_DIR set to it or
 # unset, and standard input from /dev/null, it runs `claude plugin
 # marketplace add <marketplace> --json`, which adds `boomdrive` or points it
 # at this build, and `claude plugin list --json`. Then, each naming
 # `<plugin>@boomdrive` with `--json`, it runs `install` for each plugin
 # before `--` the list lacks, `update --scope user` for each the list holds
-# at another version than the marketplace's, and `uninstall` for each
-# after `--` the list holds. Where <server> is a file, not `-`, and the
-# home's own .claude.json, `$CLAUDE_CONFIG_DIR/.claude.json` or else
+# at another version than the marketplace's, and `uninstall` for each after
+# `--` the list holds. Where <server> is a file, not `-`, and the home's own
+# .claude.json, `$CLAUDE_CONFIG_DIR/.claude.json` or else
 # `$HOME/.claude.json`, names no `mcpServers.pendingyou`, it then runs
 # `claude mcp add-json --scope user pendingyou` with the file's JSON. It
 # names no other marketplace, plugin or server, and removes no marketplace
 # or server. Each command Claude Code refuses or fails is said in one line,
-# naming the home, the command and Claude Code's words, the `message` of
-# its answer, and stops no other. It says nothing where every command held,
-# and exits 0.
+# naming the home, the command and Claude Code's words, the `message` of its
+# answer, and stops no other. It says nothing where every command held, and
+# exits 0.
 #
 # managed is nix-darwin's root step for each of Claude Code's two managed
-# documents, run as root once for each: the telemetry document (design
-# Decisions 6, 8 and 9 of the change
-# every-claude-code-session-exports-to-the-hosts-collector), whose <path>
-# is 10-boomdrive-telemetry.json in Claude Code's managed-settings.d, and
-# the transcripts document (design Decision 6 of the change
-# the-set-keeps-claude-codes-transcripts-a-year), whose <path> is
-# 10-boomdrive-transcripts.json there. Given <source>, it writes <source> to <path> whole,
-# as a regular file of mode 0644, by a temporary file beside it renamed
-# over the path, and only where no regular file there has the same bytes
-# and mode. A link standing there is replaced. It makes the path's folder,
-# and any folder above it, with mode 0755 where it is missing. Given none,
-# it removes the file or link at <path> where one stands. It reads, writes
-# and removes nothing else in the folder. It says one line naming the path
-# where it wrote or removed it, and nothing where nothing differed or
-# nothing stood; a write or a removal that fails is said in one line naming
-# the path and why. It exits 0.
+# documents, run as root once for each: the telemetry document
+# (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector), whose
+# <path> is 10-boomdrive-telemetry.json in Claude Code's managed-settings.d,
+# and the transcripts document
+# (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume),
+# whose <path> is 10-boomdrive-transcripts.json there. Given <source>, it
+# writes <source> to <path> whole, as a regular file of mode 0644, by a
+# temporary file beside it renamed over the path, and only where no regular
+# file there has the same bytes and mode. A link standing there is replaced.
+# It makes the path's folder, and any folder above it, with mode 0755 where
+# it is missing. Given none, it removes the file or link at <path> where one
+# stands. It reads, writes and removes nothing else in the folder. It says
+# one line naming the path where it wrote or removed it, and nothing where
+# nothing differed or nothing stood; a write or a removal that fails is said
+# in one line naming the path and why. It exits 0.
 #
-# sign is nix-darwin's step, run as root before nix-darwin loads its
-# agents (record 0047; design Decisions 1 to 4 of the change
-# the-runners-macos-grant-outlasts-a-new-build). It makes <folder> with
+# sign is nix-darwin's step, run as root before nix-darwin loads its agents
+# (on-macos-flume-hosts-service-runs-a-signed-copy). It makes <folder> with
 # mode 0755 where it is not there, and goes on only where <folder> is owned
 # by the user it runs as and no other user can write it: otherwise it makes
 # no identity, signs nothing, writes nothing there and fails. It finds the
 # host's code-signing identity, Boomdrive runner, in <keychain>. Where the
-# keychain holds none, it makes one: a key and a self-signed certificate
-# for code signing, written in a folder only it reads, which goes whatever
+# keychain holds none, it makes one: a key and a self-signed certificate for
+# code signing, written in a folder only it reads, which goes whatever
 # happens, and imported, the key non-extractable and usable by
 # /usr/bin/codesign alone. Where the keychain holds two or more, it signs
 # nothing and fails, naming each. It keeps <folder>/boomdrive a copy of
@@ -124,12 +115,12 @@
 # <folder>/boomdrive.source naming <program>. Where the copy is not there,
 # the source names another program, or the copy is not signed with the
 # identity, it copies <program> to boomdrive.new, signs that with no
-# timestamp, removes boomdrive.source, renames the copy over boomdrive,
-# then writes the source by a rename, so the source never names a program
-# the copy was not made from; otherwise it changes nothing and says
-# nothing. A copy it cannot make, sign or put in place leaves boomdrive as
-# it was and no other file, and fails. Each line of what it made goes to
-# standard output, and a refusal to standard error.
+# timestamp, removes boomdrive.source, renames the copy over boomdrive, then
+# writes the source by a rename, so the source never names a program the
+# copy was not made from; otherwise it changes nothing and says nothing. A
+# copy it cannot make, sign or put in place leaves boomdrive as it was and
+# no other file, and fails. Each line of what it made goes to standard
+# output, and a refusal to standard error.
 set -eu
 
 usage() {
@@ -499,7 +490,7 @@ managed() {
 
 # The distinct SHA-1s of the identities for code signing named Boomdrive
 # runner in the keychain `$1`, in `shas`, and how many there are, in
-# `count` (design Decision 2).
+# `count`.
 lookup() {
   if ! listed=$(security find-identity -p codesigning "$1" 2>&1); then
     echo "boomdrive: could not read the identities in $1: $(oneline "$listed")" >&2
@@ -512,7 +503,7 @@ lookup() {
 # A key and a self-signed certificate for code signing named Boomdrive
 # runner, made in a folder of its own that only this user reads and that
 # goes whatever happens, then imported into the keychain `$1`, the key
-# non-extractable and usable by codesign alone (design Decision 2).
+# non-extractable and usable by codesign alone.
 identity() (
   keychain=$1
   umask 077
@@ -549,8 +540,8 @@ sign() {
   program=$3
 
   # The folder: made where it is not there, and trusted only where it is a
-  # folder the step's own user owns and no other user can write (design
-  # Decision 3). It changes no owner and no mode.
+  # folder the step's own user owns and no other user can write. It
+  # changes no owner and no mode.
   if [ ! -e "$folder" ] && [ ! -L "$folder" ]; then
     if ! words=$(mkdir -m 0755 "$folder" 2>&1); then
       echo "boomdrive: could not sign $program into $folder: $(oneline "$words")" >&2
@@ -592,7 +583,7 @@ sign() {
   sha=$shas
 
   # The copy: made only where none is there, it was made from another
-  # program, or it is not signed with the identity (design Decision 4).
+  # program, or it is not signed with the identity.
   copy=$folder/boomdrive
   source=$folder/boomdrive.source
   if [ -e "$copy" ] && [ "$(cat "$source" 2>/dev/null)" = "$program" ] &&

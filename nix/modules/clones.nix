@@ -1,17 +1,15 @@
 # Each kept repository's clone folder, which both platform modules import
-# beside drives.nix (the change the-set-states-the-runners-folders, design
-# Decisions 1 to 4; record 0036 as amended on 2026-11-11):
-# `services.boomdrive.cloneDirs`, read-only and declared whether or not
-# the runner is enabled, one entry for each address of every drive of
-# every account in `services.boomdrive.accounts`, another machine's drives
-# among them, keyed by the address as written. Its value is the runner's
-# clone folder by the runner's own rule (clone-dir.nix) under
-# `services.boomdrive.dataDir`: the folder `flume launch --repository`
-# names, whose `.git` file names its bare repository. Its names are the
-# accounts' alone, so reading them forces no folder, and each folder
-# fails where `dataDir` does. Whatever names a clone's folder reads it,
-# and no host sets it: a host's value beside the default fails
-# evaluation, as nixpkgs fails a read-only option set twice.
+# beside drives.nix: `services.boomdrive.cloneDirs`, read-only and declared
+# whether or not the runner is enabled, one entry for each address of every
+# drive of every account in `services.boomdrive.accounts`, another
+# machine's drives among them, keyed by the address as written. Its value
+# is the runner's clone folder by the runner's own rule (clone-dir.nix)
+# under `services.boomdrive.dataDir`: the folder
+# `flume launch --repository` names, whose `.git` file names its bare
+# repository. Its names are the accounts' alone, so reading them forces no
+# folder, and each folder fails where `dataDir` does. Whatever names a
+# clone's folder reads it, and no host sets it: a host's value beside the
+# default fails evaluation, as nixpkgs fails a read-only option set twice.
 { config, lib, ... }:
 let
   cfg = config.services.boomdrive;

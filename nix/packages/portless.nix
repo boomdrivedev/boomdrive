@@ -1,10 +1,8 @@
 # portless, which gives each worktree's dev server a `.localhost` address
-# and whose routes crew's board reads (record 0023 as amended on 2026-11-08
-# and 2026-11-11): this flake's recipe, as portless publishes no flake,
-# built from its source at the release tag the lock names by its hash
-# (core.44; design Decisions 2 to 4 of the change
-# portless-comes-with-the-flake). Its version is its tagged package.json's,
-# which the test holds to the tag.
+# and whose routes crew's board reads: this flake's recipe, as portless
+# publishes no flake, built from its source at the release tag the lock
+# names by its hash (the-flakes-set-is-each-tool-at-a-release-tag). Its
+# version is its tagged package.json's, which the test holds to the tag.
 #
 # The workspace's package `packages/portless` alone is fetched and built:
 # tsup bundles the command line into one file with no dependency, and the
@@ -15,9 +13,8 @@
 #
 # The program runs the bundle on the flake's Node.js 24, with openssl,
 # procps, which and hostname after the host's own on its PATH. git is the
-# host's own (records 0012 and 0023), as are `security`, `sudo` and a
-# distribution's trust command. `runtimeInputs` and `node` are given to
-# the evaluated cases.
+# host's own, as are `security`, `sudo` and a distribution's trust
+# command. `runtimeInputs` and `node` are given to the evaluated cases.
 {
   lib,
   stdenvNoCC,

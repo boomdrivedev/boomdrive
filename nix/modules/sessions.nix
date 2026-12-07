@@ -1,9 +1,8 @@
-# Every Claude Code session on the host loads the set's plugins (record
-# 0044, points 1, 3 and 5, and its amendments of 2026-11-18; design
-# Decisions 3, 5, 6 and 8 of the change
-# every-claude-code-session-has-boomdrives-plugins): what darwin.nix and
-# nixos.nix give the step `activate.sh claude`, which they run as the
-# runner's user where the runner and Flume, with a package, are on.
+# Every Claude Code session on the host loads the set's plugins
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
+# what darwin.nix and nixos.nix give the step `activate.sh claude`, which
+# they run as the runner's user where the runner and Flume, with a
+# package, are on.
 #
 # - `runs`: whether a system runs the step.
 # - `pluginsOf`: the set's marketplace's plugins split into those the step
@@ -20,7 +19,7 @@
 # - `module`: where the modules write Pending You's folder, the lines of
 #   plugin-dirs.sh in `environment.extraInit`, on nix-darwin and on NixOS,
 #   which put the folder's wake mod on each login's
-#   `CLAUDE_CODE_PLUGIN_DIRS` (record 0044, point 5).
+#   `CLAUDE_CODE_PLUGIN_DIRS`.
 #
 # This file writes nothing, and runs no `claude`.
 { lib, packages }:

@@ -1,6 +1,5 @@
 # The runner's clone folder of one address from its data folder, by the
-# runner's own rule, `container` in crates/boomdrive/src/clone.rs (the
-# change the-set-states-the-runners-folders, design Decision 2):
+# runner's own rule, `container` in crates/boomdrive/src/clone.rs:
 # `<dataDir>/repositories/<owner>/<name>`, the folder `flume launch
 # --repository` names. The address is `<owner>/<name>` as written, its one
 # `/` between the owner and the name, so the folder is `repositories`, the

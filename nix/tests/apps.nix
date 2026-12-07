@@ -1,32 +1,20 @@
-# The service-modules spec's cases on the apps the modules install with
-# the runner (apps.nix; design Decisions 5 to 7 of the change
-# herdr-and-ghostty-come-with-the-flake-and-an-app-opens-the-agents):
+# The cases on the apps the modules install with the runner (apps.nix):
 # herdr and the plugins the activation links, Ghostty and the launcher,
 # and Flume's terminal and window; and the launcher made for each drive of
-# this host (design Decisions 1 and 5 of the change
-# each-drive-opens-from-the-launcher), whose accounts are those of
-# drives.nix's cases. Each case runs on nix-darwin and on NixOS, unless it
-# names a platform. portless's cases are design Decisions 5 and 6 of the
-# change portless-comes-with-the-flake, worktrunk's design Decision 3 of
-# the change worktrunk-comes-with-the-flake, crew's companions' design
-# Decisions 6 and 9 of the change crews-companions-come-with-the-flake, and
-# timber's design Decisions 6 and 7 of the change
-# timber-comes-with-boomdrives-flake and design Decisions 2 to 8 of the
-# change the-set-takes-timbers-own-module, and Rex's design Decision 4 of
-# the change the-set-carries-rex-matched-to-flume, and boom's design
-# Decisions 3, 5 and 7 of the change
-# the-set-turns-boom-on-with-its-own-switch.
+# this host, whose accounts are those of drives.nix's cases. Each case
+# runs on nix-darwin and on NixOS, unless it names a platform. The cases
+# on portless, worktrunk, crew's companions, timber, Rex and boom are here
+# too.
 t:
 let
   inherit (t) lib outputs;
 
-  # Each platform's module (design Decision 5).
+  # Each platform's module.
   platforms = {
     "nix-darwin" = {
       system = t.darwinSystem;
       without = t.darwinOf [ outputs.darwinModules.default ];
-      # A system of the module `given` without the runner (design Decision 9
-      # of the change boomdrives-tools-install-on-a-machine-without-the-runner).
+      # A system of the module `given` without the runner.
       withoutOf =
         given:
         t.darwinOf [
@@ -136,7 +124,7 @@ let
       t.expect (hostOf evaluated ? terminal_app && (hostOf evaluated).terminal_app == "ghostty")
         "the ${platform} system with no Ghostty gives Flume's host ${builtins.toJSON (hostOf evaluated)}, its terminal_app no ghostty";
 
-  # Flume's `[host]`, as Flume's module gives it (design Decision 7).
+  # Flume's `[host]`, as Flume's module gives it.
   hostOf = evaluated: evaluated.config.services.flume.settings.host or null;
   hostIs =
     platform: given: expected:
@@ -157,7 +145,7 @@ let
   userScripts =
     evaluated: lib.foldl' (a: b: a // b) { } evaluated.options.system.userActivationScripts.definitions;
   # The activation's text of the runner's user, as text: on nix-darwin the
-  # system's, on NixOS the runner's own user snippet (design Decision 6).
+  # system's, on NixOS the runner's own user snippet.
   activationOf =
     platform: evaluated:
     builtins.unsafeDiscardStringContext (
@@ -215,8 +203,7 @@ let
     ) others;
 
   # herdr's plugins by default, those of the tools the set installs, each
-  # beside the set's own build of it (design Decision 3 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # beside the set's own build of it.
   pluginsAre =
     platform: what: set: evaluated: names:
     let
@@ -305,9 +292,7 @@ let
       steps == [ expected ]
     ) "the ${platform} activation with its own list links ${builtins.toJSON steps}, not ${expected}";
 
-  # The set's user's steps without the runner on nix-darwin (design
-  # Decision 4 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # The set's user's steps without the runner on nix-darwin.
   flumeAndHerdr = {
     services = {
       flume.enable = true;
@@ -368,8 +353,7 @@ let
       t.expect (folder.folder == "${homeOf platform}/.config/pendingyou")
         "the ${platform} folder without the runner is ${folder.folder}, not ${homeOf platform}/.config/pendingyou";
 
-  # The set's user's steps without the runner on NixOS (design Decision 4
-  # of the change boomdrives-tools-install-on-a-machine-without-the-runner).
+  # The set's user's steps without the runner on NixOS.
   linkedWithoutOnNixOS =
     let
       inherit (platforms.NixOS) set withoutOf users;
@@ -442,9 +426,8 @@ let
       ) "the NixOS user activation's ${name} without the runner writes Pending You's folder"
     ) others;
 
-  # A host without the runner takes only what it turns on (design
-  # Decisions 1 to 7 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # A host without the runner takes only what it turns on
+  # (each-tool-of-the-set-has-a-switch-of-its-own).
   tools = [
     "flume"
     "sluice"
@@ -614,8 +597,7 @@ let
     };
 
   # Flume's terminal where herdr is turned on without the runner, and no
-  # window where Ghostty is not (design Decision 5 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # window where Ghostty is not.
   flumesTerminalWithout =
     platform:
     { withoutOf, users, ... }:
@@ -644,8 +626,7 @@ let
       t.expect (held == expected)
         "the ${platform} system without the runner gives Flume's host ${builtins.toJSON held}, not ${builtins.toJSON expected}";
 
-  # portless, installed with the runner (design Decision 5 of the change
-  # portless-comes-with-the-flake).
+  # portless, installed with the runner.
   portlessWithRunner =
     platform:
     { system, set, ... }:
@@ -696,9 +677,8 @@ let
     ) "the ${platform} system profile without the runner holds the set's portless";
 
   # No launchd job, systemd unit or activation step of the modules' runs
-  # portless (design Decision 6 of the change
-  # portless-comes-with-the-flake): each one's text, as text, holds no
-  # path of the set's portless, and a failure names the one that does.
+  # portless: each one's text, as text, holds no path of the set's
+  # portless, and a failure names the one that does.
   textOf =
     value:
     builtins.unsafeDiscardStringContext (
@@ -758,8 +738,7 @@ let
       ) (stepsOf platform (system { }))
     );
 
-  # worktrunk, installed with the runner (design Decision 3 of the change
-  # worktrunk-comes-with-the-flake).
+  # worktrunk, installed with the runner.
   worktrunkWithRunner =
     platform:
     { system, set, ... }:
@@ -810,8 +789,7 @@ let
     ) "the ${platform} system profile without the runner holds the set's worktrunk";
 
   # Rex, installed with the runner, named in no setting of Flume's, whose
-  # terminal stays herdr (design Decision 4 of the change
-  # the-set-carries-rex-matched-to-flume).
+  # terminal stays herdr.
   rexWithRunner =
     platform:
     { system, set, ... }:
@@ -878,8 +856,7 @@ let
     );
 
   # timber, installed with the runner whether or not crew is on, by its
-  # own module, which the Boomdrive module turns on (design Decisions 2, 3
-  # and 5 of the change the-set-takes-timbers-own-module).
+  # own module, which the Boomdrive module turns on.
   timberWithRunner =
     platform:
     { system, set, ... }:
@@ -893,8 +870,7 @@ let
     ++ t.expect (builtins.elem set.timber.outPath (profileOf evaluated)) "the ${platform} system profile holds no set's timber";
 
   # timber's link, as text: on nix-darwin the activation's lines naming
-  # timber's file, on NixOS the user activation's `timber` snippet (Task
-  # notes 1.3).
+  # timber's file, on NixOS the user activation's `timber` snippet.
   timberLinkOf =
     platform: evaluated:
     if platform == "nix-darwin" then
@@ -950,8 +926,7 @@ let
     ) "the ${platform} system profile with no timber holds the set's timber"
     ++ linksAsTheSets platform "with no timber" evaluated;
 
-  # A host that keeps its own timber file turns timber's module off (design
-  # Decision 5 of the change the-set-takes-timbers-own-module).
+  # A host that keeps its own timber file turns timber's module off.
   ownTimberFile =
     platform:
     { system, set, ... }:
@@ -968,9 +943,7 @@ let
       !builtins.elem set.timber.outPath (profileOf evaluated)
     ) "the ${platform} system profile of a host that keeps its own timber file holds the set's timber";
 
-  # The removed option fails evaluation, naming what replaces it (design
-  # Decision 6 of the change the-set-takes-timbers-own-module; Task notes
-  # 1.4).
+  # The removed option fails evaluation, naming what replaces it.
   timberGone =
     platform:
     { system, ... }:
@@ -1003,9 +976,9 @@ let
     ) "the ${platform} system profile without the runner holds the set's timber";
 
   # boom, installed by its own module only where the host turns it on,
-  # with the runner or without, its package and plugin the set's unless
-  # the host gives its own (design Decisions 3 and 5 of the change
-  # the-set-turns-boom-on-with-its-own-switch). Its plugin's link in the
+  # with the runner or without
+  # (each-tool-of-the-set-has-a-switch-of-its-own), its package and plugin
+  # the set's unless the host gives its own. Its plugin's link in the
   # profile, at share/boom/claude-code, is the package boom's module names
   # boom-claude-code, carrying the plugin it links.
   boomFolder = "/run/current-system/sw/share/boom/claude-code";
@@ -1129,8 +1102,7 @@ let
     );
 
   # A boom and a plugin of the host's own, of one version, so boom's
-  # module's assertion holds (design Decision 7 of the change
-  # the-set-turns-boom-on-with-its-own-switch).
+  # module's assertion holds.
   ownBoom =
     { pkgs, ... }:
     {
@@ -1193,10 +1165,9 @@ let
     profileHolds platform what set evaluated [ "boom" ] [ ] ++ noBoomPlugin platform what evaluated;
 
   # No launchd job, systemd unit or activation step of the modules' runs
-  # the set's timber, `timber serve` among what it would run (design
-  # Decision 6 of the change timber-comes-with-boomdrives-flake): each
-  # one's text, as text, holds no path of the set's timber. The plugins'
-  # step names timber-herdr-plugin, another path.
+  # the set's timber, `timber serve` among what it would run: each one's
+  # text, as text, holds no path of the set's timber. The plugins' step
+  # names timber-herdr-plugin, another path.
   noServe =
     platform:
     { system, set, ... }:
@@ -1210,9 +1181,8 @@ let
       ) (stepsOf platform (system { }))
     );
 
-  # crew's companions, installed with the runner where crew's module is on
-  # (design Decisions 6 and 9 of the change
-  # crews-companions-come-with-the-flake).
+  # crew's companions, installed with the runner where crew's module is
+  # on.
   crewOn = {
     services.crew = {
       enable = true;
@@ -1344,9 +1314,9 @@ let
     in
     lib.concatLists (lib.mapAttrsToList linked platforms);
 
-  # The sign-in's script, read (design Decision 9): given `--force`, it
-  # runs Pending You's `login --app claude-code` with it and Claude Code's
-  # folder the folder's `signin`, then `app login herdr` without it.
+  # The sign-in's script, read: given `--force`, it runs Pending You's
+  # `login --app claude-code` with it and Claude Code's folder the
+  # folder's `signin`, then `app login herdr` without it.
   signinRead =
     platform:
     { system, ... }:
@@ -1374,9 +1344,8 @@ let
       ) "the ${platform} pendingyou-signin runs no ${herdr} after its login: ${text}"
       ++ t.expect (lib.hasInfix "  if [ \"$argument\" != --force ]; then\n    herdr+=(\"$argument\")\n" text) "the ${platform} pendingyou-signin gives herdr's login --force: ${text}";
 
-  # Pending You's folder (design Decisions 7 and 8 of the change
-  # crews-companions-come-with-the-flake): the store folder the modules
-  # give for a home and a package, and the step that writes it.
+  # Pending You's folder: the store folder the modules give for a home and
+  # a package, and the step that writes it.
   folderOf =
     evaluated: home: package:
     evaluated.pkgs.callPackage ../modules/pendingyou-folder.nix { inherit home package; };
@@ -1454,8 +1423,7 @@ let
     ) others;
 
   # A companion turned on by its own switch, without the runner or crew
-  # (design Decisions 1 and 2 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # (each-tool-of-the-set-has-a-switch-of-its-own).
   companionWithout =
     platform:
     {
@@ -1535,9 +1503,9 @@ let
     in
     t.expect (lib.hasSuffix expected text) "the folder's bin/pendingyou-hook does not end in ${expected}: ${text}";
 
-  # The wake mod in the folder (record 0044, point 5): the given Pending
-  # You's `mod`, copied whole, the set's by its `mod` and a host's own by
-  # where npm installs it.
+  # The wake mod in the folder: the given Pending You's `mod`, copied
+  # whole, the set's by its `mod` and a host's own by where npm installs
+  # it.
   wakeModIn =
     platform:
     { system, ... }:
@@ -1589,15 +1557,12 @@ let
 
   # No activation step, launchd job or systemd unit of the modules' runs
   # `claude` or names a Claude Code home or the set's marketplace, but
-  # activate.sh's `claude`, one step and run once (record 0044, point 3,
-  # and its amendments of 2026-11-18; design Decision 12 of the change
-  # crews-companions-come-with-the-flake, and design Decision 10 of the
-  # change every-claude-code-session-has-boomdrives-plugins): each one's
-  # text, as text, less that step's line, with the runner and crew on,
-  # with a collector of Claude Code's telemetry named and with none
-  # (design Decision 10 of the change
-  # every-claude-code-session-exports-to-the-hosts-collector). The step's
-  # line is the same wherever a text holds it, and no text holds it twice.
+  # activate.sh's `claude`, one step and run once
+  # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
+  # each one's text, as text, less that step's line, with the runner and
+  # crew on, with a collector of Claude Code's telemetry named and with
+  # none. The step's line is the same wherever a text holds it, and no
+  # text holds it twice.
   claudeWords = [
     {
       what = "runs claude";
@@ -1664,9 +1629,9 @@ let
       ) systems
     );
 
-  # The launcher's cases (design Decisions 1 and 5). The account `own`
-  # with the drive `home`, keeping agentplot's flume, and `work` with the
-  # drive `garden`, keeping example's alpha, `garden` on `machine`.
+  # The launcher's cases. The account `own` with the drive `home`, keeping
+  # agentplot's flume, and `work` with the drive `garden`, keeping
+  # example's alpha, `garden` on `machine`.
   twoDrives = machine: {
     services.boomdrive.accounts = {
       own.drives.home.repositories.agentplot = [ "flume" ];
@@ -1748,8 +1713,7 @@ let
     ) "the ${platform} system with no drive installs a launcher that is not the set's";
 
   # A drive gives Flume no stream without the runner, so the launcher
-  # holds none (design Decision 6 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # holds none.
   noEntriesWithout =
     platform:
     { withoutOf, set, ... }:
@@ -1815,10 +1779,8 @@ let
     ) apps;
 
   # Each tool turned on by its own switch, with the runner or without
-  # (design Decisions 1 and 2 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
-  # `evaluated` holds the set's `held` and none of its `left`, failing no
-  # assertion.
+  # (each-tool-of-the-set-has-a-switch-of-its-own). `evaluated` holds the
+  # set's `held` and none of its `left`, failing no assertion.
   profileHolds =
     platform: what: set: evaluated: held: left:
     let

@@ -1,12 +1,11 @@
 # What the Boomdrive module gives crew's own module of each drive crew's
-# settings set up (the change crew-runs-only-the-drives-set-up-for-it,
-# design Decision 1; record 0032 as amended on 2026-11-18): with crew's
-# module on, whether or not the runner is, each drive the host sets up in
-# `services.crew.settings.drives.<drive>`, under an account of the host's
-# accounts that names its crew state repository, this host's and others',
-# is given its `machine`, the drive's, or services.crew.host where the
-# drive names none, and its `state`, the account's `state_repository`, and
-# no other key of crew's drive. A drive of the accounts that crew's
+# settings set up (the-module-gives-each-tool-the-settings-the-set-knows):
+# with crew's module on, whether or not the runner is, each drive the host
+# sets up in `services.crew.settings.drives.<drive>`, under an account of
+# the host's accounts that names its crew state repository, this host's and
+# others', is given its `machine`, the drive's, or services.crew.host where
+# the drive names none, and its `state`, the account's `state_repository`,
+# and no other key of crew's drive. A drive of the accounts that crew's
 # settings do not set up is given nothing, so crew has no drive of its
 # name; a drive set up under an account that names no state repository is
 # given nothing, its machine and state crew's settings' own.
@@ -23,15 +22,14 @@
 # before its arguments, and `name` comes from them.
 #
 # crew's module takes each as written once, by the host's settings or by
-# another module that gives it by the drive's label (crew's spec, "Another
-# module gives a drive its machine and its state repository"), so both are
-# given at the options' own priority, and a host that also writes either
-# in services.crew.settings fails evaluation by crew's own check. `_file`
+# another module that gives it by the drive's label, so both are given at
+# the options' own priority, and a host that also writes either in
+# services.crew.settings fails evaluation by crew's own check. `_file`
 # names services.boomdrive.accounts, the option where the fix is, in place
 # of this file in the store, so crew's failure lists it among the places
 # that write the value. Nothing else: crew's own keys of a drive, its hosts
-# and its runs stay the host's (core.57), and crew's module renders its
-# teams file (core.18, core.46).
+# and its runs stay the host's, and crew's module renders its teams file
+# (each-tools-module-writes-its-own-file-from-one-option-per-key).
 { config, lib, ... }:
 let
   inherit (import ./accounts.nix { inherit lib; }) drivesOf crewDrivesOf;

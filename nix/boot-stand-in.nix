@@ -1,14 +1,13 @@
-# The boot's agent (the change the-boot-starts-a-place-with-the-sets-flume,
-# design Decisions 1 and 2): Flume's stand-in for Claude Code, built from
-# the set's Flume `flume` with Flume's own feature `tools`, and the wrapper
-# the box's account names as its program, made as nixpkgs makes Claude
-# Code's on Linux: `bin/claude`, makeWrapper's script, running the binary
-# `bin/.claude-wrapped` beside it. The wrapper sets the stand-in's script
-# of acts, `acts` rendered as JSON, and nothing else, so the account names
-# only what a host's account names. Neither is a package of the flake:
-# they are built in the boot's closure alone, so the workflow `cache`
-# pushes no store path of them and no host installs them
-# (the-flakes-set-is-each-tool-at-a-release-tag).
+# The boot's agent (the-boot-starts-a-place-before-a-set-reaches-a-box):
+# Flume's stand-in for Claude Code, built from the set's Flume `flume` with
+# Flume's own feature `tools`, and the wrapper the box's account names as
+# its program, made as nixpkgs makes Claude Code's on Linux: `bin/claude`,
+# makeWrapper's script, running the binary `bin/.claude-wrapped` beside it.
+# The wrapper sets the stand-in's script of acts, `acts` rendered as JSON,
+# and nothing else, so the account names only what a host's account names.
+# Neither is a package of the flake: they are built in the boot's closure
+# alone, so the workflow `cache` pushes no store path of them and no host
+# installs them (the-flakes-set-is-each-tool-at-a-release-tag).
 {
   pkgs,
   flume,

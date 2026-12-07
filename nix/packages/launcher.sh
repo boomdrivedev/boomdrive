@@ -1,13 +1,12 @@
 #!/bin/sh
-# The Boomdrive launcher (record 0023 as amended on 2026-11-11; design
-# Decision 2 of the change each-drive-opens-from-the-launcher): run at a
-# person's asking, by the menu of Boomdrive.app on macOS or the desktop
-# entry boomdrive.desktop and its actions on Linux, it runs Flume once.
-# Given a session, it runs `flume open -- <session>`, so Flume shows that
-# session; given none, `flume open`, so Flume shows the default stream's
-# own session; each in the view the host's configuration names (Flume's
-# statement 186). Given more than one, it runs nothing and exits 2. It
-# starts, keeps and names no multiplexer of its own (core.13, core.29).
+# The Boomdrive launcher: run at a person's asking, by the menu of
+# Boomdrive.app on macOS or the desktop entry boomdrive.desktop and its
+# actions on Linux, it runs Flume once. Given a session, it runs
+# `flume open -- <session>`, so Flume shows that session; given none,
+# `flume open`, so Flume shows the default stream's own session; each in
+# the view the host's configuration names. Given more than one, it runs
+# nothing and exits 2. It starts, keeps and names no multiplexer of its
+# own (only-flume-host-relays-a-terminal).
 #
 # An app macOS opens is given /usr/bin:/bin:/usr/sbin:/sbin, so the running
 # user's profiles and the system's go ahead of the PATH it is given, and it

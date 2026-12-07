@@ -1,6 +1,6 @@
 # What every case reads: flake.nix imported as an attribute set, and its
 # outputs called with the lock's inputs and `self` as this tree, as
-# flake-compat calls them (design Decision 14).
+# flake-compat calls them.
 { paths }:
 let
   inherit ((import ../inputs.nix { inherit paths; })) inputs;
@@ -16,7 +16,7 @@ let
   };
 
   # A nix-darwin system of aarch64-darwin whose primary user is alice, at
-  # /Users/alice (Task notes 5.1), of the modules `given`.
+  # /Users/alice, of the modules `given`.
   darwinOf =
     given:
     inputs.nix-darwin.lib.darwinSystem {
@@ -31,8 +31,8 @@ let
       ++ given;
     };
 
-  # A NixOS system of x86_64-linux whose normal users are alice and bob
-  # (Task notes 6.1), of the modules `given`.
+  # A NixOS system of x86_64-linux whose normal users are alice and bob, of
+  # the modules `given`.
   nixosOf =
     given:
     inputs.nixpkgs.lib.nixosSystem {
@@ -53,15 +53,11 @@ let
     };
 
   # Flume's, sluice's, crew's and timber's own modules alone, each from its
-  # own flake, turned on with the set's packages, crew's settings for host-a,
-  # Flume's terminal and window as the Boomdrive module gives them
-  # (apps.nix), crew's source declared to Flume as sources.nix declares it
-  # (the change the-set-declares-crews-source-to-flume, design Decision 6),
+  # own flake, turned on with the set's packages, crew's settings for
+  # host-a, Flume's terminal and window as the Boomdrive module gives them
+  # (apps.nix), crew's source declared to Flume as sources.nix declares it,
   # sluice's caches as caches.nix gives them with the runner, under alice's
-  # home (the change
-  # an-agents-checks-share-the-hosts-caches-with-the-merge-queue, design
-  # Decision 5), and on NixOS the user alice (design Decision 8; the change
-  # the-set-takes-timbers-own-module, design Decision 8).
+  # home, and on NixOS the user alice.
   settings = import ./settings.nix;
   caches = import ../modules/caches.nix { inherit lib; };
   toolsOf =
@@ -103,9 +99,8 @@ let
               roles = "~/.local/state/crew/flume/roles.toml";
             };
           };
-          # sluice's daemon on, as the runner's switch turns it on (design
-          # Decision 1 of the change
-          # a-runner-host-keeps-sluices-daemon-running).
+          # sluice's daemon on, as the runner's switch turns it on
+          # (the-service-manager-starts-each-resident).
           sluice = {
             enable = true;
             daemon.enable = true;
@@ -127,8 +122,7 @@ let
     ];
 
   # A system of darwinOf's and one of nixosOf's of the tools' own modules
-  # alone, each with the module `extra` of more settings beside them (the
-  # change the-hosts-collector-reaches-sluice-and-flume, Task notes 1.5).
+  # alone, each with the module `extra` of more settings beside them.
   toolsDarwinOf = extra: darwinOf (toolsOf "darwin" outputs.packages.aarch64-darwin extra);
   toolsNixosOf =
     extra:

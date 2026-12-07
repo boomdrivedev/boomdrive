@@ -1,12 +1,10 @@
-# The family-packages spec's cases on crew's companions in the set (record
-# 0044, point 6; design Decisions 2 to 4 of the change
-# crews-companions-come-with-the-flake), for each system the flake gives:
-# Pending You as it publishes it on npm, held to the version its address
-# names; Plannotator and plannotator-tui through numtide/llm-agents.nix,
-# held to their release tags; and their herdr plugins, each held to the
-# version of the set's tool it runs; and the set's marketplace of their
-# Claude Code plugins (design Decision 5), which lists every tool's
-# beside theirs (plugins.nix).
+# The cases on crew's companions in the set, for each system the flake
+# gives: Pending You as it publishes it on npm, held to the version its
+# address names; Plannotator and plannotator-tui through
+# numtide/llm-agents.nix, held to their release tags; and their herdr
+# plugins, each held to the version of the set's tool it runs; and the
+# set's marketplace of their Claude Code plugins, which lists every
+# tool's beside theirs (plugins.nix).
 t:
 let
   inherit (t) inputs lib outputs;
@@ -30,8 +28,8 @@ let
     in
     if found == null then null else builtins.head found;
 
-  # The set's Pending You against its address (design Decision 2):
-  # `version` is the package's, read from its package.json.
+  # The set's Pending You against its address: `version` is the
+  # package's, read from its package.json.
   pendingyouHeld =
     system: version: address:
     t.expect (version == address)
@@ -39,7 +37,7 @@ let
 
   # The releases the set names of Plannotator and plannotator-tui, which
   # move with llm-agents.nix's commit in the lock, in the change that
-  # moves it (design Decision 3).
+  # moves it.
   releases = {
     plannotator = {
       version = "0.28.61";
@@ -82,8 +80,8 @@ let
       lib.optional (found != null) (builtins.head found)
     ) (lib.splitString "\n" text);
 
-  # Pending You for Herdr against the set's Pending You (design Decision
-  # 4): `text` is its run.sh and `version` the set's Pending You's.
+  # Pending You for Herdr against the set's Pending You: `text` is its
+  # run.sh and `version` the set's Pending You's.
   runsHeld =
     system: text: version:
     let
@@ -98,8 +96,8 @@ let
           "packages.${system}.pendingyou-herdr-plugin's bin/run.sh names pendingyou@${given}, not the set's Pending You ${version}"
       ) named;
 
-  # Annotate against the set's plannotator-tui (design Decision 4):
-  # `pinned` is its plannotator-tui.version and `version` the set's.
+  # Annotate against the set's plannotator-tui: `pinned` is its
+  # plannotator-tui.version and `version` the set's.
   annotateHeld =
     system: pinned: version:
     t.expect (pinned == version)
@@ -114,8 +112,8 @@ let
     );
 
   # The hooks Pending You's `init` gives Claude Code, `{ event, sub }` in
-  # its order, as its dist/claude.js gives them as text (Task notes 2.1):
-  # each event of HOOKS, then each of PERMISSION_HOOKS.
+  # its order, as its dist/claude.js gives them as text: each event of
+  # HOOKS, then each of PERMISSION_HOOKS.
   ownHooks =
     text:
     let
@@ -164,8 +162,8 @@ let
         "packages.${system}.boomdrive-claude-plugins' pendingyou plugin holds no ${hook.event} hook running ${hook.sub}, which Pending You's init gives Claude Code"
     ) own;
 
-  # The plugin's hooks, as the spec gives them: each event's groups, each
-  # a subcommand and its matcher.
+  # The plugin's hooks: each event's groups, each a subcommand and its
+  # matcher.
   expectedHooks = {
     SessionStart = [ { sub = "pickup"; } ];
     UserPromptSubmit = [ { sub = "handoff"; } ];
@@ -338,8 +336,8 @@ in
         packages.plannotator-tui.version
   );
 
-  # Every plugin a tool of the set ships, beside the companions' (record
-  # 0044 as amended on 2026-11-18), each at its tool's version.
+  # Every plugin a tool of the set ships, beside the companions', each at
+  # its tool's version (plugins-come-from-the-tools-flake).
   "The marketplace's plugins" = each (
     system: packages:
     let
@@ -413,8 +411,8 @@ in
           "compact"
         ];
 
-  # The wake mod is Pending You's folder's (record 0044, point 5): the
-  # plugin holds none, and its hooks name no module.
+  # The wake mod is Pending You's folder's: the plugin holds none, and
+  # its hooks name no module.
   "No wake mod in the plugin" = each (
     system: packages:
     let

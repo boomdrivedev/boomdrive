@@ -1,9 +1,10 @@
-# The binary-cache spec over the workflow's text (design Decision 5; Task
-# notes 7.2): .github/workflows/cache.yml read line by line, as yamlfmt
-# lays it out, beside the flake's packages and nixConfig, each job by its
-# own lines and steps, and the booted-system spec's job, the boot (design
-# Decision 10 of the change a-booted-nixos-system-proves-the-set). GitHub
-# runs it; the gate holds what it says.
+# The cases over the workflow that fills the family's cache
+# (the-set-reaches-a-host-from-the-familys-cache):
+# .github/workflows/cache.yml read line by line, as yamlfmt lays it out,
+# beside the flake's packages and nixConfig, each job by its own lines
+# and steps, and the boot's job
+# (the-boot-starts-a-place-before-a-set-reaches-a-box). GitHub runs it;
+# the gate holds what it says.
 t:
 let
   inherit (t) lib;
@@ -103,8 +104,8 @@ let
     builtins.match "https://([a-z0-9-]+)\\.cachix\\.org" (head t.flake.nixConfig.extra-substituters)
   );
 
-  # Each system's hosted runner, as the spec names it, and the matrix's
-  # systems, each with the runner on the line after it.
+  # Each system's hosted runner, and the matrix's systems, each with the
+  # runner on the line after it.
   runners = {
     x86_64-linux = "ubuntu-24.04";
     aarch64-linux = "ubuntu-24.04-arm";
@@ -112,8 +113,7 @@ let
   };
   given = builtins.attrNames t.outputs.packages;
 
-  # What the binary-cache spec names each system's job building and
-  # pushing.
+  # The packages each system's job builds and pushes.
   pushed = [
     "boomdrive"
     "boomdrive-launcher"
@@ -150,8 +150,8 @@ let
   );
   systemsNamed = captures systemLine buildJob;
 
-  # The x64 image's trees that no package's build uses (record 0020 as
-  # amended on 2026-11-13), each a line of the step's `rm -rf`.
+  # The x64 image's trees that no package's build uses, each a line of
+  # the step's `rm -rf`, so the build has room.
   freed = [
     "/usr/local/lib/android"
     "/usr/share/dotnet"
@@ -182,8 +182,7 @@ let
   serviceAccountToken = ".*\\$\\{\\{ secrets\\.OP_SERVICE_ACCOUNT_TOKEN }}.*";
   cacheToken = ".*\\$\\{\\{ steps\\.cachix-token\\.outputs\\.CACHIX_AUTH_TOKEN }}.*";
 
-  # The boot's steps (booted-system spec; design Decision 7 of the change
-  # a-booted-nixos-system-proves-the-set).
+  # The boot's steps.
   bootSteps = stepsOf bootJob;
   bootStepAt = stepAtIn bootSteps;
   bootStepOf = stepOfIn bootSteps;
@@ -237,10 +236,9 @@ in
       && lib.last freeScript == "          df -h /"
     ) "the step does not say the free space of / before and after";
 
-  # The cache is built once for each release, from its tag (the change
-  # boomdrives-cache-is-built-once-for-each-release): no push of a branch,
-  # main's among them, runs it, so a release never waits behind a second
-  # build of the same commit.
+  # The cache is built once for each release, from its tag: no push of a
+  # branch, main's among them, runs it, so a release never waits behind a
+  # second build of the same commit.
   "A branch's push" =
     t.expect (
       captures "  ([a-z_]+):.*" on == [
@@ -256,9 +254,7 @@ in
         "the push's tags are ${toString (itemsOf "    " "tags" on)}, not v* alone";
 
   # Each system's job builds every package the flake gives for it, the
-  # runner's and its tools' among them, crew's companions with the rest
-  # (design Decisions 1 and 6 of the change
-  # crews-companions-come-with-the-flake).
+  # runner's and its tools' among them, crew's companions with the rest.
   "The runner is pushed with its tools" =
     lib.concatMap (
       system:
@@ -330,10 +326,9 @@ in
     ) "a step echoes a token"
     ++ t.expect (!has ".*CACHIX_AUTH_TOKEN.*" bootJob) "the boot is given CACHIX_AUTH_TOKEN";
 
-  # The booted-system spec's job (design Decision 7 of the change
-  # a-booted-nixos-system-proves-the-set): the boot at every run, on its
-  # own, setting up the family's cache to read alone, and building the
-  # flake's boot with its log.
+  # The boot's job: the boot at every run, on its own, setting up the
+  # family's cache to read alone, and building the flake's boot with its
+  # log.
   "The boot's job" =
     t.expect (bootJob != [ ]) "the workflow has no job boot"
     ++ t.expect (has "    name: boot \\(aarch64-linux\\)" bootJob) "the job boot is not named boot (aarch64-linux)"

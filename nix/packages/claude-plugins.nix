@@ -1,19 +1,13 @@
 # The set's marketplace of Claude Code plugins, every plugin a tool of
-# the set ships but boom's, named `boomdrive` (record 0044, points 1, 2, 4
-# and 5, and its amendments of 2026-11-13 and 2026-11-18; design Decision
-# 5 of the change crews-companions-come-with-the-flake, design Decision 4
-# of the change timber-comes-with-boomdrives-flake, and the design of the
-# fix the-sets-marketplace-holds-every-tools-claude-code-plugins): one folder
-# of regular files, never a link into the store (record 0022 as amended
-# on 2026-11-11), from which Claude Code's own commands install each
-# plugin. Nothing is compiled. It holds:
+# the set ships but boom's, named `boomdrive`: one folder of regular
+# files, never a link into the store, from which Claude Code's own
+# commands install each plugin. Nothing is compiled. It holds:
 #
 # - `pendingyou`: Pending You's hooks and its skill, and no wake mod, which
-#   is Pending You's folder's, loaded from there (record 0044, point 5),
-#   and no MCP server, since Claude Code renames a plugin's server and
-#   Pending You's hooks and words call `mcp__pendingyou__*`. Each hook runs
-#   the launcher in Pending You's folder by the session's `HOME`, so one
-#   marketplace serves every host.
+#   is Pending You's folder's, loaded from there, and no MCP server, since
+#   Claude Code renames a plugin's server and Pending You's hooks and words
+#   call `mcp__pendingyou__*`. Each hook runs the launcher in Pending You's
+#   folder by the session's `HOME`, so one marketplace serves every host.
 # - each other plugin, `copied` below, copied whole from the tool's own
 #   flake's build where it builds the plugin, crew's, and otherwise from
 #   the source the set builds the tool from: Plannotator's `apps/hook`, as
@@ -30,8 +24,8 @@
 # boom's own module links it in the system profile and puts it on each
 # login's CLAUDE_CODE_PLUGIN_DIRS, where the host turns boom on, with the
 # runner or without, so one installer loads it, beside the boom of its
-# release (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands;
-# design Decision 4 of the change the-set-turns-boom-on-with-its-own-switch).
+# release
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
 #
 # Pending You's skill, `skill`, is nix/packages/pendingyou-skill.md: the
 # text https://www.pendingyou.com/skill-stub.md served on 2026-11-11,

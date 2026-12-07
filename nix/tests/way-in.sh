@@ -1,18 +1,15 @@
 #!/bin/sh
-# The way in's cases (design Decision 8 of the change
-# herdr-and-ghostty-come-with-the-flake-and-an-app-opens-the-agents, and
-# Decision 7 of the change each-drive-opens-from-the-launcher), which
-# nix/check.sh test runs beside the evaluated ones: each runs
-# nix/packages/launcher.sh by sh in a scratch folder of its own, with a
-# scratch HOME and stubs of flume, osascript, uname and id that record
-# their calls. The launcher puts the host's profiles ahead of its PATH,
-# where a host that takes the flake has a Flume of its own, so each stub is
-# reached through a function of its name, which sh finds before PATH, and
-# no real Flume or osascript runs. The stubs answer from the case's folder:
-# id the user in `user`, alice unless it says another; uname the system in
-# `system`; and flume the words in `words`, exiting with the status in
-# `status`. It prints each failure as one line, nix: <case>: <what>, and
-# nothing where every case holds.
+# The way in's cases, which nix/check.sh test runs beside the evaluated
+# ones: each runs nix/packages/launcher.sh by sh in a scratch folder of its
+# own, with a scratch HOME and stubs of flume, osascript, uname and id that
+# record their calls. The launcher puts the host's profiles ahead of its
+# PATH, where a host that takes the flake has a Flume of its own, so each
+# stub is reached through a function of its name, which sh finds before
+# PATH, and no real Flume or osascript runs. The stubs answer from the
+# case's folder: id the user in `user`, alice unless it says another; uname
+# the system in `system`; and flume the words in `words`, exiting with the
+# status in `status`. It prints each failure as one line, nix: <case>:
+# <what>, and nothing where every case holds.
 set -eu
 
 launcher=$(cd "$(dirname "$0")/../packages" && pwd)/launcher.sh

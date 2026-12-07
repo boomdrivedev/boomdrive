@@ -1,10 +1,9 @@
-# The service-modules spec's cases on each kept repository's clone folder
-# (the change the-set-states-the-runners-folders, design Decisions 1 to
-# 6): the rule of nix/modules/clone-dir.nix held to each row of
+# The cases on each kept repository's clone folder: the rule of
+# nix/modules/clone-dir.nix held to each row of
 # nix/tests/clone-dirs.json, which the runner's own test holds its
 # `clone::container` to, and `services.boomdrive.cloneDirs` read from
-# each platform's system. A case the spec runs on either platform is a
-# case on each, named for its platform.
+# each platform's system. A case that holds on either platform is a case
+# on each, named for its platform.
 t:
 let
   inherit (t) lib;

@@ -1,15 +1,13 @@
-# The service-modules spec's cases on the host's check caches (design
-# Decisions 3 to 6 of the change
-# an-agents-checks-share-the-hosts-caches-with-the-merge-queue, and
-# Decisions 1 to 3 of the change
-# the-places-cache-server-sees-the-queues-writes): the switch,
+# The cases on the host's check caches
+# (the-set-keeps-the-hosts-check-caches,
+# a-places-checks-share-the-hosts-caches-with-the-merge-queue): the switch,
 # `services.boomdrive.caches.enable`, the caches' folder, the two compiler
 # cache servers' jobs, the places' server's refresh, sluice's `[[caches]]`
 # entries and the refusal of a host's own entry for them and the login
 # lines with rustc's wrapper, read from each platform's system, none of
 # them with the switch off, and README's example of them,
-# examples/caches.nix. Each case runs on nix-darwin and on NixOS, unless
-# it names a platform. caches-refresh.sh holds the refresh's own cases.
+# examples/caches.nix. Each case runs on nix-darwin and on NixOS, unless it
+# names a platform. caches-refresh.sh holds the refresh's own cases.
 t:
 let
   inherit (t) lib outputs;
@@ -136,8 +134,7 @@ let
       "the ${platform} system's services.boomdrive.caches.dir is ${builtins.toJSON read}, not ${expected}";
 
   # A folder whose places' socket's path is 104 bytes, one more than a
-  # socket's path holds, and a folder named by a relative path (design
-  # Decision 6).
+  # socket's path holds, and a folder named by a relative path.
   tooDeep =
     platform:
     { system, home, ... }:
@@ -177,7 +174,7 @@ let
       };
 
   # The `SCCACHE_` variables of a server on the socket `socket` in the mode
-  # `mode`, with `more` (design Decision 3).
+  # `mode`, with `more`.
   serverOf =
     dir: socket: mode: more:
     {
@@ -256,8 +253,7 @@ let
       job != null && job.unit.serviceConfig.Restart or null == "always"
     ) "the NixOS system's boomdrive-sccache-queue is not restarted always";
 
-  # The places' server, twice the queue's size (Decision 3 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # The places' server, twice the queue's size.
   places =
     platform:
     { system, dir, ... }:
@@ -267,8 +263,7 @@ let
 
   # The places' server's refresh in `evaluated`, as each platform declares
   # it, or null where it declares none: its unit, its timer on NixOS and
-  # its program (Decision 1 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # its program.
   refreshJobOf =
     platform: evaluated:
     let
@@ -366,8 +361,7 @@ let
   # it, or the string "unread".
   cachesOf = readOf (config: config.services.sluice.settings.caches);
 
-  # The set's two entries, as sluice's module merges them (design Decision
-  # 5).
+  # The set's two entries, as sluice's module merges them.
   compilerOf = evaluated: dir: {
     dir = "${dir}/sccache";
     socket = "${dir}/sccache-queue.sock";
@@ -439,8 +433,8 @@ let
       builtins.isList read && builtins.length read == 3
     ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
 
-  # A host's own entry whose `env` sets `variable`, refused with the
-  # caches on (design Decision 5).
+  # A host's own entry whose `env` sets `variable`, refused with the caches
+  # on.
   ownEntry = variable: {
     dir = "/home/alice/.cache/own";
     env.${variable} = "own";
@@ -474,7 +468,8 @@ let
       read == expected
     ) "${what} has sluice caches ${builtins.toJSON read}, not its own entry alone";
 
-  # README's example, beside the set's modules (record 0049).
+  # README's example, beside the set's modules
+  # (an-example-a-test-checks-is-a-file-of-its-own).
   example =
     platform:
     {
@@ -514,10 +509,9 @@ let
     ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
 
   # The login lines in `evaluated`'s `environment.extraInit`: the four
-  # variables caches.sh reads, then its text (design Decision 4). rustc's
-  # wrapper that they name runs the package's sccache while it holds the
-  # places' lock shared, closing the lock's descriptor in sccache (Decision
-  # 2 of the change the-places-cache-server-sees-the-queues-writes).
+  # variables caches.sh reads, then its text. rustc's wrapper that they
+  # name runs the package's sccache while it holds the places' lock shared,
+  # closing the lock's descriptor in sccache.
   inLogins =
     platform:
     {

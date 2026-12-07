@@ -1,5 +1,5 @@
-# The family-packages spec's cases on the flake's package set (design
-# Decisions 2 and 3), for each system the flake gives.
+# The cases on the flake's package set, for each system the flake gives
+# (the-flakes-set-is-each-tool-at-a-release-tag).
 t:
 let
   inherit (t)
@@ -48,8 +48,8 @@ let
     ) "packages.${system}.${tool}-herdr-plugin rewrites the plugin's files";
 
   # The set's herdr against the herdr Flume's tree pins and each plugin's
-  # floor (design Decision 1): `pinned` and `herdr` are versions, and
-  # `plugins` maps a plugin's name to its manifest's `min_herdr_version`.
+  # floor: `pinned` and `herdr` are versions, and `plugins` maps a
+  # plugin's name to its manifest's `min_herdr_version`.
   herdrHeld =
     {
       pinned,
@@ -82,8 +82,8 @@ let
     in
     if builtins.length found == 1 then builtins.head found else null;
 
-  # The set's worktrunk against the worktrunk sluice's tree pins (design
-  # Decision 1): `pinned` and `worktrunk` are versions.
+  # The set's worktrunk against the worktrunk sluice's tree pins:
+  # `pinned` and `worktrunk` are versions.
   worktrunkHeld =
     { pinned, worktrunk }:
     t.expect (worktrunk == pinned)
@@ -122,8 +122,7 @@ let
       null;
 
   # The release a Rex URL names, the last part of its path without
-  # `.tar.gz`: `0.1.0-preview.14` of Rex's release's own URL (design
-  # Decision 2 of the change the-set-carries-rex-matched-to-flume).
+  # `.tar.gz`: `0.1.0-preview.14` of Rex's release's own URL.
   releaseOf = url: lib.removeSuffix ".tar.gz" (lib.last (lib.splitString "/" url));
 
   # A system's Rex against the release its URL names: `version` is the
@@ -135,8 +134,7 @@ let
     ) "packages.${system}.rex says ${version}, not ${releaseOf url}, the release ${url} names";
 
   # The Rex flake.nix names and the lock locks, and the one Flume's
-  # devenv.lock locks at the tag the lock names for Flume (design Decision
-  # 3 of the change the-set-carries-rex-matched-to-flume): `named` is
+  # devenv.lock locks at the tag the lock names for Flume: `named` is
   # flake.nix's URL, `locked` the lock's node's `locked`, and `flumes`
   # Flume's devenv.lock's node, whose `original` is devenv.yaml's URL.
   setsRex = {
@@ -173,18 +171,16 @@ let
   preview19 = rexAt "0.1.0-preview.19" "nineteen";
 
   # A system's Ghostty against the release Flume's ghostty window profile
-  # was checked against (Flume's statement, C.8; design Decision 2). Flume's
-  # tree pins no Ghostty to read, so the constant moves only with a check
-  # of Flume's profile.
+  # was checked against. Flume's tree pins no Ghostty to read, so the
+  # constant moves only with a check of Flume's profile.
   checked = "1.4.0";
   ghosttyHeld =
     system: package:
     t.expect (package.version == checked)
       "packages.${system}.ghostty is Ghostty ${package.version}, not ${checked}, the release Flume's window profile was checked against";
 
-  # The set's portless against its tag (design Decision 1): `version` is
-  # the package's, read from its tagged tree, and `locked` the lock's tag
-  # without the v.
+  # The set's portless against its tag: `version` is the package's, read
+  # from its tagged tree, and `locked` the lock's tag without the v.
   portlessHeld =
     system: version: locked:
     t.expect (version == locked) "packages.${system}.portless says ${version}, not its tag's ${locked}";
@@ -224,8 +220,9 @@ in
   );
 
   # The runner's version is its tree's, Cargo.toml's under
-  # [workspace.package]: 0.0.0 at a commit of main, and the release's at
-  # its tag, whose release commit writes it (record 0024, core.48).
+  # [workspace.package]: 0.0.0 at a commit of main
+  # (main-names-version-0-0-0), and the release's at its tag, whose
+  # release commit writes it (a-release-tags-a-release-commit-off-main).
   "The runner at its tree's version" = each (
     system: packages:
     let
@@ -269,7 +266,8 @@ in
     ) (builtins.attrNames runnerCrates);
 
   # Flume's flake builds Flume's tagged tree, which carries its version
-  # (design Decision 3): the set's Flume is that package, unchanged.
+  # (a-build-takes-its-version-from-its-tree): the set's Flume is that
+  # package, unchanged.
   "Flume through its own flake" = each (
     system: packages:
     let
@@ -286,7 +284,8 @@ in
   );
 
   # sluice's flake builds sluice's tagged tree, which carries its version
-  # (sluice's record 0111): the set's sluice is that package, unchanged.
+  # (a-build-takes-its-version-from-its-tree): the set's sluice is that
+  # package, unchanged.
   "sluice through its own flake" = each (
     system: packages:
     let
@@ -303,8 +302,7 @@ in
   );
 
   # crew's tree carries its version, plugin/release.json, so the set's
-  # crew is crew's flake's own package, unchanged, as Flume's is (the
-  # change the-sets-crew-pin-takes-its-new-names, design Decision 2).
+  # crew is crew's flake's own package, unchanged, as Flume's is.
   "crew through its own flake" = each (
     system: packages:
     let
@@ -337,7 +335,7 @@ in
 
   # worktrunk's flake gives its build its commit's short revision as its
   # git describe, and the set gives it its tag, as worktrunk's release
-  # build gets it (design Decision 2).
+  # build gets it.
   "worktrunk through its own flake" = each (
     system: packages:
     let
@@ -364,9 +362,8 @@ in
   );
 
   # timber's flake builds timber's tagged tree, which carries its version
-  # (timber's record 0031): the set's timber is its flake's `default`,
-  # unchanged (the change timber-comes-with-boomdrives-flake, design
-  # Decision 2).
+  # (a-build-takes-its-version-from-its-tree): the set's timber is its
+  # flake's `default`, unchanged.
   "timber through its own flake" = each (
     system: packages:
     let
@@ -385,9 +382,7 @@ in
 
   # boom's flake builds boom's tagged tree, which carries its version
   # (a-build-takes-its-version-from-its-tree): the set's boom is its
-  # flake's own, unchanged (the-flakes-set-is-each-tool-at-a-release-tag;
-  # design Decisions 1 and 7 of the change
-  # the-set-turns-boom-on-with-its-own-switch).
+  # flake's own, unchanged (the-flakes-set-is-each-tool-at-a-release-tag).
   "boom through its own flake" = each (
     system: packages:
     let
@@ -488,8 +483,7 @@ in
       ]
     ) "a worktrunk 0.80.0 beside sluice's pin of 0.81.0 gives ${builtins.toJSON found}";
 
-  # Rex's flake packages Rex's release binary, its version its release's
-  # (design Decision 2 of the change the-set-carries-rex-matched-to-flume):
+  # Rex's flake packages Rex's release binary, its version its release's:
   # the set's Rex is that package, unchanged.
   "Rex through its own flake" = each (
     system: packages:
@@ -605,7 +599,7 @@ in
     ) "a portless 0.17.1 under the lock's tag v0.17.0 gives ${builtins.toJSON found}";
 
   # Under pnpm 11 the fetch holds every platform's optional packages, so
-  # its one hash is every system's (design Decision 3).
+  # its one hash is every system's.
   "One fetch for every system" =
     let
       fetches = map (system: (portlessOf system).pnpmDeps) systems;
@@ -634,8 +628,8 @@ in
       "packages.${system}.portless runs on ${(portlessOf system).node.name}, not the flake's nixpkgs' nodejs_24"
   ) systems;
 
-  # git is the host's own (records 0012 and 0023): portless's PATH is
-  # given the flake's openssl, procps, which and hostname alone.
+  # git is the host's own: portless's PATH is given the flake's openssl,
+  # procps, which and hostname alone.
   "portless runs the host's git" = lib.concatMap (
     system:
     let
@@ -658,9 +652,9 @@ in
   "sluice's plugin moves with sluice" = each (pluginOf "sluice");
   "timber's plugin moves with timber" = each (pluginOf "timber");
 
-  # The family-packages spec's "The plugins in one package": linkFarm's
-  # entries, each its path under the package and what it links, are the
-  # two plugins and nothing else, so no bin is there to clash in a profile.
+  # The set's herdr plugins in one package: linkFarm's entries, each its
+  # path under the package and what it links, are the two plugins and
+  # nothing else, so no bin is there to clash in a profile.
   "The set's herdr plugins in one package" = each (
     system: packages:
     let

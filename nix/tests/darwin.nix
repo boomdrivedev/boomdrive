@@ -1,7 +1,6 @@
-# The service-modules spec on nix-darwin (design Decisions 10 and 11): the
-# module evaluated in a system of aarch64-darwin whose primary user is
-# alice, at /Users/alice, its agent read key by key, and the system
-# profile.
+# The cases on the module on nix-darwin: the module evaluated in a system
+# of aarch64-darwin whose primary user is alice, at /Users/alice, its
+# agent read key by key, and the system profile.
 t:
 let
   inherit (t) lib;
@@ -18,8 +17,7 @@ let
   # What the shell runs first: it waits for the store's volume, then
   # chooses the signed copy or the package's own runner, each branch
   # handing the job's process to the runner by exec, so a stop's signal
-  # reaches it (the change the-runners-macos-grant-outlasts-a-new-build,
-  # design Decision 5).
+  # reaches it.
   wait = "/bin/wait4path /nix/store && ";
   # The words of the line's `then` and `else` branches, after their exec,
   # or "" where the line has no such branch.
@@ -178,8 +176,7 @@ let
     evaluated:
     builtins.unsafeDiscardStringContext evaluated.config.system.activationScripts.postActivation.text;
   # As root, with the operating system's folders alone on PATH, the System
-  # keychain, the signed copy's folder and the package's runner (the change
-  # the-runners-macos-grant-outlasts-a-new-build, design Decision 6).
+  # keychain, the signed copy's folder and the package's runner.
   signing = builtins.unsafeDiscardStringContext "/usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/sh ${../modules/activate.sh} sign /Library/Keychains/System.keychain '/Library/Application Support/Boomdrive' ${set.boomdrive}/bin/boomdrive || true";
   signs = text: lib.hasInfix "activate.sh sign" text;
   # A system that imports the module with the runner off.

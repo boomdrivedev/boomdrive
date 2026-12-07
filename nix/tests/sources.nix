@@ -1,9 +1,8 @@
-# The service-modules spec's cases on crew's source of kinds in Flume's own
-# module (the change the-set-declares-crews-source-to-flume, design
-# Decisions 1 to 6): what the Boomdrive module gives
-# `config.services.flume.sources`, and whether Flume's activation links the
-# source it renders, `flume-source-crew.toml`. Each case runs on nix-darwin
-# and on NixOS, unless it names neither.
+# The cases on crew's source of kinds in Flume's own module
+# (the-module-gives-each-tool-the-settings-the-set-knows): what the
+# Boomdrive module gives `config.services.flume.sources`, and whether
+# Flume's activation links the source it renders, `flume-source-crew.toml`.
+# Each case runs on nix-darwin and on NixOS, unless it names neither.
 t:
 let
   inherit (t) lib outputs;
@@ -59,7 +58,7 @@ let
     };
   };
 
-  # crew's source as the module gives it (design Decision 1).
+  # crew's source as the module gives it.
   crewSource = {
     kinds_dir = "~/.local/share/flume/kinds/crew";
     roles = "~/.local/state/crew/flume/roles.toml";
@@ -120,8 +119,7 @@ let
           builtins.toJSON ((sourcesOf evaluated).crew or null)
         }, not ${builtins.toJSON crewSource}";
 
-  # A host's own kinds folder for crew, at the normal priority (design
-  # Decision 4).
+  # A host's own kinds folder for crew, at the normal priority.
   hostsOwn =
     platform:
     { system, ... }:
@@ -137,7 +135,7 @@ let
 
   # The path crew's own source, at the crew the lock names, gives the line
   # `<prefix> = Path.home() / "<path>"`, as `~/<path>`; null where no line
-  # of it matches (design Decision 5).
+  # of it matches.
   crewSourcePy = builtins.readFile "${t.inputs.crew}/plugin/lib/source.py";
   crewsPath =
     prefix:

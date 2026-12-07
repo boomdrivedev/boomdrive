@@ -1,23 +1,23 @@
-# The binary-cache spec over the flake and the modules (design Decision 4):
-# `nixConfig` names the family's cache alone, the example a host copies to
-# trust it, examples/trust.nix, gives the same two lines (record 0049),
-# and each module, in a system whose
-# `pkgs` carries an overlay of the host's own and with crew on, installs
-# the flake's own packages and adds nothing of the cache's to the host's
-# nix settings. Given a drive, the launcher it installs is the flake's own
-# by its override, its compiled menu the flake's own (design Decision 5 of
-# the change each-drive-opens-from-the-launcher).
+# The cases on the family's cache over the flake and the modules
+# (the-set-reaches-a-host-from-the-familys-cache): `nixConfig` names the
+# family's cache alone, the example a host copies to trust it,
+# examples/trust.nix, gives the same two lines, and each module, in a
+# system whose `pkgs` carries an overlay of the host's own and with crew
+# on, installs the flake's own packages and adds nothing of the cache's to
+# the host's nix settings. Given a drive, the launcher it installs is the
+# flake's own by its override, its compiled menu the flake's own.
 t:
 let
   inherit (t) lib;
   settings = import ./settings.nix;
 
-  # The family's cache, as design Decision 4 names it.
+  # The family's cache, its address and its key.
   substituter = "https://boomdrive.cachix.org";
   key = "boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=";
 
   # The nix settings README shows a host to trust the cache with, whose
-  # example is its own file (record 0049).
+  # example is its own file
+  # (an-example-a-test-checks-is-a-file-of-its-own).
   trusting = (import ./examples/trust.nix).nix.settings;
 
   # The host's own packages under the set's names, so a module that took
@@ -39,9 +39,7 @@ let
     "worktrunk"
   ];
   # The herdr plugins the modules link, in the order linked, Flume's,
-  # sluice's, timber's and, with crew on, crew's companions' (design
-  # Decision 6 of the change crews-companions-come-with-the-flake; design
-  # Decision 7 of the change timber-comes-with-boomdrives-flake).
+  # sluice's, timber's and, with crew on, crew's companions'.
   plugins = [
     "flume-herdr-plugin"
     "sluice-herdr-plugin"

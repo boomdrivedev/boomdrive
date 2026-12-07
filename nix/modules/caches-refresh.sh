@@ -1,7 +1,6 @@
 # shellcheck shell=sh
-# The places' compiler cache server lists the compiler cache again (design
-# Decisions 1 to 3 of the change
-# the-places-cache-server-sees-the-queues-writes;
+# The places' compiler cache server lists the compiler cache again
+# (the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it;
 # a-places-checks-share-the-hosts-caches-with-the-merge-queue). Each
 # platform's job `boomdrive-sccache-places-refresh` runs it every five
 # minutes, as the set's user, by /bin/sh, with five arguments: flock,

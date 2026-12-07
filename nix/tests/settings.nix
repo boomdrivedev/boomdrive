@@ -1,19 +1,20 @@
-# The service-modules spec's three values of services.boomdrive less its
-# `enable`, its `accounts` and `settings`, each rendered to its file under
-# nix/tests/files, and crew's own, by the names of core.41: the accounts
+# Three values of services.boomdrive less its `enable`, its `accounts` and
+# `settings`, each rendered to its file under nix/tests/files, and crew's
+# own, by names of no real host, drive or account
+# (no-private-text-or-real-host-name-in-the-repository): the accounts
 # `own`, `home` and `work`, the drives `home`, `garden`, `away` and
 # `field`, the owner `agentplot`, the state repositories under `example`,
-# and crew's hosts `host-a` and `host-b`. crew's are written
-# by crew's names at the lock's crew, its teams file's version 6 (crew
-# record 0064 as amended on 2026-11-09): its drives keyed by label, each
-# with `runs` and `review`'s `after_changes` and `after_hours`, beside
-# `hosts`, `host-a` and `host-b`, each with its `ssh` name and `kind`.
+# and crew's hosts `host-a` and `host-b`. crew's are written by crew's
+# names at the lock's crew, its teams file's version 6: its drives keyed by
+# label, each with `runs` and `review`'s `after_changes` and `after_hours`,
+# beside `hosts`, `host-a` and `host-b`, each with its `ssh` name and
+# `kind`.
 let
-  # A drive of crew's teams file, services.crew.settings.drives.<label>,
-  # by crew's own keys alone: every key crew's module requires at its tag
-  # (design Decision 5) but its `machine` and `state`, which the set gives
-  # crew from the accounts (the change a-drives-machine-and-state-are-named-once,
-  # design Decision 7). `label` is crew's own, read-only, the drive's name.
+  # A drive of crew's teams file, services.crew.settings.drives.<label>, by
+  # crew's own keys alone: every key crew's module requires at its tag but
+  # its `machine` and `state`, which the set gives crew from the accounts
+  # (the-module-gives-each-tool-the-settings-the-set-knows). `label` is
+  # crew's own, read-only, the drive's name.
   driveOf = label: {
     blueprints = [ "example/blueprints" ];
     session = label;
@@ -103,8 +104,7 @@ in
 {
   inherit crew;
 
-  # The file `boomdrive setup` writes for one account's drive under crew
-  # (design Decision 6 of the change a-persons-drive-is-set-up-by-one-command):
+  # The file `boomdrive setup` writes for one account's drive under crew:
   # the account `own`'s drive `home`, crew's `host` and the drive's one
   # partition, and nothing else set, which setup's own test holds setup's
   # file to past its first line.
@@ -237,8 +237,7 @@ in
   # elsewhere beside the account `own`, naming the state repository
   # `example/state`, whose drive `home`, naming no machine, keeps
   # agentplot's flume; it goes with crewElsewhere, which sets up `away`
-  # alone (the change crew-runs-only-the-drives-set-up-for-it, design
-  # Decision 5).
+  # alone.
   elsewhereHome = elsewhere // {
     accounts = elsewhere.accounts // {
       own = {
@@ -265,8 +264,7 @@ in
   # repository `example/state`, whose drive `home` keeps agentplot's flume,
   # and the account `work`, naming no state repository, whose drive `field`
   # keeps agentplot's sluice; it goes with crewKeys, which sets up `home`
-  # alone (the change crew-runs-only-the-drives-set-up-for-it, design
-  # Decision 5).
+  # alone.
   reading = {
     accounts = {
       own = {

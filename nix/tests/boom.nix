@@ -1,9 +1,7 @@
-# The family-packages spec's cases on boom's Claude Code plugin in the set
-# (design Decisions 1 and 7 of the change
-# the-set-turns-boom-on-with-its-own-switch), for each system the flake
-# gives: "boom's plugin from boom's pin" and "A plugin other than its
-# boom". The plugin is boom's flake's own, from the tag the set's boom is
-# of, at boom's version (plugins-come-from-the-tools-flake;
+# The cases on boom's Claude Code plugin in the set, for each system the
+# flake gives: boom's plugin from boom's pin, and a plugin other than its
+# boom. The plugin is boom's flake's own, from the tag the set's boom is of,
+# at boom's version (plugins-come-from-the-tools-flake;
 # a-boom-release-is-a-tag-on-a-release-commit-and-its-flake-gives-boom-and-its-plugin-at-one-version).
 # Each case reads the packages' versions and paths and builds nothing.
 t:

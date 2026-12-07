@@ -1,8 +1,7 @@
-# The family-packages spec's cases on each tool's version and least version
-# (design Decision 5 of the change a-set-release-names-each-tools-version;
-# each-release-names-each-tools-least-version): the flake's lib.versions of
-# each system against the set's packages and nix/least-versions.nix. Each
-# case reads the packages' versions and builds nothing.
+# The cases on each tool's version and least version
+# (each-release-names-each-tools-least-version): the flake's lib.versions
+# of each system against the set's packages and nix/least-versions.nix.
+# Each case reads the packages' versions and builds nothing.
 t:
 let
   inherit (t) lib outputs;
