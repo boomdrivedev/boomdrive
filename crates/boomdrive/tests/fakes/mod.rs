@@ -783,7 +783,13 @@ impl FakeClones {
 
     /// `address` named, its clone not yet made.
     pub fn not_yet(&self, address: &str) {
-        self.keep(address, Keeping::NotYet, "home");
+        self.not_yet_in(address, "home");
+    }
+
+    /// `address` named by the drive `drive`, its clone not yet made, as
+    /// [`FakeClones::not_yet`] names one.
+    pub fn not_yet_in(&self, address: &str, drive: &str) {
+        self.keep(address, Keeping::NotYet, drive);
     }
 
     /// `address` named no more, as a configuration that drops it: a clone
