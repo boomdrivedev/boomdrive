@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "13:landed", "readers": ["change/the-runner-reports-the-cloud-drive-each-configured-drive-goes-to"], "message": "[sluice] #13 landed on bolt/the-runner-reports-each-drives-cloud-drive as 1c83424.", "recorded_at": "2026-12-07T22:14:13Z", "expires_at": "2026-12-14T22:14:13Z"}
+{"format": "weir-handover/1", "key": "13:landed", "reader": "change/the-runner-reports-the-cloud-drive-each-configured-drive-goes-to", "by": "inbox", "at": "2026-12-07T22:15:37Z"}
+{"format": "weir-confirmation/1", "key": "13:landed", "reader": "change/the-runner-reports-the-cloud-drive-each-configured-drive-goes-to", "at": "2026-12-07T22:15:50Z"}
+{"format": "weir-known/1", "reader": "change/the-runner-reports-the-cloud-drive-each-configured-drive-goes-to", "known_at": "2026-12-07T22:15:50Z"}
