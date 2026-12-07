@@ -88,6 +88,15 @@ Considered and not taken:
 1. Reading hyper's features with `cargo metadata` in the test. The test would run cargo, which needs the registry or a vendored copy wherever the suite runs, the flake's build among them.
 2. Dropping hyper from the check. A crate that serves through hyper would then pass.
 
+### Decision 7: The runner's parts test moves its clock only once a pass has set when its next is due
+
+The whole checks find `tests/parts.rs`'s `each_part_on_its_own_timer` waiting out its patience under load. The test moved the paused clock as soon as `work`'s report was taken, but `work`'s pass sets its next pass from its end, which it reads after the report: under load it read its end after the clock had moved, and its hastened pass fell past the five seconds the test moved. Its lease also expired eight seconds on by the wall clock, which a start that slow lapses. The test now holds `home`'s first pull until `work`'s pass has ticked its inbox, which a control pass does once it has set when its next pass is due, and moves the clock only then. The lease expires an hour on and `poll_interval` is two hours, so `work`'s next pass comes by half an hour and `home`'s at two hours. The runner does not change (`a-gate-test-asserts-no-real-time-bound`).
+
+Considered and not taken:
+
+1. A signal in the runner that a part waits. The tick already follows the setting of the due, and the runner would carry the signal for a test alone.
+2. A real-time wait before the clock moves. A load can outlast any such wait, which is the bound the claim forbids.
+
 ## Risks / Trade-offs
 
 - [crew does not read `drive.rec` until it holds the descriptor] → The file is the runner's report and is ready for crew to read. Until crew's change lands, crew reads the branch as before.
