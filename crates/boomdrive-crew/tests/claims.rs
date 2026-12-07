@@ -1,7 +1,7 @@
 //! A launch naming no host, claimed on the runner's own branch before it
-//! is given, and given only once no other runner's branch answers it
-//! (design Decision 18; Task notes 8.5). Two implementations, `host-a` and
-//! `host-b`, run over one bare state repository.
+//! is given, and given only once no other runner's branch answers it. Two
+//! implementations, `host-a` and `host-b`, run over one bare state
+//! repository.
 
 mod common;
 
@@ -103,10 +103,10 @@ fn claimed_alone() {
     );
 }
 
-/// The crew-control-plane spec's "A claim names the drive's
-/// repositories": the claim's write makes `home/runner/host-a`, holding
-/// request 20's claim and a `repositories.rec` naming the drive `home`'s
-/// `example/crew` with its folder (design Decision 3).
+/// A claim names the drive's repositories: the claim's write makes
+/// `home/runner/host-a`, holding request 20's claim and a
+/// `repositories.rec` naming the drive `home`'s `example/crew` with its
+/// folder.
 #[test]
 fn a_claim_names_the_drives_repositories() {
     let state = State::new();
@@ -127,11 +127,10 @@ fn a_claim_names_the_drives_repositories() {
     );
 }
 
-/// The crew-control-plane spec's "A launch in a repository another drive
-/// keeps": a launch of `home` naming no host whose `Repo` the drive
-/// `work` keeps is still claimed and given where the hello's
-/// repositories, every drive's, name it, and `home`'s `repositories.rec`
-/// names `home`'s `example/crew` alone (design Decisions 4 and 5).
+/// A launch in a repository another drive keeps: a launch of `home`
+/// naming no host whose `Repo` the drive `work` keeps is still claimed
+/// and given where the hello's repositories, every drive's, name it, and
+/// `home`'s `repositories.rec` names `home`'s `example/crew` alone.
 #[test]
 fn a_launch_in_a_repository_another_drive_keeps() {
     let state = State::new();
@@ -333,9 +332,9 @@ fn reporting_20() -> boomdrive_control::Report {
     report
 }
 
-/// The crew-control-plane spec's "A repository draining": a launch no
-/// runner answers, in a repository the hello names only as drained, is
-/// given nothing, and nothing of it written (record 0021).
+/// A repository draining: a launch no runner answers, in a repository the
+/// hello names only as drained, is given nothing, and nothing of it
+/// written.
 #[test]
 fn an_unanswered_launch_in_a_repository_draining() {
     let state = State::new();
@@ -351,10 +350,10 @@ fn an_unanswered_launch_in_a_repository_draining() {
     assert!(said.lines().is_empty(), "{:?}", said.lines());
 }
 
-/// The crew-control-plane spec's "A launch answered in a repository
-/// draining": a launch this host's branch, or the runner's report,
-/// answers is given at the address of the repository the hello drains,
-/// with an act on it, nothing written and nothing said (record 0021).
+/// A launch answered in a repository draining: a launch this host's
+/// branch, or the runner's report, answers is given at the address of the
+/// repository the hello drains, with an act on it, nothing written and
+/// nothing said.
 #[test]
 fn a_launch_answered_in_a_repository_draining() {
     use boomdrive_control::{ControlPlane, Report};
@@ -384,10 +383,9 @@ fn a_launch_answered_in_a_repository_draining() {
     }
 }
 
-/// The crew-control-plane spec's "A launch answered before its repository
-/// was renamed": a launch the runner answered whose `Repo` the hello
-/// neither keeps nor drains is given nothing, and no old name is matched
-/// to a new one (record 0021).
+/// A launch answered before its repository was renamed: a launch the
+/// runner answered whose `Repo` the hello neither keeps nor drains is
+/// given nothing, and no old name is matched to a new one.
 #[test]
 fn a_launch_answered_before_its_repository_was_renamed() {
     use boomdrive_control::{ControlPlane, Report};
@@ -412,9 +410,9 @@ fn a_launch_answered_before_its_repository_was_renamed() {
     }
 }
 
-/// The crew-control-plane spec's "A launch naming this host in a
-/// repository draining": its `Repo` is resolved among the repositories
-/// the hello keeps, then among those it drains (record 0021).
+/// A launch naming this host in a repository draining: its `Repo` is
+/// resolved among the repositories the hello keeps, then among those it
+/// drains.
 #[test]
 fn a_launch_naming_this_host_in_a_repository_draining() {
     let state = State::new();
@@ -521,9 +519,9 @@ fn an_act_naming_no_host_goes_to_the_runner_holding_its_launch() {
     assert_eq!(ids(&pulled), ["home/21", "home/23"]);
 }
 
-/// The crew-control-plane spec's "A land naming no host, of a launch this
-/// runner holds": host-b holds launch 20, so its land 25 is host-b's;
-/// host-a claims 21 and takes its land 24 (core.53).
+/// A land naming no host, of a launch this runner holds: host-b holds
+/// launch 20, so its land 25 is host-b's; host-a claims 21 and takes its
+/// land 24.
 #[test]
 fn a_land_naming_no_host_goes_to_the_runner_holding_its_launch() {
     let state = State::new();
@@ -552,9 +550,9 @@ fn a_land_naming_no_host_goes_to_the_runner_holding_its_launch() {
     );
 }
 
-/// The crew-control-plane spec's "A confirm naming no host, of a launch
-/// this runner holds": host-b holds launch 20, so its confirm 27 is
-/// host-b's; host-a claims 21 and takes its confirm 26 (core.56).
+/// A confirm naming no host, of a launch this runner holds: host-b holds
+/// launch 20, so its confirm 27 is host-b's; host-a claims 21 and takes
+/// its confirm 26.
 #[test]
 fn a_confirm_naming_no_host_goes_to_the_runner_holding_its_launch() {
     const K1: &str = "change--a/0a1b2c3d/stage/code/1/delivered";
@@ -592,9 +590,9 @@ fn a_confirm_naming_no_host_goes_to_the_runner_holding_its_launch() {
     );
 }
 
-/// The crew-control-plane spec's "A hold naming no host, of a launch this
-/// runner holds": host-b holds launch 20, so its hold 27 is host-b's;
-/// host-a claims 21 and takes its hold 26 (core.59).
+/// A hold naming no host, of a launch this runner holds: host-b holds
+/// launch 20, so its hold 27 is host-b's; host-a claims 21 and takes its
+/// hold 26.
 #[test]
 fn a_hold_naming_no_host_goes_to_the_runner_holding_its_launch() {
     let state = State::new();

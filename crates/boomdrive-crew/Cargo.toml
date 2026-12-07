@@ -9,8 +9,7 @@ publish = false
 doctest = false
 
 [dependencies]
-# The interface it implements, and the one crate that names crew (design
-# Decision 1; core.2).
+# The interface it implements, and the one crate that names crew.
 boomdrive-control = { path = "../boomdrive-control" }
 serde_json.workspace = true
 time.workspace = true
@@ -19,8 +18,7 @@ weir-branch.workspace = true
 weir-capture.workspace = true
 # A state repository's listing run to the family's limit, in a process
 # group of its own, by weir's crate, which weir-branch's fetch and push
-# take too (weir record 0008; record 0042 as amended on 2026-11-11;
-# core.58).
+# take too (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 weir-bounded.workspace = true
 
 [dev-dependencies]

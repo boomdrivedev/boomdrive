@@ -1,9 +1,8 @@
-//! crew's records, read at one tip of a partition's drive branch, and
-//! each runner's branch beside it (design Decision 17): `requests.rec`,
-//! `roles.rec`, `asks.rec` and `plan.rec` at `<label>/main`, through a
-//! bare cache by weir-branch's read; every `<label>/runner/*` the state
-//! repository lists; and each request for this host given as a want under
-//! the lease number 1.
+//! crew's records, read at one tip of a partition's drive branch, and each
+//! runner's branch beside it: `requests.rec`, `roles.rec`, `asks.rec` and
+//! `plan.rec` at `<label>/main`, through a bare cache by weir-branch's
+//! read; every `<label>/runner/*` the state repository lists; and each
+//! request for this host given as a want under the lease number 1.
 
 use crate::ids;
 use crate::records::{self, whole, Sets};
@@ -20,7 +19,7 @@ use weir_branch::{Branch, Tip};
 use weir_capture::rec::Record;
 
 /// Every want crew's implementation gives is under this lease: crew never
-/// moves work once a host's runner holds it (design Decision 17).
+/// moves work once a host's runner holds it.
 pub const LEASE: Lease = Lease {
     number: 1,
     expires: None,
@@ -31,11 +30,12 @@ pub struct Store {
     pub cache: PathBuf,
     pub url: String,
     /// How long one try of its listing may take: thirty seconds, or a
-    /// test's (record 0042).
+    /// test's (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub try_for: Duration,
-    /// The halt its listing, and every read and write of a branch it
-    /// gives, also ends at: the runner's, which the runner's stop sets, or
-    /// one never set (record 0042 as amended on 2026-11-12; core.58).
+    /// The halt its listing, and every read and write of a branch it gives,
+    /// also ends at: the runner's, which the runner's stop sets, or one
+    /// never set
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub halt: Halt,
 }
 
@@ -94,8 +94,7 @@ impl Request {
     }
 
     /// A preview request's key, as crew keys its asks: its `Host`, `Repo`
-    /// and `Revision` as written, where it is a preview naming all three
-    /// (record 0031 as amended on 2026-11-09).
+    /// and `Revision` as written, where it is a preview naming all three.
     pub fn preview_key(&self) -> Option<(&str, &str, &str)> {
         if self.act() != Some("preview") {
             return None;
@@ -135,12 +134,11 @@ impl Main {
         self.dropped.contains(&number)
     }
 
-    /// Whether `request`, a preview request with a key, is crew's newest
-    /// of its `Host`, `Repo` and `Revision`: no request of a higher number
+    /// Whether `request`, a preview request with a key, is crew's newest of
+    /// its `Host`, `Repo` and `Revision`: no request of a higher number
     /// that reads as a preview names the same three. crew's ask of those
-    /// three is its newest preview request of them, so a done ends it
-    /// (record 0031 as amended on 2026-11-09). False where `request` has
-    /// no key.
+    /// three is its newest preview request of them, so a done ends it.
+    /// False where `request` has no key.
     pub fn newest_preview(&self, request: &Request) -> bool {
         let Some(key) = request.preview_key() else {
             return false;
@@ -156,9 +154,8 @@ impl Main {
     /// priority of its launch: no request of a higher number that reads as
     /// a priority names the same `Of`. Each priority sets the launch's
     /// priority whole, and crew appends one at every start or reorder that
-    /// changes it, so a later one makes each earlier one moot (record 0002
-    /// as amended on 2026-11-16). False where `request` does not read as a
-    /// priority.
+    /// changes it, so a later one makes each earlier one moot. False where
+    /// `request` does not read as a priority.
     pub fn newest_priority(&self, request: &Request) -> bool {
         let Some(of) = request.priority_of() else {
             return false;
@@ -173,7 +170,7 @@ impl Main {
     /// `unit/<u>` and `chore/<c>` while the plan holds `Unit: <u>`,
     /// `bolt/<bolt>` and `fix/<bolt>/<name>` while it holds `Bolt: <bolt>`.
     /// A fix of main, a role's work and any other the plan never holds
-    /// always are (record 0031 as amended on 2026-11-09).
+    /// always are.
     pub fn plans(&self, work: Option<&str>) -> bool {
         let parts: Vec<&str> = work.unwrap_or_default().split('/').collect();
         match parts.as_slice() {
@@ -202,10 +199,9 @@ pub struct Runner {
 /// each none where the tip lacks it.
 pub type RunnerFiles = BTreeMap<&'static str, Option<String>>;
 
-/// The runner's files a branch holds. Another runner's
-/// `repositories.rec` is read with its tip but read for nothing, since
-/// crew's implementation never needs where another runner keeps a kit
-/// (the-runner-names-each-repository-it-keeps, design Decision 3).
+/// The runner's files a branch holds. Another runner's `repositories.rec`
+/// is read with its tip but read for nothing, since crew's implementation
+/// never needs where another runner keeps a kit.
 pub const FILES: [&str; 6] = [
     "runner.rec",
     "answers.rec",
@@ -218,9 +214,9 @@ pub const FILES: [&str; 6] = [
 impl Store {
     /// The state repository at `url` through the bare cache `cache`, its
     /// listing stopped at [`weir_bounded::TRY_FOR`], the limit weir-branch
-    /// stops each try of its fetch and push at too (record 0042 as amended
-    /// on 2026-11-11), its halt never set: the runner's is given by the
-    /// part's crew (record 0042 as amended on 2026-11-12).
+    /// stops each try of its fetch and push at too, its halt never set: the
+    /// runner's is given by the part's crew
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn new(cache: PathBuf, url: String) -> Store {
         Store {
             cache,
@@ -233,8 +229,8 @@ impl Store {
     /// The branch `name` of the state repository, carrying the store's
     /// halt, so each try of weir-branch's fetch, listing and push of it,
     /// for a read or a write, ends at the first of its limit and the halt,
-    /// and none begins once the halt is set (weir record 0008 as amended
-    /// 2026-11-12; record 0042 as amended on 2026-11-12; core.58).
+    /// and none begins once the halt is set
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn branch(&self, name: &str) -> Branch {
         Branch::remote(name, &self.cache, &self.url).with_halt(self.halt.clone())
     }
@@ -302,8 +298,8 @@ impl Store {
     /// limit with words that name `git ls-remote`, the state repository's
     /// URL and the limit, and at the halt with words that name the two as
     /// stopped as its caller asked, each after git's last line where git
-    /// wrote one; one begun with the halt set runs no git (record 0042 as
-    /// amended on 2026-11-12; core.58).
+    /// wrote one; one begun with the halt set runs no git
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn hosts(&self, label: &str) -> Result<Vec<String>, String> {
         let prefix = format!("refs/heads/{label}/runner/");
         let mut command = Command::new("git");
@@ -511,15 +507,15 @@ pub fn host_read(host: &str, files: &RunnerFiles) -> Result<Runner, String> {
 /// What of a request crew's implementation cannot read.
 pub type Unreadable = String;
 
-/// Request `request` of partition `label` as a want; or what of it can't
-/// be read. A launch's or a preview's repository is `repository` where one
-/// is given, the address its `Repo` names among those the runner keeps,
-/// else its `Repo` as written. A `preview` is a preview of its `Branch` at
-/// its `Revision`, done where its `Done` says so (design Decision 10;
-/// core.55). A `confirm` confirms each `Delivery`, in the order written,
-/// as its one `Recipient` (core.56). A `hold` holds the move its launch's
-/// place waits on under its `Words` for its `Bound`, in whole seconds
-/// (core.59).
+/// Request `request` of partition `label` as a want; or what of it can't be
+/// read. A launch's or a preview's repository is `repository` where one is
+/// given, the address its `Repo` names among those the runner keeps, else
+/// its `Repo` as written. A `preview` is a preview of its `Branch` at its
+/// `Revision`, done where its `Done` says so. A `confirm` confirms each
+/// `Delivery`, in the order written, as its one `Recipient`. A `hold` holds
+/// the move its launch's place waits on under its `Words` for its `Bound`,
+/// in whole seconds
+/// (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
 pub fn want(label: &str, request: &Request, repository: Option<&str>) -> Result<Want, Unreadable> {
     let id = ids::request(label, request.number);
     let of = || -> Result<Id, Unreadable> {
@@ -567,13 +563,12 @@ pub fn want(label: &str, request: &Request, repository: Option<&str>) -> Result<
                 done: yes_or_no(request, "Done")?,
             }))
         }
-        // A land reads its Of alone, and no other field of it (core.53;
-        // crew record 0056).
+        // A land reads its Of alone, and no other field of it
+        // (a-land-is-flumes-retry-of-the-places-submission).
         Some("land") => act(ActSort::Land),
         // A confirm reads its Of, its one Recipient and each Delivery, in
         // the order written, each as crew wrote it, and no other field of
-        // it (core.56; crew's change crews-role-runs-confirm-what-they-
-        // collect).
+        // it.
         Some("confirm") => {
             let recipient = match request.record.get_all("Recipient").as_slice() {
                 [] => return Err("it names no Recipient".to_string()),
@@ -595,8 +590,7 @@ pub fn want(label: &str, request: &Request, repository: Option<&str>) -> Result<
             })
         }
         // A hold reads its Of, its Words as a retry's are read, and its
-        // Bound in whole seconds, and no other field of it (core.59;
-        // crew's unit a-bolt-waiting-on-the-user-waits-under-words).
+        // Bound in whole seconds, and no other field of it.
         Some("hold") => {
             let words = request.get("Words").ok_or("it names no Words")?;
             let bound = request.get("Bound").ok_or("it names no Bound")?;
@@ -619,8 +613,8 @@ pub fn want(label: &str, request: &Request, repository: Option<&str>) -> Result<
 }
 
 /// A request's want the runner refuses, its words naming what of it can't
-/// be read: an act on a launch that is no launch of the runner's, whose
-/// id says why (design Decision 17).
+/// be read: an act on a launch that is no launch of the runner's, whose id
+/// says why.
 pub fn refused(label: &str, request: &Request, why: &str) -> Want {
     Want::Act(Act {
         id: ids::request(label, request.number),
@@ -705,7 +699,7 @@ fn launch(label: &str, request: &Request, repository: Option<&str>) -> Result<La
 }
 
 /// A repository a launch's `Repo` names, against the addresses the runner
-/// keeps (design Decision 18).
+/// keeps.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Kept {
     /// The address it is, as the runner names it.
@@ -742,8 +736,8 @@ pub fn kept(repo: &str, kept: &[String]) -> Kept {
 }
 
 /// The address a request naming this host's `Repo` names among the
-/// repositories `hello` keeps, else among those it drains, else none, as
-/// a pull resolves it (record 0021).
+/// repositories `hello` keeps, else among those it drains, else none, as a
+/// pull resolves it.
 pub fn resolved(request: &Request, hello: &Hello) -> Option<String> {
     let repo = request.get("Repo")?;
     match kept(repo, &hello.repositories) {
@@ -757,10 +751,10 @@ pub fn resolved(request: &Request, hello: &Hello) -> Option<String> {
 }
 
 /// A `Preview` record of a runner's branch as the runner's answer to
-/// `preview`, the preview its request names, under the lease number 1:
-/// its outcome, text and words as written, and its status the `Status`,
-/// at its `At`, listed as `Listed` says; none where its outcome or time
-/// can't be read (design Decision 10).
+/// `preview`, the preview its request names, under the lease number 1: its
+/// outcome, text and words as written, and its status the `Status`, at its
+/// `At`, listed as `Listed` says; none where its outcome or time can't be
+/// read.
 pub fn previewed(preview: Preview, record: &Record) -> Option<Previewed> {
     let outcome = match record.get("Outcome")? {
         "held" => Outcome::Held,

@@ -1,9 +1,8 @@
 //! The scratch state repository every test of crew's implementation runs
-//! over (design Decision 21): a bare repository in a temporary directory,
-//! its file URL standing in for the state repository, crew's files
-//! committed to it as crew writes them, and each runner's branch read
-//! back. git runs with no system or global configuration of the user's,
-//! and reaches no network.
+//! over: a bare repository in a temporary directory, its file URL
+//! standing in for the state repository, crew's files committed to it as
+//! crew writes them, and each runner's branch read back. git runs with no
+//! system or global configuration of the user's, and reaches no network.
 
 #![allow(dead_code)]
 
@@ -21,16 +20,14 @@ use tempfile::TempDir;
 use weir_bounded::Halt;
 
 /// crew's header of `requests.rec`, as `runner.REQUESTS` holds it at
-/// `the-team-machinery-leaves` (`2b97ee57`), where a launch of a kit's
-/// work names no `Host`, with what crew's unit that moves its previews
-/// onto the runner adds: `preview` among its `Act`s, `Done` a bool, and
-/// `Branch`, `Revision` and `Done` allowed (design Decision 10; Task notes
-/// 6.1), and with what crew's change `crews-role-runs-confirm-what-they-
-/// collect` adds, as crew's main at `fa8501c1` holds it: `confirm` among
-/// its `Act`s, and `Delivery` allowed after `Words`; and with what crew's
-/// unit `a-bolt-waiting-on-the-user-waits-under-words` writes: `hold`
-/// among its `Act`s, `Bound` an int, and `Bound` allowed after `Delivery`
-/// (core.59).
+/// crew's `2b97ee57`, where a launch of a kit's work names no `Host`,
+/// with what crew's unit that moves its previews onto the runner adds:
+/// `preview` among its `Act`s, `Done` a bool, and `Branch`, `Revision`
+/// and `Done` allowed; with what crew adds for a confirm, as crew's main
+/// at `fa8501c1` holds it: `confirm` among its `Act`s, and `Delivery`
+/// allowed after `Words`; and with what crew writes for a hold: `hold`
+/// among its `Act`s, `Bound` an int, and `Bound` allowed after
+/// `Delivery`.
 pub const REQUESTS: &str = "\
 # crew's requests of the runners: a launch of a Flume place for a started
 # bolt's work, a fix or a role's work that lands, or a retry, drop or priority
@@ -210,7 +207,7 @@ pub fn act(
 
 /// A preview request as crew's unit writes one, numbered `n`, of `work`
 /// in `repo`, of `branch` at `revision`, for `host` where one is named,
-/// `Done: yes` where `done` and no `Done` otherwise (Task notes 6.1).
+/// `Done: yes` where `done` and no `Done` otherwise.
 pub fn preview(
     n: u64,
     host: Option<&str>,
@@ -239,10 +236,9 @@ pub fn preview(
 }
 
 /// The fields of crew's `runner.FIELDS`, in its order, with the fields of
-/// a preview after `Base`, as crew's unit writes them (Task notes 6.1), and
-/// a confirm's `Delivery` after `Words`, as crew's main at `fa8501c1`
-/// writes it, and a hold's `Bound` after `Delivery`, as crew's unit
-/// `a-bolt-waiting-on-the-user-waits-under-words` writes it.
+/// a preview after `Base`, as crew's unit writes them, and a confirm's
+/// `Delivery` after `Words`, as crew's main at `fa8501c1` writes it, and
+/// a hold's `Bound` after `Delivery`, as crew writes it.
 const FIELDS: [&str; 26] = [
     "Request",
     "Act",
@@ -407,9 +403,10 @@ impl State {
         self.parts_halted_by(host, partitions, &Halt::default())
     }
 
-    /// crew's implementation on `host` as parts, as [`State::parts`] makes
-    /// them, each given `halt`, as the runner gives its own (record 0042 as
-    /// amended on 2026-11-12), running no command of crew's.
+    /// crew's implementation on `host` as parts, as [`State::parts`]
+    /// makes them, each given `halt`, as the runner gives its own
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds),
+    /// running no command of crew's.
     pub fn parts_halted_by(
         &self,
         host: &str,

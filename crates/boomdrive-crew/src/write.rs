@@ -1,20 +1,17 @@
 //! The runner's branch, `<label>/runner/<host>`, written in crew's formats
-//! by weir-branch's write (design Decision 17): `runner.rec`,
-//! `answers.rec` and `places.rec`, each opening with crew's own
-//! descriptor as `runner.py` holds it at `9913f249`, byte for byte;
-//! `repositories.rec`, under crew's descriptor as `runner.py` holds it at
-//! `323c77fb`, byte for byte, naming each repository the partition's
-//! drive keeps with its clone's folder, at every write of the branch
-//! (the-runner-names-each-repository-it-keeps, design Decisions 3 and 4);
-//! and, where a preview is or was answered, `previews.rec`, under the
-//! descriptor this repository proposes for crew to hold (design Decision
-//! 10; core.55); and, where a place the partition did not lease is or
-//! was given in its drive's repositories, `unleased.rec`, under the
-//! descriptor this repository proposes for crew to hold (record 0054);
-//! each formed from the runner's report, the claims
-//! standing and the drives of the latest hello alone. Nothing is written
-//! when the files' text equals the tip's, and no ref but the runner's
-//! branch is ever pushed, never with force.
+//! by weir-branch's write: `runner.rec`, `answers.rec` and `places.rec`,
+//! each opening with crew's own descriptor as `runner.py` holds it at
+//! `9913f249`, byte for byte; `repositories.rec`, under crew's descriptor
+//! as `runner.py` holds it at `323c77fb`, byte for byte, naming each
+//! repository the partition's drive keeps with its clone's folder, at every
+//! write of the branch; and, where a preview is or was answered,
+//! `previews.rec`, under the descriptor this repository proposes for crew
+//! to hold; and, where a place the partition did not lease is or was given
+//! in its drive's repositories, `unleased.rec`, under the descriptor this
+//! repository proposes for crew to hold; each formed from the runner's
+//! report, the claims standing and the drives of the latest hello alone.
+//! Nothing is written when the files' text equals the tip's, and no ref but
+//! the runner's branch is ever pushed, never with force.
 
 use crate::ids::{self, Named};
 use crate::read::{self, runner_branch, Main, Store};
@@ -66,10 +63,9 @@ pub const RUNS: &str = "\
 %allowed: Address Place At Status Words
 ";
 
-/// crew's descriptor of `repositories.rec`, as crew's `plugin/lib/runner.py`
-/// holds it at crew's `323c77fb`, byte for byte: crew's own, which this
-/// repository copies and changes nothing of
-/// (the-runner-names-each-repository-it-keeps, design Decision 3).
+/// crew's descriptor of `repositories.rec`, as crew's
+/// `plugin/lib/runner.py` holds it at crew's `323c77fb`, byte for byte:
+/// crew's own, which this repository copies and changes nothing of.
 pub const REPOSITORIES: &str = "\
 %rec: Repository
 %doc: A repository the runner keeps on its host: its forge address as its configuration names it, and the folder of its clone, where Flume cuts its places.
@@ -78,9 +74,9 @@ pub const REPOSITORIES: &str = "\
 %allowed: Repository Folder
 ";
 
-/// crew's descriptor of `previews.rec`, as this repository proposes it
-/// for crew's unit that moves its previews onto the runner to hold in
-/// `runner.py` byte for byte (design Decision 10).
+/// crew's descriptor of `previews.rec`, as this repository proposes it for
+/// crew's unit that moves its previews onto the runner to hold in
+/// `runner.py` byte for byte.
 pub const PREVIEWS: &str = "\
 %rec: Preview
 %key: Request
@@ -94,8 +90,7 @@ pub const PREVIEWS: &str = "\
 
 /// The descriptor of `unleased.rec`, as this repository proposes it for
 /// crew to hold: each place in the partition's drive's repositories that
-/// the partition did not lease, by its place, which crew acts on none of
-/// (record 0054; core.10).
+/// the partition did not lease, by its place, which crew acts on none of.
 pub const UNLEASED: &str = "\
 %rec: Unleased
 %key: Place
@@ -138,7 +133,7 @@ impl Texts {
     }
 }
 
-/// The words a claim's answer holds (design Decision 18).
+/// The words a claim's answer holds.
 pub fn claim_words(host: &str) -> String {
     format!("claimed by {host}'s runner; launching once no other runner has claimed it")
 }
@@ -199,10 +194,10 @@ pub fn places_text(places: &BTreeMap<u64, Record>, runs: &BTreeMap<String, Recor
     format!("{places}\n{runs}")
 }
 
-/// `repositories.rec` of `kept`, the repositories of the partition's
-/// drive the runner keeps: one `Repository` each, in the order given, its
-/// address as `Repository` and its clone's container as `Folder`; the
-/// descriptor alone where it keeps none (design Decisions 3 and 4).
+/// `repositories.rec` of `kept`, the repositories of the partition's drive
+/// the runner keeps: one `Repository` each, in the order given, its address
+/// as `Repository` and its clone's container as `Folder`; the descriptor
+/// alone where it keeps none.
 pub fn repositories_text(kept: &[KeptRepository]) -> String {
     let records: Vec<Record> = kept
         .iter()
@@ -222,7 +217,7 @@ pub fn previews_text(previews: &BTreeMap<u64, Record>) -> String {
 }
 
 /// `unleased.rec` of `report`'s unleased places in the repositories of
-/// `kept`, each by its place, in the order of their places (record 0054).
+/// `kept`, each by its place, in the order of their places.
 pub fn unleased_text(report: &Report, kept: &[KeptRepository]) -> String {
     let records: Vec<Record> = report
         .unleased
@@ -243,10 +238,10 @@ pub fn unleased_text(report: &Report, kept: &[KeptRepository]) -> String {
     under(UNLEASED, &records)
 }
 
-/// A preview's record: its request, its outcome, sluice's answer as
-/// carried as its `Text`, sluice's listing as carried as its `Status`
-/// with `Listed`, its `Words`, and its `At`, the status's time where a
-/// status is carried, else the answer's (design Decision 10).
+/// A preview's record: its request, its outcome, sluice's answer as carried
+/// as its `Text`, sluice's listing as carried as its `Status` with
+/// `Listed`, its `Words`, and its `At`, the status's time where a status is
+/// carried, else the answer's.
 fn preview_record(number: u64, previewed: &Previewed) -> Record {
     let mut record = Record::new();
     record.push("Request", number.to_string());
@@ -268,8 +263,7 @@ fn preview_record(number: u64, previewed: &Previewed) -> Record {
 /// The launches of partition `label` whose status `places.rec` holds, as
 /// [`texts`] forms it from `report`: each request launched at a place with
 /// a status, and each role's latest run with a status. The answer to a
-/// report whose branch is written names these taken (design Decision 2;
-/// record 0030 as amended on 2026-11-09).
+/// report whose branch is written names these taken.
 pub fn statuses_held(label: &str, report: &Report) -> BTreeSet<Id> {
     let mut held: BTreeSet<Id> = report
         .launches
@@ -289,18 +283,17 @@ pub fn statuses_held(label: &str, report: &Report) -> BTreeSet<Id> {
     held
 }
 
-/// The files of partition `label` on `host`'s branch, formed from
-/// `report` and the claims standing: one `Answer` per request the report
-/// answers and per claim whose launch it does not, one `Place` per
-/// request launched with a status, and one `Run` per role for its latest
-/// run, by its address in `addresses`; `repositories.rec` of `kept`, the
-/// repositories of the partition's drive the runner keeps; and
-/// `previews.rec`, one `Preview` per preview request the report answers,
-/// where the report holds one, or the descriptor alone where it holds none
-/// and the tip, as `previews_held` says, holds the file; and
-/// `unleased.rec` of each unleased place in `kept`'s repositories, where
-/// the report holds one, or the descriptor alone where the tip, as
-/// `unleased_held` says, holds the file (record 0054).
+/// The files of partition `label` on `host`'s branch, formed from `report`
+/// and the claims standing: one `Answer` per request the report answers and
+/// per claim whose launch it does not, one `Place` per request launched
+/// with a status, and one `Run` per role for its latest run, by its address
+/// in `addresses`; `repositories.rec` of `kept`, the repositories of the
+/// partition's drive the runner keeps; and `previews.rec`, one `Preview`
+/// per preview request the report answers, where the report holds one, or
+/// the descriptor alone where it holds none and the tip, as `previews_held`
+/// says, holds the file; and `unleased.rec` of each unleased place in
+/// `kept`'s repositories, where the report holds one, or the descriptor
+/// alone where the tip, as `unleased_held` says, holds the file.
 #[allow(clippy::too_many_arguments)]
 pub fn texts(
     label: &str,
@@ -482,10 +475,8 @@ fn keyed(set: &str, key: &str, text: Option<&String>) -> BTreeMap<String, Record
 /// Whether `new` adds, changes or removes a `Place` of `old`'s
 /// `places.rec`, each keyed by its `Request`: a place's status that a
 /// report's commit changes, after which crew's own command runs (Boom
-/// decision the-crew-control-plane-runs-crews-command-after-a-report;
-/// design Decision 1 of the change
-/// the-runner-runs-crews-command-after-a-report). A role's `Run` is no
-/// place.
+/// decision the-crew-control-plane-runs-crews-command-after-a-report). A
+/// role's `Run` is no place, and no bolt's proof.
 pub fn places_changed(old: &read::RunnerFiles, new: &Texts) -> bool {
     let before = keyed(
         "Place",
@@ -564,21 +555,20 @@ pub fn since_at(files: &read::RunnerFiles) -> Option<String> {
     Some(since.to_string())
 }
 
-/// What of partition `label`'s report is let go (design Decision 17):
-/// each request launch whose place Flume no longer lists and whose work
-/// has left crew's plan at `main`'s tip, and each a drop names that the
-/// runner holds unlaunched, whatever the plan holds, with its acts; each
-/// role's earlier run once a later one is recorded and its place is over;
-/// a role's last run once its record has gone from `roles.rec` and its
-/// place is over, each run with its done. Of the previews: each done the
-/// report holds, whatever the plan holds, with each bring-up the report
-/// holds whose request names the done's `Host`, `Repo` and `Revision`, as
-/// written, and was written before it, which the done put away or found
-/// gone; then each other bring-up whose work has left crew's plan and
-/// which holds no preview up, one refused, or one brought up or held whose
-/// status sluice's listing no longer holds. A bring-up written after a
-/// done is crew's new ask, and stays (design Decision 10; record 0031 as
-/// amended on 2026-11-09).
+/// What of partition `label`'s report is let go: each request launch whose
+/// place Flume no longer lists and whose work has left crew's plan at
+/// `main`'s tip, and each a drop names that the runner holds unlaunched,
+/// whatever the plan holds, with its acts; each role's earlier run once a
+/// later one is recorded and its place is over; a role's last run once its
+/// record has gone from `roles.rec` and its place is over, each run with
+/// its done. Of the previews: each done the report holds, whatever the plan
+/// holds, with each bring-up the report holds whose request names the
+/// done's `Host`, `Repo` and `Revision`, as written, and was written before
+/// it, which the done put away or found gone; then each other bring-up
+/// whose work has left crew's plan and which holds no preview up, one
+/// refused, or one brought up or held whose status sluice's listing no
+/// longer holds. A bring-up written after a done is crew's new ask, and
+/// stays.
 pub fn let_go(label: &str, host: &str, main: &Main, report: &Report) -> BTreeSet<Id> {
     let mut gone = BTreeSet::new();
     let mut launches = BTreeSet::new();
