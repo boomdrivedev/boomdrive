@@ -15,10 +15,6 @@
   ghostty = "1.4.0";
   herdr = "0.9.5";
   millpond = "0.1.0";
-  pendingyou = "0.41.0";
-  plannotator = "0.28.61";
-  plannotator-tui = "0.9.9";
-  portless = "0.17.0";
   rex = "0.1.0-preview.14";
   sluice = "0.115.3";
   timber = "0.9.0";

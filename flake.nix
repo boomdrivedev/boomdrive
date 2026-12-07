@@ -1,15 +1,11 @@
 # The family's host tools, pinned together and built from source: the
 # runner at this tree, Flume, sluice, crew, timber, boom, herdr and
-# worktrunk each at a release tag through its own flake, timber's herdr
-# plugin and boom's Claude Code plugin each from its tool's same tag, and
-# portless at its release tag through this flake's recipe
+# worktrunk each at a release tag through its own flake, and timber's
+# herdr plugin and boom's Claude Code plugin each from its tool's same tag
 # (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the
-# release Flume's tree locks. crew's companions come with them: Pending
-# You as it publishes it on npm, Plannotator and plannotator-tui through
-# numtide/llm-agents.nix's flake at their release tags, and their herdr
-# plugins at the commits the lock names. The set's marketplace holds
+# release Flume's tree locks. The set's marketplace holds
 # every Claude Code plugin its tools ship but boom's, which boom's own
 # module loads, each from its tool's pin
 # (plugins-come-from-the-tools-flake). git is the host's own. A host's
@@ -20,7 +16,7 @@
 # repository's own development shell is devenv's (devenv.nix). Everything
 # else of the flake's is under nix/, the moon project `nix`.
 {
-  description = "Boomdrive: the runner, Flume, sluice, crew, timber and Boom, pinned together, with herdr, Rex, Ghostty, portless and worktrunk";
+  description = "Boomdrive: the runner, Flume, sluice, crew, timber and Boom, pinned together, with herdr, Rex, Ghostty and worktrunk";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
@@ -87,13 +83,6 @@
       url = "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # portless publishes no flake, so the set builds it from its source at
-    # its release tag by this flake's recipe, nix/packages/portless.nix
-    # (the-flakes-set-is-each-tool-at-a-release-tag).
-    portless = {
-      url = "github:vercel-labs/portless/v0.17.0";
-      flake = false;
-    };
     # The worktrunk sluice's tree pins at its tag, which sluice's worktree
     # driver was checked against.
     worktrunk = {
@@ -135,31 +124,6 @@
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
       };
-    };
-    # crew's companions. Pending You's command line as Pending You
-    # publishes it on npm, since its source tags no release and locks no
-    # dependency.
-    pendingyou = {
-      url = "https://registry.npmjs.org/pendingyou/-/pendingyou-0.41.0.tgz";
-      flake = false;
-    };
-    # Plannotator and plannotator-tui, which publish no flake, through
-    # numtide/llm-agents.nix's, which builds each from its source at its
-    # release tag, at a commit that carries Plannotator 0.28.61 and
-    # plannotator-tui 0.9.9.
-    llm-agents = {
-      url = "github:numtide/llm-agents.nix/3c4f3e7ccf54c7279659536160f9c58de38073c1";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    # Their herdr plugins, which tag no release of their own, each at the
-    # commit that names the set's Pending You and plannotator-tui.
-    herdr-pendingyou = {
-      url = "github:recordplane/herdr-pendingyou/d930a00715c2284254f8cb938fe683dca17163ac";
-      flake = false;
-    };
-    herdr-annotate = {
-      url = "github:plannotator/herdr-annotate/a9973b43c1fc90044a9f15755e310e12b8465abb";
-      flake = false;
     };
     # The tests' nix-darwin. A host's configuration follows its own, which
     # changes none of the packages.
@@ -238,17 +202,6 @@
             # macOS, where nothing builds its app from source, Ghostty's own
             # release as `ghostty-bin` gives it.
             ghostty = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty;
-            # portless by this flake's recipe from its source at its release
-            # tag, as it publishes no flake
-            # (the-flakes-set-is-each-tool-at-a-release-tag).
-            portless = pkgs.callPackage ./nix/packages/portless.nix { src = inputs.portless; };
-            # crew's companions: Pending You as it publishes it on npm, run
-            # on the flake's Node.js 24.
-            pendingyou = pkgs.callPackage ./nix/packages/pendingyou.nix { src = inputs.pendingyou; };
-            # Plannotator and plannotator-tui, unchanged, through
-            # numtide/llm-agents.nix's flake, which builds each from its
-            # source at its release tag, since neither publishes a flake.
-            inherit (inputs.llm-agents.packages.${system}) plannotator plannotator-tui;
           };
           pluginOf = tool: pkgs.callPackage ./nix/packages/herdr-plugin.nix { inherit tool; };
           plugins = {
@@ -264,8 +217,8 @@
           # runs `flume open`.
           boomdrive-launcher = pkgs.callPackage ./nix/packages/launcher.nix { };
           # The set's marketplace of every Claude Code plugin its tools
-          # ship but boom's, crew's companions', timber's, Flume's,
-          # sluice's, crew's and worktrunk's, which the modules install into
+          # ship but boom's, timber's, Flume's, sluice's, crew's and
+          # worktrunk's, which the modules install into
           # every Claude Code home of Flume's accounts and the default home,
           # the plugins of the tools the host installs. boom's own module
           # loads boom's plugin, so the marketplace does not list it
@@ -274,8 +227,6 @@
           # source holds only what its build compiles.
           boomdrive-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
             inherit (tools)
-              pendingyou
-              plannotator
               timber
               flume
               sluice
@@ -283,17 +234,6 @@
               worktrunk
               ;
             worktrunkSource = inputs.worktrunk;
-            skill = ./nix/packages/pendingyou-skill.md;
-          };
-          # The companions' herdr plugins, each at the commit the lock names:
-          # Annotate's bin holds its runtime and the set's plannotator-tui,
-          # so herdr's link fetches nothing.
-          pendingyou-herdr-plugin = pkgs.callPackage ./nix/packages/pendingyou-herdr-plugin.nix {
-            src = inputs.herdr-pendingyou;
-          };
-          plannotator-herdr-plugin = pkgs.callPackage ./nix/packages/plannotator-herdr-plugin.nix {
-            src = inputs.herdr-annotate;
-            inherit (tools) plannotator-tui;
           };
           # timber's plugins/herdr at its tag, as Flume's and sluice's are,
           # outside `plugins`, so `herdr-plugins` stays theirs.

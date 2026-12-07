@@ -216,11 +216,7 @@ let
     "boom"
     "herdr"
     "rex"
-    "portless"
     "worktrunk"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
   ];
 in
 {

@@ -139,7 +139,7 @@ let
     if [ "$(id -un)" = alice ]; then
       ${runtimeShell} ${activate} link ${fileOf base} || true
       ${runtimeShell} ${activate} plugins ${set.herdr}/bin/herdr ${set.flume-herdr-plugin} ${set.sluice-herdr-plugin} ${set.timber-herdr-plugin} || true
-      PATH=${service.environment.PATH}:/home/alice/.local/bin ${runtimeShell} ${activate} claude ${set.flume}/bin/flume ${lib.getExe base.pkgs.jq} ${set.boomdrive-claude-plugins} timber flume sluice sluice-board worktrunk -- pendingyou plannotator crew || true
+      PATH=${service.environment.PATH}:/home/alice/.local/bin ${runtimeShell} ${activate} claude ${set.flume}/bin/flume ${lib.getExe base.pkgs.jq} ${set.boomdrive-claude-plugins} timber flume sluice sluice-board worktrunk -- crew || true
       PATH=${keepPath}:$PATH \
         ${runtimeShell} ${activate} keep alice ${lib.escapeShellArgs (argumentsOf base)}
     fi

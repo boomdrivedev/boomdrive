@@ -14,8 +14,8 @@ let
   bare = builtins.unsafeDiscardStringContext;
   has = needle: text: lib.hasInfix (bare needle) (bare text);
 
-  # Each plugin a tool of the set ships, beside the companions', and the
-  # tool whose version it is at. `from` is the folder the marketplace
+  # Each plugin a tool of the set ships, and the tool whose version it is
+  # at. `from` is the folder the marketplace
   # copies whole: the tool's own flake's build where it builds the plugin,
   # crew's package's `plugin`, and otherwise the input the set builds the
   # tool from. `manifest` is the plugin's manifest in that input, which
@@ -186,4 +186,56 @@ in
     ++ t.expect (
       builtins.length flume == 1 && lib.hasInfix "no version" (builtins.head flume)
     ) "a Flume plugin naming no version gives ${builtins.toJSON flume}";
+
+  # Every plugin a tool of the set ships, each at its tool's version, in
+  # the marketplace `boomdrive` (plugins-come-from-the-tools-flake).
+  "The marketplace's plugins" = each (
+    system: packages:
+    let
+      market = packages.boomdrive-claude-plugins;
+      given = map (plugin: {
+        inherit (plugin) name version source;
+      }) market.plugins;
+      at = name: tool: {
+        inherit name;
+        inherit (packages.${tool}) version;
+        source = "./plugins/${name}";
+      };
+      expected = [
+        (at "timber" "timber")
+        (at "flume" "flume")
+        (at "sluice" "sluice")
+        (at "sluice-board" "sluice")
+        (at "crew" "crew")
+        (at "worktrunk" "worktrunk")
+      ];
+    in
+    t.expect (market.marketplace.name == "boomdrive")
+      "packages.${system}.boomdrive-claude-plugins is the marketplace ${market.marketplace.name}, not boomdrive"
+    ++ t.expect (
+      market.marketplace.plugins == market.plugins
+    ) "packages.${system}.boomdrive-claude-plugins' marketplace.json lists other plugins than it gives"
+    ++
+      t.expect (given == expected)
+        "packages.${system}.boomdrive-claude-plugins lists ${builtins.toJSON given}, not ${builtins.toJSON expected}"
+  );
+
+  "No link into the store" = each (
+    system: packages:
+    let
+      inherit (packages.boomdrive-claude-plugins) buildCommand;
+      copies = lib.filter (line: builtins.match " *cp .*" line != null) (
+        lib.splitString "\n" buildCommand
+      );
+    in
+    lib.concatMap (
+      line:
+      t.expect (
+        builtins.match " *cp -R?L .*" line != null
+      ) "packages.${system}.boomdrive-claude-plugins copies without following links: ${bare line}"
+    ) copies
+    ++ t.expect (
+      has "links=$(find \"$out\" -type l)" buildCommand && has "exit 1" buildCommand
+    ) "packages.${system}.boomdrive-claude-plugins' build does not fail on a link"
+  );
 }

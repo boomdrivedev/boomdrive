@@ -128,10 +128,7 @@ let
     "worktrunk"
   ];
   # The marketplace's plugins that no tool of the set installs.
-  uninstalled = [
-    "pendingyou"
-    "plannotator"
-  ];
+  uninstalled = [ ];
 
   # The step's plugins: the words between the marketplace and `--`, and
   # after `--`.
