@@ -32,7 +32,6 @@ use crate::attached::Attachments;
 use crate::config::{self, Address, Config, Env};
 use crate::forge::{Forge, Minted, Refused};
 use crate::registered;
-use std::collections::BTreeMap;
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -74,8 +73,7 @@ pub fn main(file: Option<&Path>, operation: Operation) -> ExitCode {
 
 /// The configuration `file`, else the default one, with the local layer
 /// over it, in the environment `var` gives, as `run` reads it, and the
-/// registered layer of that environment's attachments over both, with no
-/// links, since only the set of served addresses is read here; and the
+/// registered layer of that environment's attachments over both; and the
 /// file it was read from; a host to fix where it cannot be read.
 pub fn read(
     file: Option<&Path>,
@@ -86,7 +84,7 @@ pub fn read(
     let file = config::config_path(file, &env);
     let local = config::local_path(&env);
     let config = config::read_layers(&file, &local, &env.home).map_err(host)?;
-    let config = registered::over(config, &attachments.registered(), &BTreeMap::new());
+    let config = registered::over(config, &attachments.registered());
     Ok((config, file))
 }
 

@@ -14,6 +14,7 @@
 //! (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
 
 use crate::attached::{CloudDrive, Named};
+use crate::registered::reading;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use std::fs::{self, File};
@@ -29,14 +30,6 @@ pub const FILE: &str = "drive-links.json";
 /// `-`, it is the drive's name.
 pub fn matches(name: &str, drive: &str) -> bool {
     reading(name) == drive
-}
-
-/// `name` in lower case, with each space and each `_` read as `-`.
-pub(crate) fn reading(name: &str) -> String {
-    name.chars()
-        .flat_map(char::to_lowercase)
-        .map(|c| if c == ' ' || c == '_' { '-' } else { c })
-        .collect()
 }
 
 /// The configured drive that keeps a repository: its name, and its

@@ -2915,7 +2915,6 @@ mod tests {
         let config = crate::registered::over(
             config(&["example/crew"]),
             &crate::registered::read(accounts.path()),
-            &BTreeMap::new(),
         );
         let openmob = Address::parse("example/openmob").unwrap();
         let clones = Configured::new(

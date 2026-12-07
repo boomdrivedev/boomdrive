@@ -255,7 +255,6 @@ mod tests {
                  cloud_id = \"drv-a\"\n",
             ),
             &crate::registered::read(accounts.path()),
-            &links.linked(),
         );
         let kept: Vec<String> = config.repositories().map(ToString::to_string).collect();
         assert_eq!(kept, ["example/crew", "agentplot/flume"]);
@@ -281,7 +280,6 @@ mod tests {
                  repositories = [\"example/crew\"]\n",
             ),
             &crate::registered::read(accounts.path()),
-            &links.linked(),
         );
         let names: Vec<&str> = config.drives().map(|drive| drive.name.as_str()).collect();
         assert_eq!(names, ["home", "fubar"]);

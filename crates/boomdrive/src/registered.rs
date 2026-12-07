@@ -15,14 +15,19 @@
 //!
 //! The layer is read over the configuration in memory, at each read of it
 //! that serves repositories, and adds repositories without taking any
-//! away. A registered repository that a drive of the configuration keeps
-//! stays there; else it is kept in the first drive of the configuration
-//! that names its cloud drive by `cloud_id` or link; else in a drive of
-//! the attachments' own for that cloud drive, named from `host.toml`.
+//! away. A drive of the configuration that names no `cloud_id` first takes
+//! the cloud drive that registers the most of its own repositories, as if
+//! its local layer set it, and none where two or more register as many; no
+//! drive is matched to a cloud drive by its name
+//! (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`). A
+//! registered repository that a drive of the configuration keeps stays
+//! there; else it is kept in the first drive of the configuration that
+//! names its cloud drive by `cloud_id` or by the cloud drive it takes; else
+//! in a drive of the attachments' own for that cloud drive, named from
+//! `host.toml`.
 
 use crate::attached::{self, Attachments};
 use crate::config::{self, Address, Config, Drive, RegisteredLayer};
-use crate::links;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, PoisonError};
@@ -183,22 +188,31 @@ pub fn read(folder: &Path) -> Registered {
     registered
 }
 
-/// `config` with the registered layer `registered` read over it, `linked`
-/// holding each configured drive's link by its name. For each registered
-/// drive in order of id, each of its repositories in order of address: a
-/// repository that a drive already keeps, of the configuration or of the
-/// attachments' own, stays there, so no repository is kept twice; else it
-/// is kept in the first drive of the configuration that names the cloud
-/// drive by its `cloud_id` or, naming none, by its link; else in the
-/// cloud drive's drive of the attachments' own, made for it, after every
-/// drive of the configuration, named by [`name`]. How the layer was read
-/// is `Read`, or `NotRead` with each file that did not read. Nothing is
-/// written.
-pub fn over(
-    mut config: Config,
-    registered: &Registered,
-    linked: &BTreeMap<String, String>,
-) -> Config {
+/// `config` with the registered layer `registered` read over it. First,
+/// each drive of the configuration that names no `cloud_id` takes the
+/// cloud drive that [`take`] gives it, and ties for the ones it gives.
+/// Then, for each registered drive in order of id, each of its
+/// repositories in order of address: a repository that a drive already
+/// keeps, of the configuration or of the attachments' own, stays there, so
+/// no repository is kept twice; else it is kept in the first drive of the
+/// configuration that names the cloud drive by its `cloud_id` or, naming
+/// none, by the cloud drive it takes; else in the cloud drive's drive of
+/// the attachments' own, made for it, after every drive of the
+/// configuration, named by [`name`]. How the layer was read is `Read`, or
+/// `NotRead` with each file that did not read. Nothing is written.
+pub fn over(mut config: Config, registered: &Registered) -> Config {
+    for drive in config
+        .accounts
+        .iter_mut()
+        .flat_map(|account| &mut account.drives)
+    {
+        let (taken, tied) = match drive.cloud_id {
+            Some(_) => (None, Vec::new()),
+            None => take(drive, registered),
+        };
+        drive.registered_cloud_id = taken;
+        drive.tied = tied;
+    }
     for drive in &registered.drives {
         for address in &drive.repositories {
             if config.drive_of(address).is_some() {
@@ -208,13 +222,7 @@ pub fn over(
                 .accounts
                 .iter_mut()
                 .flat_map(|account| &mut account.drives)
-                .find(|configured| {
-                    configured
-                        .cloud_id
-                        .as_ref()
-                        .or_else(|| linked.get(&configured.name))
-                        == Some(&drive.id)
-                });
+                .find(|configured| configured.cloud() == Some(drive.id.as_str()));
             if let Some(configured) = naming {
                 configured.registered.push(address.clone());
                 continue;
@@ -251,9 +259,52 @@ pub fn over(
     config
 }
 
+/// The cloud drive that the configured drive `drive`, naming no
+/// `cloud_id`, takes among the drives of `registered`, and the ids of the
+/// ones that tie for it: the one that registers more of the drive's own
+/// repositories, both layers', than every other; none where two or more
+/// register as many and none more, their ids then in order; neither where
+/// none registers one. Addresses are compared without case.
+fn take(drive: &Drive, registered: &Registered) -> (Option<String>, Vec<String>) {
+    let counts: Vec<(&str, usize)> = registered
+        .drives
+        .iter()
+        .map(|cloud| {
+            let count = drive
+                .repositories
+                .iter()
+                .filter(|own| cloud.repositories.contains(own))
+                .count();
+            (cloud.id.as_str(), count)
+        })
+        .collect();
+    let most = counts.iter().map(|(_, count)| *count).max().unwrap_or(0);
+    if most == 0 {
+        return (None, Vec::new());
+    }
+    let mut ids: Vec<String> = counts
+        .into_iter()
+        .filter(|(_, count)| *count == most)
+        .map(|(id, _)| id.to_string())
+        .collect();
+    match ids.len() {
+        1 => (ids.pop(), Vec::new()),
+        _ => (None, ids),
+    }
+}
+
+/// `name` in lower case, with each space and each `_` read as `-`: a
+/// drive's name in `host.toml` read as a name of the configuration's form.
+pub(crate) fn reading(name: &str) -> String {
+    name.chars()
+        .flat_map(char::to_lowercase)
+        .map(|c| if c == ' ' || c == '_' { '-' } else { c })
+        .collect()
+}
+
 /// The name of the drive of the attachments' own for the cloud drive
 /// `drive`, among the drives `config` holds: its first name in
-/// `host.toml`, read as a link reads it, where that is of the
+/// `host.toml`, read by [`reading`], where that is of the
 /// configuration's form of a drive's name and no drive of `config` has
 /// it; else `drive-` and the first eight letters and digits of its id in
 /// lower case, with `-2`, `-3` and on where that is taken. A drive of the
@@ -261,7 +312,7 @@ pub fn over(
 fn name(config: &Config, drive: &RegisteredDrive) -> String {
     let taken = |name: &str| config.drives().any(|kept| kept.name == name);
     if let Some(first) = drive.names.first() {
-        let read = links::reading(first);
+        let read = reading(first);
         if config::in_form(&read) && !taken(&read) {
             return read;
         }
@@ -632,9 +683,9 @@ mod tests {
     }
 
     /// `config` with the registered layer of the accounts folder `folder`
-    /// read over it, no drive linked.
+    /// read over it.
     fn over_folder(config: Config, folder: &Path) -> Config {
-        over(config, &read(folder), &BTreeMap::new())
+        over(config, &read(folder))
     }
 
     /// Each drive `config` keeps, by its name, with the repositories it
@@ -745,32 +796,254 @@ mod tests {
         );
     }
 
-    /// A drive linked by its name: `atlas`, linked to `drv-a`, which
-    /// `host.toml` names `Atlas`, keeps its own, then the registered.
+    /// What the configured drive `name` of `config` takes: the cloud drive
+    /// it takes, and the ids that tie for it.
+    fn taken(config: &Config, name: &str) -> (Option<String>, Vec<String>) {
+        let drive = config
+            .configured_drives()
+            .find(|drive| drive.name == name)
+            .expect("a configured drive");
+        (drive.registered_cloud_id.clone(), drive.tied.clone())
+    }
+
+    /// Takes `id`, and ties for none.
+    fn takes(id: &str) -> (Option<String>, Vec<String>) {
+        (Some(id.to_string()), Vec::new())
+    }
+
+    /// Takes none, and ties for the cloud drives `ids`.
+    fn ties(ids: &[&str]) -> (Option<String>, Vec<String>) {
+        (None, ids.iter().map(|id| id.to_string()).collect())
+    }
+
+    /// A drive that takes its cloud drive: `atlas`, naming no `cloud_id`,
+    /// takes `drv-a`, which registers its `example/crew`, and keeps its own,
+    /// then `agentplot/flume`.
     #[test]
-    fn a_drive_linked_by_its_name() {
+    fn a_drive_that_takes_its_cloud_drive() {
         let dir = tempfile::tempdir().unwrap();
-        let data = tempfile::tempdir().unwrap();
         attach_registered(
             dir.path(),
             "acct-1",
-            &[("drv-a", Some("Atlas"))],
-            &[("drv-a", &["agentplot/flume"])],
+            &[("drv-a", None)],
+            &[("drv-a", &["example/crew", "agentplot/flume"])],
         );
-        let config = config(
-            "[accounts.own.drives.atlas]\n\
-             repositories = [\"example/crew\"]\n",
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.atlas]\n\
+                 repositories = [\"example/crew\"]\n",
+            ),
+            dir.path(),
         );
-        let (links, _) = links::Links::read(data.path());
-        let named = Attachments::At(dir.path().to_path_buf()).named();
-        let linked = links.cloud_drive("atlas", None, &named, &mut |_| {});
-        assert_eq!(linked.map(|cloud| cloud.id), Some("drv-a".to_string()));
-        let config = over(config, &read(dir.path()), &links.linked());
+        assert_eq!(taken(&config, "atlas"), takes("drv-a"));
+        assert_eq!(
+            config.configured_drives().next().and_then(Drive::cloud),
+            Some("drv-a")
+        );
         assert_eq!(
             kept(&config),
             [keeps("atlas", &["example/crew", "agentplot/flume"])]
         );
         assert!(config.attached_drives.is_empty());
+    }
+
+    /// A drive the runner linked by its name: `afterthought` takes `drv-b`,
+    /// which registers its `afterthought/swancloud`, by the registration and
+    /// not by the name `host.toml` gives `drv-b`.
+    #[test]
+    fn a_drive_the_runner_linked_by_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-b", Some("Afterthought"))],
+            &[("drv-b", &["afterthought/swancloud"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.afterthought]\n\
+                 repositories = [\"afterthought/swancloud\"]\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(taken(&config, "afterthought"), takes("drv-b"));
+        assert_eq!(
+            kept(&config),
+            [keeps("afterthought", &["afterthought/swancloud"])]
+        );
+    }
+
+    /// The most of its repositories: `home` takes `drv-a`, which registers
+    /// two of its three, over `drv-b`, which registers one, and keeps all
+    /// three.
+    #[test]
+    fn the_most_of_its_repositories() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None), ("drv-b", None)],
+            &[
+                ("drv-a", &["agentplot/flume", "agentplot/sluice"]),
+                ("drv-b", &["example/crew"]),
+            ],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = [\"agentplot/flume\", \"agentplot/sluice\", \"example/crew\"]\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(taken(&config, "home"), takes("drv-a"));
+        assert_eq!(
+            kept(&config),
+            [keeps(
+                "home",
+                &["agentplot/flume", "agentplot/sluice", "example/crew"]
+            )]
+        );
+    }
+
+    /// No drive is matched by its name: `home` takes nothing of `drv-a`,
+    /// which `host.toml` names `Home` and which registers none of its
+    /// repositories, and `example/crew` is kept in `drive-drva`.
+    #[test]
+    fn no_drive_is_matched_by_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", Some("Home"))],
+            &[("drv-a", &["example/crew"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = [\"agentplot/flume\"]\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(taken(&config, "home"), (None, vec![]));
+        assert_eq!(
+            kept(&config),
+            [
+                keeps("home", &["agentplot/flume"]),
+                keeps("drive-drva", &["example/crew"])
+            ]
+        );
+    }
+
+    /// A cloud id wins: `home`, naming `drv-c`, takes no other cloud drive,
+    /// though `drv-a` registers its repository, and keeps it.
+    #[test]
+    fn a_cloud_id_wins() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = [\"agentplot/flume\"]\n\
+                 cloud_id = \"drv-c\"\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(taken(&config, "home"), (None, vec![]));
+        assert_eq!(
+            config.configured_drives().next().and_then(Drive::cloud),
+            Some("drv-c")
+        );
+        assert_eq!(kept(&config), [keeps("home", &["agentplot/flume"])]);
+    }
+
+    /// A drive whose repositories no cloud drive registers: `garden` takes
+    /// no cloud drive.
+    #[test]
+    fn a_drive_whose_repositories_no_cloud_drive_registers() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.garden]\n\
+                 repositories = [\"example/crew\"]\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(taken(&config, "garden"), (None, vec![]));
+        assert_eq!(
+            config.configured_drives().next().and_then(Drive::cloud),
+            None
+        );
+    }
+
+    /// The configuration of `home`, naming no `cloud_id` and keeping
+    /// `agentplot/flume` and `example/crew`.
+    const HOME: &str = "[accounts.own.drives.home]\n\
+                        repositories = [\"agentplot/flume\", \"example/crew\"]\n";
+
+    /// A tie: `drv-a` and `drv-b` each register one of `home`'s two, so it
+    /// takes none, ties for both, and keeps both.
+    #[test]
+    fn a_tie() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None), ("drv-b", None)],
+            &[
+                ("drv-a", &["agentplot/flume"]),
+                ("drv-b", &["example/crew"]),
+            ],
+        );
+        let config = over_folder(config(HOME), dir.path());
+        assert_eq!(taken(&config, "home"), ties(&["drv-a", "drv-b"]));
+        assert_eq!(
+            config.configured_drives().next().and_then(Drive::cloud),
+            None
+        );
+        assert_eq!(
+            kept(&config),
+            [keeps("home", &["agentplot/flume", "example/crew"])]
+        );
+    }
+
+    /// A tie broken by a pick: once `drv-a` registers `example/crew` too,
+    /// the next read takes `drv-a`.
+    #[test]
+    fn a_tie_broken_by_a_pick() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None), ("drv-b", None)],
+            &[
+                ("drv-a", &["agentplot/flume"]),
+                ("drv-b", &["example/crew"]),
+            ],
+        );
+        let tied = over_folder(config(HOME), dir.path());
+        assert_eq!(taken(&tied, "home"), ties(&["drv-a", "drv-b"]));
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None), ("drv-b", None)],
+            &[
+                ("drv-a", &["agentplot/flume", "example/crew"]),
+                ("drv-b", &["example/crew"]),
+            ],
+        );
+        let picked = over_folder(config(HOME), dir.path());
+        assert_eq!(taken(&picked, "home"), takes("drv-a"));
     }
 
     /// Two configured drives naming one cloud drive: the first of them, in
@@ -920,7 +1193,7 @@ mod tests {
             .clone()
     }
 
-    /// A name with a space is read as a link reads it.
+    /// A name with a space is read with a `-` for it.
     #[test]
     fn a_name_with_a_space() {
         let dir = tempfile::tempdir().unwrap();
@@ -1065,7 +1338,7 @@ mod tests {
                     .collect(),
                 ..Registered::default()
             };
-            let config = over(config, &registered, &BTreeMap::new());
+            let config = over(config, &registered);
             prop_assert_eq!(config.attached_drives.len(), attached.len());
             let mut names = std::collections::BTreeSet::new();
             for drive in config.drives() {
@@ -1073,6 +1346,106 @@ mod tests {
             }
             for drive in &config.attached_drives {
                 prop_assert!(config::in_form(&drive.name), "{} in form", drive.name);
+            }
+        }
+    }
+
+    proptest! {
+        /// The cloud drive a drive takes registers the most of its
+        /// repositories: each configured drive naming no `cloud_id` takes
+        /// the one cloud drive whose count of its own repositories is above
+        /// every other's; where two or more share the greatest count, it
+        /// takes none and ties for their ids, in order; where none
+        /// registers one, it takes none and ties for none
+        /// (a-rule-over-every-input-is-one-property-test).
+        #[test]
+        fn the_cloud_drive_a_drive_takes_registers_the_most_of_its_repositories(
+            configured in proptest::collection::btree_set(a_drive_name(), 1..5),
+            owners in proptest::collection::vec(proptest::option::of(0usize..5), 8),
+            clouds in proptest::collection::btree_map(
+                an_id(),
+                proptest::collection::vec((any::<bool>(), any::<bool>()), 8),
+                0..5,
+            ),
+        ) {
+            let names: Vec<String> = configured.into_iter().collect();
+            let pool: Vec<String> = (0..owners.len()).map(|at| format!("example/r{at}")).collect();
+            let own = |drive: usize| -> Vec<&String> {
+                pool.iter()
+                    .zip(&owners)
+                    .filter(|(_, owner)| owner.map(|owner| owner % names.len()) == Some(drive))
+                    .map(|(address, _)| address)
+                    .collect()
+            };
+            let mut config = config("accounts = {}\n");
+            config.accounts = vec![config::Account {
+                name: "own".to_string(),
+                control_plane: None,
+                drives: names
+                    .iter()
+                    .enumerate()
+                    .map(|(at, name)| Drive {
+                        name: name.clone(),
+                        repositories: own(at).into_iter().map(|text| address(text)).collect(),
+                        cloud_id: None,
+                        registered: vec![],
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
+                    })
+                    .collect(),
+            }];
+            let registers: Vec<(String, Vec<String>)> = clouds
+                .iter()
+                .map(|(id, picks)| {
+                    let mut picked: Vec<String> = pool
+                        .iter()
+                        .zip(picks)
+                        .filter(|(_, (picked, _))| *picked)
+                        .map(|(text, (_, upper))| match upper {
+                            true => text.to_uppercase(),
+                            false => text.clone(),
+                        })
+                        .collect();
+                    picked.push(format!("other/{}", id.len()));
+                    (id.clone(), picked)
+                })
+                .collect();
+            let registered = Registered {
+                drives: registers
+                    .iter()
+                    .map(|(id, picked)| RegisteredDrive {
+                        id: id.clone(),
+                        names: vec![],
+                        repositories: picked.iter().map(|text| address(text)).collect(),
+                    })
+                    .collect(),
+                ..Registered::default()
+            };
+            let config = over(config, &registered);
+            for (at, name) in names.iter().enumerate() {
+                let own: BTreeSet<String> = own(at).into_iter().cloned().collect();
+                let counts: Vec<(&String, usize)> = registers
+                    .iter()
+                    .map(|(id, picked)| {
+                        let count = picked
+                            .iter()
+                            .filter(|text| own.contains(&text.to_lowercase()))
+                            .count();
+                        (id, count)
+                    })
+                    .collect();
+                let most = counts.iter().map(|(_, count)| *count).max().unwrap_or(0);
+                let best: Vec<String> = counts
+                    .iter()
+                    .filter(|(_, count)| most > 0 && *count == most)
+                    .map(|(id, _)| (*id).clone())
+                    .collect();
+                let expected = match best.as_slice() {
+                    [] => (None, vec![]),
+                    [one] => (Some(one.clone()), vec![]),
+                    several => (None, several.to_vec()),
+                };
+                prop_assert_eq!(taken(&config, name), expected, "{}", name);
             }
         }
     }
@@ -1116,7 +1489,7 @@ mod tests {
         passes
             .iter()
             .map(|registered| {
-                let config = over(config("accounts = {}\n"), registered, &BTreeMap::new());
+                let config = over(config("accounts = {}\n"), registered);
                 let mut said = Vec::new();
                 lines.pass(&config, registered, &mut |line| said.push(line));
                 said
@@ -1149,7 +1522,7 @@ mod tests {
     fn a_rename_in_the_cloud() {
         let fubar = layer(&[("drv-b", Some("Fubar"), &["example/openmob"])], &[], &[]);
         let garden = layer(&[("drv-b", Some("Garden"), &["example/openmob"])], &[], &[]);
-        let config = over(config("accounts = {}\n"), &garden, &BTreeMap::new());
+        let config = over(config("accounts = {}\n"), &garden);
         assert_eq!(kept(&config), [keeps("garden", &["example/openmob"])]);
         assert_eq!(
             said(&Lines::default(), &[fubar, garden.clone(), garden]),
@@ -1224,7 +1597,6 @@ mod tests {
                  cloud_id = \"drv-a\"\n",
             ),
             &dots,
-            &BTreeMap::new(),
         );
         assert_eq!(kept(&config), [keeps("home", &["agentplot/flume"])]);
         let line = "boomdrive: /h/.config/flume/accounts/acct-1/host.toml: the cloud drive drv-a \
@@ -1282,11 +1654,7 @@ mod tests {
         let before = listing(dir.path());
         let attachments = Attachments::At(dir.path().to_path_buf());
         attachments.registered();
-        over(
-            config("accounts = {}\n"),
-            &attachments.registered(),
-            &BTreeMap::new(),
-        );
+        over(config("accounts = {}\n"), &attachments.registered());
         assert_eq!(listing(dir.path()), before, "the folder as it was");
     }
 }

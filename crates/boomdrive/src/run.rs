@@ -1115,7 +1115,7 @@ impl Runner {
     /// layer's lines once each way across the run's keeping passes
     /// (a-connected-host-clones-each-repository-registered-to-its-drives).
     fn registered_saying(&self, config: Config, say: Say<'_>) -> Config {
-        let (config, registered) = over(config, &self.attachments, &self.links);
+        let (config, registered) = over(config, &self.attachments);
         self.registered_lines
             .pass(&config, &registered, &mut |line| say(line));
         config
@@ -1150,7 +1150,7 @@ impl Runner {
     fn landed(&self, address: &Address, say: Say<'_>) {
         match self.read() {
             Ok(config) => {
-                let (config, _) = over(config, &self.attachments, &self.links);
+                let (config, _) = over(config, &self.attachments);
                 self.keeper
                     .keep_one(&config, &self.locks, address, &mut |line| say(line));
             }
@@ -1162,11 +1162,10 @@ impl Runner {
 }
 
 /// `config` with the registered layer of `attachments`, read now, over it,
-/// each configured drive's link among `links`, and the layer as it was
-/// read; nothing is said of it.
-fn over(config: Config, attachments: &Attachments, links: &Links) -> (Config, Registered) {
+/// and the layer as it was read; nothing is said of it.
+fn over(config: Config, attachments: &Attachments) -> (Config, Registered) {
     let registered = attachments.registered();
-    let config = registered::over(config, &registered, &links.linked());
+    let config = registered::over(config, &registered);
     (config, registered)
 }
 
@@ -1209,7 +1208,7 @@ impl Host<'_> {
     /// so a control pass finds a registered repository's clone and drive.
     fn read(&self) -> Result<Config, String> {
         config::read_layers(self.file, self.local, self.home)
-            .map(|config| over(config, self.attachments, self.links).0)
+            .map(|config| over(config, self.attachments).0)
     }
 
     /// The runner's pause: waits `wait` on the edge's clock, or until the
