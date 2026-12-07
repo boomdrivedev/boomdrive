@@ -1,7 +1,10 @@
 //! No connection comes in to the runner
 //! (no-connection-comes-in-to-a-host): no crate's sources name a
 //! listening socket, the control plane's implementations' among them, and
-//! the workspace's lock names no HTTP or WebSocket server.
+//! the workspace's lock names no HTTP or WebSocket server. hyper and
+//! hyper-util serve HTTP and also call it, so the lock may hold them as an
+//! HTTP client's alone: weir-attach calls the cloud with reqwest, which
+//! builds on them with their client features and not their server's.
 
 use std::path::{Path, PathBuf};
 
@@ -15,8 +18,7 @@ const LISTENERS: [&str; 5] = [
 ];
 
 /// The crates that serve HTTP or WebSockets.
-const SERVERS: [&str; 8] = [
-    "hyper",
+const SERVERS: [&str; 7] = [
     "axum",
     "actix-web",
     "warp",
@@ -25,6 +27,12 @@ const SERVERS: [&str; 8] = [
     "tide",
     "poem",
 ];
+
+/// The crates that serve HTTP and also call it, held only by a client.
+const BOTH_WAYS: [&str; 2] = ["hyper", "hyper-util"];
+
+/// The HTTP clients that build on hyper as a client.
+const CLIENTS: [&str; 3] = ["reqwest", "hyper-rustls", "hyper-util"];
 
 /// Each `.rs` file under `dir`.
 fn sources(dir: &Path) -> Vec<PathBuf> {
@@ -52,6 +60,46 @@ fn packages(lock: &str) -> Vec<&str> {
     lock.lines()
         .filter_map(|line| line.strip_prefix("name = \"")?.strip_suffix('"'))
         .collect()
+}
+
+/// Each package a `Cargo.lock` holds, by its name, with the name of each
+/// package it depends on.
+fn dependencies(lock: &str) -> Vec<(&str, Vec<&str>)> {
+    lock.split("[[package]]")
+        .filter_map(|block| {
+            let name = packages(block).into_iter().next()?;
+            let taken = block
+                .lines()
+                .skip_while(|line| !line.starts_with("dependencies = ["))
+                .skip(1)
+                .take_while(|line| !line.starts_with(']'))
+                .filter_map(|line| {
+                    let entry = line.trim().trim_end_matches(',').strip_prefix('"')?;
+                    entry.strip_suffix('"')?.split_whitespace().next()
+                })
+                .collect();
+            Some((name, taken))
+        })
+        .collect()
+}
+
+/// Each server a `Cargo.lock` holds: each server crate, and each crate of
+/// `BOTH_WAYS` that a package other than a client takes, with that package.
+fn servers(lock: &str) -> Vec<String> {
+    let mut found: Vec<String> = packages(lock)
+        .into_iter()
+        .filter(|name| SERVERS.contains(name))
+        .map(str::to_string)
+        .collect();
+    for (name, taken) in dependencies(lock) {
+        if CLIENTS.contains(&name) {
+            continue;
+        }
+        for both in taken.into_iter().filter(|taken| BOTH_WAYS.contains(taken)) {
+            found.push(format!("{both}, taken by {name}"));
+        }
+    }
+    found
 }
 
 /// The `src` of every crate under `crates/`.
@@ -82,13 +130,11 @@ fn no_listener_in_the_code() {
         }
     }
     let lock = std::fs::read_to_string(crate_dir.join("../../Cargo.lock")).expect("Cargo.lock");
-    let names = packages(&lock);
-    assert!(names.contains(&"boomdrive"), "Cargo.lock is not read");
-    let servers: Vec<&str> = names
-        .into_iter()
-        .filter(|name| SERVERS.contains(name))
-        .collect();
-    assert_eq!(servers, Vec::<&str>::new());
+    assert!(
+        packages(&lock).contains(&"boomdrive"),
+        "Cargo.lock is not read"
+    );
+    assert_eq!(servers(&lock), Vec::<String>::new());
 }
 
 #[test]
@@ -105,4 +151,19 @@ fn a_listener_is_seen() {
         packages("[[package]]\nname = \"hyper\"\nversion = \"1.8.1\"\n"),
         ["hyper"]
     );
+    let hyper = "[[package]]\nname = \"hyper\"\nversion = \"1.8.1\"\n";
+    let reqwest = "[[package]]\nname = \"reqwest\"\nversion = \"0.13.5\"\n\
+        dependencies = [\n \"hyper\",\n \"hyper-util\",\n]\n";
+    let runner = "[[package]]\nname = \"boomdrive\"\nversion = \"0.0.0\"\n\
+        dependencies = [\n \"hyper 1.8.1\",\n \"reqwest\",\n]\n";
+    let axum = "[[package]]\nname = \"axum\"\nversion = \"0.8.4\"\n";
+    assert_eq!(
+        servers(&format!("{hyper}\n{reqwest}")),
+        Vec::<String>::new()
+    );
+    assert_eq!(
+        servers(&format!("{hyper}\n{reqwest}\n{runner}")),
+        ["hyper, taken by boomdrive"]
+    );
+    assert_eq!(servers(&format!("{reqwest}\n{axum}")), ["axum"]);
 }
