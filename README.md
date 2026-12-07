@@ -187,6 +187,47 @@ what only it named. Each pass says one line of the local file where its
 reading changes: taken, with each key passed over; not taken, with why;
 or gone.
 
+The cloud registers repositories to each drive, the ones a member picks
+on its page among them, and flume host keeps each drive's in its
+account's `host.toml`, in the table `registered_repositories`, by the
+drive's id:
+
+```toml
+[registered_repositories]
+01937c3e-0000-7000-8000-000000000002 = ["boomdrivedev/sluice", "boomdrivedev/timber"]
+```
+
+The runner reads them as a third layer over the two files, in memory,
+at each read of the configuration that keeps or serves repositories:
+from each `<account>/host.toml` of flume's accounts folder,
+`$XDG_CONFIG_HOME/flume/accounts`, else `~/.config/flume/accounts`, by
+weir's reader, each key for a drive that the same file's `drives`
+names, and none other. It adds repositories and takes none away. A
+registered repository that a drive of either file keeps stays there.
+Else it is kept in the first drive, in the file's order, that names
+its cloud drive by `cloud_id` or by link, after that drive's own
+repositories, in order of address. Else it is kept in a drive of the
+attachments' own for that cloud drive, after every drive of the files,
+one for each such cloud drive in order of its id, whose launches name
+that id. Such a drive is named by its first name in `host.toml`, read
+as a link reads it, so `Fubar Drive` is the drive `fubar-drive`, where
+that is a drive's name and no other drive has it; else `drive-` and the
+first eight letters and digits of its id, in lower case, so
+`7c9e6679-7425-…` is `drive-7c9e6679`, then `-2`, `-3` and on where that
+is taken. A repository is still kept in one drive. A registered
+repository is kept as a file's is: cloned, fetched, packed, a folder of
+its drive's workspace where `code_workspaces` is true, and let go as a
+dropped repository is once its drive no longer registers it and no
+file keeps it. The runner writes nothing for them, neither this file,
+`config.local.toml`, nor any file of flume's, and keeps no copy: each
+read reads each `host.toml` again. The managed layer's `pin` holds no
+registered repository, since none is a key of either file. While a
+`host.toml` there does not read, or its `registered_repositories` is
+not a table whose every value is a list of strings, a pass keeps what
+it reads and the files', lets go of none and sets or removes no
+workspace, as while a local file is not taken. An entry that is no
+repository's address is passed over, and holds nothing back.
+
 ## Running on a host
 
 `boomdrive run` is the long-running process a host starts and keeps
@@ -251,10 +292,20 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
   <n> loose objects and <m> packs`. It holds no lock while it packs, so
   no launch waits on it, and a dropped repository's clone is not packed.
 
+The status also names each kept repository whose clone the last pass
+that tried it could not make, configured or registered, with the words
+the pass named it with, `<owner>/<name>: not cloned: <why>`, git's then
+the mint's where a mint was refused. An entry leaves once the clone is
+made or the repository is no longer kept; a fetch that fails leaves it
+as it was.
+
 `boomdrive status` prints the runner's status, one line for each view
 the runner leaves, in the pass's words, with the count as of its last
-pass; `boomdrive status --json` prints it as one JSON object,
-`{"left":[{"address":…,"view":…,"at":…,"behind":…,"default":…}]}`. It
+pass, then one line for each repository not cloned,
+`<owner>/<name>: not cloned: <why>`; `boomdrive status --json` prints it
+as one JSON object,
+`{"left":[{"address":…,"view":…,"at":…,"behind":…,"default":…}],"not_cloned":[{"address":…,"why":…}]}`,
+with no `not_cloned` where none is. It
 reads the status alone, never git or the forge, takes no lock and writes
 nothing, so it answers while the runner runs. It exits 0 where it
 printed the status, 1 where the runner has written no status it can
@@ -369,6 +420,21 @@ no drive in that run, and writes nothing to the file, so it can be
 mended; each drive with a `cloud_id` goes on as before. A data
 directory with no `drive-links.json` has no links, and the file is
 written only at the first link.
+
+Each keeping pass, after the links and the give, reads the registered
+repositories over the configuration (see
+[The configuration](#the-configuration)), and so does each landing's
+keep and each control pass; only the keeping pass says the layer's
+lines, each once each way. It says `boomdrive: the cloud drive <id> is
+kept as the drive <drive>, for the repositories registered to it` at
+the first pass that keeps a drive of the attachments' own, and again
+only where its name changes; `boomdrive: <file>: the registered
+repositories are not read, so nothing is let go: <why>` for each
+`host.toml` that does not read, where its why is not the one last said
+of it; `boomdrive: the registered repositories are read again` once
+every file reads after one did not; and `boomdrive: <file>: the cloud
+drive <id> registers <entry>, which is no repository's address, so it is
+passed over` once while that entry stands.
 
 Either form refuses to start, exiting 2 and touching nothing, when
 `HOME` is unset, the configuration cannot be read, git is missing or
@@ -1371,7 +1437,11 @@ drive names a cloud drive, the pass asks nothing, but the first such
 pass after one of the same run that gave drives gives one ask naming no
 drive, so flume host holds none of the runner's. flume host keeps them
 and sends each drive's to the cloud on the socket of each account whose
-`host.toml` names the drive; the runner writes no file of flume's. Where
+`host.toml` names the drive; the runner writes no file of flume's. The
+give holds the configuration's own repositories alone: never one that
+only `host.toml` registers, and no drive of the attachments' own, since
+what the host gives is its registration, and a repository given back
+would stay on its drive after a member removed it on the page. Where
 flume host does not take them, the pass goes on with its keeping, and
 the runner says
 `boomdrive: flume host did not take the drives' repositories: <why>`

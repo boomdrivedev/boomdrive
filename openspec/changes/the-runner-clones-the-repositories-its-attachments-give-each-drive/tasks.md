@@ -38,7 +38,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 6. The README
 
-- [ ] 6.1 `README.md` says what design Decision 9 lists: in "The configuration", the registered repositories, where the runner reads them, where each goes, the drive of the attachments' own and its name, that nothing is written for them, and that the managed layer's `pin` holds none; in "Running on a host", their lines and the status's `not_cloned`, with its line; in "Carrying the control plane's work", that the give holds the configuration's repositories alone. True when `grep -n 'registered_repositories' README.md` lists lines of "The configuration", and `sluice exec main -- moon run root:format` passes.
+- [x] 6.1 `README.md` says what design Decision 9 lists: in "The configuration", the registered repositories, where the runner reads them, where each goes, the drive of the attachments' own and its name, that nothing is written for them, and that the managed layer's `pin` holds none; in "Running on a host", their lines and the status's `not_cloned`, with its line; in "Carrying the control plane's work", that the give holds the configuration's repositories alone. True when `grep -n 'registered_repositories' README.md` lists lines of "The configuration", and `sluice exec main -- moon run root:format` passes.
 
 ## 7. The change
 
