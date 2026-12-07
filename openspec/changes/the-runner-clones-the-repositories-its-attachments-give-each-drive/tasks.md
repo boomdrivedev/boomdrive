@@ -32,4 +32,4 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 6. The change
 
-- [ ] 6.1 The change archives alone into a scratch copy of the specs, each spec it writes passing OpenSpec's strict check (`open-changes-archive-cleanly`, `the-gate-validates-specs-strictly`). True when `sluice exec main -- moon run root:changes` passes.
+- [x] 6.1 The change archives alone into a scratch copy of the specs, each spec it writes passing OpenSpec's strict check (`open-changes-archive-cleanly`, `the-gate-validates-specs-strictly`). True when `sluice exec main -- moon run root:changes` passes.
