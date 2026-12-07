@@ -1,0 +1,17 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-comments-say-their-point-plainly",
+  "log": "sluice/log@1",
+  "base": "281225d38ed83490cac786169b059c43d434072b",
+  "verified": false,
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "281225d38ed83490cac786169b059c43d434072b",
+  "kept": "2026-12-07T00:38:02Z"
+}

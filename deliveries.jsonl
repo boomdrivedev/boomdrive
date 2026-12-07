@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "11:landed", "readers": ["chore/boomdrives-comments-say-their-point"], "message": "[sluice] #11 landed on bolt/boomdrives-comments-say-their-point-plainly as 281225d.", "recorded_at": "2026-12-07T00:37:42Z", "expires_at": "2026-12-14T00:37:42Z"}
+{"format": "weir-handover/1", "key": "11:landed", "reader": "chore/boomdrives-comments-say-their-point", "by": "inbox", "at": "2026-12-07T00:37:51Z"}
+{"format": "weir-confirmation/1", "key": "11:landed", "reader": "chore/boomdrives-comments-say-their-point", "at": "2026-12-07T00:38:01Z"}
+{"format": "weir-known/1", "reader": "chore/boomdrives-comments-say-their-point", "known_at": "2026-12-07T00:38:01Z"}
