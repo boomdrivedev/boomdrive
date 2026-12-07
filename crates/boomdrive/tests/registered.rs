@@ -5,12 +5,18 @@
 //! the scratch host with its origins: the runner runs in the test's
 //! process, reads the host's attachments in the scratch home's accounts
 //! folder, whose files `attach_registered` writes, and gives flume host's
-//! stub, as `tests/local_layer.rs` runs it.
+//! stub, as `tests/local_layer.rs` runs it. A test counts the runner's
+//! keeping passes by its keeper, never by flume host's stub, which is
+//! given nothing while a `host.toml` does not read.
 
 mod common;
 mod fakes;
 
-use boomdrive::config::Address;
+use boomdrive::clone::Found;
+use boomdrive::config::{Address, Config};
+use boomdrive::forge::Forge;
+use boomdrive::locks::Locks;
+use boomdrive::pass::{self, Between, Keeper, Keeping};
 use boomdrive::run::{Notices, Programs, Runner, Stopper};
 use common::Scratch;
 use fakes::{attach_registered, attach_with, Stub, StubHost};
@@ -18,8 +24,9 @@ use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
@@ -32,10 +39,58 @@ fn accounts(scratch: &Scratch) -> PathBuf {
     scratch.home.join(".config/flume/accounts")
 }
 
-/// A runner started on the scratch host's default configuration file, a
-/// stub `flume` its tools, reading the scratch accounts folder and giving
-/// the stub flume host, with the stubs it holds.
-fn runner(scratch: &Scratch) -> (Runner, Stub, StubHost, tokio::runtime::Runtime) {
+/// The runner's own keeper, counting each keeping pass it ends.
+struct Counted {
+    keeping: Keeping,
+    passes: Arc<AtomicUsize>,
+}
+
+impl Keeper for Counted {
+    fn ready(&self) -> Result<(), String> {
+        self.keeping.ready()
+    }
+
+    fn found(&self) -> std::io::Result<Vec<Found>> {
+        self.keeping.found()
+    }
+
+    fn pass(
+        &self,
+        config: &Config,
+        locks: &Locks,
+        stop: &AtomicBool,
+        between: Between<'_>,
+        say: &mut dyn FnMut(String),
+    ) -> pass::Outcome {
+        let outcome = self.keeping.pass(config, locks, stop, between, say);
+        self.passes.fetch_add(1, Ordering::SeqCst);
+        outcome
+    }
+
+    fn keep_one(
+        &self,
+        config: &Config,
+        locks: &Locks,
+        address: &Address,
+        say: &mut dyn FnMut(String),
+    ) -> pass::Outcome {
+        self.keeping.keep_one(config, locks, address, say)
+    }
+}
+
+/// A runner started on the scratch host's default configuration file, its
+/// clones kept as [`Runner::start`] keeps them, a stub `flume` its tools,
+/// reading the scratch accounts folder and giving the stub flume host,
+/// with the stubs it holds and the count of the keeping passes it ends.
+fn runner(
+    scratch: &Scratch,
+) -> (
+    Runner,
+    Stub,
+    StubHost,
+    Arc<AtomicUsize>,
+    tokio::runtime::Runtime,
+) {
     let overlay = scratch.overlay();
     let var = |name: &str| {
         overlay
@@ -45,8 +100,21 @@ fn runner(scratch: &Scratch) -> (Runner, Stub, StubHost, tokio::runtime::Runtime
     };
     let runtime = tokio::runtime::Runtime::new().expect("the edge's runtime");
     let edge = boomdrive::run::Edge::of(runtime.handle());
-    let mut runner =
-        Runner::start(None, var, scratch.runner_git(), edge).expect("the runner starts");
+    let git = scratch.runner_git();
+    let keeping = git.clone();
+    let passes = Arc::new(AtomicUsize::new(0));
+    let counted = Arc::clone(&passes);
+    let mut runner = Runner::start_with(None, var, git, edge, move |config, file, data, halt| {
+        Box::new(Counted {
+            keeping: Keeping {
+                git: keeping.halted_by(halt.clone()),
+                forge: Forge::for_runner(config, file),
+                data: data.to_path_buf(),
+            },
+            passes: counted,
+        })
+    })
+    .expect("the runner starts");
     let flume = Stub::new();
     runner.tools(Programs {
         flume: flume.program(),
@@ -56,7 +124,7 @@ fn runner(scratch: &Scratch) -> (Runner, Stub, StubHost, tokio::runtime::Runtime
     runner.attachments(accounts(scratch));
     let host = StubHost::new(&scratch.root);
     runner.flume_socket(host.socket.clone());
-    (runner, flume, host, runtime)
+    (runner, flume, host, passes, runtime)
 }
 
 /// The runner's loop, running in a thread of the test's.
@@ -65,9 +133,11 @@ struct Running {
     notices: Notices,
     lines: Receiver<String>,
     thread: JoinHandle<()>,
+    /// The keeping passes the runner has ended.
+    passes: Arc<AtomicUsize>,
     /// The stubs the runner runs, held while it runs.
     _flume: Stub,
-    host: StubHost,
+    _host: StubHost,
     /// The edge's runtime, dropped after the runner's thread.
     _runtime: tokio::runtime::Runtime,
 }
@@ -75,7 +145,7 @@ struct Running {
 impl Running {
     /// Starts the runner on the scratch host, and its loop.
     fn start(scratch: &Scratch) -> Running {
-        let (mut runner, flume, host, runtime) = runner(scratch);
+        let (mut runner, flume, host, passes, runtime) = runner(scratch);
         let stopper = runner.stopper();
         let notices = runner.notices();
         let (said, lines) = mpsc::channel();
@@ -89,8 +159,9 @@ impl Running {
             notices,
             lines,
             thread,
+            passes,
             _flume: flume,
-            host,
+            _host: host,
             _runtime: runtime,
         }
     }
@@ -131,23 +202,21 @@ impl Running {
         panic!("the line not said in time; said: {said:#?}");
     }
 
-    /// Waits until `more` keeping passes after those flume host's stub
-    /// has been given so far have given it their ask, and gives the lines
-    /// said since the last read.
+    /// Waits until `more` keeping passes after those ended so far have
+    /// ended, and gives the lines said since the last read.
     fn more_passes(&self, more: usize) -> Vec<String> {
-        self.passes(self.host.given().len() + more)
+        self.passes(self.passes.load(Ordering::SeqCst) + more)
     }
 
-    /// Waits until flume host's stub has been given `asks` asks, one at
-    /// each keeping pass that names a cloud drive, and gives the lines
-    /// said since the last read.
-    fn passes(&self, asks: usize) -> Vec<String> {
+    /// Waits until the runner has ended `passes` keeping passes, and gives
+    /// the lines said since the last read.
+    fn passes(&self, passes: usize) -> Vec<String> {
         let deadline = Instant::now() + PATIENCE;
-        while self.host.given().len() < asks {
+        while self.passes.load(Ordering::SeqCst) < passes {
             assert!(
                 Instant::now() < deadline,
-                "{asks} keeping passes in time; given: {:#?}",
-                self.host.given()
+                "{passes} keeping passes in time; ended: {}",
+                self.passes.load(Ordering::SeqCst)
             );
             thread::sleep(Duration::from_millis(10));
         }
@@ -317,7 +386,11 @@ fn a_landing_on_a_registered_repository() {
         .landed(Address::parse("agentplot/flume").expect("an address"));
     let said = running.until(&moved("agentplot/flume", &landed));
     assert_eq!(said, [moved("agentplot/flume", &landed)]);
-    assert_eq!(running.host.given().len(), 1, "no second keeping pass");
+    assert_eq!(
+        running.passes.load(Ordering::SeqCst),
+        1,
+        "no second keeping pass"
+    );
     running.stop();
 
     assert_eq!(
@@ -353,7 +426,7 @@ fn the_workspaces() {
         ],
     );
 
-    let (mut runner, _flume, _host, _runtime) = runner(&scratch);
+    let (mut runner, _flume, _host, _passes, _runtime) = runner(&scratch);
     let lines = once(&mut runner);
 
     assert_eq!(
@@ -423,7 +496,7 @@ fn nothing_of_the_configuration_or_of_flumes_written() {
     let flumes = listing(&scratch.home.join(".config/flume"));
     let states = listing(&state);
 
-    let (mut runner, _flume, _host, _runtime) = runner(&scratch);
+    let (mut runner, _flume, _host, _passes, _runtime) = runner(&scratch);
     let lines = once(&mut runner);
 
     assert!(scratch.clone_of("agentplot/flume").exists(), "{lines:#?}");
