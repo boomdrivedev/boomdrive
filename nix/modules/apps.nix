@@ -2,8 +2,8 @@
 # own module installs, and its own options for them: herdr and the
 # plugins its activation links, Ghostty and the Boomdrive launcher, since
 # neither herdr nor Ghostty gives a nix-darwin or NixOS module, and the
-# launcher is this flake's. worktrunk's `wt`, which crew and sluice's
-# worktree driver call, is installed the same way, since worktrunk gives
+# launcher is this flake's. worktrunk's `wt`, which sluice's worktree
+# driver calls, is installed the same way, since worktrunk gives
 # no nix-darwin or NixOS module either. Each package is the set's for the
 # host's system by default, so it is the path the family's cache holds
 # whatever nixpkgs the host runs
@@ -24,7 +24,7 @@
 # sluice's and timber's, each where its tool is on, with the set's switch or
 # without (plugins-come-from-the-tools-flake). timber, which delivers what the
 # merge queue lands, comes by its own module, which flake.nix imports and
-# tools.nix turns on with the set's switch, whether or not crew is on; its herdr
+# tools.nix turns on with the set's switch; its herdr
 # plugin is linked here with Flume's and sluice's, and the modules write
 # no file of timber's and start no `timber serve`, which is timber's own.
 # Rex, the other terminal Flume carries a profile for and drives from the
@@ -128,7 +128,7 @@ in
     };
     worktrunk = {
       enable = switch "worktrunk";
-      package = installed "worktrunk" "worktrunk's `wt`, which crew and sluice's worktree driver call, installed where `services.boomdrive.worktrunk.enable` is on; a host's own replaces it, and `null` installs none.";
+      package = installed "worktrunk" "worktrunk's `wt`, which sluice's worktree driver calls, installed where `services.boomdrive.worktrunk.enable` is on; a host's own replaces it, and `null` installs none.";
     };
     launcher.enable = switch "the Boomdrive launcher";
     launcher.package = mkOption {

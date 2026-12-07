@@ -120,7 +120,6 @@ let
     "boomdrive-claude-plugins"
     "flume"
     "sluice"
-    "crew"
     "herdr"
     "ghostty"
     "timber"

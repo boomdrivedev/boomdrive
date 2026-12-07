@@ -211,7 +211,6 @@ let
     "boomdrive"
     "flume"
     "sluice"
-    "crew"
     "timber"
     "boom"
     "herdr"

@@ -15,14 +15,11 @@ let
   has = needle: text: lib.hasInfix (bare needle) (bare text);
 
   # Each plugin a tool of the set ships, and the tool whose version it is
-  # at. `from` is the folder the marketplace
-  # copies whole: the tool's own flake's build where it builds the plugin,
-  # crew's package's `plugin`, and otherwise the input the set builds the
-  # tool from. `manifest` is the plugin's manifest in that input, which
-  # crew's package copies unchanged, and `named` is false where the
-  # manifest names no version, as worktrunk's, so the marketplace's entry
-  # gives it.
-  shipped = packages: [
+  # at. `from` is the folder the marketplace copies whole, of the input the
+  # set builds the tool from. `manifest` is the plugin's manifest in that
+  # input, and `named` is false where the manifest names no version, as
+  # worktrunk's, so the marketplace's entry gives it.
+  shipped = [
     {
       name = "flume";
       tool = "flume";
@@ -40,12 +37,6 @@ let
       tool = "sluice";
       from = "${inputs.sluice}/plugins/sluice-board";
       manifest = "${inputs.sluice}/plugins/sluice-board/.claude-plugin/plugin.json";
-    }
-    {
-      name = "crew";
-      tool = "crew";
-      from = "${packages.crew}/plugin";
-      manifest = "${inputs.crew}/plugin/.claude-plugin/plugin.json";
     }
     {
       name = "worktrunk";
@@ -88,7 +79,7 @@ let
           inherit (packages.${plugin.tool}) version;
           named = plugin.named or true;
         };
-      }) (shipped packages)
+      }) shipped
     );
 in
 {
@@ -112,7 +103,7 @@ in
         bare copied == bare plugin.from
       ) "${name}' ${plugin.name} plugin is of ${bare copied}, not ${bare plugin.from}"
       ++ t.expect (has "cp -RL ${plugin.from} \"$out/plugins/${plugin.name}\"" market.buildCommand) "${name} does not copy ${bare plugin.from} whole"
-    ) (shipped packages)
+    ) shipped
   );
 
   "Each tool's plugins say its tool's version" = each (
@@ -125,7 +116,7 @@ in
     ++ lib.concatMap (
       plugin:
       t.expect (has "said=$(jq -r '.version // \"none\"' \"$out/plugins/${plugin.name}/.claude-plugin/plugin.json\")" market.buildCommand) "${name}' build does not read ${plugin.name}'s manifest's version"
-    ) (shipped packages)
+    ) shipped
   );
 
   "A plugin other than its tool" =
@@ -206,7 +197,6 @@ in
         (at "flume" "flume")
         (at "sluice" "sluice")
         (at "sluice-board" "sluice")
-        (at "crew" "crew")
         (at "worktrunk" "worktrunk")
       ];
     in

@@ -1,8 +1,8 @@
 # The flake's shell, devShells.<system>.default: the set's runner, Flume,
-# sluice, crew, timber, boom, herdr, Rex and worktrunk on PATH, made with
-# the set's own nixpkgs, and a hook that starts herdr on entering. It
-# links no plugin, which the modules do, and writes no file. worktrunk's
-# `wt` is in it because crew and sluice call it. timber is in it because
+# sluice, timber, boom, herdr, Rex and worktrunk on PATH, made with the
+# set's own nixpkgs, and a hook that starts herdr on entering. It links no
+# plugin, which the modules do, and writes no file. worktrunk's `wt` is in
+# it because sluice's worktree driver calls it. timber is in it because
 # the person and the agents run it in a checkout; its serving process is timber's own to
 # start. boom is in it for the same reason, since the person and the agents
 # run `boom` in a checkout as they run `timber`; the shell links no plugin
@@ -17,7 +17,6 @@ pkgs.mkShellNoCC {
     set.boomdrive
     set.flume
     set.sluice
-    set.crew
     set.timber
     set.boom
     set.herdr

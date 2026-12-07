@@ -182,6 +182,7 @@ let
   # What a host that runs crew takes from crew's flake, and the set does
   # not hold (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
   crewsPackages = [
+    "crew"
     "pendingyou"
     "pendingyou-herdr-plugin"
     "plannotator"
@@ -190,6 +191,7 @@ let
     "portless"
   ];
   crewsInputs = [
+    "crew"
     "pendingyou"
     "llm-agents"
     "herdr-pendingyou"
@@ -308,23 +310,6 @@ in
     ++ t.expect (
       sluice.version == version
     ) "packages.${system}.sluice says ${sluice.version}, not its tag's ${version}"
-  );
-
-  # crew's tree carries its version, plugin/release.json, so the set's
-  # crew is crew's flake's own package, unchanged, as Flume's is.
-  "crew through its own flake" = each (
-    system: packages:
-    let
-      inherit (packages) crew;
-      own = inputs.crew.packages.${system}.crew;
-      version = t.lockedVersion "crew";
-    in
-    t.expect (
-      crew.drvPath == own.drvPath
-    ) "packages.${system}.crew is not crew's flake's packages.${system}.crew"
-    ++ t.expect (
-      crew.version == version
-    ) "packages.${system}.crew says ${crew.version}, not its tag's ${version}"
   );
 
   "herdr through its own flake" = each (
@@ -642,10 +627,10 @@ in
   "A tool named by no release tag" =
     let
       inherit (t) lock;
-      node = lock.nodes.${lock.root}.inputs.crew;
+      node = lock.nodes.${lock.root}.inputs.flume;
       named = flake.inputs // {
-        crew = flake.inputs.crew // {
-          url = "github:boomdrivedev/crew/main";
+        flume = flake.inputs.flume // {
+          url = "github:boomdrivedev/flume/main";
         };
       };
       locked = lock // {
@@ -662,10 +647,10 @@ in
     t.expect (
       builtins.length found == 1
       && builtins.all (word: lib.hasInfix word (builtins.head found)) [
-        "crew"
+        "flume"
         "main"
       ]
-    ) "flake.nix and the lock naming crew by main give ${builtins.toJSON found}";
+    ) "flake.nix and the lock naming flume by main give ${builtins.toJSON found}";
 
   "herdr named by no release tag" =
     let
@@ -779,7 +764,8 @@ in
       ]
     ) "flake.nix and the lock naming boom by main give ${builtins.toJSON found}";
 
-  # Nothing of crew's companions' or portless's among the flake's packages
+  # Nothing of crew's, crew's companions' or portless's among the flake's
+  # packages
   # (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
   "Nothing of crew's" = each (
     system: packages:
@@ -788,7 +774,8 @@ in
     ) crewsPackages
   );
 
-  # No input of crew's companions' or portless's in flake.nix or its lock.
+  # No input of crew's, crew's companions' or portless's in flake.nix or
+  # its lock.
   "No input of crew's" = lib.concatMap (
     name:
     t.expect (!(flake.inputs ? ${name})) "flake.nix names the input ${name}"

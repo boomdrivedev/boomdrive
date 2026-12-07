@@ -7,10 +7,9 @@
 # (each-tools-module-writes-its-own-file-from-one-option-per-key): with
 # the set's switch, Flume's module runs `flume host` as its launchd agent
 # `flume-host`, and sluice's runs `sluice daemon`
-# (the-service-manager-starts-each-resident). sources.nix declares crew's
-# source to Flume's module, and collector.nix turns Flume's and sluice's
-# telemetry on to the collector the host names for its Claude Code
-# sessions, with the set's switch on
+# (the-service-manager-starts-each-resident). collector.nix turns Flume's
+# and sluice's telemetry on to the collector the host names for its Claude
+# Code sessions, with the set's switch on
 # (the-module-gives-each-tool-the-settings-the-set-knows). As the primary
 # user, the set's user, with the set's switch or without, the activation
 # links millpond's host configuration where millpond is turned on, and the
@@ -160,7 +159,6 @@ in
       inherit packages;
       platform = "darwin";
     })
-    ./sources.nix
     ./collector.nix
     claudeCode.module
     # The check caches, from the primary user's home and the caches' folder

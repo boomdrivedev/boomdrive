@@ -1,6 +1,6 @@
 # The cases on the tools' own modules
 # (each-tools-module-writes-its-own-file-from-one-option-per-key):
-# Flume's, sluice's, crew's, timber's and boom's modules, each as its
+# Flume's, sluice's, timber's and boom's modules, each as its
 # flake gives it, imported by the platform's Boomdrive module and given
 # again beside it, and what the Boomdrive module sets of their options.
 # Each case runs on nix-darwin and on NixOS, unless it names a platform.
@@ -10,7 +10,6 @@ let
 
   tools = [
     "boom"
-    "crew"
     "flume"
     "sluice"
     "timber"
@@ -18,7 +17,6 @@ let
 
   # Each tool's file, by the name its module writes it under.
   fileNames = {
-    crew = "crew-teams.json";
     flume = "flume-config.toml";
     sluice = "sluice-config.toml";
     timber = "timber-config.toml";
@@ -71,9 +69,8 @@ let
     }) platforms;
 
   # The files an option is written in, as nix records each declaration's
-  # position whatever `_file` its module carries: sluice's and crew's
-  # modules carry none, so their `declarations` name the file that imports
-  # them.
+  # position whatever `_file` its module carries: sluice's module carries
+  # none, so its `declarations` name the file that imports it.
   filesOf = option: map (position: toString position.file) option.declarationPositions;
   # Each option of `services.<tool>` with no declaration in the tool's
   # input, or declared again in a file outside it, by its name and its
@@ -108,7 +105,8 @@ let
       ++ t.expect (
         outside == [ ]
       ) "the ${platform} system declares ${lib.concatStringsSep ", " outside}, outside ${tool}'s input"
-    ) tools;
+    ) tools
+    ++ t.expect (!(options.services ? crew)) "the ${platform} system declares services.crew";
 
   reExported =
     platform:
@@ -117,7 +115,6 @@ let
       names = [
         "boom"
         "boomdrive"
-        "crew"
         "default"
         "flume"
         "sluice"
@@ -198,17 +195,6 @@ let
       t.expect (!failures.success || builtins.length held == 1)
         "a ${platform} system that imports default and boom's own module holds the set's boom ${toString (builtins.length held)} times, not once";
 
-  # crew turned on, with its host `host-a` and crew's settings `teams`.
-  crewOf = teams: {
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = teams;
-    };
-  };
-  # crew turned on, with its host, one drive and its hosts.
-  crewOn = crewOf t.crewModule;
-
   profileOf = evaluated: map (p: p.outPath) evaluated.config.environment.systemPackages;
 
   runnerAlone =
@@ -217,7 +203,6 @@ let
     let
       evaluated = system { };
       inherit (evaluated.config.services)
-        crew
         flume
         sluice
         timber
@@ -227,7 +212,9 @@ let
     ++ t.expect sluice.enable "a ${platform} system of the runner alone leaves sluice's module off"
     ++ t.expect sluice.daemon.enable "a ${platform} system of the runner alone leaves sluice's daemon off"
     ++ t.expect timber.enable "a ${platform} system of the runner alone leaves timber's module off"
-    ++ t.expect (!crew.enable) "a ${platform} system of the runner alone turns crew's module on"
+    ++ t.expect (
+      !(evaluated.options.services ? crew)
+    ) "a ${platform} system of the runner alone declares services.crew"
     ++ t.expect (
       t.failures evaluated == [ ]
     ) "a ${platform} system of the runner alone fails: ${toString (t.failures evaluated)}";
@@ -314,12 +301,12 @@ let
     platform:
     { system, set, ... }:
     let
-      evaluated = system crewOn;
+      evaluated = system { };
       profile = profileOf evaluated;
     in
     t.expect (
       t.failures evaluated == [ ]
-    ) "a ${platform} system with crew on fails: ${toString (t.failures evaluated)}"
+    ) "a ${platform} system with the set's switch fails: ${toString (t.failures evaluated)}"
     ++
       lib.concatMap
         (
@@ -329,39 +316,34 @@ let
           ) "the ${platform} system profile holds no set's ${name}"
         )
         [
-          "crew"
           "flume"
           "sluice"
           "timber"
         ]
     ++ t.expect (
       !builtins.elem set.boomdrive.outPath profile
-    ) "the ${platform} system profile holds the set's boomdrive";
+    ) "the ${platform} system profile holds the set's boomdrive"
+    ++ t.expect (
+      !lib.any (p: (p.pname or p.name or "") == "crew") evaluated.config.environment.systemPackages
+    ) "the ${platform} system profile holds a crew";
 
-  # The four tools' users on NixOS, crew on, and again with sluice's own.
+  # The three tools' users on NixOS, and again with sluice's own.
   usersOf =
     given:
     let
       inherit ((t.nixosSystem given).config.services)
-        crew
         flume
         sluice
         timber
         ;
     in
     {
-      crew = crew.user;
       flume = flume.user;
       sluice = sluice.user;
       timber = timber.user;
     };
-  runnersUsers = usersOf crewOn;
-  sluicesUser = usersOf {
-    imports = [
-      crewOn
-      { services.sluice.user = "bob"; }
-    ];
-  };
+  runnersUsers = usersOf { };
+  sluicesUser = usersOf { services.sluice.user = "bob"; };
 
   # A host's `enable` or `package` of a tool, over the Boomdrive module's.
   ownFlumeFile =
@@ -385,39 +367,6 @@ let
       !builtins.elem set.flume.outPath (profileOf evaluated)
     ) "the ${platform} system profile of a host that keeps its own Flume file holds the set's Flume";
 
-  ownCrew =
-    platform:
-    {
-      system,
-      set,
-      activationOf,
-      ...
-    }:
-    let
-      setOne = system crewOn;
-      own = system (
-        { pkgs, ... }:
-        {
-          imports = [ crewOn ];
-          # Laid out as crew's flake lays its package out.
-          services.crew.package = pkgs.runCommand "crew-own" { } ''
-            mkdir -p "$out/bin" "$out/plugin"
-            touch "$out/bin/crew"
-          '';
-        }
-      );
-      profile = profileOf own;
-      linked = activationOf own "crew";
-    in
-    t.expect (builtins.elem own.config.services.crew.package.outPath profile) "the ${platform} system profile holds no host's own crew"
-    ++ t.expect (
-      !builtins.elem set.crew.outPath profile
-    ) "the ${platform} system profile holds the set's crew beside the host's own"
-    ++ t.expect (lib.hasInfix fileNames.crew linked) "the ${platform} activation with the host's own crew links no crew's file"
-    ++
-      t.expect (linked == activationOf setOne "crew")
-        "the ${platform} activation of crew's file with the host's own crew is ${linked}, not ${activationOf setOne "crew"}";
-
   noSluice =
     platform:
     {
@@ -434,7 +383,7 @@ let
     ) "the ${platform} system profile with no sluice holds the set's sluice"
     ++ t.expect (lib.hasInfix fileNames.sluice (activationOf evaluated "sluice")) "the ${platform} activation with no sluice links no sluice's file";
 
-  # The set's system with crew on beside one of the tools' own modules
+  # The set's system beside one of the tools' own modules
   # alone: the Boomdrive module adds, on nix-darwin, herdr's plugins'
   # links, the managed telemetry document's step and the managed
   # transcripts document's, each by its path, and the install into Claude
@@ -442,7 +391,7 @@ let
   # activations.
   linesOf = text: lib.filter (line: line != "") (lib.splitString "\n" text);
 
-  darwinRunner = t.darwinSystem crewOn;
+  darwinRunner = t.darwinSystem { };
   darwinText = darwinActivation darwinRunner;
   pluginsLink = line: lib.hasInfix "-activate.sh plugins " line;
   claudeStep = line: lib.hasInfix "-activate.sh claude " line;
@@ -457,7 +406,7 @@ let
   ) (linesOf darwinText);
   darwinTools = linesOf (darwinActivation t.toolsDarwinSystem);
 
-  nixosRunner = userScripts (t.nixosSystem crewOn);
+  nixosRunner = userScripts (t.nixosSystem { });
   nixosTools = userScripts t.toolsNixosSystem;
   nixosNames = builtins.attrNames (removeAttrs nixosRunner [ "boomdrive" ]);
   textOf = scripts: tool: builtins.unsafeDiscardStringContext (scripts.${tool}.text or "");
@@ -485,7 +434,6 @@ onEach "Each tool's options are its own flake's" ownOptions
 // onEach "sluice's daemon without the runner" daemonWithoutRunner
 // onEach "The set's packages" setsPackages
 // onEach "A host that keeps its own Flume file" ownFlumeFile
-// onEach "A host's own crew" ownCrew
 // onEach "No sluice of the set's" noSluice
 // {
   # The Mac's flake README shows turns the set's switch on, and sets no
@@ -535,7 +483,6 @@ onEach "Each tool's options are its own flake's" ownOptions
   "The tools' user on NixOS" =
     t.expect (
       runnersUsers == {
-        crew = "alice";
         flume = "alice";
         sluice = "alice";
         timber = "alice";
@@ -543,24 +490,24 @@ onEach "Each tool's options are its own flake's" ownOptions
     ) "the tools' users of alice's runner are ${builtins.toJSON runnersUsers}, not alice's"
     ++ t.expect (sluicesUser.sluice == "bob") "sluice's user, set to bob, is ${sluicesUser.sluice}"
     ++ t.expect (
-      sluicesUser.flume == "alice" && sluicesUser.crew == "alice" && sluicesUser.timber == "alice"
-    ) "Flume's, crew's and timber's users, beside sluice's bob, are ${builtins.toJSON sluicesUser}";
+      sluicesUser.flume == "alice" && sluicesUser.timber == "alice"
+    ) "Flume's and timber's users, beside sluice's bob, are ${builtins.toJSON sluicesUser}";
 
   "The tools' activation is their own on nix-darwin" =
     t.expect (t.failures t.toolsDarwinSystem == [ ])
       "the nix-darwin system of the tools' own modules fails: ${toString (t.failures t.toolsDarwinSystem)}"
     ++ t.expect (
       builtins.length (lib.filter pluginsLink (linesOf darwinText)) == 1
-    ) "the nix-darwin activation with crew links herdr's plugins other than once: ${darwinText}"
+    ) "the nix-darwin activation links herdr's plugins other than once: ${darwinText}"
     ++ t.expect (
       builtins.length (lib.filter claudeStep (linesOf darwinText)) == 1
-    ) "the nix-darwin activation with crew runs activate.sh claude other than once: ${darwinText}"
+    ) "the nix-darwin activation runs activate.sh claude other than once: ${darwinText}"
     ++
       t.expect (builtins.length (lib.filter telemetryStep (linesOf darwinText)) == 1)
-        "the nix-darwin activation with crew runs the managed telemetry document's step other than once: ${darwinText}"
+        "the nix-darwin activation runs the managed telemetry document's step other than once: ${darwinText}"
     ++
       t.expect (builtins.length (lib.filter transcriptsStep (linesOf darwinText)) == 1)
-        "the nix-darwin activation with crew runs the managed transcripts document's step other than once: ${darwinText}"
+        "the nix-darwin activation runs the managed transcripts document's step other than once: ${darwinText}"
     ++
       t.expect (darwinRest == darwinTools)
         "the nix-darwin activation less the plugins', activate.sh claude's and the managed telemetry and transcripts documents' steps is ${builtins.toJSON darwinRest}, not the tools' own ${builtins.toJSON darwinTools}";
@@ -581,7 +528,6 @@ onEach "Each tool's options are its own flake's" ownOptions
             "the NixOS user activation's ${tool} is ${textOf nixosRunner tool}, not the tool's own ${textOf nixosTools tool}"
         )
         [
-          "crew"
           "flume"
           "sluice"
           "timber"

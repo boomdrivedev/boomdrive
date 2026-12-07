@@ -2,9 +2,9 @@
 # (the-set-reaches-a-host-from-the-familys-cache): `nixConfig` names the
 # family's cache alone, the example a host copies to trust it,
 # examples/trust.nix, gives the same two lines, and each module, in a
-# system whose `pkgs` carries an overlay of the host's own and with crew
-# on, installs the flake's own packages and adds nothing of the cache's to
-# the host's nix settings. The launcher it installs is the flake's own,
+# system whose `pkgs` carries an overlay of the host's own, installs the
+# flake's own packages and adds nothing of the cache's to the host's nix
+# settings. The launcher it installs is the flake's own,
 # its compiled menu the flake's own.
 t:
 let
@@ -23,7 +23,6 @@ let
   # its packages from the host's `pkgs` would install these.
   names = [
     "boomdrive-launcher"
-    "crew"
     "flume"
     "ghostty"
     "herdr"
@@ -40,15 +39,9 @@ let
     "timber-herdr-plugin"
   ];
   overlay = final: _: lib.genAttrs (names ++ plugins) (name: final.writeShellScriptBin name "");
-  # The host's overlay, and crew turned on with its host, its drives and
-  # its hosts.
+  # The host's overlay.
   host = {
     nixpkgs.overlays = [ overlay ];
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = t.crewModule;
-    };
   };
   hosts = {
     "nix-darwin" = {

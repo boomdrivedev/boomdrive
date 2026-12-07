@@ -372,7 +372,6 @@ let
   tools = [
     "flume"
     "sluice"
-    "crew"
     "timber"
   ];
   everyTool = tools ++ [
@@ -448,10 +447,7 @@ let
     }:
     let
       evaluated = withoutOf {
-        imports = [
-          crewOn
-          (users tools)
-        ];
+        imports = [ (users tools) ];
         services = {
           flume.enable = true;
           sluice.enable = true;
@@ -721,7 +717,7 @@ let
       ) (stepsOf platform (system { }))
     );
 
-  # timber, installed with the runner whether or not crew is on, by its
+  # timber, installed with the set's switch, by its
   # own module, which the Boomdrive module turns on.
   timberWithRunner =
     platform:
@@ -1047,13 +1043,51 @@ let
       ) (stepsOf platform (system { }))
     );
 
-  crewOn = {
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = t.crewModule;
-    };
-  };
+  # Every switch of the Boomdrive module's on beside the set's: nothing of
+  # crew's, its companions' or portless's
+  # (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+  everySwitch =
+    platform:
+    { system, ... }:
+    let
+      evaluated = system {
+        services.boomdrive =
+          lib.genAttrs
+            [
+              "herdr"
+              "rex"
+              "ghostty"
+              "launcher"
+              "worktrunk"
+              "millpond"
+            ]
+            (_: {
+              enable = true;
+            });
+      };
+      names = map (p: p.pname or p.name or "") evaluated.config.environment.systemPackages;
+      crews = [
+        "crew"
+        "pendingyou"
+        "pendingyou-signin"
+        "plannotator"
+        "plannotator-tui"
+        "portless"
+      ];
+      held = lib.filter (name: lib.any (crew: lib.hasPrefix crew name) crews) names;
+    in
+    t.expect (
+      t.failures evaluated == [ ]
+    ) "a ${platform} system with every switch on fails: ${toString (t.failures evaluated)}"
+    ++ t.expect (
+      !(evaluated.options.services ? crew)
+    ) "a ${platform} system with every switch on declares services.crew"
+    ++ t.expect (
+      held == [ ]
+    ) "the ${platform} system profile with every switch on holds ${toString held}"
+    ++ t.expect (
+      !(evaluated.config.services.flume.sources or { } ? crew)
+    ) "a ${platform} system with every switch on declares crew's source to Flume";
 
   # A companion's switch, which the modules no longer hold, fails
   # evaluation (a-host-that-runs-crew-takes-the-boomdrive-crew-flake):
@@ -1076,7 +1110,7 @@ let
   # activate.sh's `claude`, one step and run once
   # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
   # each one's text, as text, less that step's line, with the runner and
-  # crew on, with a collector of Claude Code's telemetry named and with
+  # the set's switch on, with a collector of Claude Code's telemetry named and with
   # none. The step's line is the same wherever a text holds it, and no
   # text holds it twice.
   claudeWords = [
@@ -1100,9 +1134,8 @@ let
       marketplace = builtins.unsafeDiscardStringContext set.boomdrive-claude-plugins.outPath;
       oneLine = text: lib.replaceStrings [ "\n" ] [ " " ] text;
       systems = {
-        "with no collector" = system crewOn;
+        "with no collector" = system { };
         "with a collector" = system {
-          imports = [ crewOn ];
           services.boomdrive.claude-code.telemetry.collector = "http://localhost:4318";
         };
       };
@@ -1347,6 +1380,7 @@ onEach "The way in with the runner" withRunner
 // onEach "No boom of the set's" noBoom
 // onEach "No plugin of boom's" noBoomsPlugin
 // onEach "No serving process of the modules'" noServe
+// onEach "Every switch on" everySwitch
 // onEach "A companion's switch, pendingyou" (companionsSwitch "pendingyou")
 // onEach "A companion's switch, portless" (companionsSwitch "portless")
 // onEach "No Claude Code of the modules'" noClaudeCode

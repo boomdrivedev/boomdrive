@@ -250,16 +250,11 @@ let
         ]
     ) tools;
 
-  # The set's system with crew and the collector, beside the tools' own
+  # The set's system with the collector, beside the tools' own
   # modules alone given the same `telemetry` keys. Each tool's activation
   # links the file its module rendered from its settings, so equal lines
   # show each tool's module wrote the same `[telemetry]`
   # (each-tools-module-writes-its-own-file-from-one-option-per-key).
-  crewOn.services.crew = {
-    enable = true;
-    host = "host-a";
-    settings = t.crewModule;
-  };
   toolsTelemetry.services = lib.mapAttrs (_: telemetry: { settings = { inherit telemetry; }; }) (
     sending collector
   );
@@ -271,7 +266,7 @@ let
   darwinActivation =
     evaluated:
     builtins.unsafeDiscardStringContext evaluated.config.system.activationScripts.postActivation.text;
-  darwinRunner = named t.darwinSystem collector crewOn;
+  darwinRunner = named t.darwinSystem collector { };
   darwinOwn = t.toolsDarwinOf toolsTelemetry;
   managedStep =
     name: line:
@@ -289,7 +284,7 @@ let
   # NixOS's user activation snippets, by name, as the modules define them.
   userScripts =
     evaluated: lib.foldl' (a: b: a // b) { } evaluated.options.system.userActivationScripts.definitions;
-  nixosRunner = named t.nixosSystem collector crewOn;
+  nixosRunner = named t.nixosSystem collector { };
   nixosOwn = t.toolsNixosOf toolsTelemetry;
   textOf =
     evaluated: tool: builtins.unsafeDiscardStringContext ((userScripts evaluated).${tool}.text or "");
@@ -310,14 +305,14 @@ onEach "The host's collector reaches Flume and sluice" reaches
 // onEach "A forced collector apart from the host's" (apart lib.mkForce [ "sluice" ])
 // {
   "The tools' telemetry is their own on nix-darwin" =
-    failsNone "the nix-darwin system of the set with crew and a collector" darwinRunner
+    failsNone "the nix-darwin system of the set with a collector" darwinRunner
     ++ failsNone "the nix-darwin system of the tools' own modules with their telemetry" darwinOwn
     ++
       t.expect (darwinRest == darwinTools)
         "the nix-darwin activation with a collector, less the plugins', activate.sh claude's and the managed telemetry and transcripts documents' steps, is ${builtins.toJSON darwinRest}, not the tools' own given the same telemetry ${builtins.toJSON darwinTools}";
 
   "The tools' telemetry is their own on NixOS" =
-    failsNone "the NixOS system of the set with crew and a collector" nixosRunner
+    failsNone "the NixOS system of the set with a collector" nixosRunner
     ++ failsNone "the NixOS system of the tools' own modules with their telemetry" nixosOwn
     ++ lib.concatMap (
       tool:

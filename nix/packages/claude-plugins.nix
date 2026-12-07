@@ -2,9 +2,8 @@
 # the set ships but boom's, named `boomdrive`: one folder of regular
 # files, never a link into the store, from which Claude Code's own
 # commands install each plugin. Nothing is compiled. Each plugin,
-# `copied` below, is copied whole from the tool's own flake's build where
-# it builds the plugin, crew's, and otherwise from the source the set
-# builds the tool from: timber's `plugins/claude-code`, its guard's mode
+# `copied` below, is copied whole from the source the set builds the tool
+# from: timber's `plugins/claude-code`, its guard's mode
 # kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
 # `plugins/sluice-board`, and worktrunk's `plugins/worktrunk` of the tree
 # at its tag, `worktrunkSource`, since its package's source holds only
@@ -29,7 +28,6 @@
   timber,
   flume,
   sluice,
-  crew,
   worktrunk,
   worktrunkSource,
 }:
@@ -62,12 +60,6 @@ let
       tool = sluice;
       from = "${sluice.src}/plugins/sluice-board";
       description = "sluice's board: the queue in a session, a band above the prompt, a /sluice pane and a status line";
-    }
-    {
-      name = "crew";
-      tool = crew;
-      from = "${crew}/plugin";
-      description = "crew: role briefs, the crew command, and the skill for managing teams";
     }
     {
       name = "worktrunk";
@@ -105,7 +97,7 @@ let
   json = name: value: writeText name (builtins.toJSON value);
   marketplace = {
     name = "boomdrive";
-    description = "The Boomdrive set's Claude Code plugins: every plugin its tools ship, Flume's, sluice's, crew's, timber's and worktrunk's";
+    description = "The Boomdrive set's Claude Code plugins: every plugin its tools ship, Flume's, sluice's, timber's and worktrunk's";
     owner.name = "agentplot";
     inherit plugins;
   };

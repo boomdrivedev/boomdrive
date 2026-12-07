@@ -28,7 +28,6 @@ in
     // import ./darwin.nix t
     // import ./nixos.nix t
     // import ./tools.nix t
-    // import ./sources.nix t
     // import ./cache.nix t
     // import ./workflow.nix t
     // import ./apps.nix t

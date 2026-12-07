@@ -8,8 +8,8 @@
 # - `pluginsOf`: the set's marketplace's plugins split into those the step
 #   installs, each whose tool the host installs with a package, and those
 #   it removes, the rest: `flume` by Flume's module, `sluice` and
-#   `sluice-board` by sluice's, `crew` by crew's, `timber` by timber's, and
-#   `worktrunk` by its switch.
+#   `sluice-board` by sluice's, `timber` by timber's, and `worktrunk` by its
+#   switch.
 # - `argumentsOf`: the step's arguments after `claude`: the host's
 #   `flume`, the system's `jq`, the set's marketplace, the plugins to
 #   install, then `--` and those to remove.
@@ -31,7 +31,6 @@ rec {
         flume = installs services.flume;
         sluice = installs services.sluice;
         sluice-board = installs services.sluice;
-        crew = installs services.crew;
         timber = installs services.timber;
         worktrunk = installs services.boomdrive.worktrunk;
       };

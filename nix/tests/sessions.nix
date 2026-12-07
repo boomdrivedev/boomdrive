@@ -8,14 +8,6 @@ t:
 let
   inherit (t) lib outputs;
 
-  crewOn = {
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = t.crewModule;
-    };
-  };
-
   platforms = {
     "nix-darwin" = {
       system = t.darwinSystem;
@@ -145,11 +137,8 @@ let
     "flume"
     "sluice"
     "sluice-board"
-    "crew"
     "worktrunk"
   ];
-  # The marketplace's plugins that no tool of the set installs.
-  uninstalled = [ ];
 
   # The step's plugins: the words between the marketplace and `--`, and
   # after `--`.
@@ -192,9 +181,9 @@ let
   stepOnDarwin =
     let
       platform = "nix-darwin";
-      evaluated = t.darwinSystem crewOn;
+      evaluated = t.darwinSystem { };
       lines = linesOf platform evaluated;
-      expected = stepOf platform evaluated every uninstalled;
+      expected = stepOf platform evaluated every [ ];
       steps = stepsOf platform evaluated;
       at = indexOf (line: line == expected) lines;
       before = [
@@ -225,10 +214,10 @@ let
   stepOnNixOS =
     let
       platform = "NixOS";
-      evaluated = t.nixosSystem crewOn;
+      evaluated = t.nixosSystem { };
       lines = linesOf platform evaluated;
       text = activationOf platform evaluated;
-      expected = stepOf platform evaluated every uninstalled;
+      expected = stepOf platform evaluated every [ ];
       steps = stepsOf platform evaluated;
       at = indexOf (line: line == expected) lines;
       after = index: index != null && at != null && index < at;
@@ -281,42 +270,31 @@ let
   everyPlugin =
     platform:
     { system, ... }:
-    pluginsAre platform "with the runner and crew" (system crewOn) every uninstalled;
+    pluginsAre platform "with the set's switch" (system { }) every [ ];
 
-  # boom on beside the runner and crew: the step's lists are those of every
+  # boom on beside the set's switch: the step's lists are those of every
   # plugin, and it names no plugin of boom's, which boom's own module loads
   # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
   boomBeside =
     platform:
     { system, set, ... }:
     let
-      evaluated = system {
-        imports = [ crewOn ];
-        services.boom.enable = true;
-      };
-      what = "with the runner, crew and boom";
+      evaluated = system { services.boom.enable = true; };
+      what = "with the set's switch and boom";
       steps = map builtins.unsafeDiscardStringContext (stepsOf platform evaluated);
       plugin = builtins.unsafeDiscardStringContext set.boom-claude-plugin.outPath;
     in
-    pluginsAre platform what evaluated every uninstalled
+    pluginsAre platform what evaluated every [ ]
     ++ t.expect (
       !lib.any (step: lib.hasInfix plugin step || lib.hasInfix "share/boom" step) steps
     ) "the ${platform} step ${what} names a plugin of boom's: ${builtins.toJSON steps}";
-
-  noCrew =
-    platform:
-    { system, ... }:
-    pluginsAre platform "without crew" (system { }) (lib.remove "crew" every) (
-      uninstalled ++ [ "crew" ]
-    );
 
   toolOff =
     platform:
     { system, ... }:
     pluginsAre platform "with timber off" (system {
-      imports = [ crewOn ];
       services.timber.enable = false;
-    }) (lib.remove "timber" every) (uninstalled ++ [ "timber" ]);
+    }) (lib.remove "timber" every) [ "timber" ];
 
 in
 {
@@ -325,7 +303,6 @@ in
 }
 // onEach "No step without the runner" noStepWithout
 // onEach "No step without Flume's package" noStepWithoutFlume
-// onEach "Every plugin with the runner and crew" everyPlugin
-// onEach "boom turned on with the runner and crew" boomBeside
-// onEach "The plugins without crew" noCrew
+// onEach "Every plugin with the set's switch" everyPlugin
+// onEach "boom turned on with the set's switch" boomBeside
 // onEach "A tool turned off" toolOff

@@ -10,12 +10,12 @@
 # installed by its own module, which flake.nix imports beside this one,
 # and tools.nix sets their options
 # (each-tools-module-writes-its-own-file-from-one-option-per-key). Each
-# tool's user, Flume's, sluice's, crew's and timber's, is the set's user
-# wherever the host names it, with the set's switch or without, unless the
-# host names the tool's own; sources.nix declares crew's source to Flume's
-# module, and collector.nix turns Flume's and sluice's telemetry on to the
-# collector the host names for its Claude Code sessions, with the set's
-# switch on (the-module-gives-each-tool-the-settings-the-set-knows). The
+# tool's user, Flume's, sluice's and timber's, is the set's user wherever
+# the host names it, with the set's switch or without, unless the host
+# names the tool's own; collector.nix turns Flume's and sluice's
+# telemetry on to the collector the host names for its Claude Code
+# sessions, with the set's switch on
+# (the-module-gives-each-tool-the-settings-the-set-knows). The
 # set's user's activation links millpond's host configuration where
 # millpond is turned on, links the herdr plugins apps.nix lists with
 # herdr's own command where herdr is turned on, and runs activate.sh's
@@ -120,7 +120,6 @@ in
       inherit packages;
       platform = "nixos";
     })
-    ./sources.nix
     ./collector.nix
     claudeCode.module
     (caches.module {
@@ -193,7 +192,6 @@ in
       services = {
         flume.user = lib.mkDefault user;
         sluice.user = lib.mkDefault user;
-        crew.user = lib.mkDefault user;
         timber.user = lib.mkDefault user;
       };
     })

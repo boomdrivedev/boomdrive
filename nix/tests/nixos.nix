@@ -59,12 +59,12 @@ let
     "/home/alice/.local/bin"
   ];
   # alice's alone: the set's herdr plugins' links with the set's herdr
-  # (apps.nix), then the install into Claude Code's homes with no crew, so
-  # no crew plugin (sessions.nix).
+  # (apps.nix), then the install into Claude Code's homes of every plugin
+  # of the set's marketplace (sessions.nix).
   steps = builtins.unsafeDiscardStringContext ''
     if [ "$(id -un)" = alice ]; then
       ${runtimeShell} ${activate} plugins ${set.herdr}/bin/herdr ${set.flume-herdr-plugin} ${set.sluice-herdr-plugin} ${set.timber-herdr-plugin} || true
-      PATH=${claudePath} ${runtimeShell} ${activate} claude ${set.flume}/bin/flume ${lib.getExe base.pkgs.jq} ${set.boomdrive-claude-plugins} timber flume sluice sluice-board worktrunk -- crew || true
+      PATH=${claudePath} ${runtimeShell} ${activate} claude ${set.flume}/bin/flume ${lib.getExe base.pkgs.jq} ${set.boomdrive-claude-plugins} timber flume sluice sluice-board worktrunk -- || true
     fi
   '';
 

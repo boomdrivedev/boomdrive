@@ -327,19 +327,13 @@ in
     ) "services.boomdrive.user is ${box.services.boomdrive.user}, not alice"
     ++ t.expect box.users.users.alice.isNormalUser "alice is not a normal user"
     ++ t.expect (box.users.users.alice.linger == true) "alice does not linger"
-    ++ t.expect (!box.services.crew.enable) "the boot's machine enables services.crew"
-    ++
-      lib.concatMap
-        (
-          name:
-          t.expect (
-            !builtins.elem set.${name}.outPath profile
-          ) "the boot's system profile holds the set's ${name}"
-        )
-        [
-          "boomdrive"
-          "crew"
-        ]
+    ++ t.expect (!(box.services ? crew)) "the boot's machine declares services.crew"
+    ++ t.expect (
+      !builtins.elem set.boomdrive.outPath profile
+    ) "the boot's system profile holds the set's boomdrive"
+    ++ t.expect (
+      !lib.any (p: (p.pname or p.name or "") == "crew") box.environment.systemPackages
+    ) "the boot's system profile holds a crew"
     ++ t.expect (builtins.elem pkgs.git.outPath profile) "the system profile holds no git, the host's own";
 
   "Never on x86_64-linux" =

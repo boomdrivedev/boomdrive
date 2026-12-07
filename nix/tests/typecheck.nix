@@ -13,7 +13,6 @@ let
     "boomdrive"
     "boomdrive-claude-plugins"
     "boomdrive-launcher"
-    "crew"
     "default"
     "flume"
     "flume-herdr-plugin"
