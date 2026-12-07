@@ -1,23 +1,17 @@
 //! The protocol carries the interface's shapes as `boomdrive-control`'s
-//! serde types write them (the runner-protocol spec's "The messages carry
-//! the interface's shapes"; design Decision 6 of
-//! the-runner-dials-the-hosted-control-plane): each value below, built as
-//! the interface's own tests build theirs, with digests and commits of
-//! full length, passes its definition in version 4, the version the runner
-//! speaks. Versions 3 and 4 carry every sort the interface names, a hold,
-//! a preview, a land and a confirm among them (the runner-protocol spec's "Every sort the interface names", "Version
-//! 3 carries a control plane's hold", "Version 3 carries a control
-//! plane's confirm", "Version 3 carries a land" and "Version 3 carries a
-//! preview and its done"; records 0052 and 0053). Version 2 carries every sort but
-//! the hold, since `v0.9.0` spoke it before the interface named one, and
-//! version 1 names no land, no confirm and no preview; a release has
-//! spoken each, so a want whose act is a land or a confirm, or a preview,
-//! fails its check of version 1 (the runner-protocol spec's "Version 1
-//! carries no land" and "Version 1 carries no confirm"; core.42, core.53,
-//! core.55, core.56), and a want whose act is a hold fails the check of
-//! each (the runner-protocol spec's "A hold is no act of version 1 or 2";
-//! core.42, core.59). Version 5 carries a report's unleased places, and
-//! no observing hello or observed report (record 0054).
+//! serde types write them: each value below, built as the interface's own
+//! tests build theirs, with digests and commits of full length, passes
+//! its definition in version 4, the version the runner speaks. Versions 3
+//! and 4 carry every sort the interface names, a hold, a preview, a land
+//! and a confirm among them. Version 2 carries every sort but the hold,
+//! since `v0.9.0` spoke it before the interface named one, and version 1
+//! names no land, no confirm and no preview; a release has spoken each,
+//! so a want whose act is a land or a confirm, or a preview, fails its
+//! check of version 1, and a want whose act is a hold fails the check of
+//! each
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version).
+//! Version 5 carries a report's unleased places, and no observing hello
+//! or observed report.
 
 mod common;
 
@@ -89,7 +83,7 @@ fn no_more_than_needed() -> Launch {
     }
 }
 
-/// The runner-protocol spec's "A land is no act of version 1".
+/// A land is no act of version 1.
 #[test]
 fn a_land_is_no_act_of_version_1() {
     let land = Want::Act(Act {
@@ -106,9 +100,9 @@ fn a_land_is_no_act_of_version_1() {
     );
 }
 
-/// The runner-protocol spec's "A hold is no act of version 1 or 2": each
-/// was spoken by a release before the interface named a hold, and never
-/// changes (core.42, core.59).
+/// A hold is no act of version 1 or 2: each was spoken by a release
+/// before the interface named a hold, and never changes
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn a_hold_is_no_act_of_version_1_or_2() {
     let hold = Want::Act(Act {
@@ -142,14 +136,13 @@ fn hold_of(words: &str, bound_interval: u64) -> Value {
     })
 }
 
-/// The runner-protocol spec's "A hold is an act of version 3" and "A
-/// hold's bound past what JavaScript reads exactly": a hold of words and
-/// a bound, one of no words and one of bound 0 pass version 3's `want`,
-/// which bounds neither further, so a hold the runner refuses reaches it
-/// as an act (core.59); a hold of bound 2^53 fails it, as every integer of
-/// the protocol past what JavaScript reads exactly does; and
-/// `pulled-with-a-hold.json` passes version 3's `to-runner.schema.json`
-/// (design Decisions 1 and 2; record 0052).
+/// A hold is an act of version 3, and a hold's bound past what JavaScript
+/// reads exactly: a hold of words and a bound, one of no words and one of
+/// bound 0 pass version 3's `want`, which bounds neither further, so a
+/// hold the runner refuses reaches it as an act; a hold of bound 2^53
+/// fails it, as every integer of the protocol past what JavaScript reads
+/// exactly does; and `pulled-with-a-hold.json` passes version 3's
+/// `to-runner.schema.json`.
 #[test]
 fn a_hold_is_an_act_of_version_3() {
     let want = V3.validator(&V3.definition("wants.schema.json", "want"));
@@ -193,12 +186,11 @@ fn with(value: &Value, pointer: &str, member: &str, to: Value) -> Value {
     changed
 }
 
-/// The runner-protocol spec's "A place started elsewhere", "An unleased
-/// place that names a lease" and "No observing connection in version 5":
-/// version 5's report of a place started elsewhere passes, with a lease
-/// added to its place or with no `unleased` it fails, and version 4's
-/// observing hello and observed report, each naming version 5, fail
-/// version 5's envelope (record 0054; core.10, core.42).
+/// A place started elsewhere, an unleased place that names a lease, and
+/// no observing connection in version 5: version 5's report of a place
+/// started elsewhere passes, with a lease added to its place or with no
+/// `unleased` it fails, and version 4's observing hello and observed
+/// report, each naming version 5, fail version 5's envelope.
 #[test]
 fn an_unleased_place_is_of_version_5_and_no_observing_form() {
     let from_runner = V5.messages_from_runner();
@@ -229,7 +221,7 @@ fn an_unleased_place_is_of_version_5_and_no_observing_form() {
     }
 }
 
-/// The runner-protocol spec's "A confirm is no act of version 1".
+/// A confirm is no act of version 1.
 #[test]
 fn a_confirm_is_no_act_of_version_1() {
     let confirm = Want::Act(Act {
@@ -252,8 +244,7 @@ fn a_confirm_is_no_act_of_version_1() {
 /// One value of each want sort, a preview not done and one done among
 /// them, and of each act sort, a land, a confirm and a hold among them,
 /// and each command sort, and each other value of the interface, passes
-/// its definition in version 4 (the runner-protocol spec's "The
-/// interface's values pass").
+/// its definition in version 4.
 #[test]
 fn the_interfaces_values_pass() {
     passes_as("shared.schema.json", "id", &Id::new("example/12"));
@@ -435,9 +426,8 @@ fn the_interfaces_values_pass() {
         ..Report::default()
     };
     // Version 5 writes every part of a report, its `previews` among them,
-    // which the interface's file leaves out where it holds none (design
-    // Decision 3 of the-hosted-protocol-carries-land-and-preview), and its
-    // `unleased`, which the interface's file never holds (record 0054).
+    // which the interface's file leaves out where it holds none, and its
+    // `unleased`, which the interface's file never holds.
     let report_definition = validator(&definition("report.schema.json", "report"));
     for report in [report, Report::default()] {
         let mut json = serde_json::to_value(&report).unwrap();
@@ -450,9 +440,7 @@ fn the_interfaces_values_pass() {
 }
 
 /// A preview, as the interface's types write it, fails version 1's
-/// `want`: version 1 names no preview, and a release has spoken it
-/// (the runner-protocol spec's "A preview is no want of version 1";
-/// core.42).
+/// `want`: version 1 names no preview, and a release has spoken it.
 #[test]
 fn a_preview_is_no_want_of_version_1() {
     for done in [false, true] {
@@ -494,9 +482,9 @@ fn act_of(what: ActSort) -> Value {
 
 /// A confirm of two keys, and one of no key, pass `version`'s `want`,
 /// which bounds neither, so a confirm the runner refuses reaches it as an
-/// act (core.56); a `pulled` holding the first, and
-/// `pulled-with-a-confirm.json`, pass its `to-runner.schema.json`; and a
-/// confirm holding a field the version does not name fails its `want`.
+/// act; a `pulled` holding the first, and `pulled-with-a-confirm.json`,
+/// pass its `to-runner.schema.json`; and a confirm holding a field the
+/// version does not name fails its `want`.
 fn a_confirm_is_an_act_of(version: Version) {
     let n = version.number;
     let want = version.validator(&version.definition("wants.schema.json", "want"));
@@ -527,13 +515,13 @@ fn a_confirm_is_an_act_of(version: Version) {
         .contains(&format!("/v{n}/")));
 }
 
-/// The runner-protocol spec's "A confirm is an act of version 2".
+/// A confirm is an act of version 2.
 #[test]
 fn a_confirm_is_an_act_of_version_2() {
     a_confirm_is_an_act_of(V2);
 }
 
-/// The runner-protocol spec's "A confirm is an act of version 3".
+/// A confirm is an act of version 3.
 #[test]
 fn a_confirm_is_an_act_of_version_3() {
     a_confirm_is_an_act_of(V3);
@@ -541,9 +529,9 @@ fn a_confirm_is_an_act_of_version_3() {
 
 /// A land, as the interface writes it, passes `version`'s `want`, its
 /// `what` the word `"land"`, holding nothing but its act's launch and
-/// lease (core.53); and a `pulled` holding it, and
-/// `pulled-with-a-land.json`, pass its `to-runner.schema.json` (design
-/// Decision 1 of the-hosted-protocol-carries-land-and-preview).
+/// lease (a-land-is-flumes-retry-of-the-places-submission); and a
+/// `pulled` holding it, and `pulled-with-a-land.json`, pass its
+/// `to-runner.schema.json`.
 fn a_land_is_an_act_of(version: Version) {
     let to_runner = version.messages_to_runner();
     let land = act_of(ActSort::Land);
@@ -565,13 +553,13 @@ fn a_land_is_an_act_of(version: Version) {
     );
 }
 
-/// The runner-protocol spec's "A land is an act of version 2".
+/// A land is an act of version 2.
 #[test]
 fn a_land_is_an_act_of_version_2() {
     a_land_is_an_act_of(V2);
 }
 
-/// The runner-protocol spec's "A land is an act of version 3".
+/// A land is an act of version 3.
 #[test]
 fn a_land_is_an_act_of_version_3() {
     a_land_is_an_act_of(V3);
@@ -594,8 +582,7 @@ fn preview_of(revision: &str, done: bool) -> Want {
 /// the version does not bound, so sluice answers it, as the interface
 /// writes them, pass `version`'s `want`; and
 /// `pulled-with-a-preview-and-its-done.json` passes its
-/// `to-runner.schema.json` (design Decision 2 of
-/// the-hosted-protocol-carries-land-and-preview; core.55).
+/// `to-runner.schema.json`.
 fn a_preview_is_a_want_of(version: Version) {
     let want = version.validator(&version.definition("wants.schema.json", "want"));
     let commit = "0123456789abcdef0123456789abcdef01234567";
@@ -625,13 +612,13 @@ fn a_preview_is_a_want_of(version: Version) {
     );
 }
 
-/// The runner-protocol spec's "A preview is a want of version 2".
+/// A preview is a want of version 2.
 #[test]
 fn a_preview_is_a_want_of_version_2() {
     a_preview_is_a_want_of(V2);
 }
 
-/// The runner-protocol spec's "A preview is a want of version 3".
+/// A preview is a want of version 3.
 #[test]
 fn a_preview_is_a_want_of_version_3() {
     a_preview_is_a_want_of(V3);
@@ -741,17 +728,15 @@ fn every_sort() -> Vec<Want> {
     wants
 }
 
-/// The runner-protocol spec's "Every sort the interface names" (design
-/// Decision 8 of the-hosted-protocol-carries-land-and-preview, and design
-/// Decision 7 of the-hosted-protocol-carries-a-hold): a value of every
-/// sort of `Want`, `ActSort` and `CommandSort`, each named by a match with
-/// no `_` arm, passes version 4's `want` and version 3's, a hold among
-/// them, and passes version 2's but the hold, which version 2 refuses,
-/// since `v0.9.0` spoke version 2 before the interface named one; and the
-/// sorts named are every sort the interface has. A sort the interface adds
+/// Every sort the interface names: a value of every sort of `Want`,
+/// `ActSort` and `CommandSort`, each named by a match with no `_` arm,
+/// passes version 4's `want` and version 3's, a hold among them, and
+/// passes version 2's but the hold, which version 2 refuses, since
+/// `v0.9.0` spoke version 2 before the interface named one; and the sorts
+/// named are every sort the interface has. A sort the interface adds
 /// fails to build the match until it is named, then fails this test until
 /// a value of it is given, and fails version 4 until a version names it
-/// (core.42, core.59).
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn every_sort_the_interface_names() {
     let v4 = V4.validator(&V4.definition("wants.schema.json", "want"));

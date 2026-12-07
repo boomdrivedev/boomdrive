@@ -1,18 +1,12 @@
 //! Each version is JSON Schema of draft 2020-12 in this crate, each file
 //! under its own address, every reference among its own files and none
-//! fetched, and its module's `FILES` holding each file (the
-//! runner-protocol spec's "Each version of the protocol is JSON Schema in
-//! the hosted implementation's crate"; design Decisions 1 and 6 of
-//! the-hosted-protocol-carries-every-end-of-a-place), and each version a
-//! release has spoken held to the files that release holds: version 1 to
-//! `v0.7.3`'s, version 2 to `v0.9.0`'s and version 3 to `v0.18.0`'s
-//! (core.42); and version 3 held
-//! to version 2 but for its hold and its observing connection (design
-//! Decision 8 of the-hosted-protocol-carries-a-hold; design Decision 9 of
-//! a-runner-reports-to-an-observer-it-takes-no-work-from; record 0052 as
-//! amended on 2026-11-18); and version 4 held to version 3 but for a forge
-//! token's ask and answers (design Decision 5 of
-//! a-cloud-host-gets-its-github-tokens-from-the-cloud; record 0053).
+//! fetched, and its module's `FILES` holding each file, and each version
+//! a release has spoken held to the files that release holds: version 1
+//! to `v0.7.3`'s, version 2 to `v0.9.0`'s and version 3 to `v0.18.0`'s
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version); and
+//! version 3 held to version 2 but for its hold and its observing
+//! connection; and version 4 held to version 3 but for a forge token's
+//! ask and answers.
 
 mod common;
 
@@ -138,9 +132,9 @@ fn every_file_is_listed() {
 }
 
 /// Each file under `protocol/v1/`, schemas and examples, with its SHA-256
-/// as release `v0.7.3` holds it, read by `git show v0.7.3:<path> |
-/// shasum -a 256` (the runner-protocol spec's "Version 1 stays as a
-/// release spoke it"; core.42; record 0037).
+/// as release `v0.7.3` holds it, read by `git show v0.7.3:<path> | shasum
+/// -a 256`: version 1 stays as a release spoke it
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 const RELEASED_V1: &[(&str, &str)] = &[
     (
         "enrollment.schema.json",
@@ -297,10 +291,10 @@ const RELEASED_V1: &[(&str, &str)] = &[
 ];
 
 /// Each file under `protocol/v2/`, schemas and examples, with its SHA-256
-/// as release `v0.9.0` holds it, read by `git show v0.9.0:<path> |
-/// shasum -a 256`. Every release from `v0.8.0`, the first to speak
-/// version 2, holds the same bytes (the runner-protocol spec's "Version 2
-/// stays as a release spoke it"; core.42; record 0037).
+/// as release `v0.9.0` holds it, read by `git show v0.9.0:<path> | shasum
+/// -a 256`. Every release from `v0.8.0`, the first to speak version 2,
+/// holds the same bytes: version 2 stays as a release spoke it
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 const RELEASED_V2: &[(&str, &str)] = &[
     (
         "enrollment.schema.json",
@@ -511,9 +505,9 @@ const RELEASED_V2: &[(&str, &str)] = &[
 /// Each file under `protocol/v3/`, schemas and examples, with its SHA-256
 /// as release `v0.18.0` holds it, read by `git show v0.18.0:<path> |
 /// shasum -a 256`. Every release from `v0.18.0`, the first to speak
-/// version 3, to the last before version 4 holds the same bytes (the
-/// runner-protocol spec's "Version 3 stays as a release spoke it"; core.42;
-/// record 0053).
+/// version 3, to the last before version 4 holds the same bytes: version
+/// 3 stays as a release spoke it
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 const RELEASED_V3: &[(&str, &str)] = &[
     (
         "enrollment.schema.json",
@@ -740,9 +734,9 @@ const RELEASED_V3: &[(&str, &str)] = &[
 /// Each file under `protocol/v4/`, schemas and examples, with its SHA-256
 /// as release `v0.21.0` holds it, read by `git show v0.21.0:<path> |
 /// shasum -a 256`. Every release from `v0.21.0`, the first to speak
-/// version 4, to the last before version 5 holds the same bytes (the
-/// runner-protocol spec's "Version 4 stays as a release spoke it"; core.42;
-/// record 0054).
+/// version 4, to the last before version 5 holds the same bytes: version
+/// 4 stays as a release spoke it
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 const RELEASED_V4: &[(&str, &str)] = &[
     (
         "enrollment.schema.json",
@@ -999,9 +993,9 @@ fn files_under(root: &Path, dir: &Path, found: &mut Vec<String>) {
     }
 }
 
-/// Holds every file under `version`'s directory, schemas and examples,
-/// to its digest as release `tag` holds it, `released`: none missing,
-/// none differing and none added (core.42).
+/// Holds every file under `version`'s directory, schemas and examples, to
+/// its digest as release `tag` holds it, `released`: none missing, none
+/// differing and none added.
 fn held_as_released(version: common::Version, tag: &str, released: &[(&str, &str)]) {
     let root = version.dir();
     let mut on_disk = Vec::new();
@@ -1075,7 +1069,7 @@ fn without_descriptions(value: &Value) -> Value {
 }
 
 /// The JSON pointer of the first place `a` and `b` differ, or nothing
-/// where they are equal: the path alone, never a value (core.11).
+/// where they are equal: the path alone, never a value.
 fn first_difference(a: &Value, b: &Value, at: &str) -> Option<String> {
     match (a, b) {
         (Value::Object(x), Value::Object(y)) => {
@@ -1119,7 +1113,7 @@ fn read_as_version_2(value: &mut Value, pointer: &str, what: &str) {
 }
 
 /// The hold's branch of version 3's `act_sort`, its descriptions set
-/// aside (design Decision 1): `ActSort::Hold` as the interface writes it.
+/// aside: `ActSort::Hold` as the interface writes it.
 fn hold_branch() -> Value {
     serde_json::json!({
         "type": "object",
@@ -1163,7 +1157,7 @@ fn without_members(value: &Value, members: &[&str]) -> Value {
 }
 
 /// `value`, an object, with `observing`, `{"const": true}`, put first in
-/// its `required` and its `properties` (design Decision 1).
+/// its `required` and its `properties`.
 fn observing_first(value: &Value) -> Value {
     let mut read = value.clone();
     read["required"]
@@ -1182,8 +1176,7 @@ fn observing_first(value: &Value) -> Value {
     read
 }
 
-/// The observed report, its descriptions set aside, as design Decision 1
-/// gives it.
+/// The observed report that version 3 adds, its descriptions set aside.
 fn observed_report() -> Value {
     serde_json::json!({
         "type": "object",
@@ -1202,7 +1195,7 @@ fn observed_report() -> Value {
 
 /// The kind `kind`'s branch of `read`'s envelope, its two forms checked,
 /// the working form at `working` and the observing one at `observing`,
-/// read as the reference to its working form alone (design Decision 9).
+/// read as the reference to its working form alone.
 fn read_as_its_working_form(
     read: &mut Value,
     name: &str,
@@ -1231,12 +1224,9 @@ fn read_as_its_working_form(
     branches[at[0]]["properties"][kind] = forms["oneOf"][0].clone();
 }
 
-/// The runner-protocol spec's "Version 3 is version 2 but for its hold"
-/// and "Version 3's examples are version 2's" (design Decisions 8 of
-/// the-hosted-protocol-carries-a-hold and 9 of
-/// a-runner-reports-to-an-observer-it-takes-no-work-from; record 0052 as
-/// amended on 2026-11-18): each schema file of version 3, its descriptions
-/// set aside, its `$id` read as version 2's, its envelope's
+/// Version 3 is version 2 but for its hold, and version 3's examples are
+/// version 2's: each schema file of version 3, its descriptions set
+/// aside, its `$id` read as version 2's, its envelope's
 /// `protocol_version` read as 2, the hold's branch taken out of
 /// `act_sort`, `observing_hello`, `observed_report` and `observed_launch`
 /// taken out of its `$defs`, and the `hello` and `report` kinds each read
@@ -1244,13 +1234,13 @@ fn read_as_its_working_form(
 /// descriptions set aside; the hold's branch is the interface's
 /// `ActSort::Hold`; `observing_hello` is version 3's `hello` with
 /// `observing` in place of `capacity` and `leases`; `observed_launch` is
-/// `launched` without `lease`; `observed_report` is design Decision 1's;
-/// and each kind's second form is the reference to its observing form.
-/// Version 3's examples are version 2's, `to-runner/pulled-with-a-hold.json`
-/// and the observing connection's three, and each of version 2's, read
-/// with `protocol_version` 2 and `enroll.json`'s signature set aside,
-/// equals version 2's. A failure names the file and the pointer of the
-/// first difference, and no value (core.11).
+/// `launched` without `lease`; `observed_report` is the one
+/// `observed_report()` gives; and each kind's second form is the
+/// reference to its observing form. Version 3's examples are version 2's,
+/// `to-runner/pulled-with-a-hold.json` and the observing connection's
+/// three, and each of version 2's, read with `protocol_version` 2 and
+/// `enroll.json`'s signature set aside, equals version 2's. A failure
+/// names the file and the pointer of the first difference, and no value.
 #[test]
 fn version_3_is_version_2_but_for_its_hold_and_observing() {
     let (v2, v3) = (common::V2, common::V3);
@@ -1411,8 +1401,7 @@ fn read_as_version_3(value: &mut Value, pointer: &str, what: &str) {
 }
 
 /// The branch of an envelope's body that takes `kind` from
-/// `forge-token.schema.json`, its descriptions set aside (design
-/// Decision 1 of a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// `forge-token.schema.json`, its descriptions set aside.
 fn forge_token_branch(kind: &str) -> Value {
     serde_json::json!({
         "type": "object",
@@ -1424,20 +1413,18 @@ fn forge_token_branch(kind: &str) -> Value {
     })
 }
 
-/// The runner-protocol spec's "Version 4 is version 3 but for a forge
-/// token" and "Version 4's examples are version 3's" (design Decision 5 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud; record 0053): each
-/// schema file of version 4 but `forge-token.schema.json`, its
-/// descriptions set aside, its `$id` read as version 3's, its envelope's
-/// `protocol_version` read as 3 and the forge token's branches taken out
-/// of its body, equals version 3's file with its descriptions set aside;
-/// the branches taken out are exactly `forge_token` from the runner's and
-/// `forge_token_given` and `forge_token_refused` from the control plane's,
-/// each a reference to its kind. Version 4's examples are version 3's and
-/// the forge token's four, and each of version 3's, read with
-/// `protocol_version` 3 and `enroll.json`'s signature set aside, equals
-/// version 3's. A failure names the file and the pointer of the first
-/// difference, and no value (core.11).
+/// Version 4 is version 3 but for a forge token, and version 4's examples
+/// are version 3's: each schema file of version 4 but
+/// `forge-token.schema.json`, its descriptions set aside, its `$id` read
+/// as version 3's, its envelope's `protocol_version` read as 3 and the
+/// forge token's branches taken out of its body, equals version 3's file
+/// with its descriptions set aside; the branches taken out are exactly
+/// `forge_token` from the runner's and `forge_token_given` and
+/// `forge_token_refused` from the control plane's, each a reference to
+/// its kind. Version 4's examples are version 3's and the forge token's
+/// four, and each of version 3's, read with `protocol_version` 3 and
+/// `enroll.json`'s signature set aside, equals version 3's. A failure
+/// names the file and the pointer of the first difference, and no value.
 #[test]
 fn version_4_is_version_3_but_for_a_forge_token() {
     let (v3, v4) = (common::V3, common::V4);
@@ -1570,18 +1557,17 @@ fn example_read_as_version_4(value: &mut Value, what: &str) {
     without_unleased(value);
 }
 
-/// The runner-protocol spec's "Version 5 is version 4 but for its unleased
-/// places" and "Version 5's examples are version 4's" (record 0054): each
-/// schema file of version 5, its descriptions set aside, its `$id` read as
-/// version 4's, its envelope's `protocol_version` read as 4, and the
-/// report's `unleased` and `unleased_place` taken out, equals version 4's
-/// file with its descriptions set aside and its observing forms taken
-/// out, each kind's body its working form alone. Version 5's examples are
-/// version 4's but the observing connection's three, and the report of a
-/// place started elsewhere, and each, read as version 4's with
-/// `enroll.json`'s signature set aside, equals version 4's. A failure
-/// names the file and the pointer of the first difference, and no value
-/// (core.11).
+/// Version 5 is version 4 but for its unleased places, and version 5's
+/// examples are version 4's: each schema file of version 5, its
+/// descriptions set aside, its `$id` read as version 4's, its envelope's
+/// `protocol_version` read as 4, and the report's `unleased` and
+/// `unleased_place` taken out, equals version 4's file with its
+/// descriptions set aside and its observing forms taken out, each kind's
+/// body its working form alone. Version 5's examples are version 4's but
+/// the observing connection's three, and the report of a place started
+/// elsewhere, and each, read as version 4's with `enroll.json`'s
+/// signature set aside, equals version 4's. A failure names the file and
+/// the pointer of the first difference, and no value.
 #[test]
 fn version_5_is_version_4_but_for_its_unleased_places() {
     let (v4, v5) = (common::V4, common::V5);
@@ -1688,17 +1674,16 @@ fn version_5_is_version_4_but_for_its_unleased_places() {
     }
 }
 
-/// The runner-protocol spec's "Version 6 is version 5 but for the newest
-/// release" and "Version 6's examples are version 5's" (design Decision 1
-/// of protocol-version-6-names-the-newest-release): each schema file of
-/// version 6, its descriptions set aside, its `$id` read as version 5's,
-/// its envelope's `protocol_version` read as 5, and `newest_release` taken
-/// out of `to-runner.schema.json`, its branch and its definition, equals
-/// version 5's file with its descriptions set aside. Version 6's examples
-/// are version 5's and `to-runner/newest_release.json`, and each of
-/// version 5's, its `protocol_version` read as 5, equals version 5's,
+/// Version 6 is version 5 but for the newest release, and version 6's
+/// examples are version 5's: each schema file of version 6, its
+/// descriptions set aside, its `$id` read as version 5's, its envelope's
+/// `protocol_version` read as 5, and `newest_release` taken out of
+/// `to-runner.schema.json`, its branch and its definition, equals version
+/// 5's file with its descriptions set aside. Version 6's examples are
+/// version 5's and `to-runner/newest_release.json`, and each of version
+/// 5's, its `protocol_version` read as 5, equals version 5's,
 /// `enroll.json`'s signature too. A failure names the file and the
-/// pointer of the first difference, and no value (core.11).
+/// pointer of the first difference, and no value.
 #[test]
 fn version_6_is_version_5_but_for_the_newest_release() {
     let (v5, v6) = (common::V5, common::V6);
@@ -1764,19 +1749,17 @@ fn version_6_is_version_5_but_for_the_newest_release() {
     }
 }
 
-/// The runner-protocol spec's "Version 7 is version 6 but for the
-/// repositories' statuses" and "Version 7's examples are version 6's"
-/// (design Decision 1 of protocol-version-7-carries-the-binding): each
-/// schema file of version 7, its descriptions set aside, its `$id` read as
-/// version 6's, its envelope's `protocol_version` read as 6, and the
-/// hello's `repository_statuses` taken out of `hello.schema.json`, its
-/// member and its six definitions, equals version 6's file with its
-/// descriptions set aside. Version 7's examples are version 6's and
-/// `from-runner/hello-with-no-merge-queue-ready.json`, and each of version
-/// 6's, its `protocol_version` read as 6 and a hello's
+/// Version 7 is version 6 but for the repositories' statuses, and version
+/// 7's examples are version 6's: each schema file of version 7, its
+/// descriptions set aside, its `$id` read as version 6's, its envelope's
+/// `protocol_version` read as 6, and the hello's `repository_statuses`
+/// taken out of `hello.schema.json`, its member and its six definitions,
+/// equals version 6's file with its descriptions set aside. Version 7's
+/// examples are version 6's and
+/// `from-runner/hello-with-no-merge-queue-ready.json`, and each of
+/// version 6's, its `protocol_version` read as 6 and a hello's
 /// `repository_statuses` taken out, equals version 6's. A failure names
-/// the file and the pointer of the first difference, and no value
-/// (core.11).
+/// the file and the pointer of the first difference, and no value.
 #[test]
 fn version_7_is_version_6_but_for_the_repositories_statuses() {
     let (v6, v7) = (common::V6, common::V7);

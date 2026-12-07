@@ -1,13 +1,8 @@
-//! The copies of Flume's and sluice's answers hold only the fields design
-//! Decisions 7 to 9 name, and a preview's and a release's only those
-//! Decision 4 of the-hosted-protocol-carries-land-and-preview names (the
-//! runner-protocol spec's "A place's status is carried as its copy", "The
-//! host's capacity is Flume's host part as values, its streams without
-//! their queues", "sluice's entry is carried as its copy", "The copies'
-//! fields are the lists" and "sluice's answers of a preview as copies";
-//! core.27). Each copy's field paths, read from the schema, equal the
-//! list its decision gives, written here: a field added to a copy or
-//! taken from it fails, naming it.
+//! The copies of Flume's and sluice's answers, a preview's and a
+//! release's among them, hold only the fields their lists here name
+//! (a-tools-store-carries-only-the-fields-its-schema-names). Each
+//! copy's field paths, read from the schema, equal its list: a field
+//! added to a copy or taken from it fails, naming it.
 
 mod common;
 
@@ -15,10 +10,9 @@ use common::{address, example, files, from_runner, passes, refused};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// The copy of a place's status (design Decision 7 of
-/// the-runner-dials-the-hosted-control-plane, with each end's delivery
-/// and the end of a place's work that record 0037 adds). A list's
-/// elements are `[]`, and each variant of a value is a field by its name.
+/// The copy of a place's status, with each end's delivery and the end
+/// of a place's work that version 2 adds. A list's elements are `[]`,
+/// and each variant of a value is a field by its name.
 const PLACE_STATUS: &[&str] = &[
     "place",
     "kind",
@@ -183,7 +177,7 @@ const PLACE_STATUS: &[&str] = &[
     "tasks[].group",
 ];
 
-/// The copy of Flume's host part (design Decision 8).
+/// The copy of Flume's host part.
 const HOST_PART: &[&str] = &[
     "running",
     "bound",
@@ -196,7 +190,7 @@ const HOST_PART: &[&str] = &[
     "streams[].room",
 ];
 
-/// The copy of sluice's entry (design Decision 9).
+/// The copy of sluice's entry.
 const SUBMISSION_ENTRY: &[&str] = &[
     "id",
     "branch",
@@ -211,18 +205,16 @@ const SUBMISSION_ENTRY: &[&str] = &[
 ];
 
 /// The copy of a preview, sluice's answer to its ask or a row of its
-/// listing (design Decision 4 of
-/// the-hosted-protocol-carries-land-and-preview).
+/// listing.
 const PREVIEW: &[&str] = &["name", "branch", "revision", "state", "made", "addresses"];
 
-/// The copy of a release, sluice's answer to it (design Decision 4).
+/// The copy of a release, sluice's answer to it.
 const RELEASE: &[&str] = &["preview", "released"];
 
-/// The examples whose copies are cut from Flume's places: Flume 0.4.1's,
-/// each end as Flume 0.21.0 prints it (design Decision 14 of
-/// the-runner-dials-the-hosted-control-plane), and Flume 0.21.0's ends of
-/// a place's work, hand-overs, readers and an end by its delivery alone
-/// (design Decision 1 of the-hosted-protocol-carries-every-end-of-a-place).
+/// The examples whose copies are cut from Flume's places: Flume
+/// 0.4.1's, each end as Flume 0.21.0 prints it, and Flume 0.21.0's ends
+/// of a place's work, hand-overs, readers and an end by its delivery
+/// alone.
 const CUT_FROM_FLUME: &[&str] = &[
     "report-a-place-waiting-on-an-answer.json",
     "report-a-place-on-hold.json",
@@ -239,8 +231,7 @@ const CUT_FROM_FLUME: &[&str] = &[
 ];
 
 /// The examples of what the runner answered of a preview, sluice's
-/// answers as their copies (design Decision 3 of
-/// the-hosted-protocol-carries-land-and-preview).
+/// answers as their copies.
 const CUT_FROM_SLUICE: &[&str] = &[
     "report-a-preview-brought-up.json",
     "report-a-preview-held.json",
@@ -375,9 +366,9 @@ fn flumes_answers_as_copies() {
     }
 }
 
-/// The runner-protocol spec's "sluice's answers of a preview as copies":
-/// each example of a preview passes version 5, and each preview's `copy`
-/// is an object or `null`, as is its status's.
+/// sluice's answers of a preview as copies: each example of a preview
+/// passes version 5, and each preview's `copy` is an object or `null`,
+/// as is its status's.
 #[test]
 fn sluices_previews_as_copies() {
     let validator = from_runner();
@@ -399,8 +390,7 @@ fn sluices_previews_as_copies() {
 }
 
 /// A thing an end made is carried whole, as the run wrote it: a line of
-/// text, or an object naming the thing with fields of its own (design
-/// Decision 7).
+/// text, or an object naming the thing with fields of its own.
 #[test]
 fn a_thing_an_end_made_is_carried_whole() {
     let validator = from_runner();

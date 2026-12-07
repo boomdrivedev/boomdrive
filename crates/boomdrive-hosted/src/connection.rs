@@ -1,27 +1,31 @@
-//! One partition's connection (design Decisions 5, 6 and 10; core.3,
-//! core.21 to core.23, core.31, core.42): one outgoing WebSocket to
-//! `runner/connect`, upgraded on its version's subprotocol with a statement
-//! of the partition's key signed for that attempt alone. Its first message
-//! at every connection is the partition's whole hello, and its hello goes
-//! again whenever it changes. It is kept alive by the WebSocket protocol's
-//! own pings, never a message of the protocol's, and counted lost when a
-//! pong has not come by the next ping. A connection lost, refused or not
-//! made is tried again on a backoff with jitter whose cap stops at
-//! `poll_interval`, and its reach is said once each way. Every message it
-//! is sent is checked against its version before it is read, and every
-//! message it sends is checked before it is sent. A report goes under a
-//! message id of its own, and the last one no `reported` answered is sent
-//! again under that id after the hello of every connection (core.21). A
-//! terminal the control plane opens is closed at once (design Decision
-//! 11). Under version 6, the control plane's `newest_release` is said in
-//! one line, which names the runner's own version from the hello, once for
-//! each release it names on each connection (Boom:
-//! `the-cloud-leads-the-runners-protocol`; core.1, core.23).
+//! One partition's connection: one outgoing WebSocket to
+//! `runner/connect` (no-connection-comes-in-to-a-host), upgraded on its
+//! version's subprotocol with a statement of the partition's key signed
+//! for that attempt alone. Its first message at every connection is the
+//! partition's whole hello, and its hello goes again whenever it changes.
+//! It is kept alive by the WebSocket protocol's own pings, never a message
+//! of the protocol's, and counted lost when a pong has not come by the
+//! next ping (flume-host-keeps-its-socket-alive-with-websocket-pings). A
+//! connection lost, refused or not made is tried again on a backoff with
+//! jitter whose cap stops at `poll_interval`
+//! (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff), and
+//! its reach is said once each way
+//! (a-tool-says-one-line-when-the-cloud-goes-and-one-when-it-returns).
+//! Every message it is sent is checked against its version before it is
+//! read, and every message it sends is checked before it is sent
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version). A
+//! report goes under a message id of its own, and the last one no
+//! `reported` answered is sent again under that id after the hello of
+//! every connection. A terminal the control plane opens is closed at once.
+//! Under version 6, the control plane's `newest_release` is said in one
+//! line, which names the runner's own version from the hello, once for
+//! each release it names on each connection, and the runner acts on none
+//! of it.
 //!
 //! Its task runs on the hosted implementation's runtime, and the runner's
 //! loop reaches it through [`Connection`] alone. It keeps nothing of
 //! enrollment but the key, read again from the host's store at every
-//! attempt (core.35).
+//! attempt.
 
 use crate::check;
 use crate::key::{self, KeyName, Store};
@@ -71,8 +75,8 @@ const KINDS_KEPT: usize = 32;
 
 /// The words every `terminal_open` is closed with: a terminal leaves the
 /// host only encrypted end to end, and the runner's half of that exchange
-/// is not built, so it relays none in the clear (core.30; record 0004 as
-/// amended on 2026-11-15).
+/// is not built, so it relays none in the clear
+/// (a-terminal-leaves-the-host-only-encrypted-end-to-end).
 pub const NO_TERMINAL: &str = "this runner has no end-to-end exchange for a terminal yet and relays none in the clear, so it closes it at once";
 
 /// Where a connection says its lines, one each, from its runtime's
@@ -80,7 +84,7 @@ pub const NO_TERMINAL: &str = "this runner has no end-to-end exchange for a term
 pub type Say = Arc<dyn Fn(String) + Send + Sync>;
 
 /// What a connection calls whenever it takes a `pulled`, to wake the
-/// runner for a control pass at once (design Decision 7).
+/// runner for a control pass at once.
 pub type Wake = Arc<dyn Fn() + Send + Sync>;
 
 type Socket = WebSocketStream<MaybeTlsStream<TcpStream>>;
@@ -100,7 +104,7 @@ pub struct Dial {
     pub enroll: String,
     /// The host's credential store, read again at every attempt.
     pub store: Arc<dyn Store>,
-    /// Where the backoff's cap stops (core.22).
+    /// Where the backoff's cap stops.
     pub poll_interval: Duration,
     pub say: Say,
     pub wake: Wake,
@@ -177,7 +181,7 @@ enum Phase {
 
 /// A failure that is the host's or the control plane's to fix rather than
 /// the network's: it waits at the backoff's cap, and is said once while
-/// the control plane is unreachable (design Decisions 3 and 5).
+/// the control plane is unreachable.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Refusal {
     NoKey,
@@ -454,9 +458,11 @@ impl Drop for Connection {
     }
 }
 
-/// The backoff a partition's attempts wait on (core.22): a wait drawn at
-/// random from above zero up to a cap, which starts at [`LEAST_CAP`],
-/// doubles at each failed attempt and stops at `poll_interval`.
+/// The backoff a partition's attempts wait on
+/// (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff): a
+/// wait drawn at random from above zero up to a cap, which starts at
+/// [`LEAST_CAP`], doubles at each failed attempt and stops at
+/// `poll_interval`.
 struct Backoff {
     cap: Duration,
     most: Duration,
@@ -524,7 +530,7 @@ fn failure(
 
 /// A message of `version` of `kind` holding `body`, under a new id of
 /// its own, a UUID of version 7, time-ordered and random, so that no id
-/// is given twice (design Decision 7).
+/// is given twice.
 fn envelope(version: &Version, kind: &str, body: &Value) -> (String, Value) {
     let id = Uuid::now_v7().to_string();
     let message = json!({ "protocol_version": version.number, "id": id, "body": { kind: body } });
@@ -733,8 +739,7 @@ impl Sender {
 
     /// Sends `message`, of `kind`, under its own id, `id`, once it passes
     /// `from-runner.schema.json`. One that fails is the runner's fault: it
-    /// is not sent, and one line names its kind and the path (design
-    /// Decision 9).
+    /// is not sent, and one line names its kind and the path.
     async fn send_message(
         &mut self,
         id: String,
@@ -768,8 +773,9 @@ enum Received {
     Unnamed(&'static str),
 }
 
-/// `text`, checked against `version`'s `to-runner.schema.json` before it
-/// is read (design Decision 10; core.42).
+/// `text`, checked against `version`'s `to-runner.schema.json` before
+/// it is read
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 fn received(version: &'static Version, text: &str) -> Received {
     let Ok(value) = serde_json::from_str::<Value>(text) else {
         return Received::Unnamed("a message that is no JSON");
@@ -822,7 +828,7 @@ async fn serve(
         return Ended::Failed(failure);
     }
     // The report no `reported` answered, sent again after the hello under
-    // its own id (core.21).
+    // its own id.
     let mut report_sent = None;
     if let Err(failure) = send_report(shared, &mut sender, &mut report_sent).await {
         return Ended::Failed(failure);
@@ -909,10 +915,7 @@ async fn serve(
                     }
                     // A forge token's answer goes by its ask's own request
                     // alone, so one sent here is refused and nothing of it,
-                    // its token least of all, is kept, said or given
-                    // (design Decision 2 of
-                    // a-cloud-host-gets-its-github-tokens-from-the-cloud;
-                    // core.4).
+                    // its token least of all, is kept, said or given.
                     ToRunner::ForgeTokenGiven(_) | ToRunner::ForgeTokenRefused(_) => {
                         let words = "a forge token's answer is taken on `runner/forge-token` \
                                      alone, never on `runner/connect`";
@@ -1016,8 +1019,7 @@ async fn refuse(
 }
 
 /// Closes a connection that was sent `what`, a message that cannot be
-/// named, with code 1007, its payload not its version's (design Decision
-/// 10).
+/// named, with code 1007, its payload not its version's.
 async fn unnamed(
     label: &str,
     mut sender: Sender,
@@ -1044,7 +1046,7 @@ async fn unnamed(
 /// knows: one line names it with the runner's own version, as `hello`
 /// sent on this connection names it, where `said` does not hold it
 /// already. The runner judges nothing of it: it compares no version and
-/// acts on none (core.1, core.23).
+/// acts on none.
 fn newest_release(dial: &Dial, hello: &Value, newest: NewestRelease, said: &mut Option<String>) {
     if said.as_deref() == Some(newest.version.as_str()) {
         return;

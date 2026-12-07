@@ -1,11 +1,12 @@
-//! Version 4 of the runner's protocol (record 0053): its JSON Schema
-//! files, draft 2020-12, under `protocol/v4/`, as every release from
-//! `v0.21.0` to the last before version 5 spoke it. Version 4 is version 5
-//! but for its subprotocol, its contexts, its files' `$id`s, an observing
-//! hello and an observed report, which version 5 does not have, and a
-//! report's unleased places, which it does not have. The runner speaks
-//! version 5 alone, so this module holds version 4's files and no type,
-//! and its files never change (core.42; record 0054).
+//! Version 4 of the runner's protocol: its JSON Schema files, draft
+//! 2020-12, under `protocol/v4/`, as every release from `v0.21.0` to the
+//! last before version 5 spoke it. Version 4 is version 5 but for its
+//! subprotocol, its contexts, its files' `$id`s, an observing hello and
+//! an observed report, which version 5 does not have, and a report's
+//! unleased places, which it does not have. The runner speaks version 5
+//! alone, so this module holds version 4's files and no type, and its
+//! files never change
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 
 /// This version's number, which every message of it names as its
 /// `protocol_version`.

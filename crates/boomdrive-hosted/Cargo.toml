@@ -10,34 +10,32 @@ doctest = false
 
 [dependencies]
 # The interface whose shapes the protocol's messages carry, and the one
-# crate of the tree's it depends on (design Decision 1; core.2, core.42).
+# crate of the tree's it depends on.
 boomdrive-control = { path = "../boomdrive-control" }
 serde.workspace = true
 serde_json.workspace = true
-# The hosted table, read from the configuration's TOML (design Decision 2).
+# The hosted table, read from the configuration's TOML.
 toml.workspace = true
 url.workspace = true
-# Every message checked against version 4 before it is read or sent
-# (design Decisions 9 and 10).
+# Every message checked against version 4 before it is read or sent.
 jsonschema.workspace = true
-# The host's key, its stores and its signatures (design Decision 3).
+# The host's key, its stores and its signatures.
 ed25519-dalek.workspace = true
 getrandom.workspace = true
 zeroize.workspace = true
 sha2.workspace = true
 base64.workspace = true
-# Enrollment's one request (design Decision 4).
+# Enrollment's one request.
 ureq.workspace = true
 uuid.workspace = true
 gethostname.workspace = true
 # Each partition's one outgoing socket, proved at its upgrade, kept by
-# pings and tried again on a backoff (design Decisions 5 and 6).
+# pings and tried again on a backoff.
 tokio.workspace = true
 tokio-tungstenite.workspace = true
 futures-util.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
-# The backoff and the pings, tested on tokio's paused clock (design
-# Decision 14).
+# The backoff and the pings, tested on tokio's paused clock.
 tokio = { workspace = true, features = ["test-util"] }

@@ -1,9 +1,8 @@
-//! The host's key is kept only in its credential store (the
-//! hosted-control-plane spec's "The host's key is kept only in its
-//! credential store"; design Decision 3; core.32): the `systemd-creds`
-//! store and the keychain's, each over a stub program the test writes. No
-//! test runs a real `systemd-creds` or `security`, or touches a keychain
-//! (design Decision 14).
+//! The host's key is kept only in its credential store
+//! (the-hosts-key-is-kept-only-in-the-hosts-credential-store): the
+//! `systemd-creds` store and the keychain's, each over a stub program the
+//! test writes. No test runs a real `systemd-creds` or `security`, or
+//! touches a keychain.
 
 use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
 use base64::Engine;

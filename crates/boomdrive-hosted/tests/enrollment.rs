@@ -1,8 +1,7 @@
-//! A partition is enrolled once (the hosted-control-plane spec's "A
-//! partition is enrolled once by boomdrive enroll" and "boomdrive enroll
-//! refuses what it cannot enroll"; design Decision 4; record 0006): one
-//! `POST runner/enroll` bearing the token, its answer checked, and the key
-//! kept only once `enrolled` answers, over the fake hosted control plane.
+//! A partition is enrolled once by `boomdrive enroll`, which refuses what
+//! it cannot enroll: one `POST runner/enroll` bearing the token, its
+//! answer checked, and the key kept only once `enrolled` answers, over the
+//! fake hosted control plane.
 
 mod common;
 

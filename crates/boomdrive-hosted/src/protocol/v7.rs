@@ -4,34 +4,33 @@
 //! hello's `repository_statuses`, Flume's status of each repository the
 //! hello names, by its address, each file's `$id` under `protocol/v7/`
 //! and every message naming `protocol_version` 7; version 6 is version 5
-//! whole but for the control plane's `newest_release` (Boom:
-//! `the-cloud-leads-the-runners-protocol`); version 5 is version 4 whole
-//! but that it holds no observing hello and no observed report, and that
-//! a report names `unleased`, each place in the partition's repositories
-//! it did not lease (record 0054); version 4 is version 3 whole but for a
-//! forge token's ask and its two answers, which go by one request at a
-//! path of their own, `runner/forge-token` (record 0053); version 3 is
-//! version 2 whole but for a control plane's hold among the acts (record
-//! 0052); version 2 is version 1 but for a place's ends, each with its
-//! delivery, a control plane's confirm and land among the acts, a preview
-//! among the wants, and a report's previews (record 0037 as amended on
-//! 2026-11-09). A check of a message is built from [`FILES`] alone, each
-//! file under its `$id`, and fetches nothing (core.42).
+//! whole but for the control plane's `newest_release`; version 5 is
+//! version 4 whole but that it holds no observing hello and no observed
+//! report, and that a report names `unleased`, each place in the
+//! partition's repositories it did not lease; version 4 is version 3
+//! whole but for a forge token's ask and its two answers, which go by one
+//! request at a path of their own, `runner/forge-token`; version 3 is
+//! version 2 whole but for a control plane's hold among the acts; version
+//! 2 is version 1 but for a place's ends, each with its delivery, a
+//! control plane's confirm and land among the acts, a preview among the
+//! wants, and a report's previews. A check of a message is built from
+//! [`FILES`] alone, each file under its `$id`, and fetches nothing
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 //!
 //! Each message of versions 5 and 6 is one of version 7's but for its
 //! `protocol_version` and a hello's `repository_statuses`, which they do
 //! not name, so these types read and write all three; a message is
 //! checked against the version spoken before it is read, so a
 //! `newest_release` reaches them under versions 6 and 7 alone, and a
-//! hello is written with `repository_statuses` under version 7 alone. The types reuse
-//! the interface's wherever the version carries a shape as the interface
-//! writes it, a hold among the acts, and are the version's own where the
-//! wire differs: a place's status, sluice's entry and sluice's answer and
-//! listing of a preview go up as their copies, the host's capacity as
-//! values, and a terminal's link as sealed frames (design Decision 6 of
-//! the-runner-dials-the-hosted-control-plane). Each struct of the
-//! version's own reads no field the version does not name. Nothing here
-//! converts the interface's values into the version's or back.
+//! hello is written with `repository_statuses` under version 7 alone. The
+//! types reuse the interface's wherever the version carries a shape as
+//! the interface writes it, a hold among the acts, and are the version's
+//! own where the wire differs: a place's status, sluice's entry and
+//! sluice's answer and listing of a preview go up as their copies, the
+//! host's capacity as values, and a terminal's link as sealed frames.
+//! Each struct of the version's own reads no field the version does not
+//! name. Nothing here converts the interface's values into the version's
+//! or back.
 
 use boomdrive_control::{
     Acted, Answer, At, Commanded, Id, InboxCarried, Lease, Outcome, ToolVersion, Want,
@@ -109,13 +108,14 @@ pub const FILES: &[(&str, &str)] = &[
 ];
 
 /// A message of the version spoken, either direction's: its version, its
-/// own id and one body (design Decision 3).
+/// own id and one body.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Message<Body> {
     /// The version's number. The type reads any number: a message naming
     /// another than the version spoken is refused by its check against
-    /// the schema, which comes before it is read (core.42).
+    /// the schema, which comes before it is read
+    /// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
     pub protocol_version: u32,
     pub id: MessageId,
     pub body: Body,
@@ -133,8 +133,8 @@ impl<Body> Message<Body> {
 }
 
 /// A message's own id, given by its sender, unique among what that sender
-/// sends on its enrollment and kept on a resend (core.21). It is not a
-/// want's [`Id`].
+/// sends on its enrollment and kept on a resend. It is not a want's
+/// [`Id`].
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct MessageId(String);
@@ -189,8 +189,9 @@ pub enum ToRunner {
 
 /// A partition's enrollment, the body of the runner's one request to
 /// `runner/enroll`: the partition's public key, made on the host, signed
-/// over the enrollment's context. The token is the request's bearer, and
-/// no message holds it (core.4, core.31; record 0018).
+/// over the enrollment's context
+/// (a-hosts-identity-is-a-key-pair-made-on-the-host). The token is the
+/// request's bearer, and no message holds it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Enroll {
@@ -222,10 +223,10 @@ pub struct EnrollRefused {
     pub words: String,
 }
 
-/// The interface's hello as the version carries it, its capacity's printed
-/// part the copy of Flume's host part (design Decision 8), and from
-/// version 7 each repository's status's printed part the copy of Flume's
-/// status of that repository.
+/// The interface's hello as the version carries it, its capacity's
+/// printed part the copy of Flume's host part, and from version 7 each
+/// repository's status's printed part the copy of Flume's status of that
+/// repository.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Hello {
@@ -236,7 +237,8 @@ pub struct Hello {
     /// Each tool's version, by the tool's name.
     pub tool_versions: BTreeMap<String, ToolVersion>,
     /// The addresses, `owner/name`, the runner keeps for this partition
-    /// with their clones made (core.26).
+    /// with their clones made
+    /// (one-accounts-connection-carries-only-that-accounts-work).
     pub repositories: Vec<String>,
     /// From version 7, Flume's status of each of `repositories`, by its
     /// address; none in versions 6 and 5, which do not name it.
@@ -270,7 +272,8 @@ pub enum Capacity {
 }
 
 /// The copy of Flume's `status.host`: each field as Flume printed it, its
-/// streams without their queues (core.26).
+/// streams without their queues, which name places of every partition on
+/// the host (one-accounts-connection-carries-only-that-accounts-work).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct HostPart {
@@ -290,8 +293,8 @@ pub struct Report {
     pub commands: BTreeMap<Id, Commanded>,
     pub inboxes: BTreeMap<Id, InboxCarried>,
     pub previews: BTreeMap<Id, Previewed>,
-    /// Each place in the partition's repositories it did not lease, by its
-    /// path as Flume printed it, with no lease (record 0054).
+    /// Each place in the partition's repositories it did not lease, by
+    /// its path as Flume printed it, with no lease.
     pub unleased: BTreeMap<String, Unleased>,
 }
 
@@ -302,14 +305,14 @@ pub struct Report {
 pub struct Launched {
     pub lease: Lease,
     pub answer: Answer,
-    /// The copy of Flume's status of its place (design Decision 7).
+    /// The copy of Flume's status of its place.
     pub status: Option<Carried>,
-    /// The copy of sluice's entry of its submission (design Decision 9).
+    /// The copy of sluice's entry of its submission.
     pub entry: Option<Carried>,
 }
 
-/// A place the partition did not lease: its repository, and its status
-/// as its copy, carried as a launch's is (record 0054; core.10).
+/// A place the partition did not lease: its repository, and its status as
+/// its copy, carried as a launch's is.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Unleased {
@@ -319,8 +322,8 @@ pub struct Unleased {
 }
 
 /// A preview the runner answered, with sluice's answer and its listing of
-/// the preview as their copies (design Decision 3 of
-/// the-hosted-protocol-carries-land-and-preview; core.27, core.55).
+/// the preview as their copies
+/// (a-tools-store-carries-only-the-fields-its-schema-names).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Previewed {
@@ -334,7 +337,7 @@ pub struct Previewed {
     /// `Done` or `Refused`. A check refuses any other.
     pub outcome: Outcome,
     /// sluice's answer as its copy: a preview's, or a release's for a
-    /// done (design Decision 4).
+    /// done.
     pub copy: Option<Box<RawValue>>,
     pub words: Option<String>,
     /// sluice's listing of the preview as its copy.
@@ -344,7 +347,8 @@ pub struct Previewed {
 }
 
 /// A tool's answer carried as its copy, which goes up as the runner cut
-/// it, never written again (core.27).
+/// it, never written again
+/// (a-tools-store-carries-only-the-fields-its-schema-names).
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Carried {
@@ -358,7 +362,7 @@ pub struct Carried {
 /// The whole of what the control plane wants, in its order, and the
 /// runner's report as the control plane holds it: given at every
 /// connection in answer to the hello, and with no report whenever the
-/// wants change (design Decision 5).
+/// wants change.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Pulled {
@@ -380,7 +384,8 @@ pub struct Reported {
 }
 
 /// Either end's answer to a message that failed its check, which is
-/// refused whole (core.42).
+/// refused whole
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MessageRefused {
@@ -389,8 +394,9 @@ pub struct MessageRefused {
     pub words: String,
 }
 
-/// An end's key share for one terminal (design Decision 10; core.30).
-/// Each of its bytes is base64url without padding.
+/// An end's key share for one terminal
+/// (a-terminal-leaves-the-host-only-encrypted-end-to-end). Each of its
+/// bytes is base64url without padding.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Share {
@@ -478,9 +484,9 @@ pub struct TerminalClosed {
 
 /// The runner's ask for a served repository's forge token, the body of
 /// its one request to `runner/forge-token`, signed under the key of a
-/// partition served the repository. It never goes on a partition's socket
-/// (design Decision 2 of a-cloud-host-gets-its-github-tokens-from-the-cloud;
-/// record 0053).
+/// partition served the repository
+/// (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account).
+/// It never goes on a partition's socket.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ForgeToken {
@@ -489,10 +495,9 @@ pub struct ForgeToken {
 }
 
 /// The control plane minted a token for the repository from the App's
-/// installation on the host's account. Its `token` is the one field of any
-/// version that holds a credential, so its `Debug` names the ask, the
-/// repository and the token's end, and never the token (core.4; record
-/// 0053).
+/// installation on the host's account. Its `token` is the one field of
+/// any version that holds a credential, so its `Debug` names the ask, the
+/// repository and the token's end, and never the token.
 #[derive(Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ForgeTokenGiven {
@@ -533,9 +538,9 @@ pub struct ForgeTokenRefused {
 }
 
 /// The newest release of the runner the control plane knows, which
-/// versions 6 and 7 send on a connection once its `pulled` has answered the
-/// hello, where that hello's runner is older. The runner says it and
-/// judges nothing of it (core.1, core.23).
+/// versions 6 and 7 send on a connection once its `pulled` has answered
+/// the hello, where that hello's runner is older. The runner says it and
+/// judges nothing of it: it compares no version and acts on none.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct NewestRelease {

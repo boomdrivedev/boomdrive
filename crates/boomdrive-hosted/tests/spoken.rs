@@ -2,10 +2,9 @@
 //! first, and marks spoken exactly one version, the one the crate's code
 //! checks, sends and offers, which `protocol::spoken` reads from the file
 //! itself, so the file the cloud's gate reads says what the runner speaks
-//! and a version is spoken by its mark alone (Boom:
-//! `the-cloud-leads-the-runners-protocol`; core.42; design Decisions 1
-//! and 2 of the-runner-and-the-cloud-share-a-version; design Decision 3 of
-//! protocol-version-6-names-the-newest-release).
+//! and a version is spoken by its mark alone
+//! (the-cloud-leads-each-stores-schema;
+//! each-tool-offers-only-schema-versions-the-cloud-speaks).
 
 mod common;
 
@@ -55,7 +54,7 @@ fn entries() -> Vec<(u64, bool)> {
         .collect()
 }
 
-/// The runner-protocol spec's "The file names each version directory".
+/// The file names each version directory.
 #[test]
 fn the_file_names_each_version_directory() {
     let protocol = Path::new(env!("CARGO_MANIFEST_DIR")).join("protocol");
@@ -84,8 +83,7 @@ fn the_file_names_each_version_directory() {
     );
 }
 
-/// The runner-protocol spec's "The runner speaks what the file marks
-/// spoken".
+/// The runner speaks what the file marks spoken.
 #[test]
 fn the_runner_speaks_what_the_file_marks_spoken() {
     let spoken: Vec<u64> = entries()
@@ -111,10 +109,9 @@ fn the_runner_speaks_what_the_file_marks_spoken() {
     );
 }
 
-/// The runner-protocol spec's "Each version the code speaks is its own
-/// files": versions 5, 6 and 7, each with its module's number,
-/// subprotocol, address and files, so a mark in the file alone moves the
-/// runner from one to another.
+/// Each version the code speaks is its own files: versions 5, 6 and 7,
+/// each with its module's number, subprotocol, address and files, so a
+/// mark in the file alone moves the runner from one to another.
 #[test]
 fn each_version_the_code_speaks_is_its_own_files() {
     use boomdrive_hosted::protocol::{v5, v6, v7};

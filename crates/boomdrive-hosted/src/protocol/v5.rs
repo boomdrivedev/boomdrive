@@ -1,11 +1,12 @@
-//! Version 5 of the runner's protocol (record 0054): its JSON Schema
-//! files, draft 2020-12, under `protocol/v5/`, as every release from
-//! `v0.27.0` speaks it. Version 5 is version 6 but for its subprotocol,
-//! its contexts, its files' `$id`s and the control plane's
-//! `newest_release`, which it does not have. Its messages are read with
-//! version 6's types, since each message of version 5 is one of version
-//! 6's but for its `protocol_version`, so this module holds version 5's
-//! files and no type, and its files never change (core.42).
+//! Version 5 of the runner's protocol: its JSON Schema files, draft
+//! 2020-12, under `protocol/v5/`, as every release from `v0.27.0` speaks
+//! it. Version 5 is version 6 but for its subprotocol, its contexts, its
+//! files' `$id`s and the control plane's `newest_release`, which it does
+//! not have. Its messages are read with version 6's types, since each
+//! message of version 5 is one of version 6's but for its
+//! `protocol_version`, so this module holds version 5's files and no
+//! type, and its files never change
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 
 /// This version's number, which every message of it names as its
 /// `protocol_version`.

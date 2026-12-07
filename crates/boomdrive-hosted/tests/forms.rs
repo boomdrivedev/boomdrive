@@ -1,8 +1,6 @@
-//! The forms of version 4's values (design Decision 4): a time of the
-//! runner's or the control plane's is RFC 3339 in UTC to the second, and
-//! an integer is one JavaScript reads exactly, a lease's number 1 or more
-//! (the runner-protocol spec's "A message holds only what its version
-//! names").
+//! The forms of version 4's values: a time of the runner's or the control
+//! plane's is RFC 3339 in UTC to the second, and an integer is one
+//! JavaScript reads exactly, a lease's number 1 or more.
 
 mod common;
 
@@ -54,10 +52,8 @@ fn an_integer_past_what_javascript_reads_exactly() {
     refused(&signed, &json!(1.5), "a fraction");
 }
 
-/// The runner-protocol spec's "A forge token's examples" (design
-/// Decision 1 of a-cloud-host-gets-its-github-tokens-from-the-cloud):
-/// version 4's ask and its three answers each pass their direction's
-/// envelope of version 4.
+/// A forge token's examples: version 4's ask and its three answers each
+/// pass their direction's envelope of version 4.
 #[test]
 fn a_forge_tokens_examples_pass() {
     let v4 = common::V4;
@@ -73,11 +69,9 @@ fn a_forge_tokens_examples_pass() {
     }
 }
 
-/// The runner-protocol spec's "A forge token's ask or answer that is not
-/// whole" (design Decision 1 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud): each kind is
-/// closed, every field required, an address `owner/name`, a time in UTC
-/// to the second, and a token of one character or more.
+/// A forge token's ask or answer that is not whole: each kind is closed,
+/// every field required, an address `owner/name`, a time in UTC to the
+/// second, and a token of one character or more.
 #[test]
 fn a_forge_tokens_ask_or_answer_that_is_not_whole() {
     let v4 = common::V4;
@@ -112,12 +106,11 @@ fn a_forge_tokens_ask_or_answer_that_is_not_whole() {
     refused(&to, &unsaid, "a refusal with no not_installed");
 }
 
-/// The runner-protocol spec's "A forge token is no message of version 1, 2
-/// or 3" (design Decision 5 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud): version 4's ask and
-/// two of its answers, each naming an earlier version, are refused by that
-/// version's envelope of their direction, which a release has spoken and
-/// which never changes to carry a token (core.33, core.42; record 0053).
+/// A forge token is no message of version 1, 2 or 3: version 4's ask and
+/// two of its answers, each naming an earlier version, are refused by
+/// that version's envelope of their direction, which a release has spoken
+/// and which never changes to carry a token
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 #[test]
 fn no_forge_token_in_version_1_2_or_3() {
     let v4 = common::V4;

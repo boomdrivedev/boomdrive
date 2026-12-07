@@ -1,16 +1,11 @@
-//! What goes up is version 5's copy (the hosted-control-plane spec's
-//! "What goes up is version 5's copy, checked before it goes", its
-//! scenario "Flume's places cut"; design Decisions 9 and 14 of
-//! the-runner-dials-the-hosted-control-plane, and Decisions 2 and 9 of
-//! the-hosted-protocol-carries-every-end-of-a-place): each place of Flume
-//! 0.21.0's and Flume 0.4.1's fixtures, each entry of sluice 0.61.1's,
-//! each preview and release of sluice 0.74.3's (Decision 4 of
-//! the-hosted-protocol-carries-land-and-preview) and Flume's host part,
-//! cut by walking version 5's schema, passes its definition and holds
-//! nothing version 5 leaves out. Each end of Flume
-//! 0.21.0's goes up in a form version 5 names, and each of Flume 0.4.1's,
-//! which has no key, is left out. The fixtures are the binary's, read
-//! where they are kept.
+//! What goes up is version 5's copy, checked before it goes: each place
+//! of Flume 0.21.0's and Flume 0.4.1's fixtures, each entry of sluice
+//! 0.61.1's, each preview and release of sluice 0.74.3's and Flume's
+//! host part, cut by walking version 5's schema, passes its definition
+//! and holds nothing version 5 leaves out. Each end of Flume 0.21.0's
+//! goes up in a form version 5 names, and each of Flume 0.4.1's, which
+//! has no key, is left out. The fixtures are the binary's, read where
+//! they are kept.
 
 mod common;
 
@@ -20,8 +15,7 @@ use common::{definition, errors, validator};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
-/// The fields of a place's status no copy holds (the runner-protocol
-/// spec's "A place's status is carried as its copy").
+/// The fields of a place's status no copy holds.
 const LEFT_OUT: &[&str] = &["last_words", "screen", "printed", "readiness", "repository"];
 
 /// The directory of one tool's fixtures, `flume-0.21.0`, `flume-0.4.1`,
@@ -194,17 +188,16 @@ fn a_status_cut_keeps_each_value_as_flume_printed_it() {
     assert_eq!(copy["submission"], place["submission"]);
 }
 
-/// The fields of sluice's preview no copy holds (the runner-protocol
-/// spec's "A preview's copy holds no output of its command").
+/// The fields of sluice's preview no copy holds, its command's output
+/// among them.
 const PREVIEW_LEFT_OUT: &[&str] = &["checkout", "names", "ports", "exit", "output"];
 
-/// The hosted-control-plane spec's "sluice's previews cut" (design
-/// Decision 4 of the-hosted-protocol-carries-land-and-preview): sluice
-/// 0.74.3's answer of a preview brought up and each row of its listing,
-/// cut as a preview's copy, and its answers of a release, cut as a
-/// release's, each pass their definition, keep sluice's `state` or
-/// `released`, and hold no preview's checkout, names, ports, exit or
-/// output (core.11, core.55).
+/// sluice's previews cut: sluice 0.74.3's answer of a preview brought
+/// up and each row of its listing, cut as a preview's copy, and its
+/// answers of a release, cut as a release's, each pass their
+/// definition, keep sluice's `state` or `released`, and hold no
+/// preview's checkout, names, ports, exit or output
+/// (a-tools-store-holds-no-repository-content).
 #[test]
 fn sluices_previews_cut() {
     let read = |name: &str| {

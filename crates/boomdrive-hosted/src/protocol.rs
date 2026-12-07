@@ -1,10 +1,10 @@
 //! The runner's protocol with a hosted control plane, one module per
-//! version (core.42): each holds its version's JSON Schema files, kept
-//! under `protocol/` in this crate, which every check of a message is
-//! built from. A [`Version`] is one the runner's code can speak, and
-//! [`spoken`] the one `protocol/spoken.json` marks spoken, which every
-//! message the runner sends or reads is of (Boom:
-//! `the-cloud-leads-the-runners-protocol`).
+//! version: each holds its version's JSON Schema files, kept under
+//! `protocol/` in this crate, which every check of a message is built
+//! from (each-stores-schema-is-closed-json-schema-one-folder-per-version).
+//! A [`Version`] is one the runner's code can speak, and [`spoken`] the
+//! one `protocol/spoken.json` marks spoken, which every message the runner
+//! sends or reads is of (the-cloud-leads-each-stores-schema).
 
 pub mod v1;
 pub mod v2;
@@ -79,8 +79,10 @@ pub const SPOKEN_FILE: &str = include_str!("../protocol/spoken.json");
 
 /// The version `protocol/spoken.json` marks spoken, the newest it marks
 /// where it marks several: the one every upgrade offers, every message is
-/// checked against and every message names (core.42). The crate's test
-/// `spoken` holds the file to one version the code can speak.
+/// checked against and every message names
+/// (each-stores-schema-is-closed-json-schema-one-folder-per-version). The
+/// crate's test `spoken` holds the file to one version the code can
+/// speak.
 pub fn spoken() -> &'static Version {
     static SPOKEN: OnceLock<&'static Version> = OnceLock::new();
     SPOKEN.get_or_init(|| {
