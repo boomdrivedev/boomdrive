@@ -190,6 +190,43 @@ pub fn owed(entry: &Value, name: &str) -> Vec<String> {
         .collect()
 }
 
+/// An end pending for a recipient as Flume's listing gives it: its
+/// delivery's key, its delivery's number in the host's feed where Flume
+/// names one, `ends[].number`, and its place as Flume printed it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Owed<'a> {
+    pub key: &'a str,
+    pub number: Option<u64>,
+    pub place: &'a str,
+}
+
+/// Each end of every place of `listing` that is pending for `name` and
+/// has a delivery, in the order of the host's feed: by its number, an
+/// end that names none first, since nothing tells where in the feed it
+/// lies. Flume moves a recipient's position to the number of each key it
+/// confirms, delivering every earlier one owed to it.
+pub fn feed<'a>(listing: &'a Value, name: &str) -> Vec<Owed<'a>> {
+    let mut owed: Vec<Owed<'a>> = places(listing)
+        .iter()
+        .filter_map(|entry| Some((location(entry)?, entry.get("ends")?.as_array()?)))
+        .flat_map(|(place, ends)| {
+            ends.iter().filter_map(move |end| {
+                let pending = end.get("pending_for")?.as_array()?;
+                if !pending.iter().any(|each| each.as_str() == Some(name)) {
+                    return None;
+                }
+                Some(Owed {
+                    key: end.get("delivery")?.as_str()?,
+                    number: end.get("number").and_then(Value::as_u64),
+                    place,
+                })
+            })
+        })
+        .collect();
+    owed.sort_by_key(|owed| owed.number);
+    owed
+}
+
 /// The delivery key of each end of a place, `ends[].delivery`, the key
 /// `flume confirm` takes, in Flume's order. An end naming none, or naming
 /// one that is not a string, gives none.
@@ -535,6 +572,54 @@ mod tests {
         ] {
             assert!(owed(&entry, "boomdrive").is_empty(), "{entry}");
         }
+    }
+
+    #[test]
+    fn the_ends_owed_to_a_recipient_in_feed_order() {
+        let end = |place: &str, key: &str, number: Value, pending: Value| {
+            json!({
+                "key": key,
+                "delivery": format!("{place}/t/{key}"),
+                "number": number,
+                "pending_for": pending,
+            })
+        };
+        let listing = json!({ "status": { "places": [
+            { "place": "/p", "ends": [
+                end("p", "stage/code/1/delivered", json!(3), json!(["boomdrive"])),
+                end("p", "submission/1/landed", json!(7), json!(["boomdrive", "ops"])),
+                end("p", "stage/verify/1/delivered", json!(5), json!(["ops"])),
+            ] },
+            { "place": "/q@9", "ends": [
+                end("q", "over/dropped", json!(4), json!(["boomdrive"])),
+                { "key": "x", "number": 1, "pending_for": ["boomdrive"] },
+                end("q", "y", json!("2"), json!(["boomdrive"])),
+            ] },
+            { "ends": [end("r", "z", json!(2), json!(["boomdrive"]))] },
+        ] } });
+        let owed = |key: &'static str, number: Option<u64>, place: &'static str| Owed {
+            key,
+            number,
+            place,
+        };
+        assert_eq!(
+            feed(&listing, "boomdrive"),
+            [
+                owed("q/t/y", None, "/q@9"),
+                owed("p/t/stage/code/1/delivered", Some(3), "/p"),
+                owed("q/t/over/dropped", Some(4), "/q@9"),
+                owed("p/t/submission/1/landed", Some(7), "/p"),
+            ],
+            "by number, one that names none first, across places"
+        );
+        assert_eq!(
+            feed(&listing, "ops"),
+            [
+                owed("p/t/stage/verify/1/delivered", Some(5), "/p"),
+                owed("p/t/submission/1/landed", Some(7), "/p"),
+            ]
+        );
+        assert!(feed(&json!({}), "boomdrive").is_empty());
     }
 
     #[test]

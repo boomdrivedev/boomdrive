@@ -713,7 +713,7 @@ fn below_the_least() -> String {
     format!(
         "boomdrive: home: flume --version says \"flume 0.38.3\": \
          boomdrive launches with Flume {major}.{minor}.{patch} or later, \
-         the first whose flume host takes the drives' repositories"
+         the first that numbers each end in the host's feed"
     )
 }
 

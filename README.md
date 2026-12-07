@@ -1328,7 +1328,7 @@ be read, and once that it is read again.
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
 `host-<key>.sock` in `$FLUME_USER_SCRATCH` or `/tmp/flume-<uid>`,
-speaking with it the protocol of flume host at Flume 0.45.0, number 4,
+speaking with it the protocol of flume host at Flume 0.46.0, number 4,
 and takes its answer only where it names that protocol; it keeps the
 latest status flume host sends; it runs no `flume --json status` of its
 own. Each status that differs from the one held wakes
@@ -1462,19 +1462,26 @@ Flume keeps its record, `<location>@<at>`, while an end of it is owed.
 The runner carries the place's status, that record among them, so its
 control plane reads every end of the place from its report. Only once
 its control plane has taken a report holding that status, and its report
-file holds the answer, does the runner confirm the ends the status gives
+file holds the answer, may the runner confirm the ends the status gives
 pending for it, by `flume --json confirm --recipient=boomdrive -- <key>…`,
-one call for each launch naming each end's delivery key, keeping nothing
-of the answer. Until then each end stays owed in Flume, so losing the
+keeping nothing of the answer. An end owed to it on a place no launch it
+carries holds, such as Flume's own fix of a place it launched, it may
+confirm at once. Flume keeps the runner's position in the host's feed,
+and a confirm of a key delivers each earlier end owed to it, so the
+runner confirms in the order of each end's number in the feed, as
+`flume status` gives it, and stops at the first end it may not confirm:
+an end not yet taken holds back every end after it, another part's
+among them. Until then each end stays owed in Flume, so losing the
 runner's report loses no end. A confirmation Flume refuses, or could not
-run, is said in one line and made again at a later pass whose report is
-taken. A dropped repository's clone stays while a place's record is
+run, is said in one line, ends the pass's confirms, and is made again at
+a later pass. A dropped repository's clone stays while a place's record is
 pending for the runner. A launch that names no recipient is given none
 of the runner's, so Flume's default is its recipient, and Flume owes the
 runner nothing of it.
 
-The runner runs with Flume 0.45.0 or later, the first whose flume host
-takes the drives' repositories, its socket's protocol number 4. Where
+The runner runs with Flume 0.46.0 or later, the first that numbers each
+end in the host's feed, its flume host's socket speaking protocol number
+4. Where
 `flume --version` names an older version, or none, no offer is launched
 and nothing is confirmed, and the runner says so once until Flume's
 version changes; acts and statuses go on.
