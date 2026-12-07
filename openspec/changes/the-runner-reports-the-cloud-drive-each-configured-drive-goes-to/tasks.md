@@ -19,7 +19,7 @@
 
 ## 4. The README says it
 
-- [ ] 4.1 `README.md`'s "Carrying the control plane's work" says that each pull's hello names each drive of the configuration with the drive that its launches go to, read as a launch reads it, and that the runner's branch holds `drive.rec` at every write: one `Drive`, the partition's label with its target, under the descriptor that this repository proposes for crew to hold, and the descriptor alone where no drive of the configuration has the label (design Decision 5). True when `grep -n 'drive.rec' README.md` lists lines of "Carrying the control plane's work", and `sluice exec main -- moon run root:format` passes.
+- [x] 4.1 `README.md`'s "Carrying the control plane's work" says that each pull's hello names each drive of the configuration with the drive that its launches go to, read as a launch reads it, and that the runner's branch holds `drive.rec` at every write: one `Drive`, the partition's label with its target, under the descriptor that this repository proposes for crew to hold, and the descriptor alone where no drive of the configuration has the label (design Decision 5). True when `grep -n 'drive.rec' README.md` lists lines of "Carrying the control plane's work", and `sluice exec main -- moon run root:format` passes.
 
 ## 5. The change
 
