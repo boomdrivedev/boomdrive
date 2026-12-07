@@ -1,6 +1,6 @@
 //! The drives in the cloud that the runner's drives name, by their
-//! `cloud_id` or by a link the runner makes, read at each keeping pass,
-//! and their repositories given to flume host
+//! `cloud_id` or by the cloud drive each takes from the registered layer,
+//! read at each keeping pass, and their repositories given to flume host
 //! (the-runner-gives-flume-host-each-drives-repositories-by-one-ask),
 //! with nothing of the configuration or of flume's written: the runner
 //! runs in the test's process over a scratch home, its keeper keeping
@@ -331,75 +331,144 @@ repositories = [\"boomdrivedev/flume\"]
 repositories = [\"afterthought/swancloud\"]
 ";
 
-/// The line said when the drive `drive` is linked to `id`, named `name`.
-fn linked(drive: &str, id: &str, name: &str) -> String {
-    format!(
-        "boomdrive: the drive {drive} is linked to the cloud drive {id}, which host.toml names \
-         {name}"
-    )
+/// The drive `afterthought`, keeping `afterthought/swancloud` and
+/// `afterthought/website` and naming no `cloud_id`, fetched each second.
+const AFTERTHOUGHT: &str = "\
+fetch_interval = \"1s\"
+[accounts.own.drives.afterthought]
+repositories = [\"afterthought/swancloud\", \"afterthought/website\"]
+";
+
+/// `acct-1/host.toml` of `home`, naming `drv-b` as `Afterthought` and
+/// registering both of `afterthought`'s repositories to it.
+fn attach_afterthought(home: &Home) {
+    attach_registered(
+        &home.accounts(),
+        "acct-1",
+        &[("drv-b", Some("Afterthought"))],
+        &[("drv-b", &["afterthought/swancloud", "afterthought/website"])],
+    );
 }
 
-/// A drive linked by its name: `run --once`'s keeping pass links both
-/// drives, with no launch, keeps both links in `<data>/drive-links.json`,
-/// and says one line of each.
-#[test]
-fn a_drive_linked_at_the_keeping_pass() {
-    let home = Home::new(TWO_DRIVES);
-    home.attach(
-        "acct-1",
-        &[("drv-a", "BoomDrive"), ("drv-b", "Afterthought")],
-    );
-    let (_runtime, edge) = paused();
-    let mut runner = home.runner(edge);
-    let lines = once(&mut runner);
+/// What the stub flume host is given of `afterthought` taking `drv-b`.
+fn afterthought_given() -> serde_json::Value {
+    json!({"drv-b": ["afterthought/swancloud", "afterthought/website"]})
+}
 
-    let kept: serde_json::Value = serde_json::from_str(
-        &fs::read_to_string(home.data().join("drive-links.json")).expect("the links file"),
-    )
-    .expect("JSON");
-    assert_eq!(
-        kept,
-        serde_json::json!({"links": {"afterthought": "drv-b", "boomdrive": "drv-a"}})
-    );
-    for line in [
-        linked("boomdrive", "drv-a", "BoomDrive"),
-        linked("afterthought", "drv-b", "Afterthought"),
-    ] {
-        assert_eq!(
-            lines.iter().filter(|said| **said == line).count(),
-            1,
-            "{lines:#?}"
+/// A stub flume host, a recording keeper, and a runner started over `home`
+/// on `edge`, keeping by that keeper and asking that flume host.
+fn recorded(home: &Home, edge: Edge) -> (Runner, StubHost, Recording) {
+    let recording = Recording::default();
+    let host = StubHost::new(home.dir.path());
+    let mut runner = home.runner_keeping(edge, Box::new(recording.clone()));
+    runner.flume_socket(host.socket.clone());
+    (runner, host, recording)
+}
+
+/// Runs keeping passes of `looping` until `recording` holds `passes` of
+/// them, the clock moved on by a second before each but the first.
+fn recorded_passes(looping: &Looping, recording: &Recording, passes: usize) {
+    let had = recording.passes().len();
+    for pass in had + 1..=passes {
+        if pass > 1 {
+            looping.advance(SECOND);
+        }
+        assert!(
+            patiently(|| recording.passes().len() >= pass),
+            "the keeping pass {pass}"
         );
     }
 }
 
-/// Nothing of the configuration or of flume's is written: the
-/// configuration's files and flume's accounts folder are byte for byte as
-/// they were.
+/// A drive the runner linked by its name keeps its registration: the data
+/// directory holds an earlier runner's `drive-links.json`, `host.toml`
+/// names `drv-b` as `Afterthought` and registers both of `afterthought`'s
+/// repositories to it, and a keeping pass gives `drv-b` both, leaving the
+/// links file byte for byte as it was.
 #[test]
-fn nothing_of_the_configuration_or_of_flumes_is_written_for_a_link() {
-    let home = Home::new(TWO_DRIVES);
-    fs::write(
-        home.config_file().with_file_name("config.local.toml"),
-        "[accounts.own.drives.boomdrive]\nrepositories = [\"boomdrivedev/sluice\"]\n",
-    )
-    .expect("the local layer");
-    home.attach(
-        "acct-1",
-        &[("drv-a", "BoomDrive"), ("drv-b", "Afterthought")],
-    );
-    let configuration = listing(&home.dir.path().join(".config/boomdrive"));
-    let flumes = listing(&home.dir.path().join(".config/flume"));
+fn a_drive_the_runner_linked_by_its_name_keeps_its_registration() {
+    let home = Home::new(AFTERTHOUGHT);
+    attach_afterthought(&home);
+    fs::create_dir_all(home.data()).expect("the data directory");
+    let links = home.data().join("drive-links.json");
+    let earlier = b"{\n  \"links\": {\n    \"afterthought\": \"drv-b\"\n  }\n}\n";
+    fs::write(&links, earlier).expect("an earlier runner's links");
     let (_runtime, edge) = paused();
-    let mut runner = home.runner(edge);
-    once(&mut runner);
+    let (mut runner, host) = home.runner_and_host(edge);
+    let lines = once(&mut runner);
 
-    assert!(home.data().join("drive-links.json").exists());
+    assert_eq!(host.given(), [afterthought_given()], "{lines:#?}");
+    assert_eq!(fs::read(&links).expect("the links file"), earlier);
+}
+
+/// A `host.toml` broken while running: `afterthought` takes `drv-b`, and a
+/// keeping pass gives it; while `acct-1/host.toml` is not TOML, two
+/// keeping passes ask the stub flume host nothing; the pass after it is
+/// mended gives `drv-b` again.
+#[test]
+fn a_host_toml_broken_while_running() {
+    let home = Home::new(AFTERTHOUGHT);
+    attach_afterthought(&home);
+    let (runtime, edge) = paused();
+    let (runner, host, recording) = recorded(&home, edge);
+    let looping = Looping::start(runner, runtime);
+    recorded_passes(&looping, &recording, 1);
+    assert_eq!(host.given(), [afterthought_given()]);
+
+    let file = home.accounts().join("acct-1").join("host.toml");
+    fs::write(&file, "not = [toml").expect("the file broken");
+    recorded_passes(&looping, &recording, 3);
+    assert_eq!(host.asks().len(), 1, "no ask while the file does not read");
+
+    fs::remove_file(&file).expect("the broken file removed");
+    attach_afterthought(&home);
+    recorded_passes(&looping, &recording, 4);
+    let lines = looping.stop();
     assert_eq!(
-        listing(&home.dir.path().join(".config/boomdrive")),
-        configuration
+        host.given(),
+        [afterthought_given(), afterthought_given()],
+        "{lines:#?}"
     );
-    assert_eq!(listing(&home.dir.path().join(".config/flume")), flumes);
+    assert_eq!(other_asks(&host), [] as [String; 0]);
+}
+
+/// A tie holds the give back: `home` ties between `drv-a` and `drv-b`,
+/// `work` says `cloud_id = "drv-c"`, and two keeping passes ask the stub
+/// flume host nothing, the tie's line said once.
+#[test]
+fn a_tie_holds_the_give_back() {
+    let home = Home::new(
+        "fetch_interval = \"1s\"\n\
+         [accounts.own.drives.home]\n\
+         repositories = [\"agentplot/flume\", \"example/crew\"]\n\
+         [accounts.own.drives.work]\n\
+         repositories = [\"example/openmob\"]\n\
+         cloud_id = \"drv-c\"\n",
+    );
+    attach_registered(
+        &home.accounts(),
+        "acct-1",
+        &[("drv-a", None), ("drv-b", None)],
+        &[
+            ("drv-a", &["agentplot/flume"]),
+            ("drv-b", &["example/crew"]),
+        ],
+    );
+    let (runtime, edge) = paused();
+    let (runner, host, recording) = recorded(&home, edge);
+    let looping = Looping::start(runner, runtime);
+    recorded_passes(&looping, &recording, 2);
+    let lines = looping.stop();
+
+    assert_eq!(host.asks(), [] as [String; 0], "{lines:#?}");
+    let tie = "boomdrive: the cloud drives drv-a, drv-b register as many of the drive home's \
+               repositories, so it takes none and flume host is given nothing: name one as its \
+               cloud_id";
+    assert_eq!(
+        lines.iter().filter(|line| *line == tie).count(),
+        1,
+        "{lines:#?}"
+    );
 }
 
 /// A runner that carries no part: no drive names a cloud drive, and the
@@ -541,8 +610,8 @@ fn a_registered_repository_is_not_given() {
     );
 }
 
-/// A drive of the attachments' own is not given: the configuration names
-/// no `cloud_id` and no drive is linked, and `host.toml` names `drv-b` as
+/// A drive of the attachments' own is not given: the configuration's drive
+/// names no `cloud_id` and takes none, and `host.toml` names `drv-b` as
 /// `Fubar` and registers `example/openmob` to it; the runner keeps
 /// `example/openmob` in the drive `fubar`, and asks flume host nothing.
 #[test]
@@ -572,5 +641,4 @@ fn a_drive_of_the_attachments_own_is_not_given() {
             ("fubar".to_string(), vec!["example/openmob".to_string()]),
         ]]
     );
-    assert!(!home.data().join("drive-links.json").exists(), "no link");
 }
