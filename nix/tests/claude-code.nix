@@ -397,7 +397,7 @@ let
     services.crew = {
       enable = true;
       host = "host-a";
-      settings = (import ./settings.nix).crewModule;
+      settings = t.crewModule;
     };
   };
 

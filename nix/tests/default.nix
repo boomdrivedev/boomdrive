@@ -25,13 +25,10 @@ in
     // import ./millpond.nix t
     // import ./flume-host.nix t
     // import ./plugins.nix t
-    // import ./file.nix t
     // import ./darwin.nix t
     // import ./nixos.nix t
     // import ./tools.nix t
-    // import ./drives.nix t
     // import ./sources.nix t
-    // import ./crew-drives.nix t
     // import ./cache.nix t
     // import ./workflow.nix t
     // import ./apps.nix t

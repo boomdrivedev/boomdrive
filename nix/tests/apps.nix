@@ -1,7 +1,6 @@
-# The cases on the apps the modules install with the runner (apps.nix):
-# herdr and the plugins the activation links, Ghostty and the launcher,
-# and Flume's terminal and window; and the launcher made for each drive of
-# this host, whose accounts are those of drives.nix's cases. Each case
+# The cases on the apps the modules install with the set's switch
+# (apps.nix): herdr and the plugins the activation links, Ghostty and the
+# launcher, the set's own, and Flume's terminal and window. Each case
 # runs on nix-darwin and on NixOS, unless it names a platform. The cases
 # on worktrunk, timber, Rex and boom are here too, and those on the
 # switches of crew's companions and portless, which the modules no longer
@@ -1052,7 +1051,7 @@ let
     services.crew = {
       enable = true;
       host = "host-a";
-      settings = (import ./settings.nix).crewModule;
+      settings = t.crewModule;
     };
   };
 
@@ -1146,128 +1145,60 @@ let
       ) systems
     );
 
-  # The launcher's cases. The account `own` with the drive `home`, keeping
-  # agentplot's flume, and `work` with the drive `garden`, keeping
-  # example's alpha, `garden` on `machine`.
-  twoDrives = machine: {
-    services.boomdrive.accounts = {
-      own.drives.home.repositories.agentplot = [ "flume" ];
-      work.drives.garden = {
-        inherit machine;
-        repositories.example = [ "alpha" ];
-      };
-    };
-  };
+  # The launcher's cases: the set's own, `Default stream` alone, and a host's
+  # own entries by the set's launcher's override.
   launcherOf = evaluated: evaluated.config.services.boomdrive.launcher.package;
-  # A system of the modules `given`, whose launcher is made for `expected`.
-  madeFor =
-    platform: given: expected:
+
+  setsLauncher =
+    platform:
+    { system, set, ... }:
     let
-      evaluated = platforms.${platform}.system { imports = given; };
+      evaluated = system { };
       installed = launcherOf evaluated;
     in
     t.expect (
       t.failures evaluated == [ ]
     ) "the ${platform} system fails: ${toString (t.failures evaluated)}"
     ++
-      t.expect (installed.drives or null == expected)
-        "the ${platform} system's launcher is made for ${
+      t.expect (installed.outPath == set.boomdrive-launcher.outPath)
+        "the ${platform} system installs a launcher that is not the set's: ${
           builtins.toJSON (installed.drives or null)
-        }, not ${builtins.toJSON expected}"
-    ++ t.expect (builtins.elem installed.outPath (profileOf evaluated)) "the ${platform} system profile holds no launcher it made";
+        }"
+    ++ t.expect (builtins.elem set.boomdrive-launcher.outPath (profileOf evaluated)) "the ${platform} system profile holds no set's launcher";
 
-  eachDrive =
-    platform: _:
-    madeFor platform
-      [ (twoDrives null) ]
-      [
-        {
-          drive = "garden";
-          session = "garden";
-        }
-        {
-          drive = "home";
-          session = "home";
-        }
-      ];
-
-  anotherMachine =
-    platform: _:
-    madeFor platform
-      [
-        (twoDrives "host-b")
-        { services.crew.host = "host-a"; }
-      ]
-      [
-        {
-          drive = "home";
-          session = "home";
-        }
-      ];
-
-  sessionNamed =
-    platform: _:
-    madeFor platform
-      [
-        { services.boomdrive.accounts.own.drives.home.repositories.agentplot = [ "flume" ]; }
-        { services.flume.settings.streams.home.session = "house"; }
-      ]
-      [
-        {
-          drive = "home";
-          session = "house";
-        }
-      ];
-
-  noDrive =
+  hostsEntries =
     platform:
     { system, set, ... }:
     let
-      evaluated = system { };
-    in
-    t.expect (
-      (launcherOf evaluated).outPath == set.boomdrive-launcher.outPath
-    ) "the ${platform} system with no drive installs a launcher that is not the set's";
-
-  # A drive gives Flume no stream without the runner, so the launcher
-  # holds none.
-  noEntriesWithout =
-    platform:
-    { withoutOf, set, ... }:
-    let
-      evaluated = withoutOf {
-        services.boomdrive = {
-          launcher.enable = true;
-          accounts.own.drives.home.repositories.agentplot = [ "flume" ];
-        };
+      made = set.boomdrive-launcher.override {
+        drives = [
+          {
+            drive = "home";
+            session = "home";
+          }
+        ];
       };
-      installed = launcherOf evaluated;
+      evaluated = system { services.boomdrive.launcher.package = made; };
+      profile = profileOf evaluated;
     in
     t.expect (
       t.failures evaluated == [ ]
-    ) "the ${platform} system without the runner fails: ${toString (t.failures evaluated)}"
-    ++
-      t.expect (installed.outPath == set.boomdrive-launcher.outPath)
-        "the ${platform} system without the runner installs a launcher that is not the set's: ${
-          builtins.toJSON (installed.drives or null)
-        }"
-    ++ t.expect (builtins.elem set.boomdrive-launcher.outPath (profileOf evaluated)) "the ${platform} system profile without the runner holds no set's launcher";
+    ) "the ${platform} system fails: ${toString (t.failures evaluated)}"
+    ++ t.expect (builtins.elem made.outPath profile) "the ${platform} system profile holds no launcher made for home as given"
+    ++ t.expect (
+      !builtins.elem set.boomdrive-launcher.outPath profile
+    ) "the ${platform} system profile holds the set's launcher beside the host's own";
 
   hostsLauncher =
     platform:
     { system, set, ... }:
     let
-      evaluated = system {
-        imports = [
-          (twoDrives null)
-          (
-            { pkgs, ... }:
-            {
-              services.boomdrive.launcher.package = pkgs.runCommand "own-launcher" { } "mkdir $out";
-            }
-          )
-        ];
-      };
+      evaluated = system (
+        { pkgs, ... }:
+        {
+          services.boomdrive.launcher.package = pkgs.runCommand "own-launcher" { } "mkdir $out";
+        }
+      );
       installed = launcherOf evaluated;
       profile = profileOf evaluated;
     in
@@ -1419,11 +1350,8 @@ onEach "The way in with the runner" withRunner
 // onEach "A companion's switch, pendingyou" (companionsSwitch "pendingyou")
 // onEach "A companion's switch, portless" (companionsSwitch "portless")
 // onEach "No Claude Code of the modules'" noClaudeCode
-// onEach "Each drive of this host in the launcher" eachDrive
-// onEach "A drive of another machine has no entry" anotherMachine
-// onEach "A stream's own session named" sessionNamed
-// onEach "No drive, the set's launcher" noDrive
-// onEach "No entries without the runner" noEntriesWithout
+// onEach "The set's launcher" setsLauncher
+// onEach "A host's own entries" hostsEntries
 // onEach "A host's own launcher" hostsLauncher
 // {
   "The plugins linked on nix-darwin" = linkedOnDarwin;

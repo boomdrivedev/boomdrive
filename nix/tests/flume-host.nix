@@ -1,4 +1,4 @@
-# Flume's resident runs with the runner: with the runner on, Flume's own
+# Flume's resident runs with the set's switch: with the switch on, Flume's own
 # module runs the set's Flume's `flume host` as the user's service, the
 # launchd agent flume-host on nix-darwin and the user unit flume-host on
 # NixOS (the-service-manager-starts-each-resident), and no job, unit or

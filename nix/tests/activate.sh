@@ -1,13 +1,11 @@
 #!/bin/sh
 # The activation's cases, which nix/check.sh test runs beside the
 # evaluated ones: each runs nix/modules/activate.sh by sh in a scratch
-# folder of its own, with a scratch HOME, the module's file in a store of
-# its own, and stubs of systemctl and ps first on PATH that record their
-# calls, and of id. The stubs answer from the case's folder: id the user
-# running it, alice unless `user` says another, and its uid, the system's
-# own unless `uid` says another; systemctl's show the unit's MainPID, 0
-# unless `MainPID` says another; and ps the command line in `args`. The
-# plugins' cases add a stub of herdr, run by its path as the modules run
+# folder of its own, with a scratch HOME, millpond's host configuration in
+# a store of its own, and a stub of id first on PATH, which answers from
+# the case's folder the user running it, alice unless `user` says another,
+# and its uid, the system's own unless `uid` says another. The plugins'
+# cases add a stub of herdr, run by its path as the modules run
 # it, that records its arguments and the HERDR_* variables it sees, and
 # refuses the plugin `refuse` names, saying `manifest not found`. The
 # managed document's cases write in a scratch folder standing for Claude
@@ -24,32 +22,21 @@ trap 'rm -rf "$scratch"' EXIT
 cases=0
 uid=$(id -u)
 
-# A case's folder: its home, the module's file, the stubs and their calls.
+# A case's folder: its home, millpond's host configuration, the stubs and
+# their calls.
 fresh() {
   cases=$((cases + 1))
   dir=$scratch/$cases
   home=$dir/home
-  file=$dir/store/boomdrive-config.toml
-  target=$home/.config/boomdrive/config.toml
+  file=$dir/store/millpond-config.toml
+  target=$home/.config/millpond/config.toml
   aside=$target.before-nix
   calls=$dir/calls
   program=$dir/store/boomdrive/bin/boomdrive
   mkdir -p "$home" "$dir/store" "$dir/bin"
-  echo 'repositories = []' >"$file"
+  echo 'inbox = []' >"$file"
   echo alice >"$dir/user"
   echo "$uid" >"$dir/uid"
-  echo 0 >"$dir/MainPID"
-  : >"$dir/args"
-  cat >"$dir/bin/systemctl" <<STUB
-#!/bin/sh
-echo "systemctl \$*" >>"$calls"
-case " \$* " in *" show "*) cat "$dir/MainPID" ;; esac
-STUB
-  cat >"$dir/bin/ps" <<STUB
-#!/bin/sh
-echo "ps \$*" >>"$calls"
-cat "$dir/args"
-STUB
   cat >"$dir/bin/id" <<STUB
 #!/bin/sh
 case \${1:-} in
@@ -57,15 +44,18 @@ case \${1:-} in
 *) cat "$dir/user" ;;
 esac
 STUB
-  chmod +x "$dir/bin/systemctl" "$dir/bin/ps" "$dir/bin/id"
+  chmod +x "$dir/bin/id"
 }
 
-# activate.sh with `$@` in the case's folder: its status, output and
-# error.
+# activate.sh with `$@` in the case's folder, with no XDG_CONFIG_HOME: its
+# status, output and error.
 run() {
   status=0
   mkdir -p "$dir/tmp"
-  HOME=$home TMPDIR=$dir/tmp PATH=$dir/bin:$PATH sh "$activate" "$@" >"$dir/out" 2>"$dir/err" || status=$?
+  (
+    unset XDG_CONFIG_HOME
+    HOME=$home TMPDIR=$dir/tmp PATH=$dir/bin:$PATH sh "$activate" "$@" >"$dir/out" 2>"$dir/err"
+  ) || status=$?
   out=$(cat "$dir/out")
   err=$(cat "$dir/err")
 }
@@ -101,39 +91,31 @@ called() {
   fi
 }
 
-# What every link holds to: it calls neither systemctl nor ps.
+# What every step holds to that runs no stub: it called none.
 quiet() {
-  expect "$1" "link called $(called)" missing "$calls"
+  expect "$1" "the step called $(called)" missing "$calls"
 }
 
-# systemctl was asked to `$1` the unit, without waiting for the job.
-asked() {
-  grep -qx "systemctl --user --no-block $1 boomdrive.service" "$calls" 2>/dev/null
-}
-unasked() {
-  ! asked "$1"
-}
-
-named="An empty home"
+named="millpond in an empty home"
 fresh
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
+run millpond "$file"
+expect "$named" "millpond exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file" linked
-expect "$named" "link says \"$out\", not that it linked $target" \
+expect "$named" "millpond says \"$out\", not that it linked $target" \
   [ "$out" = "boomdrive: linked $target to $file" ]
-expect "$named" "link moved something aside" missing "$aside"
+expect "$named" "millpond moved something aside" missing "$aside"
 quiet "$named"
 
-named="A person's own file"
+named="A person's own millpond file"
 fresh
 mkdir -p "$(dirname "$target")"
-echo 'repositories = ["example/own"]' >"$target"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
+echo 'inbox = [{ name = "own" }]' >"$target"
+run millpond "$file"
+expect "$named" "millpond exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file" linked
 expect "$named" "$aside does not hold the person's file" \
-  holds "$aside" 'repositories = ["example/own"]'
-expect "$named" "link says \"$out\", not both paths" \
+  holds "$aside" 'inbox = [{ name = "own" }]'
+expect "$named" "millpond says \"$out\", not both paths" \
   [ "$out" = "boomdrive: moved $target to $aside
 boomdrive: linked $target to $file" ]
 quiet "$named"
@@ -141,118 +123,48 @@ quiet "$named"
 fresh
 mkdir -p "$target"
 echo 'kept' >"$target/inside"
-run link "$file"
-expect "$named" "link of a folder exits $status: $err" [ "$status" -eq 0 ]
+run millpond "$file"
+expect "$named" "millpond of a folder exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file, where a folder was" linked
 expect "$named" "$aside does not hold the person's folder" holds "$aside/inside" kept
 quiet "$named"
 
-named="Already linked"
+named="millpond already linked"
 fresh
 mkdir -p "$(dirname "$target")"
 ln -s "$file" "$target"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
+run millpond "$file"
+expect "$named" "millpond exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file" linked
-expect "$named" "link says \"$out$err\"" [ -z "$out$err" ]
-expect "$named" "link moved something aside" missing "$aside"
+expect "$named" "millpond says \"$out$err\"" [ -z "$out$err" ]
+expect "$named" "millpond moved something aside" missing "$aside"
 quiet "$named"
 
-named="A link to another file"
+named="millpond linked to another file"
 fresh
 mkdir -p "$(dirname "$target")"
 ln -s "$dir/store/another.toml" "$target"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
+run millpond "$file"
+expect "$named" "millpond exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file" linked
-expect "$named" "link says \"$out\", not that it linked $target" \
+expect "$named" "millpond says \"$out\", not that it linked $target" \
   [ "$out" = "boomdrive: linked $target to $file" ]
-expect "$named" "link moved the other link aside" missing "$aside"
+expect "$named" "millpond moved the other link aside" missing "$aside"
 quiet "$named"
 
-named="A file moved aside before"
+named="A millpond file moved aside before"
 fresh
 mkdir -p "$(dirname "$target")"
-echo 'repositories = ["example/own"]' >"$target"
-echo 'repositories = ["example/older"]' >"$aside"
-run link "$file"
-expect "$named" "link exits $status, not 1" [ "$status" -eq 1 ]
-expect "$named" "link changed $target" holds "$target" 'repositories = ["example/own"]'
-expect "$named" "link changed $aside" holds "$aside" 'repositories = ["example/older"]'
-expect "$named" "link's refusal \"$err\" names not both paths" \
+echo 'inbox = [{ name = "own" }]' >"$target"
+echo 'inbox = [{ name = "older" }]' >"$aside"
+run millpond "$file"
+expect "$named" "millpond exits $status, not 1" [ "$status" -eq 1 ]
+expect "$named" "millpond changed $target" holds "$target" 'inbox = [{ name = "own" }]'
+expect "$named" "millpond changed $aside" holds "$aside" 'inbox = [{ name = "older" }]'
+expect "$named" "millpond's refusal \"$err\" names not both paths" \
   names "$err" "$target" "$aside"
-expect "$named" "link says \"$out\"" [ -z "$out" ]
+expect "$named" "millpond says \"$out\"" [ -z "$out" ]
 quiet "$named"
-
-named="A local layer beside it"
-fresh
-local=$home/.config/boomdrive/config.local.toml
-mkdir -p "$(dirname "$local")"
-echo 'repositories = ["example/local"]' >"$local"
-run link "$file"
-expect "$named" "link exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$target is no link to $file" linked
-expect "$named" "link changed $local" holds "$local" 'repositories = ["example/local"]'
-expect "$named" "link made $local a link" [ ! -L "$local" ]
-expect "$named" "link moved something aside" missing "$aside"
-expect "$named" "link moved $local aside" missing "$local.before-nix"
-quiet "$named"
-
-named="Not running on NixOS"
-fresh
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep did not start the unit: $(called)" asked start
-expect "$named" "keep restarted the unit" unasked restart
-expect "$named" "keep says \"$out\", not that it started the unit" \
-  [ "$out" = "boomdrive: started boomdrive.service" ]
-
-named="Nothing changed on NixOS"
-fresh
-echo 4242 >"$dir/MainPID"
-echo "$program run --config $file" >"$dir/args"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep read no command line of the unit's process 4242: $(called)" \
-  grep -q '^ps .*-p 4242$' "$calls"
-expect "$named" "keep started the unit" unasked start
-expect "$named" "keep restarted the unit" unasked restart
-expect "$named" "keep says \"$out$err\"" [ -z "$out$err" ]
-
-named="A new file on NixOS"
-fresh
-echo 4242 >"$dir/MainPID"
-echo "$program run --config $dir/store/another.toml" >"$dir/args"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep did not restart the unit: $(called)" asked restart
-expect "$named" "keep started the unit" unasked start
-expect "$named" "keep says \"$out\", not that it restarted the unit and what it ran" \
-  [ "$out" = "boomdrive: restarted boomdrive.service, which ran $program run --config $dir/store/another.toml" ]
-
-named="A new package on NixOS"
-fresh
-echo 4242 >"$dir/MainPID"
-echo "$dir/store/older/bin/boomdrive run --config $file" >"$dir/args"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep did not restart the unit: $(called)" asked restart
-expect "$named" "keep started the unit" unasked start
-
-named="Another user's activation"
-fresh
-echo bob >"$dir/user"
-run keep alice "$program" run --config "$file"
-expect "$named" "keep exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "keep called $(called)" missing "$calls"
-expect "$named" "keep says \"$out$err\"" [ -z "$out$err" ]
-expect "$named" "keep made something in the home" missing "$home/.config"
-
-named="keep's usage"
-fresh
-run keep alice
-expect "$named" "keep with no program exits $status, not 2" [ "$status" -eq 2 ]
-expect "$named" "keep with no program called $(called)" missing "$calls"
 
 # A case's herdr stub, and two plugins in its store.
 freshPlugins() {

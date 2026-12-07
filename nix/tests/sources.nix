@@ -6,7 +6,6 @@
 t:
 let
   inherit (t) lib outputs;
-  settings = import ./settings.nix;
 
   # NixOS's user activation snippets, by name, as the modules define them:
   # the option's value is the one script they make.
@@ -54,7 +53,7 @@ let
     services.crew = {
       enable = true;
       host = "host-a";
-      settings = settings.crewModule;
+      settings = t.crewModule;
     };
   };
 

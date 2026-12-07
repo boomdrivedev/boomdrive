@@ -12,7 +12,7 @@ let
     services.crew = {
       enable = true;
       host = "host-a";
-      settings = (import ./settings.nix).crewModule;
+      settings = t.crewModule;
     };
   };
 
@@ -87,6 +87,31 @@ let
   stepsOf = platform: evaluated: lib.filter isStep (linesOf platform evaluated);
   indexOf = holds: lines: lib.lists.findFirstIndex holds null lines;
 
+  # The profiles' PATH of alice on each platform, then the operating
+  # system's folders on nix-darwin.
+  pathOf = {
+    "nix-darwin" = lib.concatStringsSep ":" [
+      "/etc/profiles/per-user/alice/bin"
+      "/Users/alice/.nix-profile/bin"
+      "/Users/alice/.local/state/nix/profile/bin"
+      "/run/current-system/sw/bin"
+      "/nix/var/nix/profiles/default/bin"
+      "/usr/local/bin"
+      "/usr/bin"
+      "/bin"
+      "/usr/sbin"
+      "/sbin"
+    ];
+    NixOS = lib.concatStringsSep ":" [
+      "/etc/profiles/per-user/alice/bin"
+      "/home/alice/.nix-profile/bin"
+      "/home/alice/.local/state/nix/profile/bin"
+      "/run/wrappers/bin"
+      "/run/current-system/sw/bin"
+      "/nix/var/nix/profiles/default/bin"
+    ];
+  };
+
   # The step the platform's activation runs, with the plugins `install`
   # and `remove`.
   stepOf =
@@ -94,11 +119,7 @@ let
     let
       inherit (platforms.${platform}) home set;
       inherit (evaluated) config;
-      path =
-        if platform == "nix-darwin" then
-          config.launchd.user.agents.boomdrive.serviceConfig.EnvironmentVariables.PATH
-        else
-          config.systemd.user.services.boomdrive.environment.PATH;
+      path = pathOf.${platform};
       words = lib.concatStringsSep " " (
         [
           "claude"
@@ -212,7 +233,6 @@ let
       at = indexOf (line: line == expected) lines;
       after = index: index != null && at != null && index < at;
       pluginsAt = indexOf (lib.hasInfix "-activate.sh plugins ") lines;
-      keepAt = indexOf (lib.hasInfix "-activate.sh keep ") lines;
       guarded = lib.splitString "if [ \"$(id -un)\" = alice ]; then" text;
       scripts = userScripts evaluated;
       others = lib.filter (name: name != "boomdrive") (builtins.attrNames scripts);
@@ -224,12 +244,9 @@ let
         "the NixOS user activation's steps of activate.sh claude are ${builtins.toJSON steps}, not ${expected}"
     ++ t.expect (after pluginsAt) "the NixOS user activation runs activate.sh claude before herdr's links: ${text}"
     ++ t.expect (
-      keepAt != null && at != null && at < keepAt
-    ) "the NixOS user activation runs activate.sh claude after keep: ${text}"
-    ++ t.expect (
       builtins.length guarded == 2 && lib.hasInfix "-activate.sh claude " (builtins.elemAt guarded 1)
     ) "the NixOS user activation runs activate.sh claude outside its test of alice: ${text}"
-    ++ t.expect (builtins.elem "flume" deps) "the NixOS user activation of the runner's user depends on ${builtins.toJSON deps}, not Flume's"
+    ++ t.expect (builtins.elem "flume" deps) "the NixOS user activation of the set's user depends on ${builtins.toJSON deps}, not Flume's"
     ++ lib.concatMap (
       name:
       t.expect (

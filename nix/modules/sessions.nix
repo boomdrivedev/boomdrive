@@ -1,7 +1,7 @@
 # Every Claude Code session on the host loads the set's plugins
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
 # what darwin.nix and nixos.nix give the step `activate.sh claude`, which
-# they run as the runner's user where the runner and Flume, with a
+# they run as the set's user where the set's switch and Flume, with a
 # package, are on.
 #
 # - `runs`: whether a system runs the step.

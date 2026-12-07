@@ -1,16 +1,16 @@
-# The runner's file, rendered at evaluation from services.boomdrive.accounts
-# and services.boomdrive.settings, as accounts.nix's `fileOf` joins them: so
-# the gate compares the text a module writes without building it, and one
-# `accounts` and `settings` give one text on either platform. Top-level keys
-# come before tables, each sorted by name. A key whose value is null is
-# unset, and left out, so the runner's own default holds. Any value but a
-# string, a boolean, an integer, a list of strings, a table or a list of
-# tables fails, naming its path. `header` is the file's first line, naming
-# the options it is written from; millpond.nix renders millpond's host
-# configuration with one of its own.
+# A TOML file rendered at evaluation from an option's settings, as
+# millpond.nix renders millpond's host configuration: so the gate compares
+# the text a module writes without building it, and one setting gives one
+# text on either platform. Top-level keys come before tables, each sorted
+# by name. A key whose value is null is unset, and left out, so the tool's
+# own default holds. Any value but a string, a boolean, an integer, a list
+# of strings, a table or a list of tables fails, naming its path under
+# `root`, the option it is written from. `header` is the file's first line,
+# naming that option.
 {
   lib,
-  header ? "# Written by the boomdrive flake's module from services.boomdrive.accounts and services.boomdrive.settings; a change goes there.",
+  root,
+  header,
 }:
 let
   inherit (builtins)
@@ -70,14 +70,14 @@ let
 
   refuse =
     named: value:
-    throw "services.boomdrive.settings.${named} is ${
+    throw "${root}.${named} is ${
       if isAttrs value then
         "a table"
       else if value == null then
         "null"
       else
         "a ${typeOf value}"
-    }: the runner's file takes strings, booleans, integers, lists of strings, tables and lists of tables";
+    }: the file takes strings, booleans, integers, lists of strings, tables and lists of tables";
 
   # A value written on its key's line.
   inline =

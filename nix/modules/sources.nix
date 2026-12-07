@@ -1,5 +1,5 @@
 # What the Boomdrive module gives Flume's own module of crew's source of
-# kinds: with crew's module on, whether or not the runner is, the source
+# kinds: with crew's module on, whether or not the set's switch is, the source
 # `crew`, `services.flume.sources.crew`, naming the roles file crew
 # writes, `~/.local/state/crew/flume/roles.toml`, and crew's kinds folder,
 # `~/.local/share/flume/kinds/crew`, each under the home of the user Flume
@@ -12,7 +12,7 @@
 # at ~/.config/flume/sources/crew.toml
 # (each-tools-module-writes-its-own-file-from-one-option-per-key), makes
 # neither the roles file nor the kinds folder, which are crew's, and names
-# no source in the runner's file.
+# no source in any other tool's file.
 { config, lib, ... }:
 {
   config = lib.mkIf config.services.crew.enable {

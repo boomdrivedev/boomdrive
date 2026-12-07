@@ -1,16 +1,14 @@
-# The cases on millpond with the runner: the set gives millpond through
-# its own flake at its release tag
+# The cases on millpond with the set's switch: the set gives millpond
+# through its own flake at its release tag
 # (the-flakes-set-is-each-tool-at-a-release-tag); the module installs it
-# with the runner, renders millpond's host configuration from
+# with the set's switch, renders millpond's host configuration from
 # services.boomdrive.millpond.settings and links it at millpond's own path
-# at each activation, and gives the runner's file the names of its
-# inboxes, `inboxes`, on nix-darwin and on NixOS; with no inbox it writes
-# no configuration and names none, and with no package it installs
-# nothing. millpond is turned on by a switch of its own,
-# services.boomdrive.millpond.enable, on by default with the runner, so a
-# host without the runner takes it by that switch and a host with the
-# runner leaves it off by it
-# (each-tool-of-the-set-has-a-switch-of-its-own).
+# at each activation, on nix-darwin and on NixOS; with no inbox it writes
+# no configuration, and with no package it installs nothing. millpond is
+# turned on by a switch of its own, services.boomdrive.millpond.enable, on
+# by default with the set's switch, so a host without the set's switch
+# takes it by that switch and a host with the set's switch leaves it off
+# by it (each-tool-of-the-set-has-a-switch-of-its-own).
 t:
 let
   inherit (t) inputs lib outputs;
@@ -145,18 +143,6 @@ in
   "millpond's host configuration" =
     t.expect (textOf darwin == expected) "nix-darwin renders ${builtins.toJSON (textOf darwin)}"
     ++ t.expect (textOf nixos == expected) "NixOS renders ${builtins.toJSON (textOf nixos)}"
-    ++ t.expect (
-      (cfgOf darwin).settings.inboxes == [
-        "home"
-        "work"
-      ]
-    ) "nix-darwin gives the runner's inboxes ${builtins.toJSON (cfgOf darwin).settings.inboxes}"
-    ++ t.expect (
-      (cfgOf nixos).settings.inboxes == [
-        "home"
-        "work"
-      ]
-    ) "NixOS gives the runner's inboxes ${builtins.toJSON (cfgOf nixos).settings.inboxes}"
     ++ t.expect (installs darwin (millpondOf "aarch64-darwin")) "nix-darwin does not install the set's millpond"
     ++ t.expect (installs nixos (millpondOf "x86_64-linux")) "NixOS does not install the set's millpond"
     ++ t.expect (t.failures darwin == [ ]) "nix-darwin fails: ${toString (t.failures darwin)}"
@@ -176,19 +162,13 @@ in
     ++ t.expect (
       !(lib.hasInfix "activate.sh millpond" (darwinSteps bare))
     ) "a system naming no inbox links millpond's configuration"
-    ++ t.expect (
-      !((cfgOf bare).settings ? inboxes) || (cfgOf bare).settings.inboxes == null
-    ) "a system naming no inbox gives the runner inboxes"
-    ++ t.expect (installs bare (millpondOf "aarch64-darwin")) "the runner's system does not install the set's millpond";
+    ++ t.expect (installs bare (millpondOf "aarch64-darwin")) "the set's system does not install the set's millpond";
 
   "No millpond, nothing of it" =
     t.expect ((cfgOf none).millpond.file == null) "a system with no millpond renders its configuration"
     ++ t.expect (
       !(installs none (millpondOf "aarch64-darwin"))
-    ) "a system with no millpond installs the set's"
-    ++ t.expect (
-      !((cfgOf none).settings ? inboxes) || (cfgOf none).settings.inboxes == null
-    ) "a system with no millpond gives the runner inboxes";
+    ) "a system with no millpond installs the set's";
 
   "millpond's own switch" =
     t.expect (
