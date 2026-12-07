@@ -52,13 +52,11 @@ let
       ++ given;
     };
 
-  # Flume's, sluice's, crew's and timber's own modules alone, each from its
-  # own flake, turned on with the set's packages, crew's settings for
-  # host-a, Flume's terminal and window as the Boomdrive module gives them
-  # (apps.nix), crew's source declared to Flume as sources.nix declares it,
-  # sluice's caches as caches.nix gives them with the runner, under alice's
-  # home, and on NixOS the user alice.
-  settings = import ./settings.nix;
+  # Flume's, sluice's and timber's own modules alone, each from its own
+  # flake, turned on with the set's packages, Flume's terminal and window
+  # as the Boomdrive module gives them (apps.nix), sluice's caches as
+  # caches.nix gives them with the set's switch, under alice's home, and on
+  # NixOS the user alice.
   caches = import ../modules/caches.nix { inherit lib; };
   toolsOf =
     platform: set: extra:
@@ -68,7 +66,6 @@ let
     map (tool: inputs.${tool}."${platform}Modules".${tool}) [
       "flume"
       "sluice"
-      "crew"
       "timber"
     ]
     ++ [
@@ -94,23 +91,13 @@ let
               multiplexer = "herdr";
               terminal_app = "ghostty";
             };
-            sources.crew = {
-              kinds_dir = "~/.local/share/flume/kinds/crew";
-              roles = "~/.local/state/crew/flume/roles.toml";
-            };
           };
-          # sluice's daemon on, as the runner's switch turns it on
+          # sluice's daemon on, as the set's switch turns it on
           # (the-service-manager-starts-each-resident).
           sluice = {
             enable = true;
             daemon.enable = true;
             package = set.sluice;
-          };
-          crew = {
-            enable = true;
-            package = set.crew;
-            host = "host-a";
-            settings = settings.crewModule;
           };
           timber = {
             enable = true;
@@ -132,7 +119,6 @@ let
         services = {
           flume.user = "alice";
           sluice.user = "alice";
-          crew.user = "alice";
           timber.user = "alice";
         };
       }
@@ -195,7 +181,7 @@ in
     ];
 
   # The tools' own systems, of more settings and of none, beside the
-  # runner's systems above.
+  # set's systems above.
   inherit toolsDarwinOf toolsNixosOf;
   toolsDarwinSystem = toolsDarwinOf { };
   toolsNixosSystem = toolsNixosOf { };

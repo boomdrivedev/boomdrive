@@ -11,7 +11,7 @@
 # header or resource attribute, every content setting pinned off, and
 # Claude Code's own session, account and repository attributes pinned on.
 # darwin.nix writes it by a root step of the activation and nixos.nix by
-# `/etc`, each only with the runner on and a collector named.
+# `/etc`, each only with the set's switch on and a collector named.
 #
 # Claude Code's transcripts
 # (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume):
@@ -21,7 +21,7 @@
 # second document, `10-boomdrive-transcripts.json` beside the telemetry
 # document, holding `cleanupPeriodDays` alone, a JSON number. darwin.nix
 # and nixos.nix write it, the same ways, wherever Flume is on, with the
-# runner or without and whatever the collector. This file writes nothing.
+# set's switch or without and whatever the collector. This file writes nothing.
 { lib }:
 let
   inherit (lib) mkOption types;
@@ -118,7 +118,7 @@ in
           How many days every Claude Code session on the host keeps its
           transcript, as Claude Code's own `cleanupPeriodDays` names it: a
           whole number of one or more, a year by default, so a stage Flume
-          hibernates can be resumed. Wherever Flume is on, with the runner
+          hibernates can be resumed. Wherever Flume is on, with the set's switch
           or without, the modules write it into Claude Code's managed
           settings, `10-boomdrive-transcripts.json` in
           `/Library/Application Support/ClaudeCode/managed-settings.d` on
@@ -142,13 +142,13 @@ in
             `http://` address whose host is the machine's own loopback,
             `localhost`, `127.0.0.1` or `[::1]`, with a port and at most a
             path, such as `"http://localhost:4318"`. Each signal on goes to
-            its `/v1/<signal>`, OTLP over HTTP, protobuf. With the runner on,
+            its `/v1/<signal>`, OTLP over HTTP, protobuf. With the set's switch on,
             the modules write it into Claude Code's managed settings,
             `10-boomdrive-telemetry.json` in
             `/Library/Application Support/ClaudeCode/managed-settings.d` on
             nix-darwin and `/etc/claude-code/managed-settings.d` on NixOS,
             which every session reads whatever its account and home, with
-            every content setting off. With the runner on, it is Flume's
+            every content setting off. With the set's switch on, it is Flume's
             and sluice's collector too: the modules turn each on to send to
             it through its own `services.flume.settings.telemetry` and
             `services.sluice.settings.telemetry`, each keeping which of its

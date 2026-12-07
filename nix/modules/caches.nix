@@ -3,7 +3,7 @@
 # both platforms as claude-code.nix is. `module`, which darwin.nix and
 # nixos.nix import with the set's user's home and their own default
 # folder, declares `services.boomdrive.caches`: `enable`, on by default
-# with the runner and sluice's module on with a package, a host's own
+# with the set's switch and sluice's module on with a package, a host's own
 # value winning; `dir`, the folder under the set's user's home that holds
 # the compiler cache, `<dir>/sccache`, and beside it the sockets of its
 # two servers and the places' lock; `sccache.package`, the system's
@@ -278,7 +278,7 @@ let
             through `services.sluice.settings.caches`, which every run of
             sluice writes; and lines in every login's environment, which
             point the checks run outside sluice at both caches to read and
-            write none of them. On by default with the runner and sluice's
+            write none of them. On by default with the set's switch and sluice's
             module on with a package. Set it `false` to keep the host's
             compiler cache and moon's cache the host's own.
           '';

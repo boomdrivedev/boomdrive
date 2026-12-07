@@ -1,6 +1,6 @@
 # What the Boomdrive module gives Flume's and sluice's own modules of the
 # host's collector (the-module-gives-each-tool-the-settings-the-set-knows):
-# with the runner on and
+# with the set's switch on and
 # `services.boomdrive.claude-code.telemetry.collector` named,
 # `services.flume.settings.telemetry` and
 # `services.sluice.settings.telemetry` each `send = true` and `collector`,
@@ -14,7 +14,7 @@
 # Claude Code's document alone. Where it gives the keys, evaluation fails
 # unless each tool's `collector`, its trailing `/` dropped, is the host's
 # base, whatever priority a host gives it, `lib.mkForce` and `null` among
-# them, so no tool of the set sends to another collector. With the runner
+# them, so no tool of the set sends to another collector. With the set's switch
 # off or no collector named, neither tool's `telemetry` is given. Nothing
 # else: the module writes no file of Flume's or sluice's, whose own modules
 # write their `[telemetry]` from these keys
@@ -46,7 +46,7 @@ let
     in
     {
       assertion = own != null && baseOf own == baseOf host;
-      message = "${option} is ${builtins.toJSON own}, not the collector services.boomdrive.claude-code.telemetry.collector names, ${builtins.toJSON host}: with the runner on, the set sends ${tool}'s telemetry to the host's collector alone. Drop ${option}, or name that collector in services.boomdrive.claude-code.telemetry.collector.";
+      message = "${option} is ${builtins.toJSON own}, not the collector services.boomdrive.claude-code.telemetry.collector names, ${builtins.toJSON host}: with the set's switch on, the set sends ${tool}'s telemetry to the host's collector alone. Drop ${option}, or name that collector in services.boomdrive.claude-code.telemetry.collector.";
     };
 in
 {

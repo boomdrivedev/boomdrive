@@ -2,14 +2,13 @@
 # (the-set-reaches-a-host-from-the-familys-cache): `nixConfig` names the
 # family's cache alone, the example a host copies to trust it,
 # examples/trust.nix, gives the same two lines, and each module, in a
-# system whose `pkgs` carries an overlay of the host's own and with crew
-# on, installs the flake's own packages and adds nothing of the cache's to
-# the host's nix settings. Given a drive, the launcher it installs is the
-# flake's own by its override, its compiled menu the flake's own.
+# system whose `pkgs` carries an overlay of the host's own, installs the
+# flake's own packages and adds nothing of the cache's to the host's nix
+# settings. The launcher it installs is the flake's own,
+# its compiled menu the flake's own.
 t:
 let
   inherit (t) lib;
-  settings = import ./settings.nix;
 
   # The family's cache, its address and its key.
   substituter = "https://boomdrive.cachix.org";
@@ -23,40 +22,26 @@ let
   # The host's own packages under the set's names, so a module that took
   # its packages from the host's `pkgs` would install these.
   names = [
-    "boomdrive"
     "boomdrive-launcher"
-    "crew"
     "flume"
     "ghostty"
     "herdr"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
-    "portless"
     "rex"
     "sluice"
     "timber"
     "worktrunk"
   ];
   # The herdr plugins the modules link, in the order linked, Flume's,
-  # sluice's, timber's and, with crew on, crew's companions'.
+  # sluice's and timber's.
   plugins = [
     "flume-herdr-plugin"
     "sluice-herdr-plugin"
     "timber-herdr-plugin"
-    "pendingyou-herdr-plugin"
-    "plannotator-herdr-plugin"
   ];
   overlay = final: _: lib.genAttrs (names ++ plugins) (name: final.writeShellScriptBin name "");
-  # The host's overlay, and crew turned on with its host, its drives and
-  # its hosts.
+  # The host's overlay.
   host = {
     nixpkgs.overlays = [ overlay ];
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = settings.crewModule;
-    };
   };
   hosts = {
     "nix-darwin" = {
@@ -82,7 +67,7 @@ let
       own = map (name: set.${name}.outPath) plugins;
     in
     t.expect (
-      evaluated.pkgs ? boomdrive
+      evaluated.pkgs ? boomdrive-launcher
     ) "the ${platform} system's pkgs carries no overlay of the host's own"
     ++ lib.concatMap (
       name:
@@ -97,34 +82,21 @@ let
       t.expect (linked == own)
         "the ${platform} system links the plugins ${toString linked}, not the flake's own ${toString plugins}";
 
-  # The same system with the drive `home`: its launcher is the flake's own
-  # made for `home`, and on nix-darwin its menu is the flake's own.
-  drivesInLauncher =
+  # The same system's launcher, the flake's own, `Default stream` alone,
+  # and on nix-darwin its menu the flake's own.
+  ownNixpkgsLauncher =
     platform:
     { system, set, ... }:
     let
-      evaluated = system {
-        imports = [
-          host
-          { services.boomdrive.accounts.own.drives.home.repositories.agentplot = [ "flume" ]; }
-        ];
-      };
+      evaluated = system host;
       installed = evaluated.config.services.boomdrive.launcher.package;
-      made = set.boomdrive-launcher.override {
-        drives = [
-          {
-            drive = "home";
-            session = "home";
-          }
-        ];
-      };
     in
     t.expect (
       t.failures evaluated == [ ]
     ) "the ${platform} system fails: ${toString (t.failures evaluated)}"
     ++ t.expect (
-      installed.drvPath == made.drvPath
-    ) "the ${platform} system's launcher is not the flake's own made for home"
+      installed.drvPath == set.boomdrive-launcher.drvPath && (installed.drives or null) == [ ]
+    ) "the ${platform} system's launcher is not the flake's own, Default stream alone"
     ++ t.expect (
       platform != "nix-darwin"
       || installed.parts.menu.outPath == set.boomdrive-launcher.parts.menu.outPath
@@ -183,5 +155,5 @@ in
       "examples/trust.nix trusts ${builtins.toJSON trusting}, not nixConfig's ${builtins.toJSON t.flake.nixConfig}";
 }
 // onEach "A host's own nixpkgs" ownNixpkgs
-// onEach "A host's drives in the launcher" drivesInLauncher
+// onEach "The launcher with a host's own nixpkgs" ownNixpkgsLauncher
 // onEach "The host's trust" trust

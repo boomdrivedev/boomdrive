@@ -33,25 +33,6 @@ The install SHALL go on only on macOS on Apple silicon, with `--uninstall` or wi
 - **WHEN** the install runs on macOS on `x86_64`
 - **THEN** it exits 2, names Apple silicon, and installs nothing
 
-### Requirement: The install stops where Nix or another source gives the runner
-
-Where the runner's file is a link into `/nix/store`, the install SHALL stop with exit 2, install nothing, and name the attach command without the install. Where `boomdrive` on the `PATH` gives the release's version, the install SHALL add nothing and run the attach command. Where it gives another version, the install SHALL stop with exit 2, naming both versions and `install.sh --uninstall`.
-
-#### Scenario: Nix sets up the runner
-
-- **WHEN** `~/.config/boomdrive/config.toml` is a link into `/nix/store`, and the install is given an attach command
-- **THEN** the install exits 2, names `flume host attach --cloud <cloud> <code>` and says that the code is not spent, and installs nothing
-
-#### Scenario: Another runner on the PATH
-
-- **WHEN** `boomdrive --version` gives `boomdrive 0.1.0`, and the install is of another version
-- **THEN** the install exits 2, names both versions and `install.sh --uninstall`, and installs nothing
-
-#### Scenario: This release's runner on the PATH
-
-- **WHEN** `boomdrive --version` gives the install's version, and the install is given an attach command
-- **THEN** the install runs no `nix` and runs `flume host attach --cloud <cloud> <code>`
-
 ### Requirement: The install asks before it installs Nix
 
 Where the host has no `nix`, the install SHALL say that it will install Nix at the pinned release. It SHALL say that it will set Nix to use the family's cache, and name the cache's URL and key. It SHALL go on only with `--yes`, or a yes on the terminal that is its standard input. Otherwise it SHALL stop with exit 2, name `--yes`, and download nothing.
@@ -127,18 +108,9 @@ The install SHALL take `--yes`, `--uninstall`, and `--cloud <address>` and `--co
 - **WHEN** the install is given `--uninstall --cloud https://cloud.example --code <code>`
 - **THEN** it exits 2, names `--uninstall` and the attach command, and runs nothing
 
-### Requirement: The install adds the set, crew among it, at its tag
-
-The install SHALL add `boomdrive`, `crew`, `flume`, `sluice`, `herdr` and `herdr-plugins` of `github:boomdrivedev/boomdrive/v<version>`, and `nixpkgs#git` from that flake's inputs, with one `nix profile add` (the-one-install-is-a-script-that-adds-the-set-from-the-flake). Before it asks anything, it SHALL say what it adds.
-
-#### Scenario: The set added
-
-- **WHEN** the install adds the set, on a host whose Nix uses the cache
-- **THEN** it runs one `nix profile add --inputs-from github:boomdrivedev/boomdrive/v<version>` of the flake's `boomdrive`, `crew`, `flume`, `sluice`, `herdr` and `herdr-plugins` and of `nixpkgs#git`, and no other `nix profile add`
-
 ### Requirement: The install attaches the host by the attach command alone
 
-Given `--cloud` and `--code`, the install SHALL run `flume host attach --cloud <address> <code>` from the set it added, as its last command, its exit the attach's. Given neither, it SHALL run no `flume host attach`, and SHALL name `flume host attach` for the cloud and `boomdrive setup` for a drive of crew's. No other program that the install runs SHALL have the code in its arguments.
+Given `--cloud` and `--code`, the install SHALL run `flume host attach --cloud <address> <code>` with the set's own flume, from the profile it added the set to, as its last command, its exit the attach's. Given neither, it SHALL run no `flume host attach`, and SHALL name `flume host attach` for the cloud and crew's flake for a host that runs crew. No other program that the install runs SHALL have the code in its arguments.
 
 #### Scenario: An attach command
 
@@ -153,16 +125,21 @@ Given `--cloud` and `--code`, the install SHALL run `flume host attach --cloud <
 #### Scenario: No attach command
 
 - **WHEN** the install is given `--yes` alone, on a host whose Nix uses the cache
-- **THEN** it adds the set, runs no `flume host attach`, names `boomdrive setup`, and exits 0
+- **THEN** it adds the set, runs no `flume host attach`, names `flume host attach` and crew's flake, `github:boomdrivedev/crew`, names no `boomdrive setup`, and exits 0
 
 ### Requirement: The uninstall takes out only the elements that the install adds
 
-`install.sh --uninstall` SHALL take out of the person's Nix profile, with one `nix profile remove`, each element from `github:boomdrivedev/boomdrive/v<version>` of any release whose attribute is one of the six packages the install adds, and the element of `nixpkgs#git` whose locked nixpkgs is the one that such an element's flake locks. Every other element SHALL stay. Where `nix profile remove` fails, it SHALL exit 1.
+`install.sh --uninstall` SHALL take out of the person's Nix profile, with one `nix profile remove`, each element of `github:boomdrivedev/boomdrive/v<version>` of any release whose attribute is `boomdrive`, `crew`, `flume`, `sluice`, `herdr` or `herdr-plugins`, which this release's install or an earlier one adds, and the element of `nixpkgs#git` whose locked nixpkgs is one such element's flake's. Every other element SHALL stay. Where `nix profile remove` fails, it SHALL exit 1.
 
 #### Scenario: The set beside the person's own packages
 
-- **WHEN** the profile holds the set's six elements from `v0.1.0`, the install's git, and the person's own `ripgrep` from nixpkgs, and the uninstall is given `--yes`
+- **WHEN** the profile holds the six elements that the install of `v0.1.0` added, the install's git, and the person's own `ripgrep` from nixpkgs, and the uninstall is given `--yes`
 - **THEN** it runs one `nix profile remove` of the seven elements alone, and `ripgrep` stays
+
+#### Scenario: This release's set
+
+- **WHEN** the profile holds the four elements that this release's install adds and the install's git, and the uninstall is given `--yes`
+- **THEN** it runs one `nix profile remove` of the five elements alone
 
 #### Scenario: A git that the install did not add
 
@@ -215,3 +192,36 @@ The uninstall SHALL keep Nix, the cache's lines in Nix's configuration, each too
 
 - **WHEN** the uninstall takes out the set and setup's agents, given `--yes`
 - **THEN** it runs no `sudo` and no `curl`, every file of the home but setup's two plists stays, and it says that it kept Nix, the cache's lines, each tool's data and settings, and the repositories
+
+### Requirement: The install stops where Nix or another release gives the set
+
+Where flume's file, `~/.config/flume/config.toml`, is a link into `/nix/store`, the install SHALL stop with exit 2, install nothing, and name the attach command without the install. Where the person's Nix profile holds the set's elements of this release, the install SHALL add nothing and run the attach command. Where it holds an element that an install of another release added, the install SHALL stop with exit 2, naming both versions and `install.sh --uninstall`.
+
+#### Scenario: Nix sets up the set
+
+- **WHEN** `~/.config/flume/config.toml` is a link into `/nix/store`, and the install is given an attach command
+- **THEN** the install exits 2, names `flume host attach --cloud <cloud> <code>` and says that the code is not spent, and installs nothing
+
+#### Scenario: Another release's set in the profile
+
+- **WHEN** the profile holds `flume` of `github:boomdrivedev/boomdrive/v0.1.0`, and the install is of another version
+- **THEN** the install exits 2, names `0.1.0`, its own version and `install.sh --uninstall`, and installs nothing
+
+#### Scenario: This release's set in the profile
+
+- **WHEN** the profile holds the set's elements of the install's own version, and the install is given an attach command
+- **THEN** the install runs no `nix profile add` and runs `flume host attach --cloud <cloud> <code>`
+
+### Requirement: The install adds the set at its tag
+
+The install SHALL add `flume`, `sluice`, `herdr` and `herdr-plugins` of `github:boomdrivedev/boomdrive/v<version>`, and `nixpkgs#git` from that flake's inputs, with one `nix profile add` (the-one-install-is-a-script-that-adds-the-set-from-the-flake). It SHALL add no runner and no crew, which a host that runs crew takes from crew's flake (a-host-that-runs-crew-takes-the-boomdrive-crew-flake). Before it asks anything, it SHALL say what it adds.
+
+#### Scenario: The set added
+
+- **WHEN** the install adds the set, on a host whose Nix uses the cache
+- **THEN** it runs one `nix profile add --inputs-from github:boomdrivedev/boomdrive/v<version>` of the flake's `flume`, `sluice`, `herdr` and `herdr-plugins` and of `nixpkgs#git`, and no other `nix profile add`
+
+#### Scenario: No runner and no crew
+
+- **WHEN** the install adds the set
+- **THEN** its `nix profile add` names neither `boomdrive` nor `crew`, and what it says it adds names neither the runner nor crew

@@ -1,20 +1,26 @@
 # millpond, by a switch of its own, `services.boomdrive.millpond.enable`,
-# which the runner's turns on by default
+# which the set's switch turns on by default
 # (each-tool-of-the-set-has-a-switch-of-its-own): the Boomdrive module
-# installs millpond, whose tick the runner's pass runs for each inbox the
-# host keeps, writes millpond's host configuration from
-# `services.boomdrive.millpond.settings`, and gives the runner's file the
-# names of its inboxes, `inboxes`, so each inbox is named once, here.
-# millpond gives no module of its own. Its package is the set's for the
-# host's system by default, so it is the path the family's cache holds
+# installs millpond and writes millpond's host configuration from
+# `services.boomdrive.millpond.settings`, so each inbox is named once,
+# here. millpond gives no module of its own. Its package is the set's for
+# the host's system by default, so it is the path the family's cache holds
 # (the-set-reaches-a-host-from-the-familys-cache); a host's own replaces
-# it, and `null` installs none, writes no configuration and names no inbox
-# to the runner. The configuration file is rendered at evaluation, as the
-# runner's is (toml.nix), and darwin.nix and nixos.nix link it at
-# millpond's own path, `~/.config/millpond/config.toml`, at each activation
-# (activate.sh `millpond`). It holds no secret: `secrets` names the folder
-# millpond reads them from.
-{ packages }:
+# it, and `null` installs none and writes no configuration. The
+# configuration file is rendered at evaluation (toml.nix), and darwin.nix
+# and nixos.nix link it at millpond's own path,
+# `~/.config/millpond/config.toml`, at each activation (activate.sh
+# `millpond`). It holds no secret: `secrets` names the folder millpond
+# reads them from. Wherever the configuration is written, the service
+# manager ticks each inbox it names once a minute, in order, by
+# millpond-tick.sh, in one job of the set's user,
+# `boomdrive-millpond-tick`, never run twice at once: on nix-darwin
+# (`platform` "darwin") a launchd user agent of the primary user's login
+# that launchd starts every 60 seconds, neither kept alive nor run at
+# load, whose line waits for /nix/store; on NixOS (`platform` "nixos") a
+# oneshot user service of `services.boomdrive.user`, started by a user
+# timer of its own every 60 seconds (the-service-manager-ticks-millpond).
+{ packages, platform }:
 {
   config,
   lib,
@@ -35,7 +41,7 @@ let
     options = {
       name = mkOption {
         type = types.strMatching ".+";
-        description = "The inbox's name, which millpond's commands and the runner's `inboxes` name it by.";
+        description = "The inbox's name, which millpond's commands name it by.";
       };
       repository = mkOption {
         type = types.strMatching ".+";
@@ -51,28 +57,42 @@ let
 
   render = import ./toml.nix {
     inherit lib;
+    root = "services.boomdrive.millpond.settings";
     header = "# Written by the boomdrive flake's module from services.boomdrive.millpond.settings; a change goes there.";
   };
 
   names = map (entry: entry.name) cfg.millpond.settings.inbox;
   writing = cfg.millpond.enable && cfg.millpond.package != null;
+
+  # The tick's job, by its name, every `every` seconds, and its program.
+  tick = "boomdrive-millpond-tick";
+  every = 60;
+  program = lib.escapeShellArgs (
+    [
+      "exec"
+      "/bin/sh"
+      "${./millpond-tick.sh}"
+      (lib.getExe' cfg.millpond.package "millpond")
+    ]
+    ++ names
+  );
 in
 {
   options.services.boomdrive.millpond = {
-    # On by default with the runner, a host's own value winning, with the
-    # runner or without, as each tool's switch is (apps.nix).
+    # On by default with the set's switch, a host's own value winning, with
+    # the set's switch or without, as each tool's switch is (apps.nix).
     enable = mkOption {
       type = types.bool;
       default = cfg.enable;
       defaultText = lib.literalExpression "config.services.boomdrive.enable";
-      description = "Whether to install millpond, its `package`, and write its host configuration, with the runner or without: on by default where `services.boomdrive.enable` is, so a host without the runner turns it on here, and off installs none of it.";
+      description = "Whether to install millpond, its `package`, and write its host configuration, with the set's switch or without: on by default where `services.boomdrive.enable` is, so a host without the set's switch turns it on here, and off installs none of it.";
     };
 
     package = mkOption {
       type = types.nullOr types.package;
       default = set.millpond;
       defaultText = lib.literalExpression "boomdrive.packages.\${pkgs.stdenv.hostPlatform.system}.millpond";
-      description = "millpond, installed where `services.boomdrive.millpond.enable` is on, whose tick the runner's pass runs for each inbox of `settings.inbox` (record 0033); a host's own replaces it, and `null` installs none, writes no configuration and names no inbox to the runner.";
+      description = "millpond, installed where `services.boomdrive.millpond.enable` is on (record 0033); a host's own replaces it, and `null` installs none and writes no configuration.";
     };
 
     settings = mkOption {
@@ -97,12 +117,12 @@ in
           inbox = mkOption {
             type = types.listOf inbox;
             default = [ ];
-            description = "Each inbox this host keeps, in the order the runner ticks them: its name, repository and branch.";
+            description = "Each inbox this host keeps, in order: its name, repository and branch.";
           };
         };
       };
       default = { };
-      description = "millpond's host configuration, `~/.config/millpond/config.toml`, each key named as millpond names it, rendered at evaluation; the runner's `inboxes` are its inboxes' names.";
+      description = "millpond's host configuration, `~/.config/millpond/config.toml`, each key named as millpond names it, rendered at evaluation.";
     };
 
     text = mkOption {
@@ -124,18 +144,65 @@ in
     };
   };
 
-  config = lib.mkIf writing {
-    assertions = [
-      {
-        assertion = lib.unique names == names;
-        message = "services.boomdrive.millpond.settings.inbox names an inbox more than once: ${lib.concatStringsSep ", " names}.";
-      }
-      {
-        assertion = !lib.hasPrefix builtins.storeDir (toString cfg.millpond.settings.secrets);
-        message = "services.boomdrive.millpond.settings.secrets lies in the Nix store, which every user reads: name millpond's secrets by a folder outside it.";
-      }
-    ];
-    environment.systemPackages = [ cfg.millpond.package ];
-    services.boomdrive.settings.inboxes = lib.mkIf (names != [ ]) (lib.mkDefault names);
-  };
+  config = lib.mkMerge [
+    (lib.mkIf writing {
+      assertions = [
+        {
+          assertion = lib.unique names == names;
+          message = "services.boomdrive.millpond.settings.inbox names an inbox more than once: ${lib.concatStringsSep ", " names}.";
+        }
+        {
+          assertion = !lib.hasPrefix builtins.storeDir (toString cfg.millpond.settings.secrets);
+          message = "services.boomdrive.millpond.settings.secrets lies in the Nix store, which every user reads: name millpond's secrets by a folder outside it.";
+        }
+      ];
+      environment.systemPackages = [ cfg.millpond.package ];
+    })
+
+    # The tick of each inbox, where the configuration is written. Each
+    # platform's job is declared only on its platform, whose module system
+    # declares its options.
+    (lib.mkIf (cfg.millpond.file != null) (
+      if platform == "darwin" then
+        {
+          launchd.user.agents.${tick}.serviceConfig =
+            let
+              user = config.system.primaryUser;
+              home = if user == null then null else config.users.users.${user}.home or null;
+            in
+            {
+              ProgramArguments = [
+                "/bin/sh"
+                "-c"
+                "/bin/wait4path /nix/store && ${program}"
+              ];
+              StartInterval = every;
+              RunAtLoad = false;
+              KeepAlive = false;
+              StandardOutPath = "${toString home}/Library/Logs/${tick}.log";
+              StandardErrorPath = "${toString home}/Library/Logs/${tick}.log";
+            };
+        }
+      else
+        {
+          systemd.user = {
+            services.${tick} = {
+              description = "Boomdrive's tick of each inbox millpond's host configuration names";
+              unitConfig.ConditionUser = cfg.user;
+              script = program;
+              serviceConfig.Type = "oneshot";
+            };
+            timers.${tick} = {
+              description = "Boomdrive's timer of millpond's tick";
+              wantedBy = [ "timers.target" ];
+              unitConfig.ConditionUser = cfg.user;
+              timerConfig = {
+                OnActiveSec = "${toString every}s";
+                OnUnitActiveSec = "${toString every}s";
+              };
+            };
+          };
+        }
+    ))
+  ];
 }

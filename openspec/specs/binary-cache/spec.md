@@ -31,7 +31,7 @@ The workflow `cache` SHALL run on a push of a tag `v*` and by hand, and on no pu
 #### Scenario: The runner is pushed with its tools
 
 - **WHEN** a commit lands on `main` and is released as a tag
-- **THEN** the workflow runs once, at the tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `crew`, `herdr`, `rex`, `ghostty`, `portless`, `worktrunk`, `timber`, `millpond`, `pendingyou`, `plannotator`, `plannotator-tui` and the five herdr plugins of that commit, of the tag, and pushes them to the cache
+- **THEN** the workflow runs once, at the tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `herdr-plugins` and the three herdr plugins of that commit, of the tag, and pushes them to the cache
 
 #### Scenario: A package that does not build
 
@@ -71,15 +71,6 @@ The modules' default packages SHALL be the flake's own, made with its locked nix
 - **WHEN** a module is enabled
 - **THEN** the system's nix substituters and trusted public keys name nothing of the cache's
 
-### Requirement: A host's launcher is the flake's own by its override
-
-The launcher the modules make for a host's drives SHALL be the flake's own `boomdrive-launcher` by its override, made with the flake's locked nixpkgs whatever the host's `pkgs`, so its compiled menu is the flake's own launcher's path, which the cache holds.
-
-#### Scenario: A host's drives in the launcher
-
-- **WHEN** a module is enabled, with crew turned on, in a system whose `pkgs` carries an overlay of the host's own, and the system has the drive `home`
-- **THEN** the installed launcher is the flake's own `boomdrive-launcher` made for `home` with the session `home`, and on nix-darwin its compiled menu is the flake's own launcher's
-
 ### Requirement: The x86_64-linux job has room for the set
 
 Before Nix is installed, the workflow's `x86_64-linux` job SHALL remove from its hosted runner the preinstalled trees that no package's build uses and dpkg does not own, the Android SDK, .NET, GHC, Swift, Rust's own and the tool cache among them, so the store and the builds have room for the set, and SHALL say the free space of `/` before and after. No other system's job SHALL remove anything.
@@ -88,3 +79,12 @@ Before Nix is installed, the workflow's `x86_64-linux` job SHALL remove from its
 
 - **WHEN** the workflow is read
 - **THEN** its first step, run only where the system is `x86_64-linux`, removes `/usr/local/lib/android`, `/usr/share/dotnet`, `/opt/ghc`, `/usr/local/.ghcup`, `/usr/share/swift`, `~/.cargo`, `~/.rustup` and `/opt/hostedtoolcache` and says the free space of `/` before and after, before Nix is installed, and no other step has a condition
+
+### Requirement: The set's launcher is the flake's own
+
+The launcher the modules install SHALL be the flake's own `boomdrive-launcher`, whatever the host's `pkgs`, so its compiled menu is the flake's own launcher's path, which the cache holds. A launcher a host makes by the override of the flake's own SHALL be made with the flake's locked nixpkgs.
+
+#### Scenario: The set's launcher
+
+- **WHEN** a module is enabled, with the set's switch on, in a system whose `pkgs` carries an overlay of the host's own
+- **THEN** the installed launcher is the flake's own `boomdrive-launcher`, with the one entry `Default stream`, and on nix-darwin its compiled menu is the flake's own launcher's

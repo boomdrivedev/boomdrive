@@ -8,12 +8,17 @@
 #   https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh
 #   https://github.com/boomdrivedev/boomdrive/releases/download/v<version>/install.sh
 #
-# It adds the set, crew among it, at the release's tag, from Boomdrive's
-# flake through the family's cache, to the person's Nix profile, and
-# installs Nix first where the host has none
-# (the-set-reaches-a-host-from-the-familys-cache). Then it runs the
-# attach command of its flags, flume host attach, from the set it added,
-# or names boomdrive setup for a drive of crew's (a-host-has-no-runner):
+# It adds the set at the release's tag, flume, sluice, herdr with its
+# plugins and git, from Boomdrive's flake through the family's cache, to
+# the person's Nix profile, and installs Nix first where the host has none
+# (the-set-reaches-a-host-from-the-familys-cache). It adds no runner and
+# no crew (a-host-has-no-runner): a host that runs crew takes crew's
+# flake, github:boomdrivedev/crew
+# (a-host-that-runs-crew-takes-the-boomdrive-crew-flake). It finds the set
+# already installed by the profile's elements, and a host whose Nix sets
+# up the set by flume's file linked into the store. Then it runs the
+# attach command of its flags, flume host attach, with the profile's own
+# flume, or names flume host attach and crew's flake:
 #
 #   sh -c "$(curl -fsSL <url>)" install [--yes] [--cloud <address> --code <code>]
 #   sh -c "$(curl -fsSL <url>)" install --uninstall [--yes]
@@ -24,9 +29,12 @@
 # it, and no other program the install runs has it. flume checks the
 # host before it sends the code
 # (an-enrollment-checks-the-host-before-it-sends-the-token). With
-# --uninstall, it takes out of the profile only the elements it adds,
-# and boots out setup's launch agents, asking first. It runs on macOS on
-# Apple silicon, the one Mac the flake gives.
+# --uninstall, it takes out of the profile only the elements that this
+# release's install or an earlier one adds, the runner and crew of an
+# earlier release among them, and boots out the launch agents an earlier
+# release's boomdrive setup loaded, asking first, so a host moves off an
+# older install with one command. It runs on macOS on Apple silicon, the
+# one Mac the flake gives.
 set -eu
 
 # The release's version, which set-version.sh writes; main gives 0.0.0.
@@ -104,8 +112,9 @@ profile_lines='let
 in
 builtins.concatStringsSep "" (builtins.attrValues (builtins.mapAttrs line manifest.elements))'
 
-# The launch agents of the login that boomdrive setup writes and loads,
-# the runner's and sluice's daemon's, each a plist named by its label.
+# The launch agents of the login that an earlier release's boomdrive setup
+# wrote and loaded, the runner's and sluice's daemon's, each a plist named
+# by its label.
 setup_labels="io.github.agentplot.boomdrive io.github.agentplot.sluice"
 launch_agents=$HOME/Library/LaunchAgents
 
@@ -123,35 +132,62 @@ EOF
   return 1
 }
 
+tab=$(printf '\t')
+
+# The profile's elements, in $lines, as profile_lines gives them; where
+# they cannot be read, it stops, saying $1.
+read_profile() {
+  json=$(nixx profile list --json </dev/null) ||
+    stop 1 "nix profile list failed, and $1."
+  lines=$(printf '%s\n' "$json" | nixx eval --impure --raw --expr "$profile_lines") ||
+    stop 1 "nix eval could not read the JSON of nix profile list, and $1."
+}
+
+# Whether the profile line's attribute $1 is of an element that an install
+# of any release adds from the set's flake.
+of_the_set() {
+  case $1 in
+  packages.aarch64-darwin.boomdrive | packages.aarch64-darwin.crew | \
+    packages.aarch64-darwin.flume | packages.aarch64-darwin.sluice | \
+    packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins)
+    return 0
+    ;;
+  esac
+  return 1
+}
+
+# The profile's own flume, in the profile's folder of programs, or
+# nothing.
+profile_flume() {
+  for bin in "$HOME/.nix-profile/bin" "${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin"; do
+    if [ -x "$bin/flume" ]; then
+      printf '%s\n' "$bin/flume"
+      return
+    fi
+  done
+}
+
 # The uninstall: it finds each element of the profile that the install
 # adds, by its source, and each of setup's agents, names them, and asks.
 uninstall() {
-  tab=$(printf '\t')
   names=
   listing=
   flakes=
   gits=
   have nix || PATH=$PATH:/nix/var/nix/profiles/default/bin
   if have nix; then
-    json=$(nixx profile list --json </dev/null) ||
-      stop 1 "nix profile list failed, and nothing is taken out."
-    lines=$(printf '%s\n' "$json" | nixx eval --impure --raw --expr "$profile_lines") ||
-      stop 1 "nix eval could not read the JSON of nix profile list, and nothing is taken out."
+    read_profile "nothing is taken out"
     while IFS=$tab read -r name original attr url; do
       [ -n "$name" ] || continue
       case $original in
       github:boomdrivedev/boomdrive/v[0-9]*)
-        case $attr in
-        packages.aarch64-darwin.boomdrive | packages.aarch64-darwin.crew | \
-          packages.aarch64-darwin.flume | packages.aarch64-darwin.sluice | \
-          packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins)
+        if of_the_set "$attr"; then
           names="$names $name"
           listing="$listing
   $name, from $original"
           flakes="$flakes
 $url"
-          ;;
-        esac
+        fi
         ;;
       flake:nixpkgs)
         [ "$attr" != legacyPackages.aarch64-darwin.git ] || gits="$gits
@@ -311,39 +347,51 @@ case "$(uname -s) $(uname -m)" in
 esac
 
 # The uninstall takes out the set that an install added, whatever else
-# gives a runner, so the checks of the runner's file and of boomdrive on
-# the PATH are the install's alone.
+# gives the set, so the checks of flume's file and of the profile are the
+# install's alone.
 [ "$uninstalling" = no ] || uninstall
 
-# The runner's file, which Nix links into the store where the host's
-# configuration sets up the runner.
-file=${XDG_CONFIG_HOME:-$HOME/.config}/boomdrive/config.toml
+# flume's file, which Flume's module links into the store where the host's
+# Nix configuration sets up the set.
+file=${XDG_CONFIG_HOME:-$HOME/.config}/flume/config.toml
 if [ -L "$file" ]; then
   case $(readlink "$file") in
   /nix/store/*)
     if [ "$attaching" = yes ]; then
       stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the set, and the install changes nothing. Attach the host with the set's own flume alone: flume host attach --cloud $cloud $code."
     fi
-    stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the runner, and the install changes nothing."
+    stop 2 "$file links into the Nix store, so the host's Nix configuration sets up the set, and the install changes nothing."
     ;;
   esac
 fi
 
-# A runner on the PATH already: this release's goes on to attach, and any
-# other stops, since it came from elsewhere.
+# The set in the person's Nix profile, read by its elements where Nix is
+# on the PATH: an element of this release's set means the set is there,
+# and one of another release's stops the install, since its programs
+# would stand beside this release's.
 installed=no
-if have boomdrive; then
-  said=$(boomdrive --version </dev/null 2>/dev/null || true)
-  if [ "$said" = "boomdrive $version" ]; then
-    installed=yes
-    say "$(command -v boomdrive) is boomdrive $version already."
-  else
-    stop 2 "$(command -v boomdrive) is ${said:-a boomdrive that gives no version}, and this install is of $version. Where an earlier release's install added it, install.sh --uninstall takes that set out; otherwise remove it where it came from. Then run the same command again."
-  fi
+if have nix; then
+  read_profile "nothing is installed"
+  while IFS=$tab read -r name original attr _; do
+    [ -n "$name" ] || continue
+    case $original in
+    github:boomdrivedev/boomdrive/v[0-9]*) of_the_set "$attr" || continue ;;
+    *) continue ;;
+    esac
+    if [ "$original" = "$flake" ]; then
+      installed=yes
+    else
+      stop 2 "Your Nix profile holds $name of $original, the set at ${original#github:boomdrivedev/boomdrive/v}, and this install is of $version. install.sh --uninstall takes that set out; then run the same command again."
+    fi
+  done <<EOF
+$lines
+EOF
 fi
 
-if [ "$installed" = no ]; then
-  say "The install adds the set at v$version to your Nix profile, from Boomdrive's cache: the runner, crew, flume, sluice, herdr with its plugins, and git."
+if [ "$installed" = yes ]; then
+  say "Your Nix profile holds the set at v$version already."
+else
+  say "The install adds the set at v$version to your Nix profile, from Boomdrive's cache: flume, sluice, herdr with its plugins, and git."
 fi
 
 if [ "$installed" = no ] && ! have nix; then
@@ -408,22 +456,20 @@ fi
 
 if [ "$installed" = no ]; then
   say "Adding the set at v$version to your Nix profile."
-  nixx profile add --inputs-from "$flake" "$flake#boomdrive" "$flake#crew" "$flake#flume" \
-    "$flake#sluice" "$flake#herdr" "$flake#herdr-plugins" nixpkgs#git </dev/null ||
+  nixx profile add --inputs-from "$flake" "$flake#flume" "$flake#sluice" "$flake#herdr" \
+    "$flake#herdr-plugins" nixpkgs#git </dev/null ||
     stop 1 "nix profile add failed."
-  PATH=$PATH:$HOME/.nix-profile/bin:${XDG_STATE_HOME:-$HOME/.local/state}/nix/profile/bin
-  have boomdrive || stop 1 "nix profile add ended, and no boomdrive is in your Nix profile."
+  [ -n "$(profile_flume)" ] || stop 1 "nix profile add ended, and no flume is in your Nix profile."
 fi
 
 if [ "$attaching" = yes ]; then
-  # The set's own flume, beside the runner the install added or found at
-  # its version, never another flume earlier on the PATH. Its exit is the
+  # The profile's own flume, of the set the install added or found at its
+  # version, never another flume earlier on the PATH. Its exit is the
   # install's.
-  runner=$(command -v boomdrive)
-  bin=${runner%/*}
-  [ -x "$bin/flume" ] ||
-    stop 1 "$bin holds boomdrive $version and no flume, so the host cannot be attached from the set."
+  flume=$(profile_flume)
+  [ -n "$flume" ] ||
+    stop 1 "Your Nix profile holds the set at v$version and no flume, so the host cannot be attached from the set."
   say "Attaching the host to $cloud with flume host attach."
-  exec "$bin/flume" host attach --cloud "$cloud" "$code"
+  exec "$flume" host attach --cloud "$cloud" "$code"
 fi
-say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows, or run boomdrive setup for a drive of crew's."
+say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows. A host that runs crew takes crew's flake, github:boomdrivedev/crew, which carries crew and the runner."

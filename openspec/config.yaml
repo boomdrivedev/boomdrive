@@ -23,43 +23,52 @@ context: |
 
   Stack: devenv for the shell, moon (through proto) for the checks,
   treefmt for formatting. A flake at the root, flake.nix with the rest
-  of it under nix/ (the moon project nix), gives the runner, Flume,
-  sluice, crew and timber pinned together, with herdr, its plugins, Rex,
-  Ghostty, portless and worktrunk, and crew's companions, Pending You,
-  Plannotator and plannotator-tui, with their herdr plugins and the set's
-  marketplace of every Claude Code plugin its tools and companions ship,
-  each tool's own module re-exported beside the runner's service,
-  services.boomdrive, as nix-darwin and NixOS modules, in which each tool
-  is turned on by a switch of its own, which the runner's turns on, so a
-  host without the runner takes the ones it wants, with their herdr
-  plugins (each-tool-of-the-set-has-a-switch-of-its-own); with the
-  runner they install herdr, Rex, Ghostty, portless, worktrunk, timber
-  and the Boomdrive launcher, a menu-bar app on macOS and a desktop
-  entry on Linux, with an entry for each drive,
-  that runs flume open, and link the set's herdr plugins, and with the
-  runner and crew install the companions and pendingyou-signin, link
-  their herdr plugins and write Pending You's folder, each as the set's
-  user, and with the runner
-  and a collector the host names write Claude Code's managed telemetry
-  document, which every session on the host reads
-  (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector), and turn Flume's and sluice's own telemetry on
-  to that collector, by services.flume.settings.telemetry and
+  of it under nix/ (the moon project nix), gives Flume, sluice, timber
+  and boom pinned together, with herdr, its plugins, Rex, Ghostty,
+  worktrunk and millpond, and the set's marketplace of every Claude Code
+  plugin its tools ship, each tool's own module re-exported beside the
+  set's module, services.boomdrive, as nix-darwin and NixOS modules. The
+  set runs no runner (a-host-has-no-runner) and holds nothing of crew's,
+  no crew, none of its companions and no portless: a host that runs crew
+  takes crew's flake, boomdrive-crew
+  (a-host-that-runs-crew-takes-the-boomdrive-crew-flake); the runner,
+  built from this tree, stays the flake's boomdrive for crew's flake to
+  take, and no module installs it
+  (boomdrives-flake-builds-the-runner-for-crews-flake).
+  services.boomdrive.enable is the set's switch, which runs no runner: it
+  turns on Flume's module, whose service runs flume host, sluice's
+  module with its daemon and timber's module, and on NixOS makes the
+  set's user linger, so both services start at boot
+  (the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner).
+  Each tool is turned on by a switch of its own, which the set's turns
+  on, so a host without the set's switch takes the ones it wants, with
+  their herdr plugins (each-tool-of-the-set-has-a-switch-of-its-own);
+  with the set's switch they install herdr, Rex, Ghostty, worktrunk,
+  timber, millpond, whose inboxes the service manager ticks once a
+  minute (the-service-manager-ticks-millpond), and the set's own
+  Boomdrive launcher, a menu-bar app on macOS and a desktop entry on
+  Linux, that runs flume open, and link the set's herdr plugins, each as
+  the set's user, and with the set's switch and a collector the host
+  names write Claude Code's managed telemetry document, which every
+  session on the host reads
+  (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector), and
+  turn Flume's and sluice's own telemetry on to that collector, by
+  services.flume.settings.telemetry and
   services.sluice.settings.telemetry, each tool keeping which of its
-  signals it sends (the-module-gives-each-tool-the-settings-the-set-knows), and
-  wherever they install Flume, with the
-  runner or without, write Claude Code's managed transcripts document
-  beside it, holding cleanupPeriodDays alone, a year by default
+  signals it sends (the-module-gives-each-tool-the-settings-the-set-knows),
+  and wherever they install Flume, with the set's switch or without,
+  write Claude Code's managed transcripts document beside it, holding
+  cleanupPeriodDays alone, a year by default
   (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume),
-  and with the runner and Flume install the set's marketplace and
-  the Claude Code plugins of the tools they install, with Pending You's
-  MCP server, into every Claude Code home of Flume's accounts and the
-  default home by Claude Code's own commands alone, and, where Pending
-  You's folder is written, put its wake mod on the login environment's
-  CLAUDE_CODE_PLUGIN_DIRS
+  and with the set's switch and Flume install the set's marketplace and
+  the Claude Code plugins of the tools they install into every Claude
+  Code home of Flume's accounts and the default home by Claude Code's
+  own commands alone
   (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands),
-  and on macOS run the runner from a
-  copy the activation signs with the host's own code-signing identity,
-  so a grant of macOS privacy access holds for every later build; and a shell,
+  and on macOS run flume host from a copy the activation signs with the
+  host's own code-signing identity, so a grant of macOS privacy access
+  holds for every later build
+  (on-macos-flume-hosts-service-runs-a-signed-copy); and a shell,
   devShells.<system>.default, that starts herdr;
   .github/workflows/cache.yml builds every package of
   every system and pushes it to the family's cache, boomdrive on Cachix,

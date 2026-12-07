@@ -12,15 +12,10 @@ let
   # versions and nix/tests/typecheck.nix's set in one change.
   tools = [
     "boom"
-    "crew"
     "flume"
     "ghostty"
     "herdr"
     "millpond"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
-    "portless"
     "rex"
     "sluice"
     "timber"
@@ -187,22 +182,22 @@ in
     versions.flume = "0.38.3";
     least = {
       flume = "0.38.3";
-      git = "2.47.0";
+      crew = "0.68.1";
     };
-  }) [ "git" ] "least versions that name git";
+  }) [ "crew" ] "least versions that name crew";
 
   "What is not a version" =
     one
       (leastHeld {
-        names = [ "crew" ];
-        versions.crew = "0.68.1";
-        least.crew = "latest";
+        names = [ "sluice" ];
+        versions.sluice = "0.116.8";
+        least.sluice = "latest";
       })
       [
-        "crew"
+        "sluice"
         "latest"
       ]
-      "crew at 0.68.1 with the least version latest";
+      "sluice at 0.116.8 with the least version latest";
 
   "The tree's versions on every system" = systemsHeld outputs.lib.versions;
 

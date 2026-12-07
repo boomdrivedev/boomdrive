@@ -18,29 +18,20 @@
   set,
 }:
 let
-  settings = import ./tests/settings.nix;
-
   # Each tool of the set the modules install, its command and the set's
-  # version of it, which its answer holds: its program's `--version`,
-  # crew's `_release`, since crew's `--version` prints its usage, and
+  # version of it, which its answer holds: its program's `--version`, and
   # Rex's `version`, since Rex takes no `--version`. millpond's
   # `--version` names the revision it was built from and no release, so
   # its answer holds the revision of the set's tag.
   tools = [
-    "boomdrive"
     "flume"
     "sluice"
-    "crew"
     "timber"
     "millpond"
     "herdr"
     "rex"
     "worktrunk"
     "ghostty"
-    "portless"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
   ];
   answerOf =
     name:
@@ -48,12 +39,7 @@ let
       package = set.${name};
     in
     {
-      command =
-        {
-          crew = "crew _release";
-          rex = "rex version";
-        }
-        .${name} or "${package.meta.mainProgram} --version";
+      command = if name == "rex" then "rex version" else "${package.meta.mainProgram} --version";
       version = if name == "millpond" then package.src.rev else package.version;
     };
   answers = map answerOf tools;
@@ -161,9 +147,10 @@ pkgs.testers.runNixOSTest {
       ;
   };
 
-  # A box whose runner takes no work: the module on for alice, crew's
-  # module on for host-a with the gate's own crewModule, no control plane,
-  # and no repository the runner keeps, and git, the host's own. Its Flume
+  # A box with the set's switch on for alice, which runs no runner and no
+  # crew (a-host-has-no-runner,
+  # a-host-that-runs-crew-takes-the-boomdrive-crew-flake), and git, the
+  # host's own. Its Flume
   # has the host's pool alone, of one account whose program is `claude`,
   # as a host's account names Claude Code: the stand-in's wrapper first on
   # the account's PATH, and its own configuration home. Its multiplexer is
@@ -176,11 +163,6 @@ pkgs.testers.runNixOSTest {
         boomdrive = {
           enable = true;
           user = "alice";
-        };
-        crew = {
-          enable = true;
-          host = "host-a";
-          settings = settings.crewModule;
         };
         flume.settings = {
           host.pool = "boot";
@@ -215,14 +197,14 @@ pkgs.testers.runNixOSTest {
       };
     };
 
-  # alice lingers, her manager starts with no login and the runner's unit
-  # is active in it, each read as root before anything logs her in; then
-  # each tool answers as alice. Then the place: alice's login shell finds
-  # her own claude, her repository is made, Flume's resident is waited
-  # for, the place is launched, and its one stage must end delivered at
-  # its first start, as Flume's status gives it. Last, the runner's unit
-  # is still active, never restarted. Every command as alice runs by
-  # `su -l alice -c`, her login shell.
+  # alice lingers, her manager starts with no login, and the set's units,
+  # Flume's resident and sluice's daemon, are active in it, each read as
+  # root before anything logs her in; then each tool answers as alice.
+  # Then the place: alice's login shell finds her own claude, her
+  # repository is made, the place is launched, and its one stage must end
+  # delivered at its first start, as Flume's status gives it. Last, the
+  # set's units are still active, never restarted. Every command as alice
+  # runs by `su -l alice -c`, her login shell.
   testScript = ''
     import datetime, json, shlex, time
 
@@ -238,7 +220,11 @@ pkgs.testers.runNixOSTest {
     uid = box.succeed("id -u alice").strip()
     box.wait_for_unit(f"user@{uid}.service", timeout=wait)
     box.wait_until_succeeds(
-        "systemctl --user --machine=alice@.host is-active boomdrive.service",
+        "systemctl --user --machine=alice@.host is-active flume-host.service",
+        timeout=wait,
+    )
+    box.wait_until_succeeds(
+        "systemctl --user --machine=alice@.host is-active sluice.service",
         timeout=wait,
     )
 
@@ -261,14 +247,10 @@ pkgs.testers.runNixOSTest {
     # The box's repository, made as alice.
     box.succeed("su -l alice -c " + shlex.quote("${pkgs.lib.getExe repository}"))
 
-    # Flume's resident active in alice's manager, since Flume's commands ask
-    # its socket; then the place, launched as alice in the box's repository,
-    # its kind carried from the store and its recipient a session no pane
-    # holds.
-    box.wait_until_succeeds(
-        "systemctl --user --machine=alice@.host is-active flume-host.service",
-        timeout=wait,
-    )
+    # The place, launched as alice in the box's repository, its kind
+    # carried from the store and its recipient a session no pane holds;
+    # Flume's resident, whose socket Flume's commands ask, is active since
+    # boot.
     launch = "cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${kindsFolder}/kinds.toml --recipient boot"
     box.succeed("su -l alice -c " + shlex.quote(launch))
 
@@ -301,11 +283,17 @@ pkgs.testers.runNixOSTest {
     if stage.get("state") != "delivered" or stage.get("starts") != 1:
         raise Exception(f"boot--first's stage work did not end delivered at its first start: {json.dumps(stage)}")
 
-    box.succeed("systemctl --user --machine=alice@.host is-active boomdrive.service")
+    box.succeed("systemctl --user --machine=alice@.host is-active flume-host.service")
     restarts = box.succeed(
-        "systemctl --user --machine=alice@.host show boomdrive.service --property=NRestarts"
+        "systemctl --user --machine=alice@.host show flume-host.service --property=NRestarts"
     ).strip()
     if restarts != "NRestarts=0":
-        raise Exception(f"boomdrive.service has {restarts}, not NRestarts=0")
+        raise Exception(f"flume-host.service has {restarts}, not NRestarts=0")
+    box.succeed("systemctl --user --machine=alice@.host is-active sluice.service")
+    restarts = box.succeed(
+        "systemctl --user --machine=alice@.host show sluice.service --property=NRestarts"
+    ).strip()
+    if restarts != "NRestarts=0":
+        raise Exception(f"sluice.service has {restarts}, not NRestarts=0")
   '';
 }

@@ -1,36 +1,18 @@
 #!/bin/sh
-# The modules' activation, run as the service's user:
+# The modules' activation, run as the set's user:
 #
-#   activate.sh link <file>
 #   activate.sh millpond <file>
-#   activate.sh keep <user> <program> <argument>...
 #   activate.sh plugins <herdr> <plugin>...
-#   activate.sh pendingyou <source> <folder>
-#   activate.sh claude <flume> <jq> <marketplace> <server> <plugin>... [-- <plugin>...]
+#   activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]
 #   activate.sh managed <path> [<source>]
 #   activate.sh sign <keychain> <folder> <program>
 #
-# links ~/.config/boomdrive/config.toml to the module's file, so
-# `boomdrive enroll` and `boomdrive run --once` run by hand read what the
-# service reads. A link there is replaced. A file or folder there that is
-# no link is moved once, to config.toml.before-nix, and both paths are
-# named. Where config.toml.before-nix is there already, it changes neither,
-# names both and fails: the service reads its own --config either way. It
-# says a line only where it moved or linked something.
-#
 # millpond links ~/.config/millpond/config.toml, under XDG_CONFIG_HOME where
-# it is set, to the module's rendering of millpond's host configuration,
-# as link does the runner's file: a link there is replaced, and a file or
-# folder there that is no link is moved once, to config.toml.before-nix,
-# or left where that is there already.
-#
-# keep is NixOS's step, since NixOS restarts no changed user unit: run by
-# <user>, it starts boomdrive.service where it is not running, restarts it
-# where the running runner's command line, by ps, is not <program>
-# <argument>..., the unit's own, and does nothing where they are one. Run
-# by any other user, it does nothing. It waits for no job, since it runs
-# inside the user's nixos-activation.service, and says a line only where
-# it started or restarted the unit.
+# it is set, to the module's rendering of millpond's host configuration. A
+# link there is replaced. A file or folder there that is no link is moved
+# once, to config.toml.before-nix, and both paths are named. Where
+# config.toml.before-nix is there already, it changes neither, names both
+# and fails. It says a line only where it moved or linked something.
 #
 # plugins links each herdr plugin, in order, with herdr's own command,
 # `<herdr> plugin link <plugin>`, which records it in herdr's own file and
@@ -39,22 +21,6 @@
 # own herdr home and no server's. herdr's answer is left unsaid where the
 # link holds; a link herdr refuses is said in one line naming the plugin
 # and herdr's words, and stops no other. It exits 0.
-#
-# pendingyou writes Pending You's folder, <folder>, from the store folder
-# <source> the module gives: each file of <source>, by its path under it,
-# whole, as a regular file with the source's mode writable by its owner,
-# 0755 where the source runs and 0644 where it does not, by a temporary file
-# beside it renamed over its path, and only where no regular file there has
-# the same bytes and mode. A link standing there is replaced. The wake mod's
-# mod/hooks/wake.js, mod/hooks/register.js and mod/hooks/hooks.json go
-# first, in that order, as Pending You's `init` writes them, so a session
-# that reloads the mod finds the modules its hooks name; then the other
-# files by their paths. It makes <folder> with mode 0700 where it is
-# missing, and each folder under it with 0755. It reads, writes and removes
-# nothing else under <folder>: the sign-ins, the computer's key, the cards
-# and the state are the command line's. It says one line naming each file it
-# wrote, and nothing where none differed; a file it cannot write is said in
-# one line naming it and stops the files after it. It exits 0.
 #
 # claude installs the set's marketplace of Claude Code plugins,
 # <marketplace>, into every Claude Code home of Flume's accounts and Claude
@@ -73,15 +39,11 @@
 # `<plugin>@boomdrive` with `--json`, it runs `install` for each plugin
 # before `--` the list lacks, `update --scope user` for each the list holds
 # at another version than the marketplace's, and `uninstall` for each after
-# `--` the list holds. Where <server> is a file, not `-`, and the home's own
-# .claude.json, `$CLAUDE_CONFIG_DIR/.claude.json` or else
-# `$HOME/.claude.json`, names no `mcpServers.pendingyou`, it then runs
-# `claude mcp add-json --scope user pendingyou` with the file's JSON. It
-# names no other marketplace, plugin or server, and removes no marketplace
-# or server. Each command Claude Code refuses or fails is said in one line,
-# naming the home, the command and Claude Code's words, the `message` of its
-# answer, and stops no other. It says nothing where every command held, and
-# exits 0.
+# `--` the list holds. It names no other marketplace or plugin, and removes
+# no marketplace. Each command Claude Code refuses or fails is said in one
+# line, naming the home, the command and Claude Code's words, the `message`
+# of its answer, and stops no other. It says nothing where every command
+# held, and exits 0.
 #
 # managed is nix-darwin's root step for each of Claude Code's two managed
 # documents, run as root once for each: the telemetry document
@@ -110,26 +72,25 @@
 # code signing, written in a folder only it reads, which goes whatever
 # happens, and imported, the key non-extractable and usable by
 # /usr/bin/codesign alone. Where the keychain holds two or more, it signs
-# nothing and fails, naming each. It keeps <folder>/boomdrive a copy of
-# <program> signed with the identity under the identifier boomdrive, and
-# <folder>/boomdrive.source naming <program>. Where the copy is not there,
-# the source names another program, or the copy is not signed with the
-# identity, it copies <program> to boomdrive.new, signs that with no
-# timestamp, removes boomdrive.source, renames the copy over boomdrive, then
-# writes the source by a rename, so the source never names a program the
-# copy was not made from; otherwise it changes nothing and says nothing. A
-# copy it cannot make, sign or put in place leaves boomdrive as it was and
-# no other file, and fails. Each line of what it made goes to standard
+# nothing and fails, naming each. It names the copy, its source and its
+# identifier after <program>'s base name, flume for Flume's `bin/flume`:
+# it keeps <folder>/<name> a copy of <program> signed with the identity
+# under the identifier <name>, and <folder>/<name>.source naming
+# <program>. Where the copy is not there, the source names another
+# program, or the copy is not signed with the identity, it copies
+# <program> to <name>.new, signs that with no timestamp, removes
+# <name>.source, renames the copy over <name>, then writes the source by a
+# rename, so the source never names a program the copy was not made from;
+# otherwise it changes nothing and says nothing. A copy it cannot make,
+# sign or put in place leaves <name> as it was and no other file, and
+# fails. Each line of what it made goes to standard
 # output, and a refusal to standard error.
 set -eu
 
 usage() {
-  echo "usage: activate.sh link <file>" >&2
-  echo "       activate.sh millpond <file>" >&2
-  echo "       activate.sh keep <user> <program> <argument>..." >&2
+  echo "usage: activate.sh millpond <file>" >&2
   echo "       activate.sh plugins <herdr> <plugin>..." >&2
-  echo "       activate.sh pendingyou <source> <folder>" >&2
-  echo "       activate.sh claude <flume> <jq> <marketplace> <server> <plugin>... [-- <plugin>...]" >&2
+  echo "       activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]" >&2
   echo "       activate.sh managed <path> [<source>]" >&2
   echo "       activate.sh sign <keychain> <folder> <program>" >&2
   exit 2
@@ -141,16 +102,12 @@ oneline() {
   printf '%s' "${words% }"
 }
 
-link() {
-  linked "$1" "$HOME/.config/boomdrive"
-}
-
 # millpond's host configuration, at millpond's own path.
 millpond() {
   linked "$1" "${XDG_CONFIG_HOME:-$HOME/.config}/millpond"
 }
 
-# `$1` linked at `$2`/config.toml, as link says.
+# `$1` linked at `$2`/config.toml, as millpond says.
 linked() {
   file=$1
   folder=$2
@@ -171,27 +128,6 @@ linked() {
   mkdir -p "$folder"
   ln -sfn "$file" "$target"
   echo "boomdrive: linked $target to $file"
-}
-
-keep() {
-  user=$1
-  shift
-  unit=boomdrive.service
-
-  if [ "$(id -un)" != "$user" ]; then
-    return
-  fi
-  pid=$(systemctl --user show --property=MainPID --value "$unit")
-  if [ -z "$pid" ] || [ "$pid" = 0 ]; then
-    systemctl --user --no-block start "$unit"
-    echo "boomdrive: started $unit"
-    return
-  fi
-  running=$(ps -ww -o args= -p "$pid")
-  if [ "$running" != "$*" ]; then
-    systemctl --user --no-block restart "$unit"
-    echo "boomdrive: restarted $unit, which ran $running"
-  fi
 }
 
 # The names of the environment's HERDR_* variables, one a line. A function
@@ -220,84 +156,6 @@ plugins() {
       echo "boomdrive: herdr did not link $plugin: ${words% }" >&2
     fi
   done
-}
-
-# One file of Pending You's folder: <from> written to <to> with <mode>,
-# its folders under <folder> made 0755 where they are missing.
-place() {
-  from=$1
-  to=$2
-  mode=$3
-  rest=${to#"$folder"/}
-  under=$folder
-  while case $rest in */*) true ;; *) false ;; esac do
-    under=$under/${rest%%/*}
-    rest=${rest#*/}
-    if [ ! -d "$under" ]; then
-      mkdir -m 0755 "$under" || return 1
-    fi
-  done
-  if [ -d "$to" ] && [ ! -L "$to" ]; then
-    echo "a folder is there"
-    return 1
-  fi
-  temporary=$(mktemp "$to.XXXXXX") || return 1
-  if ! cat "$from" >"$temporary" || ! chmod "$mode" "$temporary"; then
-    rm -f "$temporary"
-    return 1
-  fi
-  if [ -L "$to" ]; then
-    rm -f "$to" || {
-      rm -f "$temporary"
-      return 1
-    }
-  fi
-  mv -f "$temporary" "$to" || {
-    rm -f "$temporary"
-    return 1
-  }
-}
-
-pendingyou() {
-  source=$1
-  folder=$2
-  if [ ! -d "$folder" ]; then
-    if ! words=$(mkdir -p "$(dirname "$folder")" 2>&1 && mkdir -m 0700 "$folder" 2>&1); then
-      words=$(printf '%s\n' "$words" | tr '\n' ' ')
-      echo "boomdrive: did not write Pending You's folder $folder: ${words% }" >&2
-      return
-    fi
-  fi
-  all=$(cd "$source" && find . -type f | sed 's|^\./||' | sort)
-  paths=$(
-    for first in mod/hooks/wake.js mod/hooks/register.js mod/hooks/hooks.json; do
-      printf '%s\n' "$all" | grep -Fx -- "$first" || true
-    done
-    printf '%s\n' "$all" |
-      grep -Fxv -e mod/hooks/wake.js -e mod/hooks/register.js -e mod/hooks/hooks.json || true
-  )
-  while IFS= read -r path; do
-    [ -n "$path" ] || continue
-    from=$source/$path
-    to=$folder/$path
-    if [ -x "$from" ]; then
-      mode=0755
-    else
-      mode=0644
-    fi
-    if [ -f "$to" ] && [ ! -L "$to" ] && cmp -s "$from" "$to" &&
-      [ -n "$(find "$to" -prune -perm "$mode")" ]; then
-      continue
-    fi
-    if ! words=$(place "$from" "$to" "$mode" 2>&1); then
-      words=$(printf '%s\n' "$words" | tr '\n' ' ')
-      echo "boomdrive: did not write $to: ${words% }" >&2
-      return
-    fi
-    echo "boomdrive: wrote $to"
-  done <<PATHS
-$paths
-PATHS
 }
 
 # Claude Code's command `claude $@` in the home $home, its default where
@@ -366,18 +224,13 @@ inHome() {
       ask plugin uninstall "$plugin@boomdrive" --json || true
     fi
   done
-  if [ "$server" != - ] &&
-    ! "$jq" -e '.mcpServers.pendingyou' "${home:-$HOME}/.claude.json" >/dev/null 2>&1; then
-    ask mcp add-json --scope user pendingyou "$(cat "$server")" || true
-  fi
 }
 
 sessions() {
   flume=$1
   jq=$2
   marketplace=$3
-  server=$4
-  shift 4
+  shift 3
   installing=
   removing=
   side=installing
@@ -582,10 +435,11 @@ sign() {
   fi
   sha=$shas
 
-  # The copy: made only where none is there, it was made from another
-  # program, or it is not signed with the identity.
-  copy=$folder/boomdrive
-  source=$folder/boomdrive.source
+  # The copy, named after the program: made only where none is there, it
+  # was made from another program, or it is not signed with the identity.
+  name=$(basename "$program")
+  copy=$folder/$name
+  source=$folder/$name.source
   if [ -e "$copy" ] && [ "$(cat "$source" 2>/dev/null)" = "$program" ] &&
     codesign --verify -R "=certificate leaf = H\"$sha\"" "$copy" >/dev/null 2>&1; then
     return
@@ -594,7 +448,7 @@ sign() {
   # fails.
   if ! words=$({ cp "$program" "$copy.new" && chmod 0755 "$copy.new"; } 2>&1) ||
     ! words=$(codesign --force --sign "$sha" --keychain "$keychain" \
-      --identifier boomdrive --timestamp=none "$copy.new" 2>&1); then
+      --identifier "$name" --timestamp=none "$copy.new" 2>&1); then
     rm -f "$copy.new"
     echo "boomdrive: could not sign $program into $folder: $(oneline "$words")" >&2
     exit 1
@@ -615,30 +469,17 @@ sign() {
 }
 
 case ${1:-} in
-link)
-  [ $# -eq 2 ] || usage
-  link "$2"
-  ;;
 millpond)
   [ $# -eq 2 ] || usage
   millpond "$2"
-  ;;
-keep)
-  [ $# -ge 3 ] || usage
-  shift
-  keep "$@"
   ;;
 plugins)
   [ $# -ge 3 ] || usage
   shift
   plugins "$@"
   ;;
-pendingyou)
-  [ $# -eq 3 ] || usage
-  pendingyou "$2" "$3"
-  ;;
 claude)
-  [ $# -ge 6 ] || usage
+  [ $# -ge 5 ] || usage
   shift
   sessions "$@"
   ;;

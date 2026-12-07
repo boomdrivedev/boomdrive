@@ -1,22 +1,12 @@
 # The cases on the install into every Claude Code home
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
 # the step `activate.sh claude` each platform's activation runs, where and
-# in which order, the plugins it is given to install and to remove, and
-# Pending You's server's file; and the login environment's lines,
-# plugin-dirs.sh, where Pending You's folder is written; and the step
-# beside boom's module, which loads boom's plugin itself. Each case runs on
-# nix-darwin and on NixOS, unless it names a platform.
+# in which order, and the plugins it is given to install and to remove;
+# and the step beside boom's module, which loads boom's plugin itself.
+# Each case runs on nix-darwin and on NixOS, unless it names a platform.
 t:
 let
   inherit (t) lib outputs;
-
-  crewOn = {
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = (import ./settings.nix).crewModule;
-    };
-  };
 
   platforms = {
     "nix-darwin" = {
@@ -56,10 +46,6 @@ let
     }) platforms;
 
   activate = builtins.unsafeDiscardStringContext "${../modules/activate.sh}";
-  sessions = import ../modules/sessions.nix {
-    inherit lib;
-    inherit (outputs) packages;
-  };
   plain = builtins.unsafeDiscardStringContext;
 
   # NixOS's user activation snippets, by name, as the modules define them.
@@ -93,37 +79,45 @@ let
   stepsOf = platform: evaluated: lib.filter isStep (linesOf platform evaluated);
   indexOf = holds: lines: lib.lists.findFirstIndex holds null lines;
 
-  # Pending You's server's file, as the modules make it for alice.
-  serverOf =
-    platform: evaluated:
-    sessions.serverOf {
-      inherit (evaluated.pkgs) writeText;
-      folder = evaluated.pkgs.callPackage ../modules/pendingyou-folder.nix {
-        inherit (platforms.${platform}) home;
-        inherit (evaluated.config.services.boomdrive.pendingyou) package;
-      };
-      writing = true;
-    };
+  # The profiles' PATH of alice on each platform, then the operating
+  # system's folders on nix-darwin.
+  pathOf = {
+    "nix-darwin" = lib.concatStringsSep ":" [
+      "/etc/profiles/per-user/alice/bin"
+      "/Users/alice/.nix-profile/bin"
+      "/Users/alice/.local/state/nix/profile/bin"
+      "/run/current-system/sw/bin"
+      "/nix/var/nix/profiles/default/bin"
+      "/usr/local/bin"
+      "/usr/bin"
+      "/bin"
+      "/usr/sbin"
+      "/sbin"
+    ];
+    NixOS = lib.concatStringsSep ":" [
+      "/etc/profiles/per-user/alice/bin"
+      "/home/alice/.nix-profile/bin"
+      "/home/alice/.local/state/nix/profile/bin"
+      "/run/wrappers/bin"
+      "/run/current-system/sw/bin"
+      "/nix/var/nix/profiles/default/bin"
+    ];
+  };
 
-  # The step the platform's activation runs, with the server `server` and
-  # the plugins `install` and `remove`.
+  # The step the platform's activation runs, with the plugins `install`
+  # and `remove`.
   stepOf =
-    platform: evaluated: server: install: remove:
+    platform: evaluated: install: remove:
     let
       inherit (platforms.${platform}) home set;
       inherit (evaluated) config;
-      path =
-        if platform == "nix-darwin" then
-          config.launchd.user.agents.boomdrive.serviceConfig.EnvironmentVariables.PATH
-        else
-          config.systemd.user.services.boomdrive.environment.PATH;
+      path = pathOf.${platform};
       words = lib.concatStringsSep " " (
         [
           "claude"
           (lib.getExe' config.services.flume.package "flume")
           (lib.getExe evaluated.pkgs.jq)
           "${set.boomdrive-claude-plugins}"
-          "${server}"
         ]
         ++ install
         ++ [ "--" ]
@@ -139,17 +133,14 @@ let
     );
 
   every = [
-    "pendingyou"
-    "plannotator"
     "timber"
     "flume"
     "sluice"
     "sluice-board"
-    "crew"
     "worktrunk"
   ];
 
-  # The step's plugins: the words between the server's file and `--`, and
+  # The step's plugins: the words between the marketplace and `--`, and
   # after `--`.
   pluginsOf =
     step:
@@ -159,7 +150,7 @@ let
           lib.removeSuffix " || true" (lib.last (lib.splitString "-activate.sh claude " step))
         )
       );
-      after = lib.drop 4 words;
+      after = lib.drop 3 words;
       cut = indexOf (word: word == "--") after;
     in
     if cut == null then
@@ -190,14 +181,13 @@ let
   stepOnDarwin =
     let
       platform = "nix-darwin";
-      evaluated = t.darwinSystem crewOn;
+      evaluated = t.darwinSystem { };
       lines = linesOf platform evaluated;
-      expected = stepOf platform evaluated (serverOf platform evaluated) every [ ];
+      expected = stepOf platform evaluated every [ ];
       steps = stepsOf platform evaluated;
       at = indexOf (line: line == expected) lines;
       before = [
         "flume-config.toml"
-        "-activate.sh pendingyou "
         "-activate.sh plugins "
       ];
     in
@@ -224,16 +214,14 @@ let
   stepOnNixOS =
     let
       platform = "NixOS";
-      evaluated = t.nixosSystem crewOn;
+      evaluated = t.nixosSystem { };
       lines = linesOf platform evaluated;
       text = activationOf platform evaluated;
-      expected = stepOf platform evaluated (serverOf platform evaluated) every [ ];
+      expected = stepOf platform evaluated every [ ];
       steps = stepsOf platform evaluated;
       at = indexOf (line: line == expected) lines;
       after = index: index != null && at != null && index < at;
-      folderAt = indexOf (lib.hasInfix "-activate.sh pendingyou ") lines;
       pluginsAt = indexOf (lib.hasInfix "-activate.sh plugins ") lines;
-      keepAt = indexOf (lib.hasInfix "-activate.sh keep ") lines;
       guarded = lib.splitString "if [ \"$(id -un)\" = alice ]; then" text;
       scripts = userScripts evaluated;
       others = lib.filter (name: name != "boomdrive") (builtins.attrNames scripts);
@@ -243,16 +231,11 @@ let
     ++
       t.expect (steps == [ expected ])
         "the NixOS user activation's steps of activate.sh claude are ${builtins.toJSON steps}, not ${expected}"
-    ++
-      t.expect (after folderAt && after pluginsAt)
-        "the NixOS user activation runs activate.sh claude before Pending You's folder or herdr's links: ${text}"
-    ++ t.expect (
-      keepAt != null && at != null && at < keepAt
-    ) "the NixOS user activation runs activate.sh claude after keep: ${text}"
+    ++ t.expect (after pluginsAt) "the NixOS user activation runs activate.sh claude before herdr's links: ${text}"
     ++ t.expect (
       builtins.length guarded == 2 && lib.hasInfix "-activate.sh claude " (builtins.elemAt guarded 1)
     ) "the NixOS user activation runs activate.sh claude outside its test of alice: ${text}"
-    ++ t.expect (builtins.elem "flume" deps) "the NixOS user activation of the runner's user depends on ${builtins.toJSON deps}, not Flume's"
+    ++ t.expect (builtins.elem "flume" deps) "the NixOS user activation of the set's user depends on ${builtins.toJSON deps}, not Flume's"
     ++ lib.concatMap (
       name:
       t.expect (
@@ -287,20 +270,17 @@ let
   everyPlugin =
     platform:
     { system, ... }:
-    pluginsAre platform "with the runner and crew" (system crewOn) every [ ];
+    pluginsAre platform "with the set's switch" (system { }) every [ ];
 
-  # boom on beside the runner and crew: the step's lists are those of every
+  # boom on beside the set's switch: the step's lists are those of every
   # plugin, and it names no plugin of boom's, which boom's own module loads
   # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
   boomBeside =
     platform:
     { system, set, ... }:
     let
-      evaluated = system {
-        imports = [ crewOn ];
-        services.boom.enable = true;
-      };
-      what = "with the runner, crew and boom";
+      evaluated = system { services.boom.enable = true; };
+      what = "with the set's switch and boom";
       steps = map builtins.unsafeDiscardStringContext (stepsOf platform evaluated);
       plugin = builtins.unsafeDiscardStringContext set.boom-claude-plugin.outPath;
     in
@@ -309,96 +289,13 @@ let
       !lib.any (step: lib.hasInfix plugin step || lib.hasInfix "share/boom" step) steps
     ) "the ${platform} step ${what} names a plugin of boom's: ${builtins.toJSON steps}";
 
-  noCompanions =
-    platform:
-    { system, ... }:
-    let
-      evaluated = system { };
-      steps = stepsOf platform evaluated;
-    in
-    pluginsAre platform "without crew" evaluated
-      [
-        "timber"
-        "flume"
-        "sluice"
-        "sluice-board"
-        "worktrunk"
-      ]
-      [
-        "pendingyou"
-        "plannotator"
-        "crew"
-      ]
-    ++ t.expect (
-      steps != [ ] && lib.hasInfix "-boomdrive-claude-plugins - " (builtins.head steps)
-    ) "the ${platform} step without crew is given a server: ${builtins.toJSON steps}";
-
   toolOff =
     platform:
     { system, ... }:
     pluginsAre platform "with timber off" (system {
-      imports = [ crewOn ];
       services.timber.enable = false;
-    }) (lib.filter (name: name != "timber") every) [ "timber" ];
+    }) (lib.remove "timber" every) [ "timber" ];
 
-  serversFile =
-    platform:
-    { system, home, ... }:
-    let
-      evaluated = system crewOn;
-      server = serverOf platform evaluated;
-      steps = stepsOf platform evaluated;
-      named = builtins.fromJSON server.text;
-      expected = {
-        type = "http";
-        url = "https://www.pendingyou.com/mcp";
-        headersHelper = "${home}/.config/pendingyou/bin/pendingyou-mcp-headers";
-      };
-    in
-    t.expect (
-      steps != [ ] && lib.hasInfix " ${plain "${server}"} " (builtins.head steps)
-    ) "the ${platform} step is given no ${plain "${server}"}: ${builtins.toJSON steps}"
-    ++ t.expect (
-      named == expected
-    ) "the ${platform} server's file names ${builtins.toJSON named}, not ${builtins.toJSON expected}";
-
-  # The lines of plugin-dirs.sh in the login environment.
-  lines = lib.trim (builtins.readFile ../modules/plugin-dirs.sh);
-  holdsLines = evaluated: lib.hasInfix lines (plain evaluated.config.environment.extraInit);
-
-  linesWith =
-    platform:
-    { system, ... }:
-    let
-      evaluated = system crewOn;
-    in
-    t.expect (
-      t.failures evaluated == [ ]
-    ) "the ${platform} system with crew fails: ${toString (t.failures evaluated)}"
-    ++ t.expect (holdsLines evaluated) "the ${platform} system with crew's environment.extraInit holds no lines of plugin-dirs.sh";
-
-  noLinesWithout =
-    platform:
-    { system, ... }:
-    lib.concatLists (
-      lib.mapAttrsToList
-        (
-          what: evaluated:
-          t.expect (
-            t.failures evaluated == [ ]
-          ) "the ${platform} system ${what} fails: ${toString (t.failures evaluated)}"
-          ++ t.expect (
-            !holdsLines evaluated
-          ) "the ${platform} system ${what}'s environment.extraInit holds the lines of plugin-dirs.sh"
-        )
-        {
-          "without crew" = system { };
-          "with no Pending You" = system {
-            imports = [ crewOn ];
-            services.boomdrive.pendingyou.package = null;
-          };
-        }
-    );
 in
 {
   "The step on nix-darwin" = stepOnDarwin;
@@ -406,10 +303,6 @@ in
 }
 // onEach "No step without the runner" noStepWithout
 // onEach "No step without Flume's package" noStepWithoutFlume
-// onEach "Every plugin with the runner and crew" everyPlugin
-// onEach "boom turned on with the runner and crew" boomBeside
-// onEach "No companions' plugins without crew" noCompanions
+// onEach "Every plugin with the set's switch" everyPlugin
+// onEach "boom turned on with the set's switch" boomBeside
 // onEach "A tool turned off" toolOff
-// onEach "The server's file" serversFile
-// onEach "The lines with the folder" linesWith
-// onEach "No lines without the folder" noLinesWithout

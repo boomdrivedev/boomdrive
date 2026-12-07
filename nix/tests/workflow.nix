@@ -120,19 +120,18 @@ let
     "boomdrive-claude-plugins"
     "flume"
     "sluice"
-    "crew"
     "herdr"
+    "rex"
     "ghostty"
-    "portless"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
+    "worktrunk"
     "timber"
+    "millpond"
+    "boom"
+    "boom-claude-plugin"
+    "herdr-plugins"
     "flume-herdr-plugin"
     "sluice-herdr-plugin"
     "timber-herdr-plugin"
-    "pendingyou-herdr-plugin"
-    "plannotator-herdr-plugin"
   ];
   systemLine = " *- system: ([^ ]+)";
   matrix = builtins.listToAttrs (
@@ -254,7 +253,7 @@ in
         "the push's tags are ${toString (itemsOf "    " "tags" on)}, not v* alone";
 
   # Each system's job builds every package the flake gives for it, the
-  # runner's and its tools' among them, crew's companions with the rest.
+  # runner's and its tools' among them.
   "The runner is pushed with its tools" =
     lib.concatMap (
       system:
