@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "12:landed", "readers": ["change/the-set-runs-flume-host-and-no-runner"], "message": "[sluice] #12 landed on bolt/boomdrives-set-leaves-crew-to-crews-flake as 0208216.", "recorded_at": "2026-12-07T05:27:13Z", "expires_at": "2026-12-14T05:27:13Z"}
+{"format": "weir-handover/1", "key": "12:landed", "reader": "change/the-set-runs-flume-host-and-no-runner", "by": "inbox", "at": "2026-12-07T05:27:18Z"}
+{"format": "weir-confirmation/1", "key": "12:landed", "reader": "change/the-set-runs-flume-host-and-no-runner", "at": "2026-12-07T05:27:29Z"}
+{"format": "weir-known/1", "reader": "change/the-set-runs-flume-host-and-no-runner", "known_at": "2026-12-07T05:27:29Z"}

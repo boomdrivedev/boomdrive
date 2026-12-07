@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 12,
+  "branch": "bolt/boomdrives-set-leaves-crew-to-crews-flake",
+  "head": "2f55fc712c1e8f73bacf9851cfa33e6745eab28e",
+  "from": {
+    "agent": "change/the-set-runs-flume-host-and-no-runner",
+    "worktree": "change/the-set-runs-flume-host-and-no-runner",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-set-runs-flume-host-and-no-runner",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-07T05:25:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "abc2ab5996fa72a87dd56adb1d9abd4fe7218b9b",
+    "on": "e897144d89d0a37df02de7df4fd70a3fa648a728",
+    "submissions": [
+      12
+    ]
+  },
+  "result": "passed",
+  "landed_as": "020821603efd14ff58b6786e597553fa9417120c",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 60000
+}

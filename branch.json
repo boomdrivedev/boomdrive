@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-set-leaves-crew-to-crews-flake",
+  "log": "sluice/log@1",
+  "base": "020821603efd14ff58b6786e597553fa9417120c",
+  "verified": true,
+  "covered_by": {
+    "at": "020821603efd14ff58b6786e597553fa9417120c",
+    "result": "passed",
+    "ran": 7,
+    "replayed": 16
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "020821603efd14ff58b6786e597553fa9417120c",
+  "kept": "2026-12-07T05:27:29Z"
+}
