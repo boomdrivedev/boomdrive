@@ -1,6 +1,5 @@
-//! The fake control plane (design Decision 21): the control-plane-interface
-//! spec's scenarios that are its own, and the shared cases run over it
-//! ("The fake control plane passes").
+//! The fake control plane: what it does of its own, and the shared cases
+//! run over it, which it passes.
 
 use boomdrive_control::fake::{Fake, Sent};
 use boomdrive_control::shared::{self, Harness};

@@ -1,9 +1,8 @@
-//! A control plane in memory, for tests (design Decision 21): it holds
-//! the wants and terminals a test sets, refuses a pull or a report when
-//! the test says so, records each hello and report, gives the report it
-//! holds back at every pull, and lets go and refuses what the test names.
-//! It takes each carried status of a report it takes, but those the test
-//! leaves.
+//! A control plane in memory, for tests: it holds the wants and terminals
+//! a test sets, refuses a pull or a report when the test says so, records
+//! each hello and report, gives the report it holds back at every pull,
+//! and lets go and refuses what the test names. It takes each carried
+//! status of a report it takes, but those the test leaves.
 //! It owns every id, or, made by [`Fake::owning`], those under one prefix
 //! alone, so a test makes as many parts as it needs. [`Tokens`] is a
 //! fake control plane's forge tokens, which gives each repository the
@@ -274,10 +273,9 @@ impl Link for FakeLink {
 }
 
 /// A control plane's forge tokens in memory: each repository gives the
-/// answer a test set for it, or a refusal naming it where none is set, and
-/// each repository's asks are counted. Its clones share what they hold, so
-/// a test keeps one while the runner is handed another (design Decision 6
-/// of a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// answer a test set for it, or a refusal naming it where none is set,
+/// and each repository's asks are counted. Its clones share what they
+/// hold, so a test keeps one while the runner is handed another.
 #[derive(Clone, Debug, Default)]
 pub struct Tokens {
     held: Arc<Mutex<TokensHeld>>,
@@ -328,9 +326,8 @@ impl ForgeTokens for Tokens {
 mod tests {
     use super::*;
 
-    /// The control-plane-interface spec's "The fake holds what it is
-    /// handed": a share's unleased place is held with the report, and the
-    /// answer lets go of nothing (record 0054).
+    /// The fake holds what it is handed: a share's unleased place is held
+    /// with the report, and the answer lets go of nothing.
     #[test]
     fn the_fake_holds_an_unleased_place() {
         let mut fake = Fake::new();

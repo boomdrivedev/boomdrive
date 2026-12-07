@@ -1,14 +1,14 @@
-//! `boomdrive-control`, the one interface through which the runner reaches
-//! its control plane (design Decisions 1 and 2; core.2): a pull, which
-//! gives what the control plane wants of the host, a report, which takes
-//! the runner's report, and `owns`, which says whose an id is. An
-//! implementation serves its control plane as parts, each a [`Part`]
-//! the runner carries on its own (record 0026; core.49). Ids are the
-//! control plane's, and nothing here assumes git, files or a socket. It
-//! depends on no implementation of it, and holds a fake control plane and
-//! the cases every implementation passes. An implementation whose control
-//! plane holds the forge's App also gives that App's tokens, as
-//! [`ForgeTokens`] (record 0053; core.33).
+//! `boomdrive-control`, the one interface through which the runner
+//! reaches its control plane: a pull, which gives what the control plane
+//! wants of the host, a report, which takes the runner's report, and
+//! `owns`, which says whose an id is. An implementation serves its
+//! control plane as parts, each a [`Part`] the runner carries on its own
+//! (no-drive-delays-another-drives-work). Ids are the control plane's,
+//! and nothing here assumes git, files or a socket. It depends on no
+//! implementation of it, and holds a fake control plane and the cases
+//! every implementation passes. An implementation whose control plane
+//! holds the forge's App also gives that App's tokens, as [`ForgeTokens`]
+//! (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account).
 
 pub mod fake;
 pub mod report;
@@ -43,21 +43,20 @@ pub trait ControlPlane {
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent>;
     /// Whether `id` is one this control plane gives: every want it gives
     /// carries an id it owns. The runner reads no id, and keeps each
-    /// part's share of its report by asking the part (design Decision 1).
+    /// part's share of its report by asking the part.
     fn owns(&self, id: &Id) -> bool;
     /// Whether the readers of this control plane's places reach the host
     /// only through the runner, so no session and no answerer on the host
     /// stands for it: a hosted control plane's members do, and crew's
     /// roles, which run on the host, do not. A launch of its that names
     /// no recipient then names the runner alone, so Flume takes the
-    /// launch and holds each end of the place for the runner (core.54;
-    /// record 0030 as amended on 2026-11-26).
+    /// launch and holds each end of the place for the runner.
     fn read_through_the_runner(&self) -> bool;
 }
 
 /// A part of the control plane, which the runner carries on its own: its
-/// own pulls, answers and reports, on its own timer (record 0026;
-/// core.49).
+/// own pulls, answers and reports, on its own timer
+/// (no-drive-delays-another-drives-work).
 pub struct Part {
     /// The implementation's name for it, given once among its parts.
     pub label: String,
@@ -65,12 +64,11 @@ pub struct Part {
 }
 
 /// What gives a served repository's forge token where the control plane
-/// holds the App, as the hosted control plane does: no part and nothing it
-/// opens, but what an implementation gives for that App's tokens, which
-/// `boomdrive forge-token` and the running runner each ask (design
-/// Decision 6 of a-cloud-host-gets-its-github-tokens-from-the-cloud;
-/// record 0053; core.2, core.33). It names no path, kind or version of any
-/// protocol.
+/// holds the App, as the hosted control plane does: no part and nothing
+/// it opens, but what an implementation gives for that App's tokens,
+/// which `boomdrive forge-token` and the running runner each ask
+/// (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account).
+/// It names no path, kind or version of any protocol.
 pub trait ForgeTokens: Send + Sync {
     /// The token of `repository`, by its address, `owner/name`, asked
     /// afresh: nothing here keeps one.
@@ -78,7 +76,7 @@ pub trait ForgeTokens: Send + Sync {
 }
 
 /// A forge token for one repository, and its end. Its `Debug` names its
-/// end and never its secret (core.4).
+/// end and never its secret.
 #[derive(Clone, PartialEq, Eq)]
 pub struct ForgeToken {
     secret: String,
@@ -120,9 +118,9 @@ impl fmt::Debug for ForgeToken {
 /// What an ask of a repository's token gives: the token; the control
 /// plane's word that the App's installation does not cover the
 /// repository, with words; or a refusal, with words, and whether the host
-/// must be fixed before an ask can go (core.39's exit 2), as where no key
-/// of a partition served it is in the host's store. No words hold a token,
-/// a statement or a key (core.4, core.11).
+/// must be fixed before an ask can go, an exit 2 of the command that
+/// asked, as where no key of a partition served it is in the host's
+/// store. No words hold a token, a statement or a key.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum TokenAsked {
     Token(ForgeToken),
@@ -137,8 +135,7 @@ pub enum TokenAsked {
 /// runner that has stopped is woken to nothing.
 pub type Wake = Box<dyn Fn() + Send + Sync>;
 
-/// What the runner tells the control plane of its host at every pull
-/// (design Decision 6).
+/// What the runner tells the control plane of its host at every pull.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Hello {
     /// This interface's version, [`INTERFACE_VERSION`].
@@ -268,9 +265,8 @@ pub struct Reported {
     pub refused: BTreeMap<Id, String>,
     /// Each launch whose carried status the control plane took with the
     /// report this answers, and no other: the runner confirms the ends
-    /// Flume owes it of a status only once it is named here (design
-    /// Decision 1; core.54; record 0030 as amended on 2026-11-09). An
-    /// answer of before, naming none, reads as naming none.
+    /// Flume owes it of a status only once it is named here. An answer of
+    /// before, naming none, reads as naming none.
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub statuses_taken: BTreeSet<Id>,
 }
@@ -280,7 +276,7 @@ mod tests {
     use super::*;
 
     /// A forge token's `Debug` names its end, and no character of its
-    /// secret: the text is the same whatever the secret is (core.4).
+    /// secret: the text is the same whatever the secret is.
     #[test]
     fn a_forge_tokens_debug_names_its_end_alone() {
         let ends = OffsetDateTime::parse("2026-11-18T13:00:00Z", &Rfc3339).unwrap();
