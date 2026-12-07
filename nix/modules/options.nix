@@ -362,7 +362,7 @@ in
   ];
 
   options.services.boomdrive = {
-    enable = lib.mkEnableOption "the runner, `boomdrive run`, as the host's service, and by default each tool of the set: Flume's, sluice's and timber's modules, and each switch of the Boomdrive module's, `herdr`, `ghostty`, `launcher`, `millpond`, `portless` and `worktrunk`; without it, a host turns on each tool it wants by its own switch";
+    enable = lib.mkEnableOption "the runner, `boomdrive run`, as the host's service, and by default each tool of the set: Flume's, sluice's and timber's modules, and each switch of the Boomdrive module's, `herdr`, `ghostty`, `launcher`, `millpond`, `rex` and `worktrunk`; without it, a host turns on each tool it wants by its own switch";
 
     package = mkOption {
       type = types.package;

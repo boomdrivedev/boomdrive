@@ -3,8 +3,9 @@
 # and Flume's terminal and window; and the launcher made for each drive of
 # this host, whose accounts are those of drives.nix's cases. Each case
 # runs on nix-darwin and on NixOS, unless it names a platform. The cases
-# on portless, worktrunk, timber, Rex and boom are here too, and those on
-# the switches of crew's companions, which the modules no longer hold.
+# on worktrunk, timber, Rex and boom are here too, and those on the
+# switches of crew's companions and portless, which the modules no longer
+# hold.
 t:
 let
   inherit (t) lib outputs;
@@ -380,7 +381,6 @@ let
     "rex"
     "ghostty"
     "boomdrive-launcher"
-    "portless"
     "worktrunk"
     "boom"
   ];
@@ -465,7 +465,6 @@ let
                 "rex"
                 "ghostty"
                 "launcher"
-                "portless"
                 "worktrunk"
               ]
               (_: {
@@ -558,59 +557,8 @@ let
       t.expect (held == expected)
         "the ${platform} system without the runner gives Flume's host ${builtins.toJSON held}, not ${builtins.toJSON expected}";
 
-  # portless, installed with the runner.
-  portlessWithRunner =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system { };
-    in
-    t.expect (
-      t.failures evaluated == [ ]
-    ) "a ${platform} system with the runner fails: ${toString (t.failures evaluated)}"
-    ++ t.expect (builtins.elem set.portless.outPath (profileOf evaluated)) "the ${platform} system profile holds no set's portless";
-
-  # A portless of the host's own, laid out as a package with a bin.
-  ownPortless =
-    { pkgs, ... }:
-    {
-      services.boomdrive.portless.package = pkgs.runCommand "own-portless" { } "mkdir -p $out/bin";
-    };
-  hostsPortless =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system ownPortless;
-      profile = profileOf evaluated;
-    in
-    t.expect (builtins.elem evaluated.config.services.boomdrive.portless.package.outPath profile) "the ${platform} system profile holds no host's own portless"
-    ++ t.expect (
-      !builtins.elem set.portless.outPath profile
-    ) "the ${platform} system profile holds the set's portless beside the host's own";
-
-  noPortless =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system { services.boomdrive.portless.package = null; };
-    in
-    t.expect (
-      t.failures evaluated == [ ]
-    ) "a ${platform} system with no portless fails: ${toString (t.failures evaluated)}"
-    ++ t.expect (
-      !builtins.elem set.portless.outPath (profileOf evaluated)
-    ) "the ${platform} system profile with no portless holds the set's portless";
-
-  portlessWithoutRunner =
-    platform:
-    { without, set, ... }:
-    t.expect (
-      !builtins.elem set.portless.outPath (profileOf without)
-    ) "the ${platform} system profile without the runner holds the set's portless";
-
-  # No launchd job, systemd unit or activation step of the modules' runs
-  # portless: each one's text, as text, holds no path of the set's
-  # portless, and a failure names the one that does.
+  # Each launchd job, systemd unit and activation step of the modules', by
+  # name, its text as text.
   textOf =
     value:
     builtins.unsafeDiscardStringContext (
@@ -657,19 +605,6 @@ let
       }) (userScripts evaluated)
       // systemdOf "service" config.systemd.services
       // systemdOf "user service" config.systemd.user.services;
-  noProxy =
-    platform:
-    { system, set, ... }:
-    let
-      portless = builtins.unsafeDiscardStringContext set.portless.outPath;
-    in
-    lib.concatLists (
-      lib.mapAttrsToList (
-        name: text:
-        t.expect (!lib.hasInfix portless text) "the ${platform} system's ${name} runs the set's portless"
-      ) (stepsOf platform (system { }))
-    );
-
   # worktrunk, installed with the runner.
   worktrunkWithRunner =
     platform:
@@ -1421,13 +1356,6 @@ let
       steps == [ ]
     ) "the ${platform} activation with herdr turned off links plugins: ${builtins.toJSON steps}";
 
-  portlessWithout =
-    platform:
-    { withoutOf, set, ... }:
-    profileHolds platform "with portless turned on without the runner" set (withoutOf {
-      services.boomdrive.portless.enable = true;
-    }) [ "portless" ] [ ];
-
   worktrunkWithout =
     platform:
     { withoutOf, set, ... }:
@@ -1459,12 +1387,6 @@ onEach "The way in with the runner" withRunner
 // onEach "Flume's module off" flumeOff
 // onEach "The plugins of the tools turned on without the runner" pluginsWithout
 // onEach "A host's own list" hostsList
-// onEach "portless with the runner" portlessWithRunner
-// onEach "A host's own portless" hostsPortless
-// onEach "No portless of the set's" noPortless
-// onEach "No portless without the runner" portlessWithoutRunner
-// onEach "portless without the runner" portlessWithout
-// onEach "No proxy of the modules'" noProxy
 // onEach "worktrunk with the runner" worktrunkWithRunner
 // onEach "A host's own worktrunk" hostsWorktrunk
 // onEach "No worktrunk of the set's" noWorktrunk
@@ -1495,6 +1417,7 @@ onEach "The way in with the runner" withRunner
 // onEach "No plugin of boom's" noBoomsPlugin
 // onEach "No serving process of the modules'" noServe
 // onEach "A companion's switch, pendingyou" (companionsSwitch "pendingyou")
+// onEach "A companion's switch, portless" (companionsSwitch "portless")
 // onEach "No Claude Code of the modules'" noClaudeCode
 // onEach "Each drive of this host in the launcher" eachDrive
 // onEach "A drive of another machine has no entry" anotherMachine

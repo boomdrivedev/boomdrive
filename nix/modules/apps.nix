@@ -18,11 +18,7 @@
 # module is told herdr, its `host.multiplexer`, and where Ghostty is,
 # Ghostty, its `host.terminal_app`, each by default, so a host's own wins,
 # with the runner or without, and whether or not the host keeps the set's
-# herdr and Ghostty. portless, which gives each worktree's dev server a
-# `.localhost` address and whose routes crew's board reads, is installed
-# the same way, since it gives no nix-darwin or NixOS module; the modules
-# start no proxy of it and trust no certificate authority of it, which
-# are the person's. The plugins' default is the set's plugin of each tool
+# herdr and Ghostty. The plugins' default is the set's plugin of each tool
 # the set installs, each only beside the set's own build of it: Flume's,
 # sluice's and timber's, each where its tool is on, with the runner or
 # without (plugins-come-from-the-tools-flake). timber, which delivers what the
@@ -171,8 +167,6 @@ in
       defaultText = lib.literalExpression "boomdrive.packages.\${pkgs.stdenv.hostPlatform.system}.boomdrive-launcher.override { drives = <each drive of this host where config.services.boomdrive.enable is on, else none>; }";
       description = "The Boomdrive launcher, which runs `flume open`: `Boomdrive` in /Applications/Nix Apps on macOS, a menu-bar app, and the desktop's applications on Linux, installed where `services.boomdrive.launcher.enable` is on. By default it is the set's made for this host's drives: each drive of this host, in the order of the drives' names, is an entry opening its stream's own session, the stream's `session` in Flume's settings, else the stream's name, beside `Default stream`; a drive of another machine has none. Without the runner, where no drive gives Flume a stream, it is the set's own, `Default stream` alone. A host's own replaces it, installed as given, and `null` installs none.";
     };
-    portless.enable = switch "portless";
-    portless.package = installed "portless" "portless, which gives each worktree's dev server a `.localhost` address and whose routes crew's board reads, installed where `services.boomdrive.portless.enable` is on; a host's own replaces it, and `null` installs none. Its proxy and the trust of its certificate authority are the person's: `portless service install` or a first `portless run` at a terminal, and `portless trust`.";
   };
 
   # Each tool's install reads its own switch
@@ -183,7 +177,6 @@ in
     (installing "ghostty")
     (installing "worktrunk")
     (installing "launcher")
-    (installing "portless")
 
     # Flume's terminal and window, each where its tool is turned on, with
     # the runner or without. `terminal` is the word a host wrote before for
