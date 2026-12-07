@@ -116,7 +116,10 @@ in
     ./options.nix
     (import ./tools.nix { inherit packages; })
     (import ./apps.nix { inherit packages; })
-    (import ./millpond.nix { inherit packages; })
+    (import ./millpond.nix {
+      inherit packages;
+      platform = "nixos";
+    })
     ./sources.nix
     ./collector.nix
     claudeCode.module

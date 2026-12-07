@@ -104,6 +104,24 @@ let
     system: builtins.unsafeDiscardStringContext system.config.system.userActivationScripts.script;
   installs = system: package: builtins.elem package system.config.environment.systemPackages;
   millpondOf = system: outputs.packages.${system}.millpond;
+
+  # The tick's job on each platform, or null where none is declared, and
+  # its program: millpond-tick.sh run by /bin/sh with the installed
+  # millpond and the inboxes `home` and `work`, in order
+  # (the-service-manager-ticks-millpond).
+  tick = "boomdrive-millpond-tick";
+  agentOf = system: system.config.launchd.user.agents.${tick} or null;
+  serviceOf = system: system.config.systemd.user.services.${tick} or null;
+  timerOf = system: system.config.systemd.user.timers.${tick} or null;
+  ticking =
+    system:
+    builtins.unsafeDiscardStringContext "exec /bin/sh ${../modules/millpond-tick.sh} ${lib.getExe' (cfgOf system).millpond.package "millpond"} home work";
+  noTick =
+    what: system:
+    t.expect (agentOf system == null) "${what} declares the launchd user agent ${tick}"
+    ++ t.expect (
+      serviceOf system == null && timerOf system == null
+    ) "${what} declares the systemd user service or timer ${tick}";
 in
 {
   # millpond's own flake's package, its git crates fetched by the hashes
@@ -215,4 +233,80 @@ in
       };
     in
     t.expect (lib.any (lib.hasInfix "names an inbox more than once") (t.failures twice)) "an inbox named twice fails nothing: ${toString (t.failures twice)}";
+
+  "The tick on nix-darwin" =
+    let
+      agent = (agentOf darwin).serviceConfig or { };
+      line = builtins.unsafeDiscardStringContext (lib.last ([ "" ] ++ agent.ProgramArguments or [ ]));
+    in
+    t.expect (agentOf darwin != null) "nix-darwin declares no launchd user agent ${tick}"
+    ++
+      t.expect
+        (
+          lib.take 2 (agent.ProgramArguments or [ ]) == [
+            "/bin/sh"
+            "-c"
+          ]
+        )
+        "${tick}'s program is ${
+          builtins.toJSON (agent.ProgramArguments or null)
+        }, not /bin/sh -c and its line"
+    ++ t.expect (
+      line == "/bin/wait4path /nix/store && ${ticking darwin}"
+    ) "${tick}'s line is ${line}, not one that waits for /nix/store and ticks home, then work"
+    ++
+      t.expect (agent.StartInterval or null == 60)
+        "${tick} starts every ${builtins.toJSON (agent.StartInterval or null)}, not 60 seconds"
+    ++ t.expect (
+      !(agent.KeepAlive or false) && !(agent.RunAtLoad or false)
+    ) "${tick} is kept alive or run at load";
+
+  "The tick on NixOS" =
+    let
+      service = serviceOf nixos;
+      timer = timerOf nixos;
+    in
+    t.expect (
+      service != null && timer != null
+    ) "NixOS declares no systemd user service and timer ${tick}"
+    ++
+      t.expect ((service.serviceConfig.Type or null) == "oneshot")
+        "${tick}'s service is of type ${builtins.toJSON (service.serviceConfig.Type or null)}, not oneshot"
+    ++
+      t.expect (builtins.unsafeDiscardStringContext (service.script or "") == ticking nixos)
+        "${tick}'s service runs ${
+          builtins.unsafeDiscardStringContext (service.script or "")
+        }, not the tick of home, then work"
+    ++ t.expect (
+      (service.unitConfig.ConditionUser or null) == "alice"
+      && (timer.unitConfig.ConditionUser or null) == "alice"
+    ) "${tick}'s service and timer are not alice's alone"
+    ++
+      t.expect ((timer.wantedBy or [ ]) == [ "timers.target" ])
+        "${tick}'s timer is wanted by ${builtins.toJSON (timer.wantedBy or null)}, not timers.target"
+    ++ t.expect (
+      (timer.timerConfig.OnUnitActiveSec or null) == "60s"
+      && (timer.timerConfig.OnActiveSec or null) == "60s"
+    ) "${tick}'s timer is ${builtins.toJSON (timer.timerConfig or null)}, not every 60s";
+
+  "No inbox, no tick" =
+    noTick "a nix-darwin system naming no inbox" bare
+    ++ noTick "a NixOS system naming no inbox" (t.nixosSystem { })
+    ++ noTick "a nix-darwin system with millpond's switch off" offWith
+    ++ noTick "a NixOS system with millpond's switch off" (
+      t.nixosSystem {
+        services.boomdrive.millpond = {
+          enable = false;
+          inherit settings;
+        };
+      }
+    )
+    ++ noTick "a system with no millpond" none
+    ++ noTick "a nix-darwin system without the set's switch, millpond's switch untouched" offWithout
+    ++ t.expect (
+      agentOf darwinOn != null
+    ) "nix-darwin without the set's switch, millpond on, declares no ${tick}"
+    ++ t.expect (
+      serviceOf nixosOn != null
+    ) "NixOS without the set's switch, millpond on, declares no ${tick}";
 }
