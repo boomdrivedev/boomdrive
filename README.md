@@ -465,53 +465,54 @@ pins, and sets Nix to use the family's cache; where Nix does not use the
 cache, it adds the cache's two lines to Nix's configuration and restarts
 Nix's daemon. It says first what it adds, asks before each, and `--yes`
 answers yes. It then adds the set at the release's tag to the person's
-Nix profile with one `nix profile add`: the runner, crew, flume, sluice,
-herdr with its plugins, and git. Given `--cloud` and `--code`, which it
-takes together or not at all, its last command is
-`flume host attach --cloud <address> <code>`, from the set it added, and
-its exit is the attach's; no other program it runs has the code. Given
-neither, it attaches nothing, and names `flume host attach` for the
-cloud and `boomdrive setup` for a drive of crew's. It stops, installing
-nothing and spending no code, on Linux, where `services.boomdrive` sets
-up the set, where the runner's file links into the Nix store, and where
-another version of `boomdrive` is on the `PATH`.
+Nix profile with one `nix profile add`: flume, sluice, herdr with its
+plugins, and git. It adds no runner and no crew: a host that runs crew
+takes crew's flake, `github:boomdrivedev/crew`, which carries crew and
+the runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`).
+Given `--cloud` and `--code`, which it takes together or not at all, its
+last command is `flume host attach --cloud <address> <code>`, with the
+profile's own flume, and its exit is the attach's; no other program it
+runs has the code. Given neither, it attaches nothing, and names
+`flume host attach` for the cloud and crew's flake for a host that runs
+crew. It stops, installing nothing and spending no code, on Linux, where
+`services.boomdrive` sets up the set, where flume's file,
+`~/.config/flume/config.toml`, links into the Nix store, since the
+host's Nix configuration sets up the set, and where the person's Nix
+profile holds an element of another release's set, naming both versions
+and `install.sh --uninstall`. Where the profile holds this release's
+set, it adds nothing and goes on to attach.
 
-`install.sh --uninstall` takes out what the install added, and nothing
+`install.sh --uninstall` takes out what an install added, and nothing
 else:
 
     sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --uninstall
 
 It takes out of the person's Nix profile, with one `nix profile remove`,
 each element of `github:boomdrivedev/boomdrive/v<version>`, of any
-release, that is one of the set's six packages, and the git whose
-nixpkgs is the one that the set's flake locks; a git or a crew from any
-other source stays. Before any element, it boots out each launch agent
-that `boomdrive setup` loaded, the runner's and sluice's daemon's, and
-removes its plist. It names each element and agent first, and asks, as
-the install does, `--yes` answering yes. It keeps Nix, the cache's
-lines in Nix's configuration, each tool's data and settings, and the
-person's repositories, and says so. A host that an earlier release's
-install set up takes a new release by the new release's
-`install.sh --uninstall`, then its install.
+release, that is one of the packages an install adds or an earlier
+release's install added, `boomdrive` and `crew` among them, and the git
+whose nixpkgs is the one that the set's flake locks; a git or a crew
+from any other source stays. Before any element, it boots out each
+launch agent that an earlier release's `boomdrive setup` loaded, the
+runner's and sluice's daemon's, and removes its plist. It names each
+element and agent first, and asks, as the install does, `--yes`
+answering yes. It keeps Nix, the cache's lines in Nix's configuration,
+each tool's data and settings, and the person's repositories, and says
+so. A host that an earlier release's install set up takes a new release
+by the new release's `install.sh --uninstall`, then its install.
 
 ## Installing with nix
-
-The quick start, <https://boomdrivedev.github.io/boomdrive/start/>, is
-one line a person gives their coding agent on an Apple silicon Mac. The
-line names crew's setup skill, `setting-up-crew`, which the site
-publishes from crew's tree: the agent installs the set, writes the Mac's
-own flake and starts a drive of crew's, and asks the person only to sign
-in, pay or choose.
 
 The flake at this repository's root, `github:boomdrivedev/boomdrive`,
 gives the family's host tools pinned together, for `aarch64-darwin`,
 `aarch64-linux` and `x86_64-linux`:
 
-- the runner, from this tree;
-- Flume, sluice and crew, each at a release tag through its own flake,
-  and Flume's and sluice's herdr plugins from their tags;
+- Flume and sluice, each at a release tag through its own flake, and
+  Flume's and sluice's herdr plugins from their tags; `default` is
+  Flume, the set's resident;
 - herdr, through its own flake at the release Flume's tag pins, which
-  Flume's terminal profile was checked against;
+  Flume's terminal profile was checked against, and `herdr-plugins`,
+  Flume's and sluice's herdr plugins in one package;
 - Rex, the other terminal Flume drives, through its own flake by the
   URL its release keeps for good, the one Flume's tag locks, which
   Flume's Rex profile was checked against. Rex publishes no source, so
@@ -525,6 +526,7 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
 - boom, the ledger of the claims a project makes about itself, through
   its own flake at its release tag, with its Claude Code plugin,
   `boom-claude-plugin`, from the same tag at boom's version;
+- millpond, through its own flake at its release tag;
 - Ghostty, from the flake's nixpkgs at the release Flume's window
   profile was checked against: built from source on Linux, and on
   macOS, where nothing builds its app from source, Ghostty's own
@@ -532,52 +534,41 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
 - the Boomdrive launcher, `boomdrive-launcher`, of this tree: a
   menu-bar app, `Boomdrive`, on macOS and a desktop entry on Linux,
   which runs `flume open` to show the host's agents;
-- portless, from its source at its release tag, built by this flake's
-  recipe, as portless publishes no flake, and run on the flake's
-  Node.js 24. It gives each worktree's dev server a `.localhost`
-  address, and crew's board reads its routes;
-- crew's companions: Pending You, which posts the cards a session waits
-  on a person for and wakes the session when one is answered, as
-  Pending You publishes it on npm, since its source tags no release, and
-  run on the flake's Node.js 24; Plannotator, which reviews a plan in
-  the browser, and plannotator-tui, which reviews a document in a herdr
-  pane beside the agent's, each through numtide/llm-agents.nix's flake,
-  which builds it from its source at its release tag;
-- their herdr plugins, Pending You for Herdr, `pendingyou-herdr-plugin`,
-  and Annotate, `plannotator-herdr-plugin`, at the commits the lock
-  names: Annotate's `bin` holds its runtime, built from its own source,
-  and the set's plannotator-tui, so herdr's link fetches nothing;
 - the set's marketplace of Claude Code plugins,
   `boomdrive-claude-plugins`: a marketplace named `boomdrive` holding
   every Claude Code plugin the set's tools ship but boom's, each from
-  its tool's tag and at its version: Flume's `flume`, sluice's `sluice` and
-  `sluice-board`, crew's `crew`, worktrunk's `worktrunk`, timber's
-  `timber`, which keeps a session in a timber repository publishing only
-  through `timber publish`, and the companions', Pending You's hooks and
-  skill and Plannotator's own plugin.
+  its tool's tag and at its version: Flume's `flume`, sluice's `sluice`
+  and `sluice-board`, worktrunk's `worktrunk`, and timber's `timber`,
+  which keeps a session in a timber repository publishing only through
+  `timber publish`;
+- `boomdrive`, the runner, built from this tree. The set runs no runner
+  (`a-host-has-no-runner`): no module installs it, and the install adds
+  none. It stays an output so crew's flake takes it from here, and the
+  family's cache holds it
+  (`boomdrives-flake-builds-the-runner-for-crews-flake`).
 
-Each tool reports its release's version, and the set is the one the
-runner's tests pass with. nixpkgs builds nothing for an Intel Mac, so
-the flake gives it nothing. git alone is the host's own.
+The set holds nothing of crew's: no crew, none of crew's companions,
+Pending You, Plannotator or plannotator-tui, and no portless. A host
+that runs crew takes crew's flake, `boomdrive-crew`, which carries them
+with the runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`).
+Each tool reports its release's version. nixpkgs builds nothing for an
+Intel Mac, so the flake gives it nothing. git alone is the host's own.
 
-To put the runner, Flume, sluice, herdr and the set's herdr plugins in
-your profile, and crew where the host runs crew:
+To put Flume, sluice, herdr and the set's herdr plugins in your profile:
 
-    nix profile add github:boomdrivedev/boomdrive github:boomdrivedev/boomdrive#flume github:boomdrivedev/boomdrive#sluice github:boomdrivedev/boomdrive#herdr github:boomdrivedev/boomdrive#herdr-plugins github:boomdrivedev/boomdrive#crew
+    nix profile add github:boomdrivedev/boomdrive#flume github:boomdrivedev/boomdrive#sluice github:boomdrivedev/boomdrive#herdr github:boomdrivedev/boomdrive#herdr-plugins
 
 `herdr-plugins` holds Flume's and sluice's herdr plugins in one package,
-at `share/herdr/plugins/flume` and `share/herdr/plugins/sluice`. Each
-plugin's own package has `bin/open.sh` at its top, so one profile cannot
-hold the two side by side; `boomdrive setup` links each from the
-profile. The same line may add `github:boomdrivedev/boomdrive#ghostty`,
+at `share/herdr/plugins/flume` and `share/herdr/plugins/sluice`, and its
+version is this tree's, the release's. Each plugin's own package has
+`bin/open.sh` at its top, so one profile cannot hold the two side by
+side; herdr's own `herdr plugin link` links each from the profile. The
+same line may add `github:boomdrivedev/boomdrive#ghostty`,
 `github:boomdrivedev/boomdrive#rex`,
-`github:boomdrivedev/boomdrive#portless`,
 `github:boomdrivedev/boomdrive#worktrunk`,
 `github:boomdrivedev/boomdrive#timber`,
-`github:boomdrivedev/boomdrive#boom`, and crew's companions,
-`github:boomdrivedev/boomdrive#pendingyou`,
-`github:boomdrivedev/boomdrive#plannotator` and
-`github:boomdrivedev/boomdrive#plannotator-tui`.
+`github:boomdrivedev/boomdrive#boom` and
+`github:boomdrivedev/boomdrive#millpond`.
 
 An older nix spells it `nix profile install`. nix asks whether to
 accept the flake's `nixConfig`, which names the family's cache,
@@ -612,8 +603,8 @@ where Rex's flake names.
 The flake at `main` moves with each change that lands. Each landing
 that git-cliff finds a new version in, from its Conventional Commits, is
 released as a tag `v<version>` on a release commit, cut from that commit
-of `main`, which writes the version into the tree, so the runner at the
-tag says it; `main`'s runner says `0.0.0`. The release has its notes,
+of `main`, which writes the version into the tree, so a build from the
+tag reports it; `main`'s tree names `0.0.0`. The release has its notes,
 and the cache is built once for it, at its tag; no push of `main` builds
 it. To stay on one set, pin a tag, `github:boomdrivedev/boomdrive/<tag>`,
 whose `cache` run passed:
@@ -622,16 +613,17 @@ whose `cache` run passed:
 
 That run's job `boot (aarch64-linux)` boots a NixOS system with the
 module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
-the service's user lingers, the runner's unit starts with no login, and
-each tool of the set answers its version. The boot also starts one
-place with the set's Flume, on a repository of the box's own: its agent
-is Flume's stand-in for Claude Code, under an account that names it as
-a host's account names Claude Code, a Nix wrapper first on the
-account's `PATH`, while the user's own `PATH` finds another `claude`
-first, and the user logs in by zsh under NixOS's own startup files. The
-boot passes only once the place's one stage ends delivered at its first
-start (`the-boot-starts-a-place-before-a-set-reaches-a-box`). A NixOS
-host pins a tag whose boot passed.
+the set's user lingers, the user units of `flume host` and sluice's
+daemon start with no login and stay up, and each tool of the set
+answers its version. The boot also starts one place with the set's
+Flume, on a repository of the box's own: its agent is Flume's stand-in
+for Claude Code, under an account that names it as a host's account
+names Claude Code, a Nix wrapper first on the account's `PATH`, while
+the user's own `PATH` finds another `claude` first, and the user logs
+in by zsh under NixOS's own startup files. The boot passes only once
+the place's one stage ends delivered at its first start
+(`the-boot-starts-a-place-before-a-set-reaches-a-box`). A NixOS host
+pins a tag whose boot passed.
 
 A release's notes name, after git-cliff's groups of its commits, each
 step that a host takes by hand to move to it, under **Moving a host**,
@@ -657,101 +649,15 @@ folders of its herdr plugin under
 `~/.local/state/herdr/plugins/agentplot.sluice/`; Flume's is `~/.local/state/flume` and its
 places under `~/.local/share/flume/places`. A reset empties each of
 these folders and keeps the folder itself, which a host's layout can make
-a link to another disk, and deletes the `refs/sluice/*` refs. It keeps the runner's
-own record, `<data>/control/report.json`, from which it writes
-`answers.rec` and `places.rec` on each `<label>/runner/<host>` branch:
-a runner without it launches every earlier request again, and crew
-reads every earlier fix of main as waiting to land. A tool's version is the one the
-set's package reports, from the flake's `lib.versions.<system>`, and its
-least version is the oldest release of the tool that the set runs with,
-from `nix/least-versions.nix`, which the change that moves the tool's
-tag sets.
+a link to another disk, and deletes the `refs/sluice/*` refs. A tool's
+version is the one the set's package reports, from the flake's
+`lib.versions.<system>`, and its least version is the oldest release of
+the tool that the set runs with, from `nix/least-versions.nix`, which
+the change that moves the tool's tag sets.
 
 A host's configuration imports its platform's module,
 `darwinModules.default` for nix-darwin or `nixosModules.default` for
-NixOS, names its accounts in `services.boomdrive.accounts`, and writes
-the rest of the runner's file as `services.boomdrive.settings`, each key
-as the file names it. The module brings Flume's, sluice's, crew's,
-timber's and boom's own modules, `services.flume`, `services.sluice`,
-`services.crew`, `services.timber` and `services.boom`, each from its
-tool's flake at the tag this flake names, and the flake gives each again
-as `darwinModules.<tool>` and `nixosModules.<tool>`. A host that also
-imports timber's or boom's module from that tool's own flake takes it
-once. Each but boom's writes its own tool's file from its `settings`, each key as that file
-names it, and links it at the tool's own path,
-`~/.config/flume/config.toml`, `~/.config/sluice/config.toml`,
-`~/.config/crew/teams.json` and `~/.config/timber/config.toml`. timber's
-file is written from `services.timber.settings`, and holds its header
-alone where the host sets none, which binds as no file does. A file of
-your own there is moved once to `config.toml.before-nix`, and crew's to
-`teams.json.before-nix`, so move its values into the tool's `settings`
-in the switch that takes this flake. `services.boomdrive.enable` turns
-on Flume's, sluice's and timber's modules, and sluice's daemon,
-`services.sluice.daemon.enable`, so sluice's own module keeps `sluice
-daemon` running for the user who runs sluice: a launchd agent on
-nix-darwin, a systemd user unit on NixOS. Flume reads each submission
-from that daemon, and a read of sluice's starts no host process. A
-host's own `false` wins. A host that runs crew turns on crew's module,
-with its `host`, its drives' own keys and the hosts crew reaches, each
-written by crew's own names. Without the runner, the module turns on
-none of the four, nor sluice's daemon: a host turns on each it wants by
-that tool's own `enable`, its package the set's.
-
-boom's switch, `services.boom.enable`, is the host's alone, with the
-runner or without: the runner's switch does not turn it on. With it on,
-boom's own module puts boom in the system profile, links its Claude
-Code plugin there at `share/boom/claude-code`, and puts that folder on
-each login's `CLAUDE_CODE_PLUGIN_DIRS`, once and ahead of any paths of
-yours, so every session, an agent Flume starts or your own, loads the
-plugin beside the boom of its release. The set's marketplace does not
-list boom's plugin, and the Claude Code step below neither installs it
-nor removes it. `services.boom.package` and `services.boom.plugin` are
-the set's `boom` and `boom-claude-plugin` by default, the paths the
-family's cache holds; a host gives its own, of one version, which boom's
-module requires, or `null` for none. boom makes its own store when it
-first runs, and its settings are yours to write; the module writes no
-file of boom's:
-
-```nix
-services.boom.enable = true;
-services.boom.plugin = null;    # a host whose Claude Code loads boom's plugin its own way
-```
-With crew's module on, the module declares crew's source of kinds to
-Flume, `services.flume.sources.crew`, naming the roles file crew writes,
-`~/.local/state/crew/flume/roles.toml`, and crew's kinds folder,
-`~/.local/share/flume/kinds/crew`. Flume's module writes the source at
-`~/.config/flume/sources/crew.toml`, so a host writes no file for it,
-and a key the host sets there wins.
-
-An account names its crew state repository once,
-`services.boomdrive.accounts.<account>.state_repository`, an address
-`<owner>/<name>`, which the runner's file does not hold, where it holds
-a drive crew runs. With crew's module on, whether or not the runner is,
-each drive crew's settings set up,
-`services.crew.settings.drives.<drive>`, under an account that names its
-`state_repository`, is given its `machine`, `services.crew.host` where
-the drive names none, and its account's `state_repository` as its
-`state`, whichever machine it runs on. A drive crew's settings do not
-set up is given nothing: crew has no drive of its name, and the drive's
-repositories are kept, and its stream given where it runs, as any
-drive's. A host writes neither in `services.crew.settings`: one that
-does fails evaluation, crew's failure naming
-`services.boomdrive.accounts` among the places that write it. Where an
-account names `control_plane = "crew"` and no `control_plane.crew` is
-written, the module writes the runner's `[control_plane.crew]` from the
-accounts: its `host` is `services.crew.host`, and it holds each drive of
-this host, naming no `machine` or that host, that crew's settings set
-up, under an account that names crew and its `state_repository`, in the
-accounts'
-order and each account's drives in the order of their names, by its name
-as `label`, with its account's `state_repository`. A table written out
-wins, whole. Under crew, an account with a drive crew's settings set up
-and no `state_repository`, or a drive of crew's that no account names,
-fails evaluation, and an account none of whose drives crew runs needs no
-`state_repository`. The module writes none of crew's `hosts`, `runs`,
-`review` or other keys of a drive: each host crew reaches, and each
-drive's own keys, how its roles run and batch among them, are the host's
-own, written in `services.crew.settings`:
+NixOS, and turns on the set's switch, `services.boomdrive.enable`:
 
 ```nix
 {
@@ -772,37 +678,7 @@ own, written in `services.crew.settings`:
           boomdrive.darwinModules.default
           {
             # The rest of the host's configuration, system.primaryUser among it.
-            services.boomdrive = {
-              enable = true;
-              accounts.own = {
-                control_plane = "crew";
-                state_repository = "example/state";
-                drives.home.repositories.boomdrivedev = [ "flume" "sluice" ];
-              };
-              settings = {
-                repository_root = "~/Code";
-                code_workspaces = true;
-              };
-            };
-            services.crew = {
-              enable = true;
-              host = "host-a";
-              settings = {
-                drives.home = {
-                  blueprints = [ "example/blueprints" ];
-                  session = "home";
-                  folder = "/Users/alice/Code/boomdrivedev";
-                  repos = [ "boomdrivedev/flume" "boomdrivedev/sluice" ];
-                  accounts = { design = "home"; planner = "home"; reviewer = "home"; ops = "home"; operator = "home"; };
-                  # Each main-level role "standing", its agent kept running in its pane,
-                  # or "on-demand", run by Flume in the drive's stream while work waits for it.
-                  runs = { design = "standing"; planner = "standing"; reviewer = "on-demand"; ops = "on-demand"; operator = "standing"; };
-                  # A batch of changes is due for your read once 5 wait, or 4 hours after the last.
-                  review = { after_changes = 5; after_hours = 4; };
-                };
-                hosts.host-a = { ssh = "host-a"; kind = "darwin"; };
-              };
-            };
+            services.boomdrive.enable = true;
           }
         ];
       };
@@ -810,142 +686,82 @@ own, written in `services.crew.settings`:
 }
 ```
 
-Each drive names its repositories by owner,
-`services.boomdrive.accounts.<account>.drives.<drive>.repositories.<owner>`,
-the names of the owner's repositories it keeps, and the module writes
-them into the runner's file as their addresses, `<owner>/<name>`, owner
-by owner in the order of the owners' names, each owner's names in the
-order given. A repository is named once on the host, and a drive's name
-once across the host's accounts, or evaluation fails. Each drive has its
-stream in Flume, and the module gives Flume's module the drive's
-`stream`, and each of the drive's repositories that stream, by its
-address:
+The set's switch runs no runner
+(`the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner`).
+It turns on, by default, Flume's module, whose service runs
+`flume host`, Flume's resident, sluice's module with its daemon,
+`services.sluice.daemon.enable`, so sluice's own module keeps
+`sluice daemon` running, timber's module, and each switch of the
+Boomdrive module's own: herdr, Ghostty, Rex, worktrunk, millpond and the
+launcher. Each tool keeps its own switch, and a host's own value wins.
+`flume host` and sluice's daemon are services of the set's user: the
+launchd agents `flume-host` and `sluice` of `system.primaryUser`'s login
+on nix-darwin, and the systemd user units `flume-host.service` and
+`sluice.service` of `services.boomdrive.user` on NixOS, where the set's
+switch makes that user linger, so the user's manager runs both from
+boot on a host no one logs into (`the-service-manager-starts-each-resident`).
+Flume reads each submission from sluice's daemon, and a read of sluice's
+starts no host process. The switch declares no option of a runner's:
+`services.boomdrive.package`, `accounts`, `settings`, `logFile`,
+`dataDir` and `cloneDirs` are not declared, so a host that sets one
+fails evaluation by nix's own words, which name it.
+
+The module brings Flume's, sluice's, timber's and boom's own modules,
+`services.flume`, `services.sluice`, `services.timber` and
+`services.boom`, each from its tool's flake at the tag this flake names,
+and the flake gives each again as `darwinModules.<tool>` and
+`nixosModules.<tool>`. A host that also imports timber's or boom's
+module from that tool's own flake takes it once. Each but boom's writes
+its own tool's file from its `settings`, each key as that file names
+it, and links it at the tool's own path, `~/.config/flume/config.toml`,
+`~/.config/sluice/config.toml` and `~/.config/timber/config.toml`.
+timber's file is written from `services.timber.settings`, and holds its
+header alone where the host sets none, which binds as no file does. A
+file of your own there is moved once to `config.toml.before-nix`, so
+move its values into the tool's `settings` in the switch that takes this
+flake. Without the set's switch, the module turns on none of the three,
+nor sluice's daemon: a host turns on each it wants by that tool's own
+`enable`, its package the set's.
+
+On nix-darwin, each switch signs a copy of flume at
+`/Library/Application Support/Boomdrive/flume`, as root and before
+nix-darwin loads its agents, with a code-signing identity the host makes
+once, `Boomdrive runner`, kept in its System keychain, and names the
+build it was made from in `flume.source` beside it. `flume host`'s
+agent runs that copy where it is of the agent's own package, so macOS
+asks once for what `flume host` reads, and a later build asks nothing
+again (`on-macos-flume-hosts-service-runs-a-signed-copy`). Where the
+copy could not be signed, the agent runs the package's own flume and the
+switch says why. Every other key of the agent is Flume's module's own.
+A host that holds the identity from an earlier release keeps it, and the
+runner's old copy, `/Library/Application Support/Boomdrive/boomdrive`,
+stays where it is.
+
+boom's switch, `services.boom.enable`, is the host's alone, with the
+set's switch or without: the set's switch does not turn it on. With it
+on, boom's own module puts boom in the system profile, links its Claude
+Code plugin there at `share/boom/claude-code`, and puts that folder on
+each login's `CLAUDE_CODE_PLUGIN_DIRS`, once and ahead of any paths of
+yours, so every session, an agent Flume starts or your own, loads the
+plugin beside the boom of its release. The set's marketplace does not
+list boom's plugin, and the Claude Code step below neither installs it
+nor removes it. `services.boom.package` and `services.boom.plugin` are
+the set's `boom` and `boom-claude-plugin` by default, the paths the
+family's cache holds; a host gives its own, of one version, which boom's
+module requires, or `null` for none. boom makes its own store when it
+first runs, and its settings are yours to write; the module writes no
+file of boom's:
 
 ```nix
-services.boomdrive.accounts.own.drives.home = {
-  stream = {
-    name = "home";                  # the drive's name where unset
-    agents = 4;                     # 4 where unset
-    priority = 11;                  # Flume's own where unset
-    labels.review.owed = 1;         # beside operation 1 and planning 2
-  };
-  repositories.boomdrivedev = [ "flume" "sluice" ];
-  cloud_id = "01937c3e-0000-7000-8000-000000000001"; # none where unset
-};
+services.boom.enable = true;
+services.boom.plugin = null;    # a host whose Claude Code loads boom's plugin its own way
 ```
 
-A stream's `agents`, from 1, `priority` and the agents each label is
-`owed` are the drive's, and a label the drive does not set keeps the
-module's share, `operation` 1 and `planning` 2. What a drive's labels
-are owed together is within its room: Flume refuses a stream whose
-labels are owed more than its `agents`, naming it. A label's `reserve`,
-Flume's word before `owed`, fails evaluation, naming `owed`. Any other
-key of a stream, the agents a label holds `reserved` among them, is
-Flume's own, set in `services.flume.settings.streams.<stream>`, beside
-the drive's; and a value the host sets there, or in a repository's
-`services.flume.settings.repos."<owner>/<name>"`, wins over the
-drive's. Two drives of this host that give one stream fail evaluation. A
-drive whose work runs on another computer names it, `machine = "host-b"`,
-as `hostname -s` names it, and the module compares it with
-`services.crew.host`, which the host sets whether or not crew runs
-there: a drive of another machine gives Flume nothing, and the runner
-still keeps its repositories, to read. A drive that names a `machine`
-where `services.crew.host` is not set fails evaluation. With crew's
-module on, the module gives the drive's `machine` to crew's drive of
-that name too, where crew's settings set the drive up, under an account
-that names its `state_repository`.
-
-A drive names its drive in the cloud by
-`services.boomdrive.accounts.<account>.drives.<drive>.cloud_id`, the id
-`host.toml` names that drive by, and the module writes it into the
-drive's table of the runner's file as its `cloud_id` where it is set,
-and leaves it out where it is not. Each launch in one of the drive's
-repositories goes to that drive in the cloud where an attachment of the
-host names it, and each place of a drive that sets none stays on the
-host. A `cloud_id` that is empty fails evaluation. A host that names a
-drive's cloud drive with no rebuild writes it in `config.local.toml`
-instead (see [The configuration](#the-configuration)).
-
-On nix-darwin the runner is a launchd agent of `system.primaryUser`'s
-login, `org.nixos.boomdrive`, writing to `services.boomdrive.logFile`,
-`~/Library/Logs/boomdrive.log` where none is named. It waits for
-`/nix/store` before it starts the runner, so a runner loaded at boot
-before macOS mounts the store's volume still starts. Each switch signs a
-copy of the runner at `/Library/Application Support/Boomdrive/boomdrive`
-with a code-signing identity the host makes once, `Boomdrive runner`,
-kept in its System keychain, and the agent runs that copy. So macOS asks
-once for what the runner reads, and a later build asks nothing again.
-Where the copy could not be signed, the agent runs the package's own
-runner and the switch says why. On NixOS it is the
-systemd user unit `boomdrive.service` of `services.boomdrive.user`, who
-lingers, so it runs from boot. The file is written into the store, the
-service runs `boomdrive run --config <that file>`, and each switch
-links `~/.config/boomdrive/config.toml` to it, so a command run by hand
-reads it too. A file of your own there is moved once to
-`config.toml.before-nix`, and the local layer, `config.local.toml`
-beside it, is left as it is. A host pins a key through
-`services.boomdrive.settings.pin`. A switch that changes the file or the
-runner restarts it. `accounts` is always written, each account's
-`drives` and each drive's `repositories` with it, and a key in an
-account or a drive that the module does not declare fails evaluation.
-The accounts are named in `services.boomdrive.accounts` alone: accounts
-written in `settings` fail evaluation, as a flat `settings.repositories`
-of before does. A key of `settings` named
-for a credential, `token`, `key`, `secret` or `password`, or one ending
-in `_token`, `_key`, `_secret` or `_password`, fails evaluation, since
-every user reads the store.
-
-The runner keeps its clones, its lock and its report in its data
-folder, which each module names as `services.boomdrive.dataDir`:
-`~/.local/share/boomdrive` under the home of the runner's user, or
-`$XDG_DATA_HOME/boomdrive` where the runner's job is given an absolute
-`XDG_DATA_HOME`, in the agent's `EnvironmentVariables` on nix-darwin
-and in the unit's `environment` on NixOS. The option is read-only: read
-it wherever the host names the folder, a clone's folder in it being
-`services.boomdrive.cloneDirs`'s, and set it nowhere, since evaluation
-fails where a host sets it. An `XDG_DATA_HOME` the job takes from
-elsewhere, launchd's user domain or the user manager's own environment,
-is not seen, so a host that moves the runner's data gives the job its
-own:
-
-```nix
-launchd.user.agents.boomdrive.serviceConfig.EnvironmentVariables.XDG_DATA_HOME = "/srv/data";  # nix-darwin
-systemd.user.services.boomdrive.environment.XDG_DATA_HOME = "/srv/data";                       # NixOS
-```
-
-Each module states each kept repository's clone folder as
-`services.boomdrive.cloneDirs`: one entry for each address of
-`services.boomdrive.accounts`, every drive's of every account, another
-machine's drives among them, keyed by the address, `<owner>/<name>`,
-its folder `<dataDir>/repositories/<owner>/<name>`, the folder
-`flume launch --repository` names. It holds only the repositories
-`services.boomdrive.accounts` names, and none the runner's local layer
-alone adds. The option is read-only: read it wherever the host names a
-clone's folder, and set it nowhere, since evaluation fails where a host
-sets it or an entry of it. git run in the folder finds the bare
-repository by the folder's own `.git` file:
-
-```nix
-config.services.boomdrive.cloneDirs."boomdrivedev/flume"  # ~/.local/share/boomdrive/repositories/boomdrivedev/flume
-```
-
-With `services.boomdrive.enable` and crew's module on, each module
-gives crew's kept repositories, `services.crew.settings.repositories`,
-one entry for each address of `services.boomdrive.cloneDirs`: its `dir`
-the clone's folder, `cloneDirs`'s, and its `checkout` the runner's view,
-`<repository_root>/<owner>/<name>`, its root `~/Code` where
-`settings.repository_root` is unset and `~` the home of the runner's
-user. A host writes none of them: an entry the host gives a kept
-repository with another `dir` or `checkout` fails evaluation. A
-repository of the host's own that the runner does not keep stays the
-host's to name in crew's `repositories`, beside the module's entries.
-
-The runner's module puts the runner in the system profile, and each
-tool's module puts its tool there, the set's unless the host gives its
-own. The runner's `PATH` is the user's profiles, then the system's, so
-the runner, the agents Flume launches and your shell run one copy of
-each tool. A host that installs its own Flume, sluice and timber says so
-in each tool's `package`, `null` for none:
+Each tool's module puts its tool in the system profile, the set's unless
+the host gives its own. A host that installs its own Flume, sluice and
+timber says so in each tool's `package`, `services.flume.package`,
+`services.sluice.package` and `services.timber.package`, `null` for
+none:
 
 ```nix
 services.flume.package = null;
@@ -953,35 +769,28 @@ services.sluice.package = null;
 services.timber.package = null;
 ```
 
-Each tool's `package`, `services.crew.package` among them, may name the
-host's own package instead, and `services.boomdrive.package` replaces
-the runner. A host that keeps a tool's file its own sets that tool's
-`enable = false`, and installs the tool itself: a host that keeps its
-own `~/.config/timber/config.toml` sets `services.timber.enable = false`.
+Each tool's `package` may name the host's own package instead. A host
+that keeps a tool's file its own sets that tool's `enable = false`, and
+installs the tool itself: a host that keeps its own
+`~/.config/timber/config.toml` sets `services.timber.enable = false`.
 
 Each of the other tools of the set has a switch of its own, which the
-runner's turns on: `services.boomdrive.herdr.enable`,
-`services.boomdrive.ghostty.enable`, `services.boomdrive.launcher.enable`,
-`services.boomdrive.portless.enable` and
-`services.boomdrive.worktrunk.enable` are each on by default where
+set's switch turns on: `services.boomdrive.herdr.enable`,
+`services.boomdrive.rex.enable`, `services.boomdrive.ghostty.enable`,
+`services.boomdrive.worktrunk.enable`, `services.boomdrive.millpond.enable`
+and `services.boomdrive.launcher.enable` are each on by default where
 `services.boomdrive.enable` is, and a host's own value wins, with the
-runner or without. Where a switch is on, its tool's `package` is
-installed; where it is off, none of it is. So a host with the runner
-gets every one of them, and gives the host a way to see its agents:
+set's switch or without. Where a switch is on, its tool's `package` is
+installed; where it is off, none of it is. So a host with the set's
+switch gets every one of them, and a way to see its agents:
 
-- It installs herdr, Ghostty and the Boomdrive launcher, made for
-  each drive of the host, `Boomdrive` in `/Applications/Nix Apps` on
-  macOS or in the desktop's applications on Linux. On macOS a click
-  puts `Boomdrive` in the menu bar, and its menu holds an entry for
-  each drive, then `Default stream` and `Quit Boomdrive`. On Linux the
-  desktop entry has an action for each drive, and a click on the entry
-  itself is `Default stream`. A drive's entry runs `flume open` with
-  its stream's own session, the stream's `session` in Flume's settings
-  or else its name, and `Default stream` runs it with none, which shows
-  the default stream's own session. Each shows Flume's words where
-  Flume refuses. A drive of another machine has no entry. The menu
-  stays in the menu bar until you quit it: after a switch that changes
-  the drives, quit it and open it again.
+- It installs herdr, Ghostty and the Boomdrive launcher, `Boomdrive` in
+  `/Applications/Nix Apps` on macOS or in the desktop's applications on
+  Linux. The launcher is the set's own, with the one entry
+  `Default stream`, which runs `flume open` with no session and shows
+  the default stream's own session, and shows Flume's words where Flume
+  refuses. On macOS a click puts `Boomdrive` in the menu bar, and its
+  menu holds `Default stream` and `Quit Boomdrive`.
 - Wherever herdr is on, at each switch it links each plugin of
   `services.boomdrive.herdr.plugins` into the set's user's herdr with
   herdr's own `herdr plugin link`, which starts no server. A relink
@@ -992,62 +801,69 @@ gets every one of them, and gives the host a way to see its agents:
   list holds the set's plugin of each tool the set installs, each only
   beside the set's own build of it, so the plugin linked is built from
   the same pin as the command line. Flume's, sluice's and timber's are
-  there where that tool's module is on with the set's package, then
-  Pending You for Herdr where Pending You is on with the set's, and
-  Annotate where plannotator-tui is on with the set's. A host that runs
-  its own build of a tool, or turns that tool's module off, gets no
-  plugin of the set's for it: where it wants that tool's pane, it lists
-  its own build's plugin in `services.boomdrive.herdr.plugins`, and a
-  list given is linked as given.
+  there where that tool's module is on with the set's package. A host
+  that runs its own build of a tool, or turns that tool's module off,
+  gets no plugin of the set's for it: where it wants that tool's pane,
+  it lists its own build's plugin in `services.boomdrive.herdr.plugins`,
+  and a list given is linked as given.
 - It sets Flume's `host.multiplexer` to `herdr` where herdr is on, and
-  `host.terminal_app` to `ghostty` where Ghostty is on, with the runner
-  or without, unless the host names its own in
+  `host.terminal_app` to `ghostty` where Ghostty is on, with the set's
+  switch or without, unless the host names its own in
   `services.flume.settings.host`. Where the host writes Flume's older
   `host.terminal`, it sets no `multiplexer`.
-- It installs portless, `services.boomdrive.portless.package`, where a
-  dev server's `portless run` and crew's board find it.
 - It installs worktrunk's `wt`, `services.boomdrive.worktrunk.package`,
-  which crew and sluice's worktree driver call.
+  which sluice's worktree driver calls.
 - It installs Rex, `services.boomdrive.rex.package`, the other terminal
   Flume drives from the `PATH`. It names Rex in no setting of Flume's,
   so Flume opens herdr until the host names Rex in
   `services.flume.settings`, and it starts no Rex server: Flume's Rex
   profile starts its own.
+- It installs millpond, `services.boomdrive.millpond.package`, and,
+  where `services.boomdrive.millpond.settings.inbox` names an inbox,
+  writes millpond's host configuration from
+  `services.boomdrive.millpond.settings`, each key as millpond names it,
+  and links it at `~/.config/millpond/config.toml`. The service manager
+  then ticks each inbox it names once a minute, in order, by
+  `millpond tick --inbox <name> --json`, in one job of the set's user,
+  `boomdrive-millpond-tick`, never run twice at once: a launchd user
+  agent on nix-darwin that launchd starts every 60 seconds, logging to
+  `~/Library/Logs/boomdrive-millpond-tick.log`, and a oneshot systemd
+  user service on NixOS that a user timer starts every 60 seconds
+  (`the-service-manager-ticks-millpond`). A tick millpond refuses is
+  said in one line, naming the inbox and millpond's words, and stops no
+  tick after it.
 - It turns on timber's module, which installs timber,
   `services.timber.package`, and links timber's file, and timber's herdr
   plugin is linked with Flume's and sluice's.
 
-Each of the six apps it installs by its own options, herdr, Rex,
-Ghostty, the launcher, portless and worktrunk, is the set's by default,
-and each may name the host's own package instead, or `null` for none, or
-turn its switch off, `services.boomdrive.ghostty.enable = false`, which
-also leaves Flume's `host.terminal_app` the host's:
+Each of the apps it installs by its own options, herdr, Rex, Ghostty,
+worktrunk and the launcher, is the set's by default, and each may name
+the host's own package instead, or `null` for none, or turn its switch
+off, `services.boomdrive.ghostty.enable = false`, which also leaves
+Flume's `host.terminal_app` the host's:
 
 ```nix
 services.boomdrive.herdr.package = null;
 services.boomdrive.rex.package = null;
 services.boomdrive.ghostty.package = null;
-services.boomdrive.launcher.package = null;
-services.boomdrive.portless.package = null;
 services.boomdrive.worktrunk.package = null;
+services.boomdrive.launcher.package = null;
 ```
 
-A host's own launcher is installed as given, and gets no entries.
+A host makes its own launcher entries by the set's launcher's override,
+made with the set's own nixpkgs, so its compiled menu is the set's, and
+gives that package as `services.boomdrive.launcher.package`, installed
+as given. Each entry runs `flume open` with its session; on macOS the
+menu holds each entry, then `Default stream`, and on Linux the desktop
+entry has an action for each. The menu stays in the menu bar until you
+quit it: after a switch that changes the entries, quit it and open it
+again.
 
-portless's proxy, which serves each dev server at its `.localhost`
-name, is portless's own: the modules start none and trust no
-certificate authority of it. The first `portless run` at a terminal
-starts it, asking for `sudo` to serve port 443 and to trust its
-certificate authority. `portless service install` instead makes it a
-service of the host's own that starts at boot; it runs the portless it
-was run with, by its store path, so run it again after a switch that
-moves portless. An agent's `portless run` in a place has no terminal to
-ask for `sudo` in, so it starts no proxy and says how to start one:
-start the proxy once on a host before its agents' dev servers answer at
-their names. `portless trust` trusts its certificate authority, and is
-yours to run. On NixOS, whose trust store the host's configuration
-writes, `portless trust` fails: add portless's certificate authority to
-`security.pki` yourself, or run portless with `--no-tls`.
+```nix
+services.boomdrive.launcher.package = boomdrive.packages.aarch64-darwin.boomdrive-launcher.override {
+  drives = [ { drive = "home"; session = "home"; } ];
+};
+```
 
 timber's serving process, `timber serve`, which serves the host's
 registries at one fixed address, is timber's own. timber's herdr pane,
@@ -1055,87 +871,30 @@ or a timber command, starts it where nothing answers at
 `127.0.0.1:7420`, and a host may run it as a service of its own. The
 modules start none. A host with a `timber` of its own, in a user's
 profile, sets `services.timber.package` to `null` or to its own, so one
-`timber` runs: a user's own comes ahead of the system
-profile's on `PATH`, and the set's goes unused.
+`timber` runs: a user's own comes ahead of the system profile's on
+`PATH`, and the set's goes unused.
 
-crew's companions each have a switch of their own too,
-`services.boomdrive.pendingyou.enable`,
-`services.boomdrive.plannotator.enable` and
-`services.boomdrive.plannotator-tui.enable`, each on by default where
-`services.boomdrive.enable` and crew's module, `services.crew.enable`,
-both are, and a host's own value wins, with the runner or without. With
-the runner and crew, the module so installs crew's companions:
-
-- It installs Pending You, Plannotator and plannotator-tui,
-  `services.boomdrive.pendingyou.package`,
-  `services.boomdrive.plannotator.package` and
-  `services.boomdrive.plannotator-tui.package`, and adds their herdr
-  plugins, Pending You for Herdr and Annotate, to the plugins' default
-  after Flume's, sluice's and timber's.
-- At each switch, as the set's user, it writes Pending You's folder,
-  `~/.config/pendingyou`, before it links the plugins: the launcher
-  Pending You's hooks run, `bin/pendingyou-hook`, and its MCP server's
-  headers helper, `bin/pendingyou-mcp-headers`, each running the
-  Pending You it installs; the manifest, `claude-code.json`; the
-  sign-in's Claude folder, `signin/.claude.json`; and Pending You's wake
-  mod, `mod`, as Pending You's own `init` copies it there, which wakes a
-  session when you answer one of its cards. Each is a regular file,
-  written whole and only where it differs, and a missing folder is made
-  for you alone. Pending You's sign-ins, the computer's key, its cards
-  and its state stay the command line's own, and the switch touches none
-  of them. In a session crew started, the launcher runs Pending You's
-  Stop check and throws its verdict away, since an agent's last words
-  are for its conductor.
-- It installs `pendingyou-signin`, the one command you run, once for the
-  computer, to sign Pending You in: Claude Code's connection, with the
-  folder's own Claude folder, then herdr's popup. Each approval is
-  yours, in the browser or by a code on your phone, and no switch runs
-  it.
-
-Each of the three is the set's by default, and each may name the host's
-own package instead, or `null` for none. With Pending You `null`, no
-folder is written and no `pendingyou-signin` installed. The runner's
-switch turns each on by default where crew's module is on; without the
-runner or without crew, each is off until the host turns it on:
-
-```nix
-services.boomdrive.pendingyou.package = null;
-services.boomdrive.plannotator.package = null;
-services.boomdrive.plannotator-tui.package = null;
-```
-
-With the runner and Flume, each switch installs the set's marketplace,
-`boomdrive-claude-plugins`, and the Claude Code plugins of the tools it
-installs into every Claude Code home your Flume accounts use, as
-`flume status` gives each account's home, and into Claude Code's default
-home, where your own sessions start (record 0044, point 3). It runs, as
-the set's user, Claude Code's own commands alone, finding `claude` on
-the service's `PATH` or in `~/.local/bin`:
+With the set's switch and Flume, each switch installs the set's
+marketplace, `boomdrive-claude-plugins`, and the Claude Code plugins of
+the tools it installs into every Claude Code home your Flume accounts
+use, as `flume status` gives each account's home, and into Claude Code's
+default home, where your own sessions start (record 0044, point 3). It
+runs, as the set's user, Claude Code's own commands alone, finding
+`claude` on the profiles' `PATH` or in `~/.local/bin`:
 
 - `claude plugin marketplace add`, which adds the marketplace `boomdrive`
   or points it at the switch's build, and `claude plugin list`;
 - `claude plugin install` for each plugin of a tool the switch installs
   that the home lacks, `claude plugin update` for each whose version is
   not the marketplace's, and `claude plugin uninstall` for each of the
-  marketplace's plugins whose tool the switch no longer installs: with
-  the runner and crew, that is every plugin the marketplace lists;
-- `claude mcp add-json --scope user pendingyou`, Pending You's MCP
-  server with the folder's headers helper, where Pending You's folder is
-  written and the home names no server `pendingyou`.
+  marketplace's plugins whose tool the switch no longer installs.
 
 Each switch changes nothing else in a Claude Code home: no other
-marketplace, plugin, server or setting, and it never removes a server.
-A home that installed one of these plugins from another marketplace, as
-`plannotator@plannotator`, keeps both until you uninstall your own. A
-command Claude Code refuses is said in one line, and stops nothing. A
-session already running loads the plugins at its next start, or after
-`/reload-plugins`.
-
-Where Pending You's folder is written, each login shell's environment
-puts its wake mod, `~/.config/pendingyou/mod`, on
-`CLAUDE_CODE_PLUGIN_DIRS`, once and ahead of any paths of yours, so every
-session, an agent Flume starts or your own, loads it; a user with no
-folder keeps the environment as it was.
+marketplace, plugin, server or setting. A home that installed one of
+these plugins from another marketplace keeps both until you uninstall
+your own. A command Claude Code refuses is said in one line, and stops
+nothing. A session already running loads the plugins at its next start,
+or after `/reload-plugins`.
 
 With no herdr package, or no plugin, nothing is linked. A host with a
 herdr of its own may give it as `services.boomdrive.herdr.package`, and
@@ -1151,24 +910,20 @@ and the set's goes unused. worktrunk's shell integration, which lets
 worktrunk's own `wt config shell install`: neither the modules nor the
 shell install it.
 
-A host without the runner imports the same module and takes only the
-tools it turns on, each already built: Flume's, sluice's, crew's and
+A host without the set's switch imports the same module and takes only
+the tools it turns on, each already built: Flume's, sluice's and
 timber's by their own modules' `enable`, and the others by their
 switches. Each tool's own module writes and links its file as it does
-with the runner. herdr's plugins follow the tools turned on, and are
-linked wherever herdr is on, with Pending You's folder written wherever
-Pending You is. Both are the set's user's: on nix-darwin
+with the set's switch. herdr's plugins follow the tools turned on, and
+are linked wherever herdr is on, as the set's user: on nix-darwin
 `system.primaryUser`, under their home, and on NixOS
-`services.boomdrive.user`, which is also Flume's, sluice's, crew's and
-timber's `user` by default wherever the host names it, with the runner
-or without. Without the runner, nothing else runs as that user: no
-runner's file, agent or unit, and on NixOS the user does not linger. A
-step that would run as the set's user where none is named fails
-evaluation, naming the option to set. The launcher holds no drive
-without the runner, since a drive gives Flume its stream only with the
-runner: it is the set's own, `Default stream` alone. A NixOS host
-without the runner that wants Flume, sluice, herdr with their panes,
-worktrunk and plannotator-tui:
+`services.boomdrive.user`, which is also Flume's, sluice's and timber's
+`user` by default wherever the host names it, with the set's switch or
+without. Without the set's switch, nothing else runs as that user, and
+on NixOS the user does not linger. A step that would run as the set's
+user where none is named fails evaluation, naming the option to set. A
+NixOS host without the set's switch that wants Flume, sluice, herdr
+with their panes and worktrunk:
 
 ```nix
 {
@@ -1179,15 +934,14 @@ worktrunk and plannotator-tui:
     user = "alice";
     herdr.enable = true;
     worktrunk.enable = true;
-    plannotator-tui.enable = true;
   };
 }
 ```
 
-It installs the set's Flume, sluice, herdr, worktrunk and
-plannotator-tui, links Flume's and sluice's herdr plugins and Annotate
-into alice's herdr, and tells Flume herdr is its multiplexer. A host
-that imports the module and turns nothing on gets nothing of the set's.
+It installs the set's Flume, sluice, herdr and worktrunk, links Flume's
+and sluice's herdr plugins into alice's herdr, and tells Flume herdr is
+its multiplexer. A host that imports the module and turns nothing on
+gets nothing of the set's.
 
 Every Claude Code session on the host exports Claude Code's own
 telemetry to the collector the host names, and nowhere else, whatever
@@ -1206,7 +960,7 @@ unless named, `traces = true`. A collector with every signal off fails
 evaluation. The collector holds each backend's key and chooses where
 each signal goes: the set names no backend.
 
-With the runner on and a collector named, each switch writes
+With the set's switch on and a collector named, each switch writes
 `10-boomdrive-telemetry.json` into Claude Code's managed settings,
 `/Library/Application Support/ClaudeCode/managed-settings.d` on
 nix-darwin, as root, and `/etc/claude-code/managed-settings.d` on
@@ -1221,7 +975,7 @@ content and API bodies, so a session exports none of its words. It pins
 on Claude Code's own session, account and repository attributes, so
 each session carries its account and the repository its `origin` names.
 
-With the runner on and a collector named, the same collector is
+With the set's switch on and a collector named, the same collector is
 Flume's and sluice's: the modules turn each on to send to it through its
 own settings, `services.flume.settings.telemetry` and
 `services.sluice.settings.telemetry`, `send = true` and the collector
@@ -1237,9 +991,9 @@ output is kept, never the output. Claude Code's `metrics`, `logs` and
 than the host's fails evaluation, whatever priority it is given, so
 every tool of the set sends to the one collector the host names.
 
-Without a collector, or without the runner, nothing is written: NixOS
-drops the file it wrote, and each nix-darwin switch removes the set's
-own document and nothing else in the folder. The host's own
+Without a collector, or without the set's switch, nothing is written:
+NixOS drops the file it wrote, and each nix-darwin switch removes the
+set's own document and nothing else in the folder. The host's own
 `managed-settings.json` stays its own, and a document of the host's own
 named after the set's in Claude Code's order, such as
 `20-telemetry.json`, sets a key over the set's. Two things are beyond
@@ -1249,10 +1003,10 @@ adds only where that launch environment names the Desktop app's
 workspaces. A Claude Code that reads no `managed-settings.d` reads no
 document, and its sessions export nothing.
 
-Wherever Flume is on, with the runner or without, every Claude Code
-session on the host keeps its transcript a year, whatever its account
-and its configuration home, so a stage Flume hibernated can be resumed
-from its own conversation:
+Wherever Flume is on, with the set's switch or without, every Claude
+Code session on the host keeps its transcript a year, whatever its
+account and its configuration home, so a stage Flume hibernated can be
+resumed from its own conversation:
 
 ```nix
 services.boomdrive.claude-code.cleanupPeriodDays = 365;
@@ -1279,13 +1033,13 @@ the next session's start, and a stage hibernated that long starts
 afresh. A year of transcripts takes about twelve times the room thirty
 days do.
 
-With the runner and sluice's module on with a package, the modules keep
-the host's check caches, so the checks of each place read the moon cache
-and the compiler cache that the merge queue writes, and write neither:
-the runner's switch turns `services.boomdrive.caches.enable` on, and a
-host's `services.boomdrive.caches.enable = false` wins, keeping both
-caches the host's own. Without the runner, or without sluice's module or
-its package, it is off.
+With the set's switch and sluice's module on with a package, the modules
+keep the host's check caches, so the checks of each place read the moon
+cache and the compiler cache that the merge queue writes, and write
+neither: the set's switch turns `services.boomdrive.caches.enable` on,
+and a host's `services.boomdrive.caches.enable = false` wins, keeping
+both caches the host's own. Without the set's switch, or without
+sluice's module or its package, it is off.
 
 The caches are kept under `services.boomdrive.caches.dir`, an absolute
 path, by default under the set's user's home: `~/Library/Caches/boomdrive`
@@ -1389,55 +1143,36 @@ the switch, it stops the compiler cache server that its clients started,
 folder can go. The set's folder starts empty: the first runs of sluice
 fill it, and the places read it from then on.
 
-The flake also gives a shell, its `PATH` the set's runner, Flume,
-sluice, crew, timber, boom, herdr, Rex, portless, worktrunk, Pending You,
-Plannotator and plannotator-tui, that starts herdr on entering and
-leaves you in the shell when herdr ends:
+The flake also gives a shell, its `PATH` the set's Flume, sluice,
+timber, boom, herdr, Rex and worktrunk, and no runner, that starts herdr
+on entering and leaves you in the shell when herdr ends:
 
     nix develop github:boomdrivedev/boomdrive
 
 A command run through it, `nix develop github:boomdrivedev/boomdrive
 --command <command>`, starts no herdr, and neither does a shell entered
-from inside herdr. The shell links no plugin, boom's among them, and
-writes no folder of Pending You's: the modules do. It starts no proxy of portless's. This repository's own development shell is
-devenv's.
-
-Under a hosted control plane, enroll each partition after the switch,
-on the host, as the service's user, by the command the control plane's
-page gives, the token on standard input:
-
-    echo <token> | boomdrive enroll --control-plane https://control.example --drive home --repository example/app
-
-No option holds a token or a key. On NixOS, a hosted control plane
-needs systemd 256, whose `systemd-creds` keeps the key, and evaluation
-fails on an older one.
-
-The runner refuses to start below git 2.48, and says so in its log. A
-Mac whose only git is Apple's, where that is older, puts a newer one in
-a profile, as `environment.systemPackages = [ pkgs.git ];` does.
+from inside herdr. The shell links no plugin, boom's among them: the
+modules do. This repository's own development shell is devenv's.
 
 The set gives each tool's herdr plugin, `flume-herdr-plugin`,
-`sluice-herdr-plugin` and `timber-herdr-plugin`, at its tool's tag, and
-crew's companions',
-`pendingyou-herdr-plugin` and `plannotator-herdr-plugin`, at the
-commits the lock names, which the modules link. A host
-without them links one with herdr's own command. Build it to a link of
-your own, which keeps nix's garbage collector from it, and link that:
+`sluice-herdr-plugin` and `timber-herdr-plugin`, at its tool's tag,
+which the modules link. A host without them links one with herdr's own
+command. Build it to a link of your own, which keeps nix's garbage
+collector from it, and link that:
 
     nix build github:boomdrivedev/boomdrive#flume-herdr-plugin --out-link ~/.local/state/herdr-plugins/flume
     herdr plugin link ~/.local/state/herdr-plugins/flume
 
 A tool's version moves by its input, and an override is the host's
 own: its paths are not the cache's, so the host builds them, and the
-runner's floors judge it, not this repository's tests. On the command
+tools' own floors judge it, not this repository's tests. On the command
 line:
 
     nix profile add github:boomdrivedev/boomdrive#flume --override-input flume github:boomdrivedev/flume/v0.22.0
 
 In a host's flake it is `inputs.boomdrive.inputs.flume.url`. Flume's
 version and its git crates' hashes are Flume's own flake's, and
-sluice's and crew's versions their own flakes', each at the tag it
-names.
+sluice's version its own flake's, each at the tag it names.
 
 ## Setting up a drive on a Mac Nix does not manage
 
@@ -1520,7 +1255,9 @@ starts the drive's main level, whose standing agents you talk to.
 
 On a host Nix manages, where `~/.config/boomdrive/config.toml` is a link
 the modules made, setup refuses, writes nothing and runs nothing: a drive
-of that host is set in `services.boomdrive.accounts`.
+of that host is set in `services.boomdrive.accounts` of crew's flake's
+module, `boomdrive-crew`, which runs the runner, since the set's modules
+run none (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`).
 
 After `nix profile upgrade`, the agent keeps running the runner it
 started with until it restarts. Restart it with:
