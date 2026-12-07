@@ -834,7 +834,8 @@ switch gets every one of them, and a way to see its agents:
   user service on NixOS that a user timer starts every 60 seconds
   (`the-service-manager-ticks-millpond`). A tick millpond refuses is
   said in one line, naming the inbox and millpond's words, and stops no
-  tick after it.
+  tick after it. A tick that runs past 600 seconds is ended, as each
+  interval job of the set's is, below.
 - It turns on timber's module, which installs timber,
   `services.timber.package`, and links timber's file, and timber's herdr
   plugin is linked with Flume's and sluice's.
@@ -1087,7 +1088,27 @@ the places' server with sccache's own `--stop-server`, and lets the lock
 go once the service manager has started the server again and it answers
 on its socket. A compile that starts meanwhile waits for the lock, a
 second or so on nix-darwin and five on NixOS. The refresh never stops
-the queue's server.
+the queue's server. Where compiles hold the lock for 120 seconds, the
+refresh gives its wait up, stops nothing, and waits again at the next
+interval. A run of it that passes 240 seconds is ended, as below, but
+from the lock on it ignores TERM, so the ending never cuts its stop and
+start again short.
+
+Each interval job of the set, the refresh and millpond's tick, ends a
+run that passes its bound, so a run that hangs never holds the job: the
+next interval starts a fresh run
+(`each-interval-job-of-the-set-ends-a-run-at-its-bound`). The refresh's
+bound is 240 seconds and the tick's 600. On NixOS, systemd's own limit
+on the service's run ends it, its `TimeoutStartSec`, and systemd writes
+that the start timed out in the job's journal. On nix-darwin, launchd
+keeps no such limit, so the job's program in its plist is a few lines
+of macOS's `/bin/sh` that run the job's line: at the bound, they write
+`<time> boomdrive: <job> ran past its bound of <seconds> seconds, so it
+is ended` in the job's log. Either way, every process of the run is
+asked to end with TERM, then killed after a grace, 90 seconds for the
+refresh and 10 for the tick. The lines run only macOS's own programs, so
+a hang of a program from the Nix store, such as macOS's scan holding
+one before it runs, never holds them.
 
 With the caches on, the modules add two entries to sluice's
 `[[caches]]`, through `services.sluice.settings.caches`, and every run of
