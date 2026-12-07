@@ -129,6 +129,10 @@ pub trait Clones {
     /// `cloud_id` where it names one; none where no drive keeps `address`
     /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
     fn drive_of(&self, address: &str) -> Option<ConfiguredDrive>;
+    /// Each drive of the configuration, with its `cloud_id` where it names
+    /// one, in the configuration's order: a drive none of whose clones is
+    /// made among them.
+    fn configured(&self) -> Vec<ConfiguredDrive>;
 }
 
 /// The runner's clones against its configuration: `Clones` on a host.
@@ -235,6 +239,16 @@ impl Clones for Configured {
             name: drive.name.clone(),
             cloud_id: drive.cloud_id.clone(),
         })
+    }
+
+    fn configured(&self) -> Vec<ConfiguredDrive> {
+        self.drives
+            .iter()
+            .map(|drive| ConfiguredDrive {
+                name: drive.name.clone(),
+                cloud_id: drive.cloud_id.clone(),
+            })
+            .collect()
     }
 }
 
@@ -2886,6 +2900,53 @@ mod tests {
                 .drive_of("example/crew"),
             None,
             "an address no drive keeps"
+        );
+    }
+
+    /// Each configured drive with its `cloud_id`, in the configuration's
+    /// order: `home`, which names `drv-a`, then `work`, which names none
+    /// and has no clone made.
+    #[test]
+    fn each_configured_drive_with_its_cloud_id() {
+        let address = |text: &str| Address::parse(text).unwrap();
+        let config = Config {
+            accounts: vec![Account {
+                name: "own".to_string(),
+                control_plane: None,
+                drives: vec![
+                    Drive {
+                        name: "home".to_string(),
+                        repositories: vec![address("agentplot/flume")],
+                        cloud_id: Some("drv-a".to_string()),
+                    },
+                    Drive {
+                        name: "work".to_string(),
+                        repositories: vec![address("example/app")],
+                        cloud_id: None,
+                    },
+                ],
+            }],
+            ..config(&[])
+        };
+        let clones = Configured::new(
+            &config,
+            vec![found(
+                address("agentplot/flume"),
+                "/d/repositories/agentplot/flume",
+            )],
+        );
+        assert_eq!(
+            clones.configured(),
+            [
+                ConfiguredDrive {
+                    name: "home".to_string(),
+                    cloud_id: Some("drv-a".to_string()),
+                },
+                ConfiguredDrive {
+                    name: "work".to_string(),
+                    cloud_id: None,
+                },
+            ]
         );
     }
 

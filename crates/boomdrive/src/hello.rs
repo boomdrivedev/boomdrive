@@ -161,9 +161,10 @@ pub fn repository_statuses(
 
 /// The hello for a pull: the tools' versions as `tools` reads them, the
 /// addresses kept with their clones made, the host's capacity, and each
-/// lease `report` holds. It names no repository drained, no drive and no
-/// repository's status: the pass sets them apart, from [`draining`], the
-/// clones' drives and [`repository_statuses`].
+/// lease `report` holds. It names no repository drained, no drive, no
+/// drive's target and no repository's status: the pass sets them apart,
+/// from [`draining`], the clones' drives, each configured drive's target
+/// and [`repository_statuses`].
 pub fn hello(
     tools: &dyn Tools,
     repositories: Vec<String>,
@@ -180,6 +181,7 @@ pub fn hello(
         repositories,
         draining: Vec::new(),
         drives: BTreeMap::new(),
+        targets: BTreeMap::new(),
         repository_statuses: BTreeMap::new(),
         capacity,
         leases: report.leases(),

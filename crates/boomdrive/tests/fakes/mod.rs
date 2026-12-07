@@ -882,6 +882,31 @@ impl Clones for FakeClones {
             cloud_id: self.cloud_ids.borrow().get(drive).cloned(),
         })
     }
+
+    /// Each drive that an address set names, whatever its keeping, in the
+    /// order set, then each other drive a test set a `cloud_id` for, each
+    /// with the `cloud_id` set for it.
+    fn configured(&self) -> Vec<ConfiguredDrive> {
+        let kept = self.kept.borrow();
+        let cloud_ids = self.cloud_ids.borrow();
+        let mut names: Vec<String> = Vec::new();
+        for drive in kept
+            .iter()
+            .map(|(_, _, drive)| drive)
+            .chain(cloud_ids.keys())
+        {
+            if !names.contains(drive) {
+                names.push(drive.clone());
+            }
+        }
+        names
+            .into_iter()
+            .map(|name| ConfiguredDrive {
+                cloud_id: cloud_ids.get(&name).cloned(),
+                name,
+            })
+            .collect()
+    }
 }
 
 /// The tools' versions: each `<tool> 1.0.0`, but as a test names one.
