@@ -135,8 +135,10 @@ pub trait Clones {
 #[derive(Clone, Debug)]
 pub struct Configured {
     named: Vec<Address>,
-    /// Each drive of the configuration, with its addresses in the file's
-    /// order and the drive in the cloud it names.
+    /// Each drive the host keeps, the configuration's then the
+    /// attachments' own, with the addresses it keeps, its own in the
+    /// file's order then those registered to it, and the drive in the
+    /// cloud it names.
     drives: Vec<Drive>,
     clones: Vec<(Address, PathBuf)>,
 }
@@ -148,7 +150,7 @@ impl Configured {
         Configured {
             named: drives
                 .iter()
-                .flat_map(|drive| drive.repositories.iter().cloned())
+                .flat_map(|drive| drive.kept().cloned())
                 .collect(),
             drives,
             clones: clones
@@ -204,8 +206,7 @@ impl Clones for Configured {
             .iter()
             .map(|drive| {
                 let kept = drive
-                    .repositories
-                    .iter()
+                    .kept()
                     .filter_map(|address| {
                         self.container(address).map(|container| KeptRepository {
                             address: address.to_string(),
@@ -230,7 +231,7 @@ impl Clones for Configured {
         let drive = self
             .drives
             .iter()
-            .find(|drive| drive.repositories.contains(&address))?;
+            .find(|drive| drive.kept().any(|kept| *kept == address))?;
         Some(ConfiguredDrive {
             name: drive.name.clone(),
             cloud_id: drive.cloud_id.clone(),
@@ -2647,6 +2648,7 @@ fn expires(report: &Report, now: At) -> Option<At> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::attached::CloudDrive;
     use crate::config::{Account, Drive};
     use std::path::Path;
 
@@ -2891,6 +2893,58 @@ mod tests {
             None,
             "an address no drive keeps"
         );
+    }
+
+    /// A registered repository's launch names its cloud drive:
+    /// `example/openmob`, registered to `drv-b`, which an attachment names
+    /// as `Fubar` and no configured drive names, is kept in the drive
+    /// `fubar` for `drv-b`, and a launch in it names `drv-b`.
+    #[test]
+    fn a_registered_repositorys_launch_names_its_cloud_drive() {
+        let accounts = tempfile::tempdir().unwrap();
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", Some("Fubar"))],
+            &[("drv-b", &["example/openmob"])],
+        );
+        let config = crate::registered::over(
+            config(&["example/crew"]),
+            &crate::registered::read(accounts.path()),
+            &BTreeMap::new(),
+        );
+        let openmob = Address::parse("example/openmob").unwrap();
+        let clones = Configured::new(
+            &config,
+            vec![found(openmob, "/d/repositories/example/openmob")],
+        );
+        let drive = clones.drive_of("example/openmob");
+        assert_eq!(
+            drive,
+            Some(ConfiguredDrive {
+                name: "fubar".to_string(),
+                cloud_id: Some("drv-b".to_string()),
+            })
+        );
+        assert_eq!(
+            clones.keeping("example/openmob"),
+            Keeping::Ready(Path::new("/d/repositories/example/openmob").into())
+        );
+        assert_eq!(
+            clones.drives().get("fubar").map(Vec::len),
+            Some(1),
+            "the drive of its own names its clone"
+        );
+        let named = Attachments::At(accounts.path().to_path_buf()).named();
+        let drive = drive.unwrap();
+        let target = attached::target_in(
+            &named,
+            Some(CloudDrive {
+                drive: drive.name,
+                id: drive.cloud_id.unwrap(),
+            }),
+        );
+        assert_eq!(target.id(), "drv-b");
     }
 
     #[test]
