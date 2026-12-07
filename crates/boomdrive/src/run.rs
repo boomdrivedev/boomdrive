@@ -856,8 +856,7 @@ impl Runner {
 
     /// One keeping pass over the configuration the runner started with,
     /// saying how it read the local layer as a running runner's first
-    /// pass does, the registered layer read over it after the links and
-    /// the give, then, where it names a control plane, one control pass
+    /// pass does, the registered layer read over it, then the give, then, where it names a control plane, one control pass
     /// of each part, side by side: failed where a git call of the keeping
     /// pass failed, or no part both pulled and reported, its control
     /// plane unopened among it. Each part's pass carries out every act,
@@ -870,9 +869,8 @@ impl Runner {
     /// and fails.
     pub fn once(&mut self, say: Say<'_>) -> Outcome {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
-        self.link(&self.config, say);
-        self.give(&self.config, say);
         let config = self.registered_saying(self.config.clone(), say);
+        self.give(&config, say);
         let kept = self.keeper.pass(
             &config,
             &self.locks,
@@ -946,9 +944,9 @@ impl Runner {
     /// `fetch_interval` after the start of the one before, the
     /// configuration read again for each, its local layer over its
     /// managed one, and how it read the local layer said where that
-    /// differs from the last one said; after the links and the give, the
-    /// registered layer is read over it, and its lines said once each
-    /// way. A pass that cannot read it names
+    /// differs from the last one said; the registered layer is read over
+    /// it, and its lines said once each way, then the give. A pass that
+    /// cannot read it names
     /// why and keeps nothing. Between passes, and between two
     /// repositories of a keeping pass, each landing it is told of is kept
     /// at once. Where the runner carries a control plane's work, each
@@ -1010,9 +1008,8 @@ impl Runner {
                             this.say_local(&mut said_local, &config.local, say);
                             fetch_interval = config.fetch_interval;
                             this.ticker.read(&config.inboxes);
-                            this.link(&config, say);
-                            this.give(&config, say);
                             let config = this.registered_saying(config, say);
+                            this.give(&config, say);
                             this.keeper.pass(
                                 &config,
                                 &this.locks,
@@ -1079,30 +1076,17 @@ impl Runner {
         }
     }
 
-    /// Links each drive of `config` that names no `cloud_id` and has no
-    /// link to the one drive the host's attachments, read now, name whose
-    /// name matches its own, saying each line it gives, before the
-    /// keeper's pass, so a drive is linked once a `host.toml` names its
-    /// match, with no launch.
-    fn link(&self, config: &Config, say: Say<'_>) {
-        let named = self.attachments.named();
-        for drive in config.configured_drives() {
-            self.links.cloud_drive(
-                &drive.name,
-                drive.cloud_id.as_deref(),
-                &named,
-                &mut |line| say(line),
-            );
-        }
-    }
-
     /// Gives flume host, on the socket that [`Where`] finds, the
-    /// repositories of each drive of `config` that names a cloud drive by
-    /// its `cloud_id` or its link, after the links and before the
-    /// keeper's pass, saying each line of the give; a give not taken
-    /// stops nothing of the pass.
+    /// repositories of each drive of `config`, the registered layer read
+    /// over it, that names a cloud drive by its `cloud_id` or takes one,
+    /// before the keeper's pass, saying each line of the give; a give not
+    /// taken stops nothing of the pass. While [`given::holds_back`], it
+    /// asks flume host nothing, so flume host keeps what it was last given.
     fn give(&self, config: &Config, say: Say<'_>) {
-        let drives = given::drives(config, &self.links);
+        if given::holds_back(config) {
+            return;
+        }
+        let drives = given::drives(config);
         self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
             &drives,
             &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives),
@@ -1111,8 +1095,7 @@ impl Runner {
     }
 
     /// `config` with the registered layer read over it, as each
-    /// `host.toml` stands now, after the links and the give, saying the
-    /// layer's lines once each way across the run's keeping passes
+    /// `host.toml` stands now, before the give, saying the layer's lines once each way across the run's keeping passes
     /// (a-connected-host-clones-each-repository-registered-to-its-drives).
     fn registered_saying(&self, config: Config, say: Say<'_>) -> Config {
         let (config, registered) = over(config, &self.attachments);

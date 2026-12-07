@@ -1,7 +1,8 @@
 //! The drives' repositories that each keeping pass gives flume host
 //! (`a-connected-host-registers-the-repositories-its-configuration-gives-each-drive`):
 //! each drive in the cloud that a configured drive names by its `cloud_id`
-//! or its link, with the address of each repository that the
+//! or takes from the registered layer, with the address of each repository
+//! that the
 //! configuration gives the drives naming it, whole at every keeping pass,
 //! so a flume host that starts again holds them at the next pass, and
 //! flume host, not the runner, sends the cloud only what changed. A drive
@@ -13,14 +14,21 @@
 //! host gives is its registration, so a registered repository given back
 //! would stay on its drive after a member removed it on the page.
 //!
+//! A drive that takes its cloud drive gives its own repositories to it, so
+//! the registration it took it from stands, and the take holds across
+//! passes. The give is held back while a `host.toml` does not read or a
+//! drive ties ([`holds_back`]): a file that does not read could hold the
+//! registration a drive takes its cloud drive from, and a tied drive takes
+//! none, so giving would withdraw a registration only because the runner
+//! could not read or could not choose.
+//!
 //! [`Given`], kept across a run's keeping passes, asks nothing where no
 //! drive names a cloud drive, but once after a pass that gave drives: one
 //! ask naming no drive, so flume host holds none of the runner's. It says
 //! when flume host does not take the ask, once while its why stands, and
 //! when it takes one again.
 
-use crate::config::{Address, Config};
-use crate::links::Links;
+use crate::config::{Address, Config, RegisteredLayer};
 
 /// One drive in the cloud, by its id, with the repositories that the
 /// configuration gives the drives naming it.
@@ -32,24 +40,22 @@ pub struct GivenDrive {
     pub repositories: Vec<Address>,
 }
 
-/// The drives a keeping pass over `config` gives flume host, `links`
-/// holding each drive's link: each id that a drive of the configuration
-/// names by its `cloud_id` or, naming none, by its link, once, in the
-/// order the configuration first names it, with every repository the
-/// configuration gives each drive naming it, in the configuration's
-/// order, each once, whether or not its clone is made.
-pub fn drives(config: &Config, links: &Links) -> Vec<GivenDrive> {
-    let linked = links.linked();
+/// The drives a keeping pass over `config` gives flume host: each id that a
+/// drive of the configuration names by its `cloud_id` or, naming none,
+/// takes from the registered layer, once, in the order the configuration
+/// first names it, with every repository of each such drive's own, in the
+/// configuration's order, each once, whether or not its clone is made.
+pub fn drives(config: &Config) -> Vec<GivenDrive> {
     let mut given: Vec<GivenDrive> = Vec::new();
     for drive in config.configured_drives() {
-        let Some(id) = drive.cloud_id.as_ref().or_else(|| linked.get(&drive.name)) else {
+        let Some(id) = drive.cloud() else {
             continue;
         };
-        let at = match given.iter().position(|named| &named.id == id) {
+        let at = match given.iter().position(|named| named.id == id) {
             Some(at) => at,
             None => {
                 given.push(GivenDrive {
-                    id: id.clone(),
+                    id: id.to_string(),
                     repositories: Vec::new(),
                 });
                 given.len() - 1
@@ -62,6 +68,17 @@ pub fn drives(config: &Config, links: &Links) -> Vec<GivenDrive> {
         }
     }
     given
+}
+
+/// Whether a keeping pass over `config` gives flume host nothing, not even
+/// an ask naming no drive, so flume host keeps what it was last given:
+/// while a `host.toml` of the registered layer does not read, or a drive of
+/// the configuration ties between cloud drives.
+pub fn holds_back(config: &Config) -> bool {
+    matches!(config.registered, RegisteredLayer::NotRead { .. })
+        || config
+            .configured_drives()
+            .any(|drive| !drive.tied.is_empty())
 }
 
 /// The line said when flume host does not take the ask, and why.
@@ -132,21 +149,6 @@ mod tests {
             .expect("the configuration")
     }
 
-    /// The links of a scratch data directory whose `drive-links.json`
-    /// holds `links`.
-    fn links(data: &Path, links: &[(&str, &str)]) -> Links {
-        let form = serde_json::json!({
-            "links": links
-                .iter()
-                .map(|(drive, id)| (drive.to_string(), serde_json::Value::from(*id)))
-                .collect::<serde_json::Map<_, _>>()
-        });
-        std::fs::write(data.join(crate::links::FILE), form.to_string()).expect("the links");
-        let (links, unread) = Links::read(data);
-        assert_eq!(unread, None);
-        links
-    }
-
     fn drive(id: &str, repositories: &[&str]) -> GivenDrive {
         GivenDrive {
             id: id.to_string(),
@@ -157,33 +159,124 @@ mod tests {
         }
     }
 
-    /// A drive's repositories given: `boomdrive`, linked to `drv-a`, gives
-    /// its two repositories, and `madswan`, which names no cloud drive,
-    /// gives nothing.
+    /// The configuration `text` with the registered layer of the accounts
+    /// folder `accounts` read over it.
+    fn over(text: &str, accounts: &Path) -> Config {
+        crate::registered::over(config(text), &crate::registered::read(accounts))
+    }
+
+    /// A drive's repositories given: `boomdrive`, which takes `drv-a`,
+    /// gives its two repositories, and `madswan`, which names no cloud
+    /// drive, gives nothing.
     #[test]
     fn a_drives_repositories_given() {
-        let data = tempfile::tempdir().expect("a data directory");
-        let config = config(
+        let accounts = tempfile::tempdir().expect("an accounts folder");
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["boomdrivedev/flume", "boomdrivedev/sluice"])],
+        );
+        let config = over(
             "[accounts.own.drives.boomdrive]\n\
              repositories = [\"boomdrivedev/flume\", \"boomdrivedev/sluice\"]\n\
              [accounts.own.drives.madswan]\n\
              repositories = [\"madswan-dev/website\"]\n",
+            accounts.path(),
         );
-        let links = links(data.path(), &[("boomdrive", "drv-a")]);
         assert_eq!(
-            drives(&config, &links),
+            drives(&config),
             [drive(
                 "drv-a",
                 &["boomdrivedev/flume", "boomdrivedev/sluice"]
             )]
         );
+        assert!(!holds_back(&config));
+    }
+
+    /// A drive the runner linked by its name keeps its registration:
+    /// `afterthought`, which `drv-b`, named `Afterthought`, registers both
+    /// repositories of, gives `drv-b` both.
+    #[test]
+    fn a_drive_the_runner_linked_keeps_its_registration() {
+        let accounts = tempfile::tempdir().expect("an accounts folder");
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", Some("Afterthought"))],
+            &[("drv-b", &["afterthought/swancloud", "afterthought/website"])],
+        );
+        let config = over(
+            "[accounts.own.drives.afterthought]\n\
+             repositories = [\"afterthought/swancloud\", \"afterthought/website\"]\n",
+            accounts.path(),
+        );
+        assert_eq!(
+            drives(&config),
+            [drive(
+                "drv-b",
+                &["afterthought/swancloud", "afterthought/website"]
+            )]
+        );
+        assert!(!holds_back(&config));
+    }
+
+    /// Held back while a `host.toml` does not read: the give holds back
+    /// while `acct-1/host.toml` is not TOML, and not once it is mended.
+    #[test]
+    fn held_back_while_a_host_toml_does_not_read() {
+        let accounts = tempfile::tempdir().expect("an accounts folder");
+        let text = "[accounts.own.drives.afterthought]\n\
+                    repositories = [\"afterthought/swancloud\"]\n";
+        let folder = accounts.path().join("acct-1");
+        std::fs::create_dir_all(&folder).expect("the account's folder");
+        std::fs::write(folder.join("host.toml"), "not = [toml").expect("the file");
+        assert!(holds_back(&over(text, accounts.path())));
+        std::fs::remove_file(folder.join("host.toml")).expect("the file removed");
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", None)],
+            &[("drv-b", &["afterthought/swancloud"])],
+        );
+        let config = over(text, accounts.path());
+        assert!(!holds_back(&config));
+        assert_eq!(
+            drives(&config),
+            [drive("drv-b", &["afterthought/swancloud"])]
+        );
+    }
+
+    /// Held back while a drive ties: `home` ties between `drv-a` and
+    /// `drv-b`, so the give holds back, though `work` names `drv-c`.
+    #[test]
+    fn held_back_while_a_drive_ties() {
+        let accounts = tempfile::tempdir().expect("an accounts folder");
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-a", None), ("drv-b", None)],
+            &[
+                ("drv-a", &["agentplot/flume"]),
+                ("drv-b", &["example/crew"]),
+            ],
+        );
+        let config = over(
+            "[accounts.own.drives.home]\n\
+             repositories = [\"agentplot/flume\", \"example/crew\"]\n\
+             [accounts.own.drives.work]\n\
+             repositories = [\"example/openmob\"]\n\
+             cloud_id = \"drv-c\"\n",
+            accounts.path(),
+        );
+        assert!(holds_back(&config));
+        assert_eq!(drives(&config), [drive("drv-c", &["example/openmob"])]);
     }
 
     /// Two drives that name one cloud drive give `drv-a` once, with each
     /// drive's repository, in the configuration's order.
     #[test]
     fn two_drives_that_name_one_cloud_drive() {
-        let data = tempfile::tempdir().expect("a data directory");
         let config = config(
             "[accounts.own.drives.home]\n\
              repositories = [\"agentplot/flume\"]\n\
@@ -192,9 +285,8 @@ mod tests {
              repositories = [\"example/crew\"]\n\
              cloud_id = \"drv-a\"\n",
         );
-        let (links, _) = Links::read(data.path());
         assert_eq!(
-            drives(&config, &links),
+            drives(&config),
             [drive("drv-a", &["agentplot/flume", "example/crew"])]
         );
     }
@@ -203,15 +295,13 @@ mod tests {
     /// attachment.
     #[test]
     fn a_drive_no_attachment_names_is_given_too() {
-        let data = tempfile::tempdir().expect("a data directory");
         let config = config(
             "[accounts.willdan.drives.willdan]\n\
              repositories = [\"WilldanGroup/atlas-kit\"]\n\
              cloud_id = \"drv-c\"\n",
         );
-        let (links, _) = Links::read(data.path());
         assert_eq!(
-            drives(&config, &links),
+            drives(&config),
             [drive("drv-c", &["WilldanGroup/atlas-kit"])]
         );
     }
@@ -226,12 +316,8 @@ mod tests {
              repositories = [\"agentplot/flume\"]\n\
              cloud_id = \"drv-a\"\n",
         );
-        let (links, _) = Links::read(data.path());
         assert!(!data.path().join("repositories").exists(), "no clone made");
-        assert_eq!(
-            drives(&config, &links),
-            [drive("drv-a", &["agentplot/flume"])]
-        );
+        assert_eq!(drives(&config), [drive("drv-a", &["agentplot/flume"])]);
     }
 
     /// A registered repository is not given: `home`, naming `drv-a`, keeps
@@ -239,7 +325,6 @@ mod tests {
     /// gives `drv-a` with `example/crew` alone.
     #[test]
     fn a_registered_repository_is_not_given() {
-        let data = tempfile::tempdir().expect("a data directory");
         let accounts = tempfile::tempdir().expect("an accounts folder");
         crate::attached::attach_registered(
             accounts.path(),
@@ -247,25 +332,22 @@ mod tests {
             &[("drv-a", None)],
             &[("drv-a", &["example/crew", "agentplot/flume"])],
         );
-        let (links, _) = Links::read(data.path());
-        let config = crate::registered::over(
-            config(
-                "[accounts.own.drives.home]\n\
-                 repositories = [\"example/crew\"]\n\
-                 cloud_id = \"drv-a\"\n",
-            ),
-            &crate::registered::read(accounts.path()),
+        let config = over(
+            "[accounts.own.drives.home]\n\
+             repositories = [\"example/crew\"]\n\
+             cloud_id = \"drv-a\"\n",
+            accounts.path(),
         );
         let kept: Vec<String> = config.repositories().map(ToString::to_string).collect();
         assert_eq!(kept, ["example/crew", "agentplot/flume"]);
-        assert_eq!(drives(&config, &links), [drive("drv-a", &["example/crew"])]);
+        assert_eq!(drives(&config), [drive("drv-a", &["example/crew"])]);
     }
 
     /// A drive of the attachments' own is not given: `drv-b`, which no
-    /// configured drive names, is kept as `fubar`, and nothing is given.
+    /// configured drive names or takes, is kept as `fubar`, and nothing is
+    /// given.
     #[test]
     fn a_drive_of_the_attachments_own_is_not_given() {
-        let data = tempfile::tempdir().expect("a data directory");
         let accounts = tempfile::tempdir().expect("an accounts folder");
         crate::attached::attach_registered(
             accounts.path(),
@@ -273,17 +355,14 @@ mod tests {
             &[("drv-b", Some("Fubar"))],
             &[("drv-b", &["example/openmob"])],
         );
-        let (links, _) = Links::read(data.path());
-        let config = crate::registered::over(
-            config(
-                "[accounts.own.drives.home]\n\
-                 repositories = [\"example/crew\"]\n",
-            ),
-            &crate::registered::read(accounts.path()),
+        let config = over(
+            "[accounts.own.drives.home]\n\
+             repositories = [\"example/crew\"]\n",
+            accounts.path(),
         );
         let names: Vec<&str> = config.drives().map(|drive| drive.name.as_str()).collect();
         assert_eq!(names, ["home", "fubar"]);
-        assert_eq!(drives(&config, &links), []);
+        assert_eq!(drives(&config), []);
     }
 
     /// A give of the test's: each ask's drives recorded, and each ask
