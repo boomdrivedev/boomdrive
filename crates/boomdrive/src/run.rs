@@ -31,6 +31,7 @@ use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
 use crate::pass::{Keeper, Keeping, Outcome};
 use crate::planes;
+use crate::registered::{self, Registered};
 use crate::report::{self, ReportFile};
 use crate::sluice::Sluice;
 use crate::terminal::Relays;
@@ -488,6 +489,8 @@ pub struct Runner {
     /// The give of the drives' repositories to flume host across the
     /// run's keeping passes.
     given: Mutex<Given>,
+    /// What the run's keeping passes last said of the registered layer.
+    registered_lines: registered::Lines,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
     ticker: Ticker,
@@ -681,6 +684,7 @@ impl Runner {
             links,
             links_unread,
             given: Mutex::new(Given::default()),
+            registered_lines: registered::Lines::default(),
             ticker,
             notices,
             waiting,
@@ -852,7 +856,8 @@ impl Runner {
 
     /// One keeping pass over the configuration the runner started with,
     /// saying how it read the local layer as a running runner's first
-    /// pass does, then, where it names a control plane, one control pass
+    /// pass does, the registered layer read over it after the links and
+    /// the give, then, where it names a control plane, one control pass
     /// of each part, side by side: failed where a git call of the keeping
     /// pass failed, or no part both pulled and reported, its control
     /// plane unopened among it. Each part's pass carries out every act,
@@ -867,8 +872,9 @@ impl Runner {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
         self.link(&self.config, say);
         self.give(&self.config, say);
+        let config = self.registered_saying(self.config.clone(), say);
         let kept = self.keeper.pass(
-            &self.config,
+            &config,
             &self.locks,
             &self.stop,
             &mut || false,
@@ -882,7 +888,6 @@ impl Runner {
             Some(Control { parts: Err(_), .. }) => Outcome::Failed,
             Some(_) => {
                 let mut parts = self.take_parts();
-                let config = self.config.clone();
                 let host = self.host().expect("a control plane named");
                 let reported = thread::scope(|scope| {
                     let passes: Vec<_> = parts
@@ -941,7 +946,9 @@ impl Runner {
     /// `fetch_interval` after the start of the one before, the
     /// configuration read again for each, its local layer over its
     /// managed one, and how it read the local layer said where that
-    /// differs from the last one said. A pass that cannot read it names
+    /// differs from the last one said; after the links and the give, the
+    /// registered layer is read over it, and its lines said once each
+    /// way. A pass that cannot read it names
     /// why and keeps nothing. Between passes, and between two
     /// repositories of a keeping pass, each landing it is told of is kept
     /// at once. Where the runner carries a control plane's work, each
@@ -1005,6 +1012,7 @@ impl Runner {
                             this.ticker.read(&config.inboxes);
                             this.link(&config, say);
                             this.give(&config, say);
+                            let config = this.registered_saying(config, say);
                             this.keeper.pass(
                                 &config,
                                 &this.locks,
@@ -1102,6 +1110,17 @@ impl Runner {
         );
     }
 
+    /// `config` with the registered layer read over it, as each
+    /// `host.toml` stands now, after the links and the give, saying the
+    /// layer's lines once each way across the run's keeping passes
+    /// (a-connected-host-clones-each-repository-registered-to-its-drives).
+    fn registered_saying(&self, config: Config, say: Say<'_>) -> Config {
+        let (config, registered) = over(config, &self.attachments, &self.links);
+        self.registered_lines
+            .pass(&config, &registered, &mut |line| say(line));
+        config
+    }
+
     /// The configuration as it stands, both its layers read again.
     fn read(&self) -> Result<Config, String> {
         config::read_layers(&self.file, &self.local, &self.home)
@@ -1125,11 +1144,13 @@ impl Runner {
     }
 
     /// Keeps `address` at once, told of a landing on it, against the
-    /// configuration as it stands: read again, so a repository dropped
-    /// since the last pass is never fetched. It is kept under its lock.
+    /// configuration as it stands: read again, the registered layer over
+    /// it, so a repository dropped since the last pass is never fetched
+    /// and a registered one is. It is kept under its lock.
     fn landed(&self, address: &Address, say: Say<'_>) {
         match self.read() {
             Ok(config) => {
+                let (config, _) = over(config, &self.attachments, &self.links);
                 self.keeper
                     .keep_one(&config, &self.locks, address, &mut |line| say(line));
             }
@@ -1138,6 +1159,15 @@ impl Runner {
             )),
         }
     }
+}
+
+/// `config` with the registered layer of `attachments`, read now, over it,
+/// each configured drive's link among `links`, and the layer as it was
+/// read; nothing is said of it.
+fn over(config: Config, attachments: &Attachments, links: &Links) -> (Config, Registered) {
+    let registered = attachments.registered();
+    let config = registered::over(config, &registered, &links.linked());
+    (config, registered)
 }
 
 /// The line saying how the local layer, the file `file`, was read: taken,
@@ -1174,6 +1204,14 @@ fn local_line(file: &Path, read: &LocalLayer) -> String {
 }
 
 impl Host<'_> {
+    /// The configuration as it stands, both its layers read again, with
+    /// the registered layer read over it as each `host.toml` stands now,
+    /// so a control pass finds a registered repository's clone and drive.
+    fn read(&self) -> Result<Config, String> {
+        config::read_layers(self.file, self.local, self.home)
+            .map(|config| over(config, self.attachments, self.links).0)
+    }
+
     /// The runner's pause: waits `wait` on the edge's clock, or until the
     /// runner stops, and says whether it is still running.
     fn pause(&self, wait: Duration) -> bool {
@@ -1211,7 +1249,7 @@ impl Host<'_> {
                     match bell.wait(self.edge, due) {
                         Rang::Stopped => break,
                         Rang::Answered => {
-                            let read = config::read_layers(self.file, self.local, self.home);
+                            let read = self.read();
                             self.carry(
                                 part,
                                 read,
@@ -1227,7 +1265,7 @@ impl Host<'_> {
                         Rang::Due => {
                             let began = self.edge.now();
                             bell.begin_pass();
-                            let read = config::read_layers(self.file, self.local, self.home);
+                            let read = self.read();
                             let poll_interval = self.poll_interval;
                             let passed = self.carry(
                                 part,
@@ -1250,7 +1288,7 @@ impl Host<'_> {
                     }
                 }
                 if !underway.idle() {
-                    let read = config::read_layers(self.file, self.local, self.home);
+                    let read = self.read();
                     self.carry(
                         part,
                         read,

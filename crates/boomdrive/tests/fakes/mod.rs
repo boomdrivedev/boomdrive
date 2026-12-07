@@ -2229,6 +2229,45 @@ pub fn attach(accounts: &Path, account: &str, drives: &[&str]) {
 /// naming each drive of `drives` by its id with its name, where it has
 /// one.
 pub fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
+    attach_with(accounts, account, drives, toml::Table::new());
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach_named`] writes
+/// it, whose `registered_repositories` gives each drive id of
+/// `registered` its array of addresses, as flume host writes the table
+/// (a-connected-host-clones-each-repository-registered-to-its-drives).
+pub fn attach_registered(
+    accounts: &Path,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    registered: &[(&str, &[&str])],
+) {
+    let table: toml::Table = registered
+        .iter()
+        .map(|(id, addresses)| {
+            let addresses = addresses
+                .iter()
+                .map(|address| toml::Value::from(*address))
+                .collect();
+            ((*id).to_string(), toml::Value::Array(addresses))
+        })
+        .collect();
+    let mut tools = toml::Table::new();
+    tools.insert(
+        "registered_repositories".to_string(),
+        toml::Value::Table(table),
+    );
+    attach_with(accounts, account, drives, tools);
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach_named`] writes
+/// it, holding `tools` beside weir's keys.
+pub fn attach_with(
+    accounts: &Path,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    tools: toml::Table,
+) {
     let folder = accounts.join(account);
     fs::create_dir_all(&folder).expect("the account's folder");
     let attachment = weir_attach::Attachment {
@@ -2242,7 +2281,7 @@ pub fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str
                 name: name.map(str::to_string),
             })
             .collect(),
-        tools: toml::Table::new(),
+        tools,
     };
     weir_attach::write_attachment(&folder.join("host.toml"), &attachment)
         .expect("host.toml written");
