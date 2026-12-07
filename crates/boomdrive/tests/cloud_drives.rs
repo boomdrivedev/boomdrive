@@ -15,7 +15,7 @@ use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{self, Between, Keeper};
 use boomdrive::run::{Edge, Runner, Stopper};
-use fakes::{attach_named, StubHost};
+use fakes::{attach_named, attach_registered, StubHost};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::ffi::OsString;
@@ -23,7 +23,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, Receiver};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use tempfile::TempDir;
@@ -56,6 +56,59 @@ impl Keeper for Quiet {
         _: Between<'_>,
         _: &mut dyn FnMut(String),
     ) -> pass::Outcome {
+        pass::Outcome::Kept
+    }
+
+    fn keep_one(
+        &self,
+        _: &Config,
+        _: &Locks,
+        _: &Address,
+        _: &mut dyn FnMut(String),
+    ) -> pass::Outcome {
+        pass::Outcome::Kept
+    }
+}
+
+/// A keeper that keeps nothing, recording each keeping pass's drives,
+/// each by its name with the repositories it keeps, as written.
+#[derive(Clone, Default)]
+struct Recording(Arc<Mutex<Vec<Vec<(String, Vec<String>)>>>>);
+
+impl Recording {
+    /// Each keeping pass's drives, in turn.
+    fn passes(&self) -> Vec<Vec<(String, Vec<String>)>> {
+        self.0.lock().expect("the passes").clone()
+    }
+}
+
+impl Keeper for Recording {
+    fn ready(&self) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn found(&self) -> std::io::Result<Vec<Found>> {
+        Ok(Vec::new())
+    }
+
+    fn pass(
+        &self,
+        config: &Config,
+        _: &Locks,
+        _: &AtomicBool,
+        _: Between<'_>,
+        _: &mut dyn FnMut(String),
+    ) -> pass::Outcome {
+        let drives = config
+            .drives()
+            .map(|drive| {
+                (
+                    drive.name.clone(),
+                    drive.kept().map(ToString::to_string).collect(),
+                )
+            })
+            .collect();
+        self.0.lock().expect("the passes").push(drives);
         pass::Outcome::Kept
     }
 
@@ -111,12 +164,16 @@ impl Home {
     /// A runner started over the home, on `edge`, its keeper keeping
     /// nothing, reading the home's accounts folder.
     fn runner(&self, edge: Edge) -> Runner {
+        self.runner_keeping(edge, Box::new(Quiet))
+    }
+
+    /// A runner started over the home, on `edge`, its keeper `keeper`,
+    /// reading the home's accounts folder.
+    fn runner_keeping(&self, edge: Edge, keeper: Box<dyn Keeper>) -> Runner {
         let root = self.dir.path().to_path_buf();
         let var = move |name: &str| (name == "HOME").then(|| OsString::from(&root));
-        let mut runner = Runner::start_with(None, var, Git::default(), edge, |_, _, _, _| {
-            Box::new(Quiet)
-        })
-        .expect("the runner starts");
+        let mut runner = Runner::start_with(None, var, Git::default(), edge, |_, _, _, _| keeper)
+            .expect("the runner starts");
         runner.attachments(self.accounts());
         runner
     }
@@ -444,4 +501,73 @@ fn nothing_of_flumes_is_written() {
         configuration
     );
     assert_eq!(listing(&state), states);
+}
+
+/// A registered repository is not given: the drive `home` says
+/// `cloud_id = "drv-a"` and keeps `example/crew`, and `host.toml`
+/// registers `example/crew` and `agentplot/flume` to `drv-a`; the stub
+/// flume host is given `drv-a` with `example/crew` alone, and the runner
+/// keeps both.
+#[test]
+fn a_registered_repository_is_not_given() {
+    let home = Home::new(
+        "[accounts.own.drives.home]\n\
+         repositories = [\"example/crew\"]\n\
+         cloud_id = \"drv-a\"\n",
+    );
+    attach_registered(
+        &home.accounts(),
+        "acct-1",
+        &[("drv-a", Some("Home"))],
+        &[("drv-a", &["agentplot/flume", "example/crew"])],
+    );
+    let recording = Recording::default();
+    let (_runtime, edge) = paused();
+    let host = StubHost::new(home.dir.path());
+    let mut runner = home.runner_keeping(edge, Box::new(recording.clone()));
+    runner.flume_socket(host.socket.clone());
+    once(&mut runner);
+
+    assert_eq!(host.given(), [json!({"drv-a": ["example/crew"]})]);
+    assert_eq!(
+        recording.passes(),
+        [vec![(
+            "home".to_string(),
+            vec!["example/crew".to_string(), "agentplot/flume".to_string()]
+        )]]
+    );
+}
+
+/// A drive of the attachments' own is not given: the configuration names
+/// no `cloud_id` and no drive is linked, and `host.toml` names `drv-b` as
+/// `Fubar` and registers `example/openmob` to it; the runner keeps
+/// `example/openmob` in the drive `fubar`, and asks flume host nothing.
+#[test]
+fn a_drive_of_the_attachments_own_is_not_given() {
+    let home = Home::new(
+        "[accounts.own.drives.home]\n\
+         repositories = [\"example/crew\"]\n",
+    );
+    attach_registered(
+        &home.accounts(),
+        "acct-1",
+        &[("drv-b", Some("Fubar"))],
+        &[("drv-b", &["example/openmob"])],
+    );
+    let recording = Recording::default();
+    let (_runtime, edge) = paused();
+    let host = StubHost::new(home.dir.path());
+    let mut runner = home.runner_keeping(edge, Box::new(recording.clone()));
+    runner.flume_socket(host.socket.clone());
+    let lines = once(&mut runner);
+
+    assert_eq!(host.asks(), [] as [String; 0], "{lines:#?}");
+    assert_eq!(
+        recording.passes(),
+        [vec![
+            ("home".to_string(), vec!["example/crew".to_string()]),
+            ("fubar".to_string(), vec!["example/openmob".to_string()]),
+        ]]
+    );
+    assert!(!home.data().join("drive-links.json").exists(), "no link");
 }
