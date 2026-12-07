@@ -30,17 +30,7 @@
 # links the plugins alone: the user is the set's,
 # `services.boomdrive.user`, who does not linger, and no unit is
 # declared; where such a step runs and no user is named, evaluation
-# fails, naming it. Beside `user`, the module declares `dataDir`, the
-# runner's data folder by the runner's own rule (data-dir.nix) from that
-# user's home and the unit's own `XDG_DATA_HOME`, and clones.nix declares
-# `cloneDirs`, each kept repository's clone folder in it: each read-only,
-# read wherever a host names the folder or a clone's, and set by none.
-# With crew's module on, the module gives crew's kept repositories,
-# `services.crew.settings.repositories`, one entry for each address of
-# `cloneDirs`, its `dir` the clone's folder and its `checkout` the
-# runner's view under that user's home (kept.nix), at the module's own
-# priority, so a host writes none
-# (the-module-gives-each-tool-the-settings-the-set-knows). Where
+# fails, naming it. Where
 # `services.boomdrive.claude-code.telemetry` names a collector, `/etc`
 # holds Claude Code's managed telemetry document, claude-code.nix's,
 # which every Claude Code session on the host reads
@@ -67,8 +57,6 @@ let
   cfg = config.services.boomdrive;
   render = import ./toml.nix { inherit lib; };
   inherit (import ./accounts.nix { inherit lib; }) fileOf;
-  dataDirOf = import ./data-dir.nix { inherit lib; };
-  keptOf = import ./kept.nix { inherit lib; };
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
   caches = import ./caches.nix { inherit lib; };
@@ -161,7 +149,6 @@ in
     (import ./apps.nix { inherit packages; })
     (import ./millpond.nix { inherit packages; })
     ./drives.nix
-    ./clones.nix
     ./sources.nix
     ./crew-drives.nix
     ./collector.nix
@@ -177,37 +164,6 @@ in
     type = lib.types.str;
     example = "alice";
     description = "The user the set is set up for, with the runner or without: the one whose systemd user manager runs the runner, and who lingers, where `services.boomdrive.enable` is on, and as whom herdr's plugins are linked wherever `services.boomdrive.herdr.enable` is on. Without the runner, nothing else runs as that user.";
-  };
-
-  # The unit's own XDG_DATA_HOME, or null where the unit has none or the
-  # runner is not enabled; the user's manager gives the unit HOME, the
-  # user's home.
-  options.services.boomdrive.dataDir = lib.mkOption {
-    type = lib.types.path;
-    readOnly = true;
-    default = dataDirOf {
-      inherit home;
-      dataHome = config.systemd.user.services.boomdrive.environment.XDG_DATA_HOME or null;
-    };
-    defaultText = lib.literalMD ''
-      `$XDG_DATA_HOME/boomdrive` where the runner's unit is given an absolute
-      `XDG_DATA_HOME` in `systemd.user.services.boomdrive.environment`, else
-      `.local/share/boomdrive` under the home of `services.boomdrive.user`,
-      `users.users.''${config.services.boomdrive.user}.home`
-    '';
-    description = ''
-      The runner's data folder, where it keeps its clones, its lock and its
-      report, by the runner's own rule: `$XDG_DATA_HOME/boomdrive` where the
-      unit's own environment gives an absolute `XDG_DATA_HOME`, else
-      `~/.local/share/boomdrive` under the home of `services.boomdrive.user`.
-      It is read-only: a host reads it wherever it names the folder, a
-      clone's folder in it being `services.boomdrive.cloneDirs`'s, and sets
-      it nowhere. An `XDG_DATA_HOME` the unit takes
-      from outside its declaration, such as the user manager's
-      `environment.d`, is not seen: a host that moves the runner's data
-      gives the unit its own `XDG_DATA_HOME` in
-      `systemd.user.services.boomdrive.environment`.
-    '';
   };
 
   config = lib.mkMerge [
@@ -297,17 +253,6 @@ in
           };
         };
       };
-
-      # crew's kept repositories, where crew's module is on and the runner
-      # keeps a repository
-      # (the-module-gives-each-tool-the-settings-the-set-knows).
-      services.crew.settings.repositories =
-        lib.mkIf (config.services.crew.enable && cfg.cloneDirs != { })
-          (keptOf {
-            inherit (cfg) cloneDirs;
-            inherit home;
-            root = cfg.settings.repository_root;
-          });
 
       users.users.${user}.linger = true;
 

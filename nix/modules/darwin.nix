@@ -26,17 +26,7 @@
 # tools the host installs into every Claude Code home of Flume's accounts
 # and the default home by Claude Code's own commands
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
-# Beside `logFile`, the agent's log, the module declares `dataDir`, the
-# runner's data folder by the runner's own rule (data-dir.nix) from the
-# primary user's home and the agent's own `XDG_DATA_HOME`, and clones.nix
-# declares `cloneDirs`, each kept repository's clone folder in it: each
-# read-only, read wherever a host names the folder or a clone's, and set
-# by none. With crew's module on, the module gives crew's kept
-# repositories, `services.crew.settings.repositories`, one entry for each
-# address of `cloneDirs`, its `dir` the clone's folder and its `checkout`
-# the runner's view under the primary user's home (kept.nix), at the
-# module's own priority, so a host writes none
-# (the-module-gives-each-tool-the-settings-the-set-knows). Each activation
+# Beside it the module declares `logFile`, the agent's log. Each activation
 # of a system that imports the module runs, as root and before the user's
 # steps, activate.sh's `managed` on Claude Code's managed telemetry
 # document, claude-code.nix's: where the runner is on and
@@ -72,8 +62,6 @@ let
   cfg = config.services.boomdrive;
   render = import ./toml.nix { inherit lib; };
   inherit (import ./accounts.nix { inherit lib; }) fileOf;
-  dataDirOf = import ./data-dir.nix { inherit lib; };
-  keptOf = import ./kept.nix { inherit lib; };
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
   caches = import ./caches.nix { inherit lib; };
@@ -175,7 +163,6 @@ in
     (import ./apps.nix { inherit packages; })
     (import ./millpond.nix { inherit packages; })
     ./drives.nix
-    ./clones.nix
     ./sources.nix
     ./crew-drives.nix
     ./collector.nix
@@ -197,36 +184,6 @@ in
     description = "The file the agent's standard output and standard error go to.";
   };
 
-  # The agent's own XDG_DATA_HOME, or null where the agent has none or
-  # the runner is not enabled.
-  options.services.boomdrive.dataDir = lib.mkOption {
-    type = lib.types.path;
-    readOnly = true;
-    default = dataDirOf {
-      inherit home;
-      dataHome =
-        config.launchd.user.agents.boomdrive.serviceConfig.EnvironmentVariables.XDG_DATA_HOME or null;
-    };
-    defaultText = lib.literalMD ''
-      `$XDG_DATA_HOME/boomdrive` where the runner's agent is given an absolute
-      `XDG_DATA_HOME` in `launchd.user.agents.boomdrive.serviceConfig.EnvironmentVariables`,
-      else `.local/share/boomdrive` under the primary user's home,
-      `users.users.''${config.system.primaryUser}.home`
-    '';
-    description = ''
-      The runner's data folder, where it keeps its clones, its lock and its
-      report, by the runner's own rule: `$XDG_DATA_HOME/boomdrive` where the
-      agent's own environment gives an absolute `XDG_DATA_HOME`, else
-      `~/.local/share/boomdrive` under the primary user's home. It is
-      read-only: a host reads it wherever it names the folder, a clone's
-      folder in it being `services.boomdrive.cloneDirs`'s, and sets it
-      nowhere. An `XDG_DATA_HOME` the agent takes from
-      outside its declaration, such as launchd's user domain, is not seen:
-      a host that moves the runner's data gives the agent its own
-      `XDG_DATA_HOME` in `launchd.user.agents.boomdrive.serviceConfig.EnvironmentVariables`.
-    '';
-  };
-
   config = lib.mkMerge [
     # Run as root, before the user's steps, whether or not the runner is
     # on, one step for each document: a failure says why and stops nothing
@@ -246,17 +203,6 @@ in
 
     (lib.mkIf cfg.enable {
       environment.systemPackages = [ cfg.package ];
-
-      # crew's kept repositories, where crew's module is on and the runner
-      # keeps a repository
-      # (the-module-gives-each-tool-the-settings-the-set-knows).
-      services.crew.settings.repositories =
-        lib.mkIf (config.services.crew.enable && cfg.cloneDirs != { })
-          (keptOf {
-            inherit (cfg) cloneDirs;
-            inherit home;
-            root = cfg.settings.repository_root;
-          });
 
       launchd.user.agents.boomdrive = {
         # The line waits for /nix/store, so an agent loaded at boot before
