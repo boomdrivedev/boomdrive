@@ -1,35 +1,30 @@
-# The apps the Boomdrive module installs with the runner, which no tool's
+# The apps the Boomdrive module installs with the set's switch, which no tool's
 # own module installs, and its own options for them: herdr and the
 # plugins its activation links, Ghostty and the Boomdrive launcher, since
 # neither herdr nor Ghostty gives a nix-darwin or NixOS module, and the
-# launcher is this flake's. worktrunk's `wt`, which crew and sluice's
-# worktree driver call, is installed the same way, since worktrunk gives
+# launcher is this flake's. worktrunk's `wt`, which sluice's worktree
+# driver calls, is installed the same way, since worktrunk gives
 # no nix-darwin or NixOS module either. Each package is the set's for the
 # host's system by default, so it is the path the family's cache holds
 # whatever nixpkgs the host runs
 # (the-set-reaches-a-host-from-the-familys-cache); a host's own replaces
 # it, and `null` installs none. Each is turned on by a switch of its own,
-# `services.boomdrive.<tool>.enable`, which the runner's turns on by
+# `services.boomdrive.<tool>.enable`, which the set's switch turns on by
 # default, and goes in the system profile wherever its switch is on, with
-# the runner or without, so a host without the runner takes the ones it
-# turns on and nothing else (each-tool-of-the-set-has-a-switch-of-its-own).
+# the set's switch or without, so a host without the set's switch takes
+# the ones it turns on and nothing else
+# (each-tool-of-the-set-has-a-switch-of-its-own).
 # The plugins are linked by the platform's activation, darwin.nix's and
 # nixos.nix's, with herdr's own command. Where herdr is turned on, Flume's
 # module is told herdr, its `host.multiplexer`, and where Ghostty is,
 # Ghostty, its `host.terminal_app`, each by default, so a host's own wins,
-# with the runner or without, and whether or not the host keeps the set's
-# herdr and Ghostty. portless, which gives each worktree's dev server a
-# `.localhost` address and whose routes crew's board reads, is installed
-# the same way, since it gives no nix-darwin or NixOS module; the modules
-# start no proxy of it and trust no certificate authority of it, which
-# are the person's. The plugins' default is the set's plugin of each tool
+# with the set's switch or without, and whether or not the host keeps the set's
+# herdr and Ghostty. The plugins' default is the set's plugin of each tool
 # the set installs, each only beside the set's own build of it: Flume's,
-# sluice's and timber's, then crew's companions' herdr plugins, Pending
-# You for Herdr and Annotate, which companions.nix installs the tools of,
-# each where its tool is on, with the runner or without
-# (plugins-come-from-the-tools-flake). timber, which delivers what the
+# sluice's and timber's, each where its tool is on, with the set's switch or
+# without (plugins-come-from-the-tools-flake). timber, which delivers what the
 # merge queue lands, comes by its own module, which flake.nix imports and
-# tools.nix turns on with the runner, whether or not crew is on; its herdr
+# tools.nix turns on with the set's switch; its herdr
 # plugin is linked here with Flume's and sluice's, and the modules write
 # no file of timber's and start no `timber serve`, which is timber's own.
 # Rex, the other terminal Flume carries a profile for and drives from the
@@ -38,51 +33,22 @@
 # server as a service, is not taken, and nix-darwin has none. The modules
 # name Rex in no setting of Flume's, whose terminal stays the host's to
 # choose, write no file of Rex's and start no server of it
-# (each-tool-of-the-set-has-a-switch-of-its-own). With the runner, the
-# launcher is the set's made, by its override, for each drive of this
-# host, in the order of the drives' names, and without it the set's own,
-# `Default stream` alone, since a drive gives Flume its stream only with
-# the runner: each entry is the drive's name and its stream's own session,
-# the `session` Flume's settings name for the stream, else the stream's
-# name, so the override is made with the set's own nixpkgs and its
+# (each-tool-of-the-set-has-a-switch-of-its-own). The launcher is the
+# set's own, `Default stream` alone, since the set holds no drive to make
+# an entry for (a-host-has-no-runner); a host makes its own entries by the
+# set's launcher's override, made with the set's own nixpkgs, so its
 # compiled menu is the set's
 # (the-set-reaches-a-host-from-the-familys-cache).
 { packages }:
 {
   config,
   lib,
-  options,
   pkgs,
   ...
 }:
 let
   inherit (lib) mkOption types;
   cfg = config.services.boomdrive;
-  inherit (import ./accounts.nix { inherit lib; }) drivesOf hereOf;
-
-  # This host, as crew names it, whether or not crew is on; null where it
-  # is not set, as drives.nix reads it.
-  host = if options.services.crew.host.isDefined then config.services.crew.host else null;
-
-  # A drive's stream's own session, as Flume names it: its `session` in
-  # Flume's settings where that is set, else the stream's name.
-  streams = config.services.flume.settings.streams or null;
-  sessionOf =
-    drive:
-    let
-      named = if streams == null then null else streams.${drive.stream.name}.session or null;
-    in
-    if named == null then drive.stream.name else named;
-
-  # The launcher's entries: each drive of this host, in the order of the
-  # drives' names, which are given once on the host.
-  entries = lib.sort (a: b: a.drive < b.drive) (
-    map (drive: {
-      drive = drive.name;
-      session = sessionOf drive;
-    }) (hereOf host (drivesOf cfg.accounts))
-  );
-
   set = import ./set.nix {
     inherit lib packages;
     inherit (pkgs.stdenv.hostPlatform) system;
@@ -102,13 +68,11 @@ let
     };
 
   # Whether the set installs a tool of its own module, `name`, as its own
-  # build: the tool's module on with the set's package; and a companion of
-  # the Boomdrive module's, its switch on with the set's package.
+  # build: the tool's module on with the set's package.
   tools = name: config.services.${name}.enable && config.services.${name}.package == set.${name};
-  companions = name: package: cfg.${name}.enable && cfg.${name}.package == set.${package};
 
-  # A tool's switch, on by default with the runner, a host's own value
-  # winning, with the runner or without
+  # A tool's switch, on by default with the set's switch, a host's own value
+  # winning, with the set's switch or without
   # (each-tool-of-the-set-has-a-switch-of-its-own).
   switch =
     what:
@@ -116,7 +80,7 @@ let
       type = types.bool;
       default = cfg.enable;
       defaultText = lib.literalExpression "config.services.boomdrive.enable";
-      description = "Whether to install ${what}, its `package`, with the runner or without: on by default where `services.boomdrive.enable` is, so a host without the runner turns it on here, and off installs none of it.";
+      description = "Whether to install ${what}, its `package`, with the set's switch or without: on by default where `services.boomdrive.enable` is, so a host without the set's switch turns it on here, and off installs none of it.";
     };
 
   # A tool's package in the system profile where its switch is on and the
@@ -141,22 +105,17 @@ in
         default =
           lib.optional (tools "flume") set.flume-herdr-plugin
           ++ lib.optional (tools "sluice") set.sluice-herdr-plugin
-          ++ lib.optional (tools "timber") set.timber-herdr-plugin
-          ++ lib.optional (companions "pendingyou" "pendingyou") set.pendingyou-herdr-plugin
-          ++ lib.optional (companions "plannotator-tui" "plannotator-tui") set.plannotator-herdr-plugin;
+          ++ lib.optional (tools "timber") set.timber-herdr-plugin;
         defaultText = lib.literalExpression ''
           let
             set = boomdrive.packages.''${pkgs.stdenv.hostPlatform.system};
             tool = name: config.services.''${name}.enable && config.services.''${name}.package == set.''${name};
-            companion = name: config.services.boomdrive.''${name}.enable && config.services.boomdrive.''${name}.package == set.''${name};
           in
           lib.optional (tool "flume") set.flume-herdr-plugin
           ++ lib.optional (tool "sluice") set.sluice-herdr-plugin
           ++ lib.optional (tool "timber") set.timber-herdr-plugin
-          ++ lib.optional (companion "pendingyou") set.pendingyou-herdr-plugin
-          ++ lib.optional (companion "plannotator-tui") set.plannotator-herdr-plugin
         '';
-        description = "The herdr plugins each activation links, in order, with herdr's own `herdr plugin link`, as the set's user, wherever `services.boomdrive.herdr.enable` is on, with the runner or without. By default, the set's plugin of each tool the set installs, each only beside the set's own build of it: Flume's, sluice's and timber's where that tool's module is on with the set's package, then Pending You for Herdr where `services.boomdrive.pendingyou.enable` is on with the set's Pending You, and Annotate where `services.boomdrive.plannotator-tui.enable` is on with the set's plannotator-tui. A host that runs its own build of a tool and wants its pane lists its own build's plugin here, and a list given is linked as given. A relink enables a plugin the person disabled, so a host that wants one off leaves it out; one left out stays linked until `herdr plugin unlink`.";
+        description = "The herdr plugins each activation links, in order, with herdr's own `herdr plugin link`, as the set's user, wherever `services.boomdrive.herdr.enable` is on, with the set's switch or without. By default, the set's plugin of each tool the set installs, each only beside the set's own build of it: Flume's, sluice's and timber's where that tool's module is on with the set's package. A host that runs its own build of a tool and wants its pane lists its own build's plugin here, and a list given is linked as given. A relink enables a plugin the person disabled, so a host that wants one off leaves it out; one left out stays linked until `herdr plugin unlink`.";
       };
     };
     rex = {
@@ -169,19 +128,15 @@ in
     };
     worktrunk = {
       enable = switch "worktrunk";
-      package = installed "worktrunk" "worktrunk's `wt`, which crew and sluice's worktree driver call, installed where `services.boomdrive.worktrunk.enable` is on; a host's own replaces it, and `null` installs none.";
+      package = installed "worktrunk" "worktrunk's `wt`, which sluice's worktree driver calls, installed where `services.boomdrive.worktrunk.enable` is on; a host's own replaces it, and `null` installs none.";
     };
     launcher.enable = switch "the Boomdrive launcher";
     launcher.package = mkOption {
       type = types.nullOr types.package;
-      # A drive gives Flume its stream only with the runner (drives.nix), so
-      # without it the launcher holds no drive.
-      default = set.boomdrive-launcher.override { drives = if cfg.enable then entries else [ ]; };
-      defaultText = lib.literalExpression "boomdrive.packages.\${pkgs.stdenv.hostPlatform.system}.boomdrive-launcher.override { drives = <each drive of this host where config.services.boomdrive.enable is on, else none>; }";
-      description = "The Boomdrive launcher, which runs `flume open`: `Boomdrive` in /Applications/Nix Apps on macOS, a menu-bar app, and the desktop's applications on Linux, installed where `services.boomdrive.launcher.enable` is on. By default it is the set's made for this host's drives: each drive of this host, in the order of the drives' names, is an entry opening its stream's own session, the stream's `session` in Flume's settings, else the stream's name, beside `Default stream`; a drive of another machine has none. Without the runner, where no drive gives Flume a stream, it is the set's own, `Default stream` alone. A host's own replaces it, installed as given, and `null` installs none.";
+      default = set.boomdrive-launcher;
+      defaultText = setText "boomdrive-launcher";
+      description = "The Boomdrive launcher, which runs `flume open`: `Boomdrive` in /Applications/Nix Apps on macOS, a menu-bar app, and the desktop's applications on Linux, installed where `services.boomdrive.launcher.enable` is on. By default it is the set's own, with the one entry `Default stream`. A host makes its own entries by the set's launcher's override, `boomdrive.packages.\${pkgs.stdenv.hostPlatform.system}.boomdrive-launcher.override { drives = [ { drive = \"home\"; session = \"home\"; } ]; }`, given here; a host's own replaces it, installed as given, and `null` installs none.";
     };
-    portless.enable = switch "portless";
-    portless.package = installed "portless" "portless, which gives each worktree's dev server a `.localhost` address and whose routes crew's board reads, installed where `services.boomdrive.portless.enable` is on; a host's own replaces it, and `null` installs none. Its proxy and the trust of its certificate authority are the person's: `portless service install` or a first `portless run` at a terminal, and `portless trust`.";
   };
 
   # Each tool's install reads its own switch
@@ -192,10 +147,9 @@ in
     (installing "ghostty")
     (installing "worktrunk")
     (installing "launcher")
-    (installing "portless")
 
     # Flume's terminal and window, each where its tool is turned on, with
-    # the runner or without. `terminal` is the word a host wrote before for
+    # the set's switch or without. `terminal` is the word a host wrote before for
     # `multiplexer`, which Flume reads as it and refuses beside it, so where
     # the host gives it no `multiplexer` is set. Flume's module declares no
     # `terminal`, so the condition reads no definition it guards.

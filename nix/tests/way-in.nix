@@ -208,19 +208,13 @@ let
         (shell.shellHook or null) == hookText
       ) "devShells.${system}.default's hook is not nix/shell-hook.sh";
   shellTools = [
-    "boomdrive"
     "flume"
     "sluice"
-    "crew"
     "timber"
     "boom"
     "herdr"
     "rex"
-    "portless"
     "worktrunk"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
   ];
 in
 {

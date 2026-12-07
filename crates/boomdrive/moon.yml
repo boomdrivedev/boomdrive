@@ -24,20 +24,14 @@ tasks:
     options: {runFromWorkspaceRoot: true}
   # The set's tests (tests/family.rs) run the programs the devenv shell
   # gives by their paths, made from flake.lock's inputs, so the lock and
-  # the paths are inputs too; nix/tests/files holds the files the flake's
-  # modules render, which the runner's tests read,
-  # nix/tests/data-dirs.json the table of the data folders the modules
-  # name, which the runner's own rule is held to,
-  # nix/tests/clone-dirs.json the table of the clone folders the modules
-  # name, which the runner's own `clone::container` is held to,
-  # nix/tests/view-dirs.json the table of the views the modules give crew,
-  # which the runner's own `config::view_path` is held to; tests/rules.rs
+  # the paths are inputs too; nix/tests/files holds setup.toml, the file
+  # of one drive under crew, which tests/setup.rs reads; tests/rules.rs
   # reads every project's moon.yml, the workspace's list of them and
   # sluice's policy, .config/sluice.toml. It is a script, so it takes
   # no argument after `--` and always runs the whole suite.
   test:
     script: 'cargo nextest run -p boomdrive'
-    inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml', '/flake.lock', '/nix/tests/files/**/*', '/nix/tests/data-dirs.json', '/nix/tests/clone-dirs.json', '/nix/tests/view-dirs.json', '/.moon/workspace.yml', '/moon.yml', '/nix/moon.yml', '/site/moon.yml', '/models/moon.yml', '/.config/sluice.toml', '$BOOMDRIVE_SET_FLUME', '$BOOMDRIVE_SET_SLUICE']
+    inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml', '/flake.lock', '/nix/tests/files/**/*', '/.moon/workspace.yml', '/moon.yml', '/nix/moon.yml', '/site/moon.yml', '/models/moon.yml', '/.config/sluice.toml', '$BOOMDRIVE_SET_FLUME', '$BOOMDRIVE_SET_SLUICE']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # No layer, never cached and never run in CI: it runs the tests named

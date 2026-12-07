@@ -14,19 +14,6 @@ let
   box = boot.nodes.box;
   inherit (boot.config.node) pkgs;
   set = t.outputs.packages.aarch64-linux;
-  inherit (import ./settings.nix) crewModule;
-
-  # The runner's unit runs the set's runner with the module's file holding
-  # `text`, byte for byte, as nixos.nix reads it.
-  exec = box.systemd.user.services.boomdrive.serviceConfig.ExecStart;
-  runs =
-    text:
-    exec == lib.concatMapStringsSep " " builtins.toJSON [
-      "${set.boomdrive}/bin/boomdrive"
-      "run"
-      "--config"
-      (pkgs.writeText "boomdrive-config.toml" text).outPath
-    ];
   profile = map (p: p.outPath) box.environment.systemPackages;
   failures = map (a: a.message) (builtins.filter (a: !a.assertion) box.assertions);
 
@@ -109,9 +96,14 @@ let
         lib.concatStringsSep "${name}(" (lib.take (i + 1) (lib.splitString "${name}(" script))
       );
 
-  # The runner's unit in alice's manager, read as root.
-  isActive = "systemctl --user --machine=alice@.host is-active boomdrive.service";
-  restarts = "systemctl --user --machine=alice@.host show boomdrive.service --property=NRestarts";
+  # The set's units in alice's manager, Flume's resident and sluice's
+  # daemon, read as root.
+  units = [
+    "flume-host.service"
+    "sluice.service"
+  ];
+  isActive = unit: "systemctl --user --machine=alice@.host is-active ${unit}";
+  restartsOf = unit: "systemctl --user --machine=alice@.host show ${unit} --property=NRestarts";
   steps = {
     "multi-user.target" = callAt "wait_for_unit" [ "\"multi-user.target\"" ];
     "alice's Linger=yes" = callAt "wait_until_succeeds" [
@@ -120,45 +112,37 @@ let
     ];
     "alice's uid" = firstAt "box.succeed(\"id -u alice\")";
     "alice's user@<uid>.service" = callAt "wait_for_unit" [ "f\"user@{uid}.service\"" ];
-    "boomdrive.service in alice's manager" = callAt "wait_until_succeeds" [ isActive ];
+    "flume-host.service in alice's manager" = callAt "wait_until_succeeds" [
+      (isActive "flume-host.service")
+    ];
+    "sluice.service in alice's manager" = callAt "wait_until_succeeds" [ (isActive "sluice.service") ];
   };
   order = [
     "multi-user.target"
     "alice's Linger=yes"
     "alice's uid"
     "alice's user@<uid>.service"
-    "boomdrive.service in alice's manager"
+    "flume-host.service in alice's manager"
+    "sluice.service in alice's manager"
   ];
   login = "su -l alice";
   lastLogin = lastAt login;
 
-  # Each tool's answer: its program's `--version`, wt's for worktrunk,
-  # crew's `_release` and Rex's `version`, each holding the set's version
-  # of that tool.
+  # Each tool's answer: its program's `--version`, wt's for worktrunk, and
+  # Rex's `version`, each holding the set's version of that tool.
   tools = [
-    "boomdrive"
     "flume"
     "sluice"
-    "crew"
     "timber"
     "millpond"
     "herdr"
     "rex"
     "worktrunk"
     "ghostty"
-    "portless"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
   ];
   programOf = name: if name == "worktrunk" then "wt" else name;
   expected = map (name: {
-    command =
-      {
-        crew = "crew _release";
-        rex = "rex version";
-      }
-      .${name} or "${programOf name} --version";
+    command = if name == "rex" then "rex version" else "${programOf name} --version";
     version = heldOf name;
   }) tools;
   # The version a tool's answer holds: its package's, but millpond's,
@@ -179,15 +163,11 @@ let
     ]
     && builtins.elem set.${name}.outPath profile
   ) (builtins.attrNames set);
-  # A package's answer: its own program's `--version`, crew's `_release`
-  # or Rex's `version`, holding its version.
+  # A package's answer: its own program's `--version`, or Rex's
+  # `version`, holding its version.
   answerOf = name: {
     command =
-      {
-        crew = "crew _release";
-        rex = "rex version";
-      }
-      .${name} or "${set.${name}.meta.mainProgram or name} --version";
+      if name == "rex" then "rex version" else "${set.${name}.meta.mainProgram or name} --version";
     version = heldOf name;
   };
 
@@ -284,9 +264,7 @@ let
   findsAt = map (line: firstAt "\n${line}\n") (lib.init finds) ++ [
     (firstAt "\n    ${lib.last finds}\n        f\"alice's login shell finds claude")
   ];
-  # The wait for Flume's resident in alice's manager, and the launch of the
-  # place as alice in the box's repository.
-  flumeHost = "systemctl --user --machine=alice@.host is-active flume-host.service";
+  # The launch of the place as alice in the box's repository.
   launchLine = "launch = \"cd ~/boot/repo && flume launch --kind boot --name first --base main --kinds ${bare "${kindsFolder}"}/kinds.toml --recipient boot\"";
   launchAt = firstAt "\nbox.succeed(\"su -l alice -c \" + shlex.quote(launch))\n";
   # The script's reading of the place's stage from Flume's status, each
@@ -349,19 +327,13 @@ in
     ) "services.boomdrive.user is ${box.services.boomdrive.user}, not alice"
     ++ t.expect box.users.users.alice.isNormalUser "alice is not a normal user"
     ++ t.expect (box.users.users.alice.linger == true) "alice does not linger"
-    ++ t.expect box.services.crew.enable "the boot's machine does not enable services.crew"
+    ++ t.expect (!(box.services ? crew)) "the boot's machine declares services.crew"
     ++ t.expect (
-      box.services.crew.host == "host-a"
-    ) "services.crew.host is ${toString box.services.crew.host}, not host-a"
+      !builtins.elem set.boomdrive.outPath profile
+    ) "the boot's system profile holds the set's boomdrive"
     ++ t.expect (
-      lib.mapAttrs (_: d: { inherit (d) machine state; }) box.services.crew.settings.drives
-      == lib.mapAttrs (_: d: { inherit (d) machine state; }) crewModule.drives
-      && builtins.attrNames box.services.crew.settings.hosts == builtins.attrNames crewModule.hosts
-    ) "services.crew.settings is not nix/tests/settings.nix's crewModule"
-    ++ t.expect (
-      box.services.boomdrive.accounts == { }
-    ) "the boot's machine gives the runner accounts: ${builtins.toJSON box.services.boomdrive.accounts}"
-    ++ t.expect (runs (builtins.readFile ./files/empty.toml)) "the runner's file is not nix/tests/files/empty.toml's, with no control plane: ${exec}"
+      !lib.any (p: (p.pname or p.name or "") == "crew") box.environment.systemPackages
+    ) "the boot's system profile holds a crew"
     ++ t.expect (builtins.elem pkgs.git.outPath profile) "the system profile holds no git, the host's own";
 
   "Never on x86_64-linux" =
@@ -401,38 +373,46 @@ in
       ) "a wait of the script names no timeout=wait: (${call})"
     ) waits;
 
-  "The runner's unit from boot" =
+  "The set's units from boot" =
     lib.concatMap (step: t.expect (steps.${step} != null) "the script does not wait for ${step}") order
     ++ t.expect (inOrder (
       map (step: steps.${step}) order
     )) "the script does not wait for ${lib.concatStringsSep ", then " order}"
     ++ t.expect (firstAt login != null) "the script runs nothing as alice"
-    ++ t.expect (inOrder [
-      steps."boomdrive.service in alice's manager"
-      (firstAt login)
-    ]) "the script runs a command as alice before it has found boomdrive.service in alice's manager"
+    ++
+      t.expect
+        (inOrder [
+          steps."sluice.service in alice's manager"
+          (firstAt login)
+        ])
+        "the script runs a command as alice before it has found flume-host.service and sluice.service in alice's manager"
     ++ t.expect (
       firstAt "su " == firstAt login && firstAt "runuser" == null && firstAt "user=" == null
     ) "the script logs alice in other than by its answers' su -l alice";
 
-  "The runner stays up" =
+  "The set's units stay up" = lib.concatMap (
+    unit:
     t.expect
       (inOrder [
         lastLogin
         placeEnded
-        (lastAt "box.succeed(\"${isActive}\")")
+        (lastAt "box.succeed(\"${isActive unit}\")")
       ])
-      "the script does not find boomdrive.service active after the last command it runs as alice, the boot's place ended"
+      "the script does not find ${unit} active after the last command it runs as alice, the boot's place ended"
     ++
       t.expect
         (inOrder [
           lastLogin
           placeEnded
-          (lastAt restarts)
-          (lastAt "!= \"NRestarts=0\"")
-          (lastAt "raise Exception(f\"boomdrive.service has {restarts}")
+          (lastAt (restartsOf unit))
+          (lastAt "raise Exception(f\"${unit} has {restarts}, not NRestarts=0\")")
         ])
-        "the script does not fail where boomdrive.service has restarted after the last command it runs as alice, the boot's place ended";
+        "the script does not fail where ${unit} has restarted after the last command it runs as alice, the boot's place ended"
+  ) units;
+
+  "No runner's unit" = t.expect (
+    firstAt "boomdrive.service" == null
+  ) "the script names boomdrive.service";
 
   "Each tool's answer" =
     t.expect (
@@ -639,19 +619,12 @@ in
       "the script does not find, after the last tool's answer and before the launch, that alice's login shell resolves claude to her own claude, failing otherwise: no lines ${builtins.toJSON finds}";
 
   "The launch" =
-    t.expect (
-      callAt "wait_until_succeeds" [ flumeHost ] != null
-    ) "the script does not wait for flume-host.service active in alice's manager"
-    ++ t.expect (lib.elem launchLine lines) "the script does not launch the kind boot as first on main, carried by the boot's kinds file, in the box's repository: no line ${launchLine}"
-    ++
-      t.expect
-        (inOrder [
-          (firstAt makingLine)
-          (callAt "wait_until_succeeds" [ flumeHost ])
-          (firstAt "\n${launchLine}\n")
-          launchAt
-        ])
-        "the script does not launch the place as alice once the repository is made and flume-host.service is active";
+    t.expect (lib.elem launchLine lines) "the script does not launch the kind boot as first on main, carried by the boot's kinds file, in the box's repository: no line ${launchLine}"
+    ++ t.expect (inOrder [
+      (firstAt makingLine)
+      (firstAt "\n${launchLine}\n")
+      launchAt
+    ]) "the script does not launch the place as alice once the repository is made";
 
   "Delivered at its first start" =
     t.expect (lib.elem "import datetime, json, shlex, time" lines) "the script does not import time, by which it reads status every ten seconds"

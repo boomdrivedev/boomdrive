@@ -393,13 +393,6 @@ let
     traces = true;
   };
   givesDefault = { inherit collector; };
-  crewOn = {
-    services.crew = {
-      enable = true;
-      host = "host-a";
-      settings = (import ./settings.nix).crewModule;
-    };
-  };
 
   # The document a platform's system of `telemetry` and `given` writes, or
   # null with what fails: on NixOS `/etc`'s text, read; on nix-darwin the
@@ -574,7 +567,7 @@ let
   contentOff = document: map (key: envIs document key "0") contentKeys;
   attributesOn = document: map (key: envIs document key "1") attributeKeys;
 
-  # Each document's path, on each platform, with crew on: the platform's
+  # Each document's path, on each platform, with the set's switch: the platform's
   # managed-settings folder, in no home, the telemetry document's among
   # them.
   inNoHome =
@@ -583,12 +576,12 @@ let
       path =
         if platform == "NixOS" then
           let
-            evaluated = named t.nixosSystem collector crewOn;
+            evaluated = named t.nixosSystem collector { };
           in
           map (entry: "/etc/${entry.target}") (builtins.attrValues (claudeEntriesOf evaluated))
         else
           map (line: builtins.head (builtins.match ".*-activate.sh managed '([^']*)'.*" line ++ [ line ])) (
-            allManagedLines (named t.darwinSystem collector crewOn)
+            allManagedLines (named t.darwinSystem collector { })
           );
       expected = if platform == "NixOS" then "/etc/${etcName}" else darwinPath;
       folder =

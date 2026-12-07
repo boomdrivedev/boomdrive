@@ -1,10 +1,10 @@
 # Each input's ref in flake.nix against the one flake.lock locks for it,
-# and each tool of the set named by a release tag, Flume, sluice, crew,
-# herdr, portless, worktrunk, timber and boom
+# and each tool of the set named by a release tag, Flume, sluice, herdr,
+# worktrunk, timber and boom
 # (the-flakes-set-is-each-tool-at-a-release-tag,
 # the-gate-proves-the-flakes-set-with-its-own-binaries). An input named by
-# a commit, as crew's companions' are, is locked by its `rev`. Each failure
-# names the input and both refs.
+# a commit is locked by its `rev`. Each failure names the input and both
+# refs.
 { lib }:
 inputs: lock:
 let
@@ -28,10 +28,8 @@ let
       ++ lib.optional (
         builtins.elem name [
           "boom"
-          "crew"
           "flume"
           "herdr"
-          "portless"
           "sluice"
           "timber"
           "worktrunk"
