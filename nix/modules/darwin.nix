@@ -62,6 +62,7 @@ let
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
   caches = import ./caches.nix { inherit lib; };
+  interval = import ./interval.nix;
 
   # Claude Code's managed telemetry document, written where the set's
   # switch is on and a collector is named, and removed otherwise
@@ -258,10 +259,11 @@ in
     # launchd starts every `refreshSeconds`, never keeps alive and never
     # runs twice at once, whose line waits for /nix/store as the servers'
     # do (caches.nix;
-    # the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
-    # It runs as an interactive job, as the servers do, since each compile
-    # through the places' server waits for it while it holds the places'
-    # lock.
+    # the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it),
+    # each run ended at `refreshBound` by interval.nix's lines
+    # (each-interval-job-of-the-set-ends-a-run-at-its-bound). It runs as an
+    # interactive job, as the servers do, since each compile through the
+    # places' server waits for it while it holds the places' lock.
     (lib.mkIf cfg.caches.enable (
       let
         name = "boomdrive-sccache-places-refresh";
@@ -272,11 +274,11 @@ in
       in
       {
         launchd.user.agents.${name}.serviceConfig = {
-          ProgramArguments = [
-            "/bin/sh"
-            "-c"
-            "/bin/wait4path /nix/store && ${refresh.program}"
-          ];
+          ProgramArguments = interval.darwinArguments {
+            inherit name;
+            bound = caches.refreshBound;
+            line = "/bin/wait4path /nix/store && ${refresh.program}";
+          };
           StartInterval = caches.refreshSeconds;
           ProcessType = "Interactive";
           StandardOutPath = "${home}/Library/Logs/${name}.log";

@@ -20,6 +20,9 @@
 # load, whose line waits for /nix/store; on NixOS (`platform` "nixos") a
 # oneshot user service of `services.boomdrive.user`, started by a user
 # timer of its own every 60 seconds (the-service-manager-ticks-millpond).
+# Each run is ended at its bound, by interval.nix's lines on nix-darwin
+# and by systemd's own limit on NixOS
+# (each-interval-job-of-the-set-ends-a-run-at-its-bound).
 { packages, platform }:
 {
   config,
@@ -36,6 +39,7 @@ let
     inherit (pkgs.stdenv.hostPlatform) system;
   };
   toml = (pkgs.formats.toml { }).type;
+  interval = import ./interval.nix;
 
   inbox = types.submodule {
     options = {
@@ -67,6 +71,22 @@ let
   # The tick's job, by its name, every `every` seconds, and its program.
   tick = "boomdrive-millpond-tick";
   every = 60;
+
+  # The tick's bound (interval.nix): ten minutes, far above an ordinary
+  # tick, each of whose calls to a remote weir-bounded ends at thirty
+  # seconds (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds),
+  # and below millpond's default stale age of a lock, an hour. Ending a
+  # tick is safe by millpond's own contract: every write to an inbox is
+  # one commit, landed only on the tip it was formed on; the per-host
+  # state is written whole by replacing it; a run that is not complete
+  # moves no cursor and keeps what it took; and a lock its holder left
+  # is broken once stale. TERM first, as weir-bounded asks git, which
+  # then removes the lock files it holds in the repository, with the
+  # grace for it.
+  bound = {
+    seconds = 600;
+    grace = 10;
+  };
   program = lib.escapeShellArgs (
     [
       "exec"
@@ -171,11 +191,11 @@ in
               home = if user == null then null else config.users.users.${user}.home or null;
             in
             {
-              ProgramArguments = [
-                "/bin/sh"
-                "-c"
-                "/bin/wait4path /nix/store && ${program}"
-              ];
+              ProgramArguments = interval.darwinArguments {
+                name = tick;
+                inherit bound;
+                line = "/bin/wait4path /nix/store && ${program}";
+              };
               StartInterval = every;
               RunAtLoad = false;
               KeepAlive = false;
@@ -190,7 +210,10 @@ in
               description = "Boomdrive's tick of each inbox millpond's host configuration names";
               unitConfig.ConditionUser = cfg.user;
               script = program;
-              serviceConfig.Type = "oneshot";
+              serviceConfig = {
+                Type = "oneshot";
+              }
+              // interval.nixosServiceConfig bound;
             };
             timers.${tick} = {
               description = "Boomdrive's timer of millpond's tick";

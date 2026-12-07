@@ -282,16 +282,19 @@ let
         inherit unit;
         timer = config.systemd.user.timers.${name} or null;
         program = builtins.unsafeDiscardStringContext (
-          if platform == "nix-darwin" then lib.elemAt unit.ProgramArguments 2 else unit.script
+          if platform == "nix-darwin" then lib.last unit.ProgramArguments else unit.script
         );
       };
 
   # The refresh runs caches-refresh.sh by /bin/sh with flock, the
-  # package's sccache, socat, the places' lock and the places' socket,
-  # every 300 seconds, never kept alive, on nix-darwin as a launchd user
-  # agent whose line waits for /nix/store, and on NixOS as a user service
-  # that runs to its end, for the set's user alone, which a user timer of
-  # its own starts.
+  # package's sccache, socat, the places' lock, the places' socket and 120
+  # seconds' wait for the lock, every 300 seconds, never kept alive, each
+  # run ended at 240 seconds with a grace of 90
+  # (each-interval-job-of-the-set-ends-a-run-at-its-bound): on nix-darwin
+  # as a launchd user agent whose line waits for /nix/store, run by the
+  # bound's lines of interval-bound.sh held in its plist, and on NixOS as a
+  # user service that runs to its end under systemd's own limit, for the
+  # set's user alone, which a user timer of its own starts.
   refresh =
     platform:
     { system, dir, ... }:
@@ -310,8 +313,10 @@ let
           (lib.getExe' pkgs.socat "socat")
           "${dir}/sccache-places.lock"
           "${dir}/sccache-places.sock"
+          "120"
         ]
       );
+      arguments = map builtins.unsafeDiscardStringContext (job.unit.ProgramArguments or [ ]);
     in
     if job == null then
       [ "the ${platform} system declares no boomdrive-sccache-places-refresh" ]
@@ -319,14 +324,19 @@ let
       failsNone "the ${platform} system with the runner" evaluated
       ++ (
         if platform == "nix-darwin" then
-          t.expect (
-            job.program == "/bin/wait4path /nix/store && ${program}"
-            &&
-              lib.take 2 job.unit.ProgramArguments == [
+          t.expect
+            (
+              arguments == [
                 "/bin/sh"
                 "-c"
+                (builtins.readFile ../modules/interval-bound.sh)
+                "boomdrive-sccache-places-refresh"
+                "240"
+                "90"
+                "/bin/wait4path /nix/store && ${program}"
               ]
-          ) "${what}'s program is ${job.program}, not ${program} after waiting for /nix/store by /bin/sh"
+            )
+            "${what}'s program is ${job.program}, not ${program} after waiting for /nix/store, under the bound's lines by /bin/sh with its name, 240 and 90"
           ++
             t.expect (job.unit.StartInterval or null == 300)
               "${what} is not started every 300 seconds: ${builtins.toJSON (job.unit.StartInterval or null)}"
@@ -345,6 +355,17 @@ let
           ++ t.expect (
             job.unit.serviceConfig.Type or null == "oneshot"
           ) "${what} is not a service that runs to its end"
+          ++
+            t.expect
+              (
+                job.unit.serviceConfig.TimeoutStartSec or null == "240s"
+                && job.unit.serviceConfig.TimeoutStopSec or null == "90s"
+              )
+              "${what}'s run is not ended at 240s with a grace of 90s: ${
+                builtins.toJSON {
+                  inherit (job.unit.serviceConfig) TimeoutStartSec TimeoutStopSec;
+                }
+              }"
           ++ t.expect (job.unit.unitConfig.ConditionUser or null == "alice") "${what} is not for alice alone"
           ++ t.expect (
             job.unit.wantedBy or [ ] == [ ] && job.unit.serviceConfig.Restart or "no" == "no"

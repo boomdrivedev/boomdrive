@@ -255,6 +255,17 @@ in
       line == "/bin/wait4path /nix/store && ${ticking darwin}"
     ) "${tick}'s line is ${line}, not one that waits for /nix/store and ticks home, then work"
     ++
+      t.expect
+        (
+          lib.sublist 2 4 (agent.ProgramArguments or [ ]) == [
+            (builtins.readFile ../modules/interval-bound.sh)
+            tick
+            "600"
+            "10"
+          ]
+        )
+        "${tick}'s line is not run by the bound's lines with its name, 600 and 10 (each-interval-job-of-the-set-ends-a-run-at-its-bound)"
+    ++
       t.expect (agent.StartInterval or null == 60)
         "${tick} starts every ${builtins.toJSON (agent.StartInterval or null)}, not 60 seconds"
     ++ t.expect (
@@ -272,6 +283,13 @@ in
     ++
       t.expect ((service.serviceConfig.Type or null) == "oneshot")
         "${tick}'s service is of type ${builtins.toJSON (service.serviceConfig.Type or null)}, not oneshot"
+    ++
+      t.expect
+        (
+          (service.serviceConfig.TimeoutStartSec or null) == "600s"
+          && (service.serviceConfig.TimeoutStopSec or null) == "10s"
+        )
+        "${tick}'s run is not ended at 600s with a grace of 10s (each-interval-job-of-the-set-ends-a-run-at-its-bound)"
     ++
       t.expect (builtins.unsafeDiscardStringContext (service.script or "") == ticking nixos)
         "${tick}'s service runs ${
