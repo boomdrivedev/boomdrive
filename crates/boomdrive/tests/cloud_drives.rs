@@ -70,14 +70,17 @@ impl Keeper for Quiet {
     }
 }
 
-/// A keeper that keeps nothing, recording each keeping pass's drives,
-/// each by its name with the repositories it keeps, as written.
+/// One keeping pass's drives, each by its name with the repositories it
+/// keeps, as written.
+type Drives = Vec<(String, Vec<String>)>;
+
+/// A keeper that keeps nothing, recording each keeping pass's drives.
 #[derive(Clone, Default)]
-struct Recording(Arc<Mutex<Vec<Vec<(String, Vec<String>)>>>>);
+struct Recording(Arc<Mutex<Vec<Drives>>>);
 
 impl Recording {
     /// Each keeping pass's drives, in turn.
-    fn passes(&self) -> Vec<Vec<(String, Vec<String>)>> {
+    fn passes(&self) -> Vec<Drives> {
         self.0.lock().expect("the passes").clone()
     }
 }
