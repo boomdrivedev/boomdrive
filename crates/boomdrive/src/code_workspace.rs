@@ -286,6 +286,8 @@ mod tests {
             repositories: vec![],
             cloud_id: Some("drv-b".to_string()),
             registered: vec![crate::config::Address::parse("example/openmob").unwrap()],
+            registered_cloud_id: None,
+            tied: Vec::new(),
         }];
         assert_eq!(
             wanted(&config),

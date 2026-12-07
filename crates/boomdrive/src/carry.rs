@@ -2755,6 +2755,8 @@ mod tests {
                         .collect(),
                     cloud_id: None,
                     registered: Vec::new(),
+                    registered_cloud_id: None,
+                    tied: Vec::new(),
                 }],
             }],
             control_plane: None,
@@ -2805,6 +2807,8 @@ mod tests {
             repositories: repositories.iter().copied().map(address).collect(),
             cloud_id: None,
             registered: Vec::new(),
+            registered_cloud_id: None,
+            tied: Vec::new(),
         };
         let config = Config {
             accounts: vec![Account {

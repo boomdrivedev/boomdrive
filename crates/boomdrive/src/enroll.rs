@@ -351,6 +351,8 @@ fn with_drive(
             .collect(),
         cloud_id: None,
         registered: Vec::new(),
+        registered_cloud_id: None,
+        tied: Vec::new(),
     };
     match accounts
         .iter_mut()

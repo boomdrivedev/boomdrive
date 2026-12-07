@@ -232,6 +232,8 @@ pub fn over(
                         repositories: Vec::new(),
                         cloud_id: Some(drive.id.clone()),
                         registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
                     });
                     config.attached_drives.len() - 1
                 }
@@ -865,6 +867,8 @@ mod tests {
                 repositories: vec![],
                 cloud_id: Some("drv-b".to_string()),
                 registered: vec![address("example/openmob")],
+                registered_cloud_id: None,
+                tied: Vec::new(),
             }]
         );
         assert_eq!(
@@ -1044,6 +1048,8 @@ mod tests {
                         repositories: vec![],
                         cloud_id: None,
                         registered: vec![],
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
                     })
                     .collect(),
             }];

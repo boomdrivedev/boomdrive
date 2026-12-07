@@ -184,9 +184,28 @@ pub struct Drive {
     /// `repositories`, in order of address: none where the files are read
     /// alone.
     pub registered: Vec<Address>,
+    /// The id of the drive in the cloud it takes from the registered layer,
+    /// where it names no `cloud_id`: the one that registers more of its own
+    /// repositories than every other. None where the files are read alone.
+    pub registered_cloud_id: Option<String>,
+    /// The ids of the drives in the cloud that tie for it, in order, where
+    /// it names no `cloud_id` and two or more register as many of its own
+    /// repositories, and none registers more: it then takes none. Empty
+    /// where the files are read alone.
+    pub tied: Vec<String>,
 }
 
 impl Drive {
+    /// The drive in the cloud the drive names: its `cloud_id`, else the one
+    /// it takes from the registered layer; none where it names none and
+    /// takes none
+    /// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`).
+    pub fn cloud(&self) -> Option<&str> {
+        self.cloud_id
+            .as_deref()
+            .or(self.registered_cloud_id.as_deref())
+    }
+
     /// Each repository the drive keeps: its own `repositories`, then those
     /// it keeps for the registered layer.
     pub fn kept(&self) -> impl Iterator<Item = &Address> {
@@ -1120,6 +1139,8 @@ fn accounts(
                 repositories,
                 cloud_id,
                 registered: Vec::new(),
+                registered_cloud_id: None,
+                tied: Vec::new(),
             });
         }
         accounts.push(Account {
@@ -1287,6 +1308,8 @@ fn add_drives(
                         repositories: Vec::new(),
                         cloud_id: None,
                         registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
                     });
                     accounts[account_index].drives.len() - 1
                 }
@@ -2543,6 +2566,8 @@ mod tests {
                         repositories: vec![address("agentplot/flume"), address("example/crew")],
                         cloud_id: None,
                         registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
                     }],
                 }],
                 control_plane: None,
@@ -3147,6 +3172,53 @@ repositories = [\"example/app\"]
         );
     }
 
+    /// The files read alone take no cloud drive: each drive of the managed
+    /// layer alone, and with a local layer over it, takes none and ties
+    /// for none, and names the cloud drive its `cloud_id` names, or none.
+    #[test]
+    fn the_files_read_alone_take_no_cloud_drive() {
+        let managed = "[accounts.own.drives.home]\n\
+                       repositories = [\"agentplot/flume\"]\n\
+                       cloud_id = \"drv-a\"\n\
+                       [accounts.own.drives.garden]\n\
+                       repositories = [\"example/crew\"]\n";
+        let local = "[accounts.own.drives.work]\n\
+                     repositories = [\"example/openmob\"]\n";
+        for config in [
+            read(managed).unwrap(),
+            layers(managed, None).unwrap(),
+            layers(managed, Some(local)).unwrap(),
+            layers(managed, Some("not = [toml")).unwrap(),
+        ] {
+            for drive in config.drives() {
+                assert_eq!(drive.registered_cloud_id, None, "{}", drive.name);
+                assert!(drive.tied.is_empty(), "{}", drive.name);
+                assert_eq!(drive.cloud(), drive.cloud_id.as_deref(), "{}", drive.name);
+            }
+            let clouds: Vec<Option<&str>> = config.drives().map(Drive::cloud).collect();
+            assert_eq!(clouds[..2], [Some("drv-a"), None]);
+        }
+    }
+
+    /// A cloud id comes before the one a drive takes: a drive names its
+    /// `cloud_id` where it holds one, else the cloud drive it takes, else
+    /// none.
+    #[test]
+    fn a_cloud_id_comes_before_the_one_a_drive_takes() {
+        let drive = |cloud_id: Option<&str>, taken: Option<&str>| Drive {
+            name: "home".to_string(),
+            repositories: vec![address("agentplot/flume")],
+            cloud_id: cloud_id.map(str::to_string),
+            registered: Vec::new(),
+            registered_cloud_id: taken.map(str::to_string),
+            tied: Vec::new(),
+        };
+        assert_eq!(drive(Some("drv-c"), Some("drv-a")).cloud(), Some("drv-c"));
+        assert_eq!(drive(Some("drv-c"), None).cloud(), Some("drv-c"));
+        assert_eq!(drive(None, Some("drv-a")).cloud(), Some("drv-a"));
+        assert_eq!(drive(None, None).cloud(), None);
+    }
+
     /// A drive keeps its own repositories, then those it keeps for the
     /// registered layer; the configuration keeps every drive's, the
     /// attachments' own after the accounts', and finds the drive of each.
@@ -3164,6 +3236,8 @@ repositories = [\"example/app\"]
             repositories: Vec::new(),
             cloud_id: Some("drv-b".to_string()),
             registered: vec![address("example/openmob")],
+            registered_cloud_id: None,
+            tied: Vec::new(),
         }];
         let home = &config.accounts[0].drives[0];
         let own: Vec<String> = home.kept().map(ToString::to_string).collect();
