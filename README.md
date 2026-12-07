@@ -322,11 +322,14 @@ reading of the configuration failed ticks all the same, the inboxes of
 the last reading, and a runner told to stop begins none. millpond
 decides what a tick runs, and the runner reads nothing of its answer.
 It says one line when an inbox's tick is refused or gives no answer,
-and one when millpond ticks it again, and no tick stops a pass. On a
-host on the set, the module installs millpond with the runner and names
-each inbox once, in `services.boomdrive.millpond.settings.inbox`: it
-writes millpond's own host configuration, linked at
-`~/.config/millpond/config.toml`, and the runner's `inboxes` from it.
+and one when millpond ticks it again, and no tick stops a pass. The
+set's modules write no file of the runner's and no `inboxes`. On a host
+on the set, they install millpond with the set's switch and write
+millpond's own host configuration from
+`services.boomdrive.millpond.settings`, linked at
+`~/.config/millpond/config.toml`, and the service manager ticks each
+inbox it names once a minute, in the job `boomdrive-millpond-tick`, as
+**Installing with nix** says.
 
 `boomdrive run --once` makes one pass and exits, 0 when every git call
 succeeded and 1 when one failed, or a workspace could not be read or
