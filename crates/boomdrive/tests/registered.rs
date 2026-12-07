@@ -685,3 +685,47 @@ fn a_fault_said_once_by_the_runner() {
     assert!(not_read(of_the_layer[0], &file), "{said:#?}");
     assert_eq!(of_the_layer[1], READ_AGAIN);
 }
+
+/// Cloned at the next pass, by the binary: `boomdrive run --once` on the
+/// scratch host, the drive `home` naming `drv-a` and keeping no
+/// repository, and the scratch environment's flume accounts folder
+/// holding a `host.toml` that registers `agentplot/flume` to `drv-a`,
+/// makes its bare clone in the data directory and its view under the
+/// repository root (logic-is-tested-as-units-and-few-tests-run-the-binary).
+#[test]
+fn cloned_at_the_next_pass() {
+    let scratch = Scratch::new();
+    let flume = scratch.origin("agentplot/flume");
+    scratch.configure(&home_drv_a("", "1h", &[]));
+    attach_registered(
+        &accounts(&scratch),
+        "acct-1",
+        &[("drv-a", None)],
+        &[("drv-a", &["agentplot/flume"])],
+    );
+
+    let output = scratch
+        .boomdrive()
+        .args(["run", "--once"])
+        .output()
+        .expect("boomdrive runs");
+
+    let said = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(output.status.code(), Some(0), "{said}");
+    let bare = scratch.clone_of("agentplot/flume");
+    assert_eq!(
+        scratch.git(&bare, &["rev-parse", "--is-bare-repository"]),
+        "true",
+        "{said}"
+    );
+    assert_eq!(
+        scratch.git(&bare, &["rev-parse", "refs/remotes/origin/main"]),
+        flume.tip("main")
+    );
+    let view = view(&scratch, "agentplot/flume");
+    assert_eq!(
+        scratch.git(&view, &["rev-parse", "HEAD"]),
+        flume.tip("main"),
+        "{said}"
+    );
+}
