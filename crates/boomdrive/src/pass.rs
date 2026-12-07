@@ -8,8 +8,10 @@
 //! (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked). A
 //! removed view's owner folder goes only where it is then empty, and the
 //! pass touches no workspace in an owner's folder. While a local layer
-//! stands that the configuration could not take, no repository is let go
-//! and no workspace is set or taken, since that layer may name them. Each
+//! stands that the configuration could not take, or a `host.toml` whose
+//! registered repositories do not read, no repository is let go and no
+//! workspace is set or taken, since that layer or that file may name
+//! them. Each
 //! repository is independent: a failure in one is named and the next is
 //! kept. Each is kept or let go under its clone's lock, which a launch
 //! into the clone takes shared, and after each the pass runs the loop's
@@ -37,7 +39,7 @@
 
 use crate::clone::{self, Found};
 use crate::code_workspace::{self, Act, Wanted};
-use crate::config::{self, Address, Config, LocalLayer};
+use crate::config::{self, Address, Config, LocalLayer, RegisteredLayer};
 use crate::forge::{Asked, Forge};
 use crate::git::Git;
 use crate::lacks;
@@ -343,10 +345,12 @@ fn wanted_workspaces(config: &Config) -> Option<Vec<Wanted>> {
 }
 
 /// Whether `config` stands on its managed layer alone because a local
-/// layer there was not taken: the repositories and folders that layer may
-/// name are then neither let go nor set.
+/// layer there was not taken, or its registered layer was read with a
+/// `host.toml` that did not read: the repositories and folders that layer
+/// or that file may name are then neither let go nor set.
 fn holds_back(config: &Config) -> bool {
     matches!(config.local, LocalLayer::NotTaken { .. })
+        || matches!(config.registered, RegisteredLayer::NotRead { .. })
 }
 
 /// Keeps `address` alone, just as a pass keeps it, against `config`, its
@@ -1586,6 +1590,35 @@ mod workspaces {
             })
             .collect();
         assert_eq!(held, ["home.code-workspace"]);
+    }
+
+    /// A registered layer not read holds back: a pass over a
+    /// configuration asking for the workspaces, whose registered layer
+    /// was read with a `host.toml` that did not read, sets no workspace,
+    /// and once the layer reads, the next pass sets it.
+    #[test]
+    fn a_registered_layer_not_read_holds_back() {
+        let home = Home::new();
+        let mut config = home.config(&drives(true, &[("home", &[])]));
+        config.registered = config::RegisteredLayer::NotRead {
+            files: vec![(
+                home.path().join(".config/flume/accounts/acct-1/host.toml"),
+                "is not TOML".to_string(),
+            )],
+        };
+
+        assert_eq!(wanted_workspaces(&config), None);
+        let (outcome, lines) = home.pass(&config, false);
+
+        assert_eq!(outcome, Outcome::Kept);
+        assert_eq!(lines, [] as [String; 0]);
+        assert_eq!(workspaces_under(home.path()), [] as [PathBuf; 0]);
+
+        config.registered = config::RegisteredLayer::Read;
+        let (outcome, lines) = home.pass(&config, false);
+
+        assert_eq!(outcome, Outcome::Kept);
+        assert_eq!(lines, [written(&home.workspace("home"), "no folders")]);
     }
 
     /// A pass that is stopped writes no workspace.
