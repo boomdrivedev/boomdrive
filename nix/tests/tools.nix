@@ -367,6 +367,43 @@ let
       !builtins.elem set.flume.outPath (profileOf evaluated)
     ) "the ${platform} system profile of a host that keeps its own Flume file holds the set's Flume";
 
+  # A Flume of the host's own, laid out as a package with a bin: the
+  # profile holds it and not the set's, and Flume's activation links the
+  # file it links with the set's.
+  ownFlume =
+    platform:
+    {
+      system,
+      set,
+      activationOf,
+      ...
+    }:
+    let
+      setOne = system { };
+      own = system (
+        { pkgs, ... }:
+        {
+          services.flume.package = pkgs.runCommand "own-flume" { } ''
+            mkdir -p "$out/bin"
+            touch "$out/bin/flume"
+          '';
+        }
+      );
+      profile = profileOf own;
+      linked = activationOf own "flume";
+    in
+    t.expect (
+      t.failures own == [ ]
+    ) "a ${platform} system with the host's own Flume fails: ${toString (t.failures own)}"
+    ++ t.expect (builtins.elem own.config.services.flume.package.outPath profile) "the ${platform} system profile holds no host's own Flume"
+    ++ t.expect (
+      !builtins.elem set.flume.outPath profile
+    ) "the ${platform} system profile holds the set's Flume beside the host's own"
+    ++ t.expect (lib.hasInfix fileNames.flume linked) "the ${platform} activation with the host's own Flume links no Flume's file"
+    ++
+      t.expect (linked == activationOf setOne "flume")
+        "the ${platform} activation of Flume's file with the host's own Flume is ${linked}, not ${activationOf setOne "flume"}";
+
   noSluice =
     platform:
     {
@@ -434,6 +471,7 @@ onEach "Each tool's options are its own flake's" ownOptions
 // onEach "sluice's daemon without the runner" daemonWithoutRunner
 // onEach "The set's packages" setsPackages
 // onEach "A host that keeps its own Flume file" ownFlumeFile
+// onEach "A host's own Flume package" ownFlume
 // onEach "No sluice of the set's" noSluice
 // {
   # The Mac's flake README shows turns the set's switch on, and sets no
