@@ -1078,7 +1078,7 @@ impl Runner {
     /// match, with no launch.
     fn link(&self, config: &Config, say: Say<'_>) {
         let named = self.attachments.named();
-        for drive in config.drives() {
+        for drive in config.configured_drives() {
             self.links.cloud_drive(
                 &drive.name,
                 drive.cloud_id.as_deref(),
