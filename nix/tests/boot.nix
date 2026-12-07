@@ -147,9 +147,6 @@ let
     "worktrunk"
     "ghostty"
     "portless"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
   ];
   programOf = name: if name == "worktrunk" then "wt" else name;
   expected = map (name: {

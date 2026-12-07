@@ -24,10 +24,8 @@
 # start no proxy of it and trust no certificate authority of it, which
 # are the person's. The plugins' default is the set's plugin of each tool
 # the set installs, each only beside the set's own build of it: Flume's,
-# sluice's and timber's, then crew's companions' herdr plugins, Pending
-# You for Herdr and Annotate, which companions.nix installs the tools of,
-# each where its tool is on, with the runner or without
-# (plugins-come-from-the-tools-flake). timber, which delivers what the
+# sluice's and timber's, each where its tool is on, with the runner or
+# without (plugins-come-from-the-tools-flake). timber, which delivers what the
 # merge queue lands, comes by its own module, which flake.nix imports and
 # tools.nix turns on with the runner, whether or not crew is on; its herdr
 # plugin is linked here with Flume's and sluice's, and the modules write
@@ -102,10 +100,8 @@ let
     };
 
   # Whether the set installs a tool of its own module, `name`, as its own
-  # build: the tool's module on with the set's package; and a companion of
-  # the Boomdrive module's, its switch on with the set's package.
+  # build: the tool's module on with the set's package.
   tools = name: config.services.${name}.enable && config.services.${name}.package == set.${name};
-  companions = name: package: cfg.${name}.enable && cfg.${name}.package == set.${package};
 
   # A tool's switch, on by default with the runner, a host's own value
   # winning, with the runner or without
@@ -141,22 +137,17 @@ in
         default =
           lib.optional (tools "flume") set.flume-herdr-plugin
           ++ lib.optional (tools "sluice") set.sluice-herdr-plugin
-          ++ lib.optional (tools "timber") set.timber-herdr-plugin
-          ++ lib.optional (companions "pendingyou" "pendingyou") set.pendingyou-herdr-plugin
-          ++ lib.optional (companions "plannotator-tui" "plannotator-tui") set.plannotator-herdr-plugin;
+          ++ lib.optional (tools "timber") set.timber-herdr-plugin;
         defaultText = lib.literalExpression ''
           let
             set = boomdrive.packages.''${pkgs.stdenv.hostPlatform.system};
             tool = name: config.services.''${name}.enable && config.services.''${name}.package == set.''${name};
-            companion = name: config.services.boomdrive.''${name}.enable && config.services.boomdrive.''${name}.package == set.''${name};
           in
           lib.optional (tool "flume") set.flume-herdr-plugin
           ++ lib.optional (tool "sluice") set.sluice-herdr-plugin
           ++ lib.optional (tool "timber") set.timber-herdr-plugin
-          ++ lib.optional (companion "pendingyou") set.pendingyou-herdr-plugin
-          ++ lib.optional (companion "plannotator-tui") set.plannotator-herdr-plugin
         '';
-        description = "The herdr plugins each activation links, in order, with herdr's own `herdr plugin link`, as the set's user, wherever `services.boomdrive.herdr.enable` is on, with the runner or without. By default, the set's plugin of each tool the set installs, each only beside the set's own build of it: Flume's, sluice's and timber's where that tool's module is on with the set's package, then Pending You for Herdr where `services.boomdrive.pendingyou.enable` is on with the set's Pending You, and Annotate where `services.boomdrive.plannotator-tui.enable` is on with the set's plannotator-tui. A host that runs its own build of a tool and wants its pane lists its own build's plugin here, and a list given is linked as given. A relink enables a plugin the person disabled, so a host that wants one off leaves it out; one left out stays linked until `herdr plugin unlink`.";
+        description = "The herdr plugins each activation links, in order, with herdr's own `herdr plugin link`, as the set's user, wherever `services.boomdrive.herdr.enable` is on, with the runner or without. By default, the set's plugin of each tool the set installs, each only beside the set's own build of it: Flume's, sluice's and timber's where that tool's module is on with the set's package. A host that runs its own build of a tool and wants its pane lists its own build's plugin here, and a list given is linked as given. A relink enables a plugin the person disabled, so a host that wants one off leaves it out; one left out stays linked until `herdr plugin unlink`.";
       };
     };
     rex = {

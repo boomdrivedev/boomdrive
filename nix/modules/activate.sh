@@ -5,8 +5,7 @@
 #   activate.sh millpond <file>
 #   activate.sh keep <user> <program> <argument>...
 #   activate.sh plugins <herdr> <plugin>...
-#   activate.sh pendingyou <source> <folder>
-#   activate.sh claude <flume> <jq> <marketplace> <server> <plugin>... [-- <plugin>...]
+#   activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]
 #   activate.sh managed <path> [<source>]
 #   activate.sh sign <keychain> <folder> <program>
 #
@@ -40,22 +39,6 @@
 # link holds; a link herdr refuses is said in one line naming the plugin
 # and herdr's words, and stops no other. It exits 0.
 #
-# pendingyou writes Pending You's folder, <folder>, from the store folder
-# <source> the module gives: each file of <source>, by its path under it,
-# whole, as a regular file with the source's mode writable by its owner,
-# 0755 where the source runs and 0644 where it does not, by a temporary file
-# beside it renamed over its path, and only where no regular file there has
-# the same bytes and mode. A link standing there is replaced. The wake mod's
-# mod/hooks/wake.js, mod/hooks/register.js and mod/hooks/hooks.json go
-# first, in that order, as Pending You's `init` writes them, so a session
-# that reloads the mod finds the modules its hooks name; then the other
-# files by their paths. It makes <folder> with mode 0700 where it is
-# missing, and each folder under it with 0755. It reads, writes and removes
-# nothing else under <folder>: the sign-ins, the computer's key, the cards
-# and the state are the command line's. It says one line naming each file it
-# wrote, and nothing where none differed; a file it cannot write is said in
-# one line naming it and stops the files after it. It exits 0.
-#
 # claude installs the set's marketplace of Claude Code plugins,
 # <marketplace>, into every Claude Code home of Flume's accounts and Claude
 # Code's default home, by Claude Code's own commands alone
@@ -73,15 +56,11 @@
 # `<plugin>@boomdrive` with `--json`, it runs `install` for each plugin
 # before `--` the list lacks, `update --scope user` for each the list holds
 # at another version than the marketplace's, and `uninstall` for each after
-# `--` the list holds. Where <server> is a file, not `-`, and the home's own
-# .claude.json, `$CLAUDE_CONFIG_DIR/.claude.json` or else
-# `$HOME/.claude.json`, names no `mcpServers.pendingyou`, it then runs
-# `claude mcp add-json --scope user pendingyou` with the file's JSON. It
-# names no other marketplace, plugin or server, and removes no marketplace
-# or server. Each command Claude Code refuses or fails is said in one line,
-# naming the home, the command and Claude Code's words, the `message` of its
-# answer, and stops no other. It says nothing where every command held, and
-# exits 0.
+# `--` the list holds. It names no other marketplace or plugin, and removes
+# no marketplace. Each command Claude Code refuses or fails is said in one
+# line, naming the home, the command and Claude Code's words, the `message`
+# of its answer, and stops no other. It says nothing where every command
+# held, and exits 0.
 #
 # managed is nix-darwin's root step for each of Claude Code's two managed
 # documents, run as root once for each: the telemetry document
@@ -128,8 +107,7 @@ usage() {
   echo "       activate.sh millpond <file>" >&2
   echo "       activate.sh keep <user> <program> <argument>..." >&2
   echo "       activate.sh plugins <herdr> <plugin>..." >&2
-  echo "       activate.sh pendingyou <source> <folder>" >&2
-  echo "       activate.sh claude <flume> <jq> <marketplace> <server> <plugin>... [-- <plugin>...]" >&2
+  echo "       activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]" >&2
   echo "       activate.sh managed <path> [<source>]" >&2
   echo "       activate.sh sign <keychain> <folder> <program>" >&2
   exit 2
@@ -222,84 +200,6 @@ plugins() {
   done
 }
 
-# One file of Pending You's folder: <from> written to <to> with <mode>,
-# its folders under <folder> made 0755 where they are missing.
-place() {
-  from=$1
-  to=$2
-  mode=$3
-  rest=${to#"$folder"/}
-  under=$folder
-  while case $rest in */*) true ;; *) false ;; esac do
-    under=$under/${rest%%/*}
-    rest=${rest#*/}
-    if [ ! -d "$under" ]; then
-      mkdir -m 0755 "$under" || return 1
-    fi
-  done
-  if [ -d "$to" ] && [ ! -L "$to" ]; then
-    echo "a folder is there"
-    return 1
-  fi
-  temporary=$(mktemp "$to.XXXXXX") || return 1
-  if ! cat "$from" >"$temporary" || ! chmod "$mode" "$temporary"; then
-    rm -f "$temporary"
-    return 1
-  fi
-  if [ -L "$to" ]; then
-    rm -f "$to" || {
-      rm -f "$temporary"
-      return 1
-    }
-  fi
-  mv -f "$temporary" "$to" || {
-    rm -f "$temporary"
-    return 1
-  }
-}
-
-pendingyou() {
-  source=$1
-  folder=$2
-  if [ ! -d "$folder" ]; then
-    if ! words=$(mkdir -p "$(dirname "$folder")" 2>&1 && mkdir -m 0700 "$folder" 2>&1); then
-      words=$(printf '%s\n' "$words" | tr '\n' ' ')
-      echo "boomdrive: did not write Pending You's folder $folder: ${words% }" >&2
-      return
-    fi
-  fi
-  all=$(cd "$source" && find . -type f | sed 's|^\./||' | sort)
-  paths=$(
-    for first in mod/hooks/wake.js mod/hooks/register.js mod/hooks/hooks.json; do
-      printf '%s\n' "$all" | grep -Fx -- "$first" || true
-    done
-    printf '%s\n' "$all" |
-      grep -Fxv -e mod/hooks/wake.js -e mod/hooks/register.js -e mod/hooks/hooks.json || true
-  )
-  while IFS= read -r path; do
-    [ -n "$path" ] || continue
-    from=$source/$path
-    to=$folder/$path
-    if [ -x "$from" ]; then
-      mode=0755
-    else
-      mode=0644
-    fi
-    if [ -f "$to" ] && [ ! -L "$to" ] && cmp -s "$from" "$to" &&
-      [ -n "$(find "$to" -prune -perm "$mode")" ]; then
-      continue
-    fi
-    if ! words=$(place "$from" "$to" "$mode" 2>&1); then
-      words=$(printf '%s\n' "$words" | tr '\n' ' ')
-      echo "boomdrive: did not write $to: ${words% }" >&2
-      return
-    fi
-    echo "boomdrive: wrote $to"
-  done <<PATHS
-$paths
-PATHS
-}
-
 # Claude Code's command `claude $@` in the home $home, its default where
 # $home is empty: its answer in `answer`. Where Claude Code refuses or
 # fails it, one line names $where, the command and the answer's `message`,
@@ -366,18 +266,13 @@ inHome() {
       ask plugin uninstall "$plugin@boomdrive" --json || true
     fi
   done
-  if [ "$server" != - ] &&
-    ! "$jq" -e '.mcpServers.pendingyou' "${home:-$HOME}/.claude.json" >/dev/null 2>&1; then
-    ask mcp add-json --scope user pendingyou "$(cat "$server")" || true
-  fi
 }
 
 sessions() {
   flume=$1
   jq=$2
   marketplace=$3
-  server=$4
-  shift 4
+  shift 3
   installing=
   removing=
   side=installing
@@ -633,12 +528,8 @@ plugins)
   shift
   plugins "$@"
   ;;
-pendingyou)
-  [ $# -eq 3 ] || usage
-  pendingyou "$2" "$3"
-  ;;
 claude)
-  [ $# -ge 6 ] || usage
+  [ $# -ge 5 ] || usage
   shift
   sessions "$@"
   ;;

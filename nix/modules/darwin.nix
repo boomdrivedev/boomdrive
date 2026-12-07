@@ -16,17 +16,15 @@
 # the package or the file changes, and leaves it running when neither
 # does. The activation links the file at the runner's own path, as the
 # primary user, for the commands a person runs by hand. As the same user,
-# with the runner or without, it writes Pending You's folder where
-# Pending You is turned on, and links the herdr plugins apps.nix lists
+# with the runner or without, it links the herdr plugins apps.nix lists
 # with herdr's own command where herdr is turned on: the primary user is
 # the set's user, and without the runner no other step runs as them and
 # no agent is declared. Where the runner and Flume, with a package, are
 # on, the activation then runs, as the primary user, after Flume's own
-# step, Pending You's folder and herdr's links, activate.sh's `claude`
-# with what sessions.nix gives it, which installs the set's marketplace
-# and the plugins of the tools the host installs, with Pending You's
-# server, into every Claude Code home of Flume's accounts and the default
-# home by Claude Code's own commands
+# step and herdr's links, activate.sh's `claude` with what sessions.nix
+# gives it, which installs the set's marketplace and the plugins of the
+# tools the host installs into every Claude Code home of Flume's accounts
+# and the default home by Claude Code's own commands
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
 # Beside `logFile`, the agent's log, the module declares `dataDir`, the
 # runner's data folder by the runner's own rule (data-dir.nix) from the
@@ -145,17 +143,9 @@ let
   user = config.system.primaryUser;
   home = if user == null then null else config.users.users.${user}.home or null;
 
-  # Pending You's folder, where Pending You is turned on and its package is
-  # given (companions.nix).
-  writingFolder = cfg.pendingyou.enable && cfg.pendingyou.package != null;
-
   # Whether millpond's host configuration is linked: where its switch is on
   # with a package and an inbox named (millpond.nix).
   millponding = cfg.millpond.file != null;
-  folder = pkgs.callPackage ./pendingyou-folder.nix {
-    inherit home;
-    inherit (cfg.pendingyou) package;
-  };
 
   # The profiles, then the operating system's folders: never a package's
   # own folder, so the runner, what Flume launches and a person's shell run
@@ -175,13 +165,7 @@ let
 
   # The install into Claude Code's homes, on the service's PATH and then
   # ~/.local/bin, where Claude Code's own installer puts `claude`.
-  claude = lib.escapeShellArgs (
-    [ "claude" ]
-    ++ sessions.argumentsOf {
-      inherit config pkgs folder;
-      writing = writingFolder;
-    }
-  );
+  claude = lib.escapeShellArgs ([ "claude" ] ++ sessions.argumentsOf { inherit config pkgs; });
   claudePath = lib.concatStringsSep ":" (path ++ [ "${home}/.local/bin" ]);
 in
 {
@@ -189,7 +173,6 @@ in
     (import ./options.nix { inherit packages; })
     (import ./tools.nix { inherit packages; })
     (import ./apps.nix { inherit packages; })
-    (import ./companions.nix { inherit packages; })
     (import ./millpond.nix { inherit packages; })
     ./drives.nix
     ./clones.nix
@@ -197,7 +180,6 @@ in
     ./crew-drives.nix
     ./collector.nix
     claudeCode.module
-    sessions.module
     # The check caches, from the primary user's home and the caches' folder
     # under it; a primary user with no home fails evaluation by the
     # assertion below, naming it.
@@ -253,11 +235,11 @@ in
 
     # The primary user's home, wherever a step of the set's runs as them,
     # with the runner or without.
-    (lib.mkIf (cfg.enable || millponding || writingFolder || linking) {
+    (lib.mkIf (cfg.enable || millponding || linking) {
       assertions = [
         {
           assertion = user == null || home != null;
-          message = "The set's steps run as nix-darwin's primary user ${toString user}, whose home users.users.${toString user}.home is not set: set it, as the home the runner's agent, its log, herdr's plugins and Pending You's folder are set up under.";
+          message = "The set's steps run as nix-darwin's primary user ${toString user}, whose home users.users.${toString user}.home is not set: set it, as the home the runner's agent, its log and herdr's plugins are set up under.";
         }
       ];
     })
@@ -331,24 +313,18 @@ in
     # The set's user's steps, wherever each one's tool is on, with the runner
     # or without, after the runner's link where the runner is on. Each runs
     # as the primary user under their own home, as the link is. millpond's
-    # host configuration is linked first, then Pending You's folder is
-    # written before the plugins, so Pending You for Herdr finds its
-    # launcher at its first link; the plugins are linked the same way, each
-    # refusal said and stopping none.
-    (lib.mkIf (millponding || writingFolder || linking) {
+    # host configuration is linked first, then the plugins, each refusal
+    # said and stopping none.
+    (lib.mkIf (millponding || linking) {
       system = {
         requiresPrimaryUser =
           lib.optional millponding "services.boomdrive.millpond.enable"
-          ++ lib.optional linking "services.boomdrive.herdr.enable"
-          ++ lib.optional writingFolder "services.boomdrive.pendingyou.enable";
+          ++ lib.optional linking "services.boomdrive.herdr.enable";
 
         activationScripts.postActivation.text =
           lib.optionalString millponding ''
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} \
               /bin/sh ${./activate.sh} millpond ${cfg.millpond.file} || true
-          ''
-          + lib.optionalString writingFolder ''
-            sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} pendingyou ${folder} ${lib.escapeShellArg folder.folder} || true
           ''
           + lib.optionalString linking ''
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} ${plugins} || true

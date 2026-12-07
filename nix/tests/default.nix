@@ -19,7 +19,6 @@ in
   test = lines (
     import ./outputs.nix t
     // import ./packages.nix t
-    // import ./companions.nix t
     // import ./timber.nix t
     // import ./boom.nix t
     // import ./versions.nix t

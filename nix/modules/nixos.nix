@@ -16,19 +16,18 @@
 # (the-module-gives-each-tool-the-settings-the-set-knows). The unit runs
 # `boomdrive run --config` with the file rendered from `accounts` and
 # `settings`. NixOS restarts no changed user unit, so the user's
-# activation links the file at the runner's own path, writes Pending
-# You's folder where Pending You is turned on, links the herdr plugins
-# apps.nix lists with herdr's own command where herdr is turned on, runs
-# activate.sh's `claude` with what sessions.nix gives it where Flume, with
-# a package, is on, after Flume's own user snippet, which installs the
-# set's marketplace and the plugins of the tools the host installs, with
-# Pending You's server, into every Claude Code home of Flume's accounts
-# and the default home by Claude Code's own commands
+# activation links the file at the runner's own path, links the herdr
+# plugins apps.nix lists with herdr's own command where herdr is turned
+# on, runs activate.sh's `claude` with what sessions.nix gives it where
+# Flume, with a package, is on, after Flume's own user snippet, which
+# installs the set's marketplace and the plugins of the tools the host
+# installs into every Claude Code home of Flume's accounts and the default
+# home by Claude Code's own commands
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands),
 # then starts the unit where it is not running and restarts it where the
 # running runner's command line is not the unit's; any other user's
 # activation does nothing. Without the runner, the same user's activation
-# writes the folder and links the plugins alone: the user is the set's,
+# links the plugins alone: the user is the set's,
 # `services.boomdrive.user`, who does not linger, and no unit is
 # declared; where such a step runs and no user is named, evaluation
 # fails, naming it. Beside `user`, the module declares `dataDir`, the
@@ -92,27 +91,17 @@ let
   account = config.users.users.${user};
   inherit (account) home;
 
-  # Pending You's folder, where Pending You is turned on and its package is
-  # given (companions.nix), written before the plugins are linked.
-  writingFolder = cfg.pendingyou.enable && cfg.pendingyou.package != null;
-
   # Whether millpond's host configuration is linked: where its switch is on
   # with a package and an inbox named (millpond.nix).
   millponding = cfg.millpond.file != null;
-  folder = pkgs.callPackage ./pendingyou-folder.nix {
-    inherit home;
-    inherit (cfg.pendingyou) package;
-  };
 
   # The set's user's steps before `keep`, in order: the runner's link with
-  # the runner, millpond's host configuration's link, Pending You's folder,
-  # then herdr's links of the plugins, each wherever its tool is on, with
-  # the runner or without; then, with the runner and Flume, the install
-  # into Claude Code's homes.
+  # the runner, millpond's host configuration's link, then herdr's links of
+  # the plugins, each wherever its tool is on, with the runner or without;
+  # then, with the runner and Flume, the install into Claude Code's homes.
   steps =
     lib.optional cfg.enable "${pkgs.runtimeShell} ${./activate.sh} link ${file} || true"
     ++ lib.optional millponding "${pkgs.runtimeShell} ${./activate.sh} millpond ${cfg.millpond.file} || true"
-    ++ lib.optional writingFolder "${pkgs.runtimeShell} ${./activate.sh} pendingyou ${folder} ${lib.escapeShellArg folder.folder} || true"
     ++ lib.optional linking "${pkgs.runtimeShell} ${./activate.sh} ${plugins} || true"
     ++ lib.optional installing "PATH=${lib.escapeShellArg claudePath} ${pkgs.runtimeShell} ${./activate.sh} ${claude} || true";
 
@@ -120,13 +109,7 @@ let
   # a package, are on, on the service's PATH and then ~/.local/bin, where
   # Claude Code's own installer puts `claude`.
   installing = sessions.runs config;
-  claude = lib.escapeShellArgs (
-    [ "claude" ]
-    ++ sessions.argumentsOf {
-      inherit config pkgs folder;
-      writing = writingFolder;
-    }
-  );
+  claude = lib.escapeShellArgs ([ "claude" ] ++ sessions.argumentsOf { inherit config pkgs; });
   claudePath = lib.concatStringsSep ":" (path ++ [ "${home}/.local/bin" ]);
 
   # The switches whose steps run as the set's user, which a failure names
@@ -134,7 +117,6 @@ let
   needing =
     lib.optional cfg.enable "services.boomdrive.enable"
     ++ lib.optional millponding "services.boomdrive.millpond.enable"
-    ++ lib.optional writingFolder "services.boomdrive.pendingyou.enable"
     ++ lib.optional linking "services.boomdrive.herdr.enable";
 
   # `keep`, after the steps, where the runner is on.
@@ -177,7 +159,6 @@ in
     (import ./options.nix { inherit packages; })
     (import ./tools.nix { inherit packages; })
     (import ./apps.nix { inherit packages; })
-    (import ./companions.nix { inherit packages; })
     (import ./millpond.nix { inherit packages; })
     ./drives.nix
     ./clones.nix
@@ -185,7 +166,6 @@ in
     ./crew-drives.nix
     ./collector.nix
     claudeCode.module
-    sessions.module
     (caches.module {
       inherit home;
       dir = "${home}/.cache/boomdrive";
@@ -196,7 +176,7 @@ in
   options.services.boomdrive.user = lib.mkOption {
     type = lib.types.str;
     example = "alice";
-    description = "The user the set is set up for, with the runner or without: the one whose systemd user manager runs the runner, and who lingers, where `services.boomdrive.enable` is on, and as whom herdr's plugins are linked and Pending You's folder written wherever `services.boomdrive.herdr.enable` or `services.boomdrive.pendingyou.enable` is on. Without the runner, nothing else runs as that user.";
+    description = "The user the set is set up for, with the runner or without: the one whose systemd user manager runs the runner, and who lingers, where `services.boomdrive.enable` is on, and as whom herdr's plugins are linked wherever `services.boomdrive.herdr.enable` is on. Without the runner, nothing else runs as that user.";
   };
 
   # The unit's own XDG_DATA_HOME, or null where the unit has none or the

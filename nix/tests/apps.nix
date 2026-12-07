@@ -3,8 +3,8 @@
 # and Flume's terminal and window; and the launcher made for each drive of
 # this host, whose accounts are those of drives.nix's cases. Each case
 # runs on nix-darwin and on NixOS, unless it names a platform. The cases
-# on portless, worktrunk, crew's companions, timber, Rex and boom are here
-# too.
+# on portless, worktrunk, timber, Rex and boom are here too, and those on
+# the switches of crew's companions, which the modules no longer hold.
 t:
 let
   inherit (t) lib outputs;
@@ -24,10 +24,6 @@ let
       # The users a system without the runner gives the tools it turns on:
       # on nix-darwin, the primary user alice, given already.
       users = _: { };
-      withCrew = t.darwinOf [
-        outputs.darwinModules.default
-        crewOn
-      ];
       set = outputs.packages.aarch64-darwin;
     };
     NixOS = {
@@ -48,11 +44,6 @@ let
           user = "alice";
         });
       };
-      withCrew = t.nixosOf [
-        outputs.nixosModules.default
-        crewOn
-        { services.crew.user = "alice"; }
-      ];
       set = outputs.packages.x86_64-linux;
     };
   };
@@ -256,18 +247,10 @@ let
       set,
       ...
     }:
-    pluginsAre platform "with sluice and plannotator-tui turned on without the runner" set
-      (withoutOf {
-        imports = [ (users [ "sluice" ]) ];
-        services = {
-          sluice.enable = true;
-          boomdrive.plannotator-tui.enable = true;
-        };
-      })
-      [
-        "sluice-herdr-plugin"
-        "plannotator-herdr-plugin"
-      ];
+    pluginsAre platform "with sluice turned on without the runner" set (withoutOf {
+      imports = [ (users [ "sluice" ]) ];
+      services.sluice.enable = true;
+    }) [ "sluice-herdr-plugin" ];
 
   hostsList =
     platform:
@@ -330,29 +313,6 @@ let
     in
     t.expect (lib.hasInfix "services.boomdrive.herdr.enable" failures) "a nix-darwin system with no primary user that links the plugins fails naming no services.boomdrive.herdr.enable: ${failures}";
 
-  folderWithout =
-    platform: given:
-    let
-      inherit (platforms.${platform}) withoutOf;
-      evaluated = withoutOf {
-        imports = [ given ];
-        services.boomdrive.pendingyou.enable = true;
-      };
-      folder =
-        folderOf evaluated (homeOf platform)
-          evaluated.config.services.boomdrive.pendingyou.package;
-      expected = folderStepOf platform evaluated folder;
-      steps = map lib.trim (folderSteps platform evaluated);
-    in
-    t.expect (t.failures evaluated == [ ])
-      "a ${platform} system with Pending You turned on without the runner fails: ${toString (t.failures evaluated)}"
-    ++
-      t.expect (steps == [ expected ])
-        "the ${platform} activation without the runner's folder steps are ${builtins.toJSON steps}, not ${expected}"
-    ++
-      t.expect (folder.folder == "${homeOf platform}/.config/pendingyou")
-        "the ${platform} folder without the runner is ${folder.folder}, not ${homeOf platform}/.config/pendingyou";
-
   # The set's user's steps without the runner on NixOS.
   linkedWithoutOnNixOS =
     let
@@ -407,25 +367,6 @@ let
     in
     t.expect (lib.hasInfix "services.boomdrive.user" failures) "a NixOS system with no user that links the plugins fails naming no services.boomdrive.user: ${failures}";
 
-  folderWithoutOnNixOS =
-    let
-      evaluated = platforms.NixOS.withoutOf {
-        imports = [ (platforms.NixOS.users [ ]) ];
-        services.boomdrive.pendingyou.enable = true;
-      };
-      scripts = userScripts evaluated;
-      others = lib.filter (name: name != "boomdrive") (builtins.attrNames scripts);
-    in
-    folderWithout "NixOS" (platforms.NixOS.users [ ])
-    ++ lib.concatMap (
-      name:
-      t.expect (
-        !lib.hasInfix "-activate.sh pendingyou " (
-          builtins.unsafeDiscardStringContext (scripts.${name}.text or "")
-        )
-      ) "the NixOS user activation's ${name} without the runner writes Pending You's folder"
-    ) others;
-
   # A host without the runner takes only what it turns on
   # (each-tool-of-the-set-has-a-switch-of-its-own).
   tools = [
@@ -434,18 +375,15 @@ let
     "crew"
     "timber"
   ];
-  everyTool =
-    tools
-    ++ [
-      "herdr"
-      "rex"
-      "ghostty"
-      "boomdrive-launcher"
-      "portless"
-      "worktrunk"
-      "boom"
-    ]
-    ++ companions;
+  everyTool = tools ++ [
+    "herdr"
+    "rex"
+    "ghostty"
+    "boomdrive-launcher"
+    "portless"
+    "worktrunk"
+    "boom"
+  ];
   # The set's packages of `everyTool` and the runner's.
   setsPackages = everyTool ++ [ "boomdrive" ];
 
@@ -461,9 +399,6 @@ let
       ours = lib.filter (name: builtins.elem name ([ "boomdrive" ] ++ tools)) scripts;
     in
     profileHolds platform "with nothing turned on" set evaluated [ ] setsPackages
-    ++ t.expect (
-      signinsOf evaluated == [ ]
-    ) "the ${platform} system profile with nothing turned on holds pendingyou-signin"
     ++ (
       if platform == "nix-darwin" then
         t.expect (
@@ -532,9 +467,6 @@ let
                 "launcher"
                 "portless"
                 "worktrunk"
-                "pendingyou"
-                "plannotator"
-                "plannotator-tui"
               ]
               (_: {
                 enable = true;
@@ -1181,8 +1113,6 @@ let
       ) (stepsOf platform (system { }))
     );
 
-  # crew's companions, installed with the runner where crew's module is
-  # on.
   crewOn = {
     services.crew = {
       enable = true;
@@ -1190,370 +1120,22 @@ let
       settings = (import ./settings.nix).crewModule;
     };
   };
-  companions = [
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
-  ];
-  signinsOf =
-    evaluated:
-    lib.filter (p: (p.name or "") == "pendingyou-signin") evaluated.config.environment.systemPackages;
-  # The activation's lines that write Pending You's folder.
-  folderSteps =
-    platform: evaluated:
-    lib.filter (lib.hasInfix "-activate.sh pendingyou ") (
-      lib.splitString "\n" (activationOf platform evaluated)
-    );
 
-  companionsWithCrew =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system crewOn;
-      profile = profileOf evaluated;
-    in
-    t.expect (
-      t.failures evaluated == [ ]
-    ) "a ${platform} system with the runner and crew fails: ${toString (t.failures evaluated)}"
-    ++ lib.concatMap (
-      name:
-      t.expect (builtins.elem set.${name}.outPath
-        profile
-      ) "the ${platform} system profile with the runner and crew holds no set's ${name}"
-    ) companions
-    ++ t.expect (
-      builtins.length (signinsOf evaluated) == 1
-    ) "the ${platform} system profile with the runner and crew holds no pendingyou-signin";
-
-  # A Plannotator of the host's own, laid out as a package with a bin.
-  ownPlannotator =
-    { pkgs, ... }:
-    {
-      imports = [ crewOn ];
-      services.boomdrive.plannotator.package = pkgs.runCommand "own-plannotator" { } "mkdir -p $out/bin";
-    };
-  hostsPlannotator =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system ownPlannotator;
-      profile = profileOf evaluated;
-    in
-    t.expect (builtins.elem evaluated.config.services.boomdrive.plannotator.package.outPath profile) "the ${platform} system profile holds no host's own Plannotator"
-    ++ t.expect (
-      !builtins.elem set.plannotator.outPath profile
-    ) "the ${platform} system profile holds the set's Plannotator beside the host's own";
-
-  # The set's companions and plugins, none in `evaluated`.
-  noneOf =
-    platform: what: set: evaluated:
-    let
-      profile = profileOf evaluated;
-    in
-    lib.concatMap (
-      name:
-      t.expect (
-        !builtins.elem set.${name}.outPath profile
-      ) "the ${platform} system profile ${what} holds the set's ${name}"
-    ) companions
-    ++ t.expect (
-      signinsOf evaluated == [ ]
-    ) "the ${platform} system profile ${what} holds pendingyou-signin";
-
-  noCompanionsWithoutCrew =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system { };
-      plugins = map (p: p.outPath) evaluated.config.services.boomdrive.herdr.plugins;
-      expected = map (name: set.${name}.outPath) [
-        "flume-herdr-plugin"
-        "sluice-herdr-plugin"
-        "timber-herdr-plugin"
-      ];
-      steps = folderSteps platform evaluated;
-    in
-    noneOf platform "without crew" set evaluated
-    ++ t.expect (
-      steps == [ ]
-    ) "the ${platform} activation without crew writes Pending You's folder: ${builtins.toJSON steps}"
-    ++
-      t.expect (plugins == expected)
-        "the ${platform} plugins without crew are ${toString plugins}, not Flume's, sluice's and timber's alone";
-
-  noCompanionsWithoutRunner =
-    platform:
-    { withCrew, set, ... }:
-    noneOf platform "with crew and without the runner" set withCrew;
-
-  companionsPlugins =
-    let
-      linked =
-        platform:
-        { system, set, ... }:
-        let
-          evaluated = system crewOn;
-          steps = map lib.trim (pluginSteps platform evaluated);
-          plugins = map (name: set.${name}) [
-            "flume-herdr-plugin"
-            "sluice-herdr-plugin"
-            "timber-herdr-plugin"
-            "pendingyou-herdr-plugin"
-            "plannotator-herdr-plugin"
-          ];
-          step = builtins.unsafeDiscardStringContext "${activate} plugins ${set.herdr}/bin/herdr ${toString plugins} || true";
-          expected =
-            if platform == "nix-darwin" then
-              "sudo --user=alice -- /usr/bin/env HOME=/Users/alice /bin/sh ${step}"
-            else
-              "${builtins.unsafeDiscardStringContext evaluated.pkgs.runtimeShell} ${step}";
-        in
-        t.expect (
-          steps == [ expected ]
-        ) "the ${platform} activation with crew links ${builtins.toJSON steps}, not ${expected}";
-    in
-    lib.concatLists (lib.mapAttrsToList linked platforms);
-
-  # The sign-in's script, read: given `--force`, it runs Pending You's
-  # `login --app claude-code` with it and Claude Code's folder the
-  # folder's `signin`, then `app login herdr` without it.
-  signinRead =
-    platform:
+  # A companion's switch, which the modules no longer hold, fails
+  # evaluation (a-host-that-runs-crew-takes-the-boomdrive-crew-flake):
+  # nix's own words name the option, which no module declares.
+  companionsSwitch =
+    name: platform:
     { system, ... }:
     let
-      evaluated = system crewOn;
-      signins = signinsOf evaluated;
-      pendingyou = lib.getExe' evaluated.config.services.boomdrive.pendingyou.package "pendingyou";
-      text = builtins.unsafeDiscardStringContext (builtins.head signins).text;
-      login = builtins.unsafeDiscardStringContext ''
-        CLAUDE_CONFIG_DIR="$PENDINGYOU_CONFIG_DIR/signin" \
-          ${pendingyou} login --app claude-code "$@"
-      '';
-      herdr = builtins.unsafeDiscardStringContext ''${pendingyou} app login herdr "''${herdr[@]}"'';
-      parts = lib.splitString login text;
+      option = "services.boomdrive.${name}.enable";
+      evaluated = system { services.boomdrive.${name}.enable = true; };
+      read = builtins.tryEval (builtins.deepSeq (t.failures evaluated) (t.failures evaluated));
     in
-    if signins == [ ] then
-      [ "the ${platform} system profile with the runner and crew holds no pendingyou-signin" ]
-    else
-      t.expect (lib.hasInfix "PENDINGYOU_CONFIG_DIR=\"$HOME/.config/pendingyou\"\nexport PENDINGYOU_CONFIG_DIR\n" text) "the ${platform} pendingyou-signin exports no PENDINGYOU_CONFIG_DIR of $HOME/.config/pendingyou: ${text}"
-      ++ t.expect (
-        builtins.length parts == 2
-      ) "the ${platform} pendingyou-signin runs no ${login}: ${text}"
-      ++ t.expect (
-        builtins.length parts == 2 && lib.hasInfix herdr (builtins.elemAt parts 1)
-      ) "the ${platform} pendingyou-signin runs no ${herdr} after its login: ${text}"
-      ++ t.expect (lib.hasInfix "  if [ \"$argument\" != --force ]; then\n    herdr+=(\"$argument\")\n" text) "the ${platform} pendingyou-signin gives herdr's login --force: ${text}";
-
-  # Pending You's folder: the store folder the modules give for a home and
-  # a package, and the step that writes it.
-  folderOf =
-    evaluated: home: package:
-    evaluated.pkgs.callPackage ../modules/pendingyou-folder.nix { inherit home package; };
-  homeOf = platform: if platform == "nix-darwin" then "/Users/alice" else "/home/alice";
-  folderStepOf =
-    platform: evaluated: folder:
-    let
-      step = builtins.unsafeDiscardStringContext "${activate} pendingyou ${folder} ${homeOf platform}/.config/pendingyou || true";
-    in
-    if platform == "nix-darwin" then
-      "sudo --user=alice -- /usr/bin/env HOME=/Users/alice /bin/sh ${step}"
-    else
-      "${builtins.unsafeDiscardStringContext evaluated.pkgs.runtimeShell} ${step}";
-  # The index of the first of `lines` that `holds`, or null.
-  indexOf =
-    holds: lines:
-    let
-      found = lib.lists.findFirstIndex holds null lines;
-    in
-    found;
-  fourFiles = [
-    "bin/pendingyou-hook"
-    "bin/pendingyou-mcp-headers"
-    "claude-code.json"
-    "signin/.claude.json"
-  ];
-
-  folderWritten =
-    platform:
-    let
-      inherit (platforms.${platform}) system;
-      evaluated = system crewOn;
-      folder =
-        folderOf evaluated (homeOf platform)
-          evaluated.config.services.boomdrive.pendingyou.package;
-      expected = folderStepOf platform evaluated folder;
-      text = activationOf platform evaluated;
-      lines = map lib.trim (lib.splitString "\n" text);
-      steps = map lib.trim (folderSteps platform evaluated);
-      folderAt = indexOf (line: line == expected) lines;
-      pluginsAt = indexOf (lib.hasInfix "-activate.sh plugins ") lines;
-    in
-    t.expect (
-      steps == [ expected ]
-    ) "the ${platform} activation's folder steps are ${builtins.toJSON steps}, not ${expected}"
-    ++ t.expect (
-      folderAt != null && pluginsAt != null && folderAt < pluginsAt
-    ) "the ${platform} activation writes Pending You's folder after it links the plugins: ${text}"
-    ++ t.expect (
-      folder.folder == "${homeOf platform}/.config/pendingyou"
-    ) "the ${platform} folder is ${folder.folder}, not ${homeOf platform}/.config/pendingyou"
+    t.expect (!read.success) "a ${platform} system that sets ${option} evaluates"
     ++
-      t.expect (lib.sort lib.lessThan (builtins.attrNames folder.texts) == fourFiles)
-        "the ${platform} folder holds ${toString (builtins.attrNames folder.texts)}, not ${toString fourFiles}";
-
-  folderOnNixOS =
-    let
-      evaluated = t.nixosSystem crewOn;
-      text = activationOf "NixOS" evaluated;
-      guarded = lib.splitString "if [ \"$(id -un)\" = alice ]; then" text;
-      scripts = userScripts evaluated;
-      others = lib.filter (name: name != "boomdrive") (builtins.attrNames scripts);
-    in
-    folderWritten "NixOS"
-    ++ t.expect (
-      builtins.length guarded == 2 && lib.hasInfix "-activate.sh pendingyou " (builtins.elemAt guarded 1)
-    ) "the NixOS user activation writes Pending You's folder outside its test of alice: ${text}"
-    ++ lib.concatMap (
-      name:
-      t.expect (
-        !lib.hasInfix "-activate.sh pendingyou " (
-          builtins.unsafeDiscardStringContext (scripts.${name}.text or "")
-        )
-      ) "the NixOS user activation's ${name} writes Pending You's folder"
-    ) others;
-
-  # A companion turned on by its own switch, without the runner or crew
-  # (each-tool-of-the-set-has-a-switch-of-its-own).
-  companionWithout =
-    platform:
-    {
-      withoutOf,
-      users,
-      set,
-      ...
-    }:
-    let
-      evaluated = withoutOf {
-        imports = [ (users [ ]) ];
-        services.boomdrive.pendingyou.enable = true;
-      };
-    in
-    profileHolds platform "with Pending You turned on without the runner" set evaluated
-      [ "pendingyou" ]
-      [
-        "plannotator"
-        "plannotator-tui"
-      ]
-    ++
-      t.expect (builtins.length (signinsOf evaluated) == 1)
-        "the ${platform} system profile with Pending You turned on without the runner holds no pendingyou-signin";
-
-  # A Pending You of the host's own, laid out as a package with a bin.
-  ownPendingyou =
-    { pkgs, ... }:
-    {
-      imports = [ crewOn ];
-      services.boomdrive.pendingyou.package = pkgs.runCommand "own-pendingyou" { } "mkdir -p $out/bin";
-    };
-  launchersRunGiven =
-    platform:
-    { system, ... }:
-    let
-      evaluated = system ownPendingyou;
-      own = evaluated.config.services.boomdrive.pendingyou.package;
-      folder = folderOf evaluated (homeOf platform) own;
-      exe = builtins.unsafeDiscardStringContext "${own}/bin/pendingyou";
-      exported = "PENDINGYOU_CONFIG_DIR=${homeOf platform}/.config/pendingyou\nexport PENDINGYOU_CONFIG_DIR\n";
-      textOf = path: builtins.unsafeDiscardStringContext folder.texts.${path};
-    in
-    t.expect
-      (
-        folderSteps platform evaluated != [ ]
-        && lib.trim (lib.head (folderSteps platform evaluated)) == folderStepOf platform evaluated folder
-      )
-      "the ${platform} activation with the host's own Pending You writes no folder of it: ${builtins.toJSON (folderSteps platform evaluated)}"
-    ++
-      lib.concatMap
-        (
-          path:
-          t.expect (lib.hasInfix exported (textOf path)) "the ${platform} folder's ${path} exports no PENDINGYOU_CONFIG_DIR of the folder: ${textOf path}"
-        )
-        [
-          "bin/pendingyou-hook"
-          "bin/pendingyou-mcp-headers"
-        ]
-    ++ t.expect (lib.hasInfix "\nexec ${exe} \"$@\"\n" (textOf "bin/pendingyou-hook")) "the ${platform} folder's bin/pendingyou-hook runs no ${exe}: ${textOf "bin/pendingyou-hook"}"
-    ++ t.expect (lib.hasInfix "\nexec ${exe} mcp-headers \"$@\"\n" (textOf "bin/pendingyou-mcp-headers")) "the ${platform} folder's bin/pendingyou-mcp-headers runs no ${exe} mcp-headers: ${textOf "bin/pendingyou-mcp-headers"}";
-
-  stopCheck =
-    let
-      evaluated = t.darwinSystem crewOn;
-      package = evaluated.config.services.boomdrive.pendingyou.package;
-      folder = folderOf evaluated "/Users/alice" package;
-      text = builtins.unsafeDiscardStringContext folder.texts."bin/pendingyou-hook";
-      exe = builtins.unsafeDiscardStringContext (lib.getExe' package "pendingyou");
-      expected = lib.concatStringsSep "\n" [
-        "if [ \"$1\" = stopcheck ] && [ -n \"\${CREW_AGENT:-}\" ]; then"
-        "  ${exe} \"$@\" >/dev/null"
-        "  exit 0"
-        "fi"
-        "exec ${exe} \"$@\""
-        ""
-      ];
-    in
-    t.expect (lib.hasSuffix expected text) "the folder's bin/pendingyou-hook does not end in ${expected}: ${text}";
-
-  # The wake mod in the folder: the given Pending You's `mod`, copied
-  # whole, the set's by its `mod` and a host's own by where npm installs
-  # it.
-  wakeModIn =
-    platform:
-    { system, ... }:
-    lib.concatMap
-      (
-        given:
-        let
-          evaluated = system given;
-          package = evaluated.config.services.boomdrive.pendingyou.package;
-          folder = folderOf evaluated (homeOf platform) package;
-          mod = builtins.unsafeDiscardStringContext (
-            package.mod or "${package}/lib/node_modules/pendingyou/mod"
-          );
-          copies = builtins.unsafeDiscardStringContext "cp -RL ${mod} \"$out/mod\"";
-          command = builtins.unsafeDiscardStringContext folder.buildCommand;
-        in
-        t.expect (builtins.unsafeDiscardStringContext folder.mod == mod)
-          "the ${platform} folder's wake mod is ${builtins.unsafeDiscardStringContext folder.mod}, not ${mod}"
-        ++ t.expect (lib.hasInfix copies command) "the ${platform} folder does not copy ${mod} whole: ${command}"
-        ++ t.expect (lib.hasInfix "find \"$out/mod\" -type f -exec chmod 0644 {} +" command) "the ${platform} folder's wake mod is not 0644: ${command}"
-      )
-      [
-        crewOn
-        ownPendingyou
-      ];
-
-  noSetsPendingyou =
-    platform:
-    { system, set, ... }:
-    let
-      evaluated = system {
-        imports = [ crewOn ];
-        services.boomdrive.pendingyou.package = null;
-      };
-      steps = folderSteps platform evaluated;
-    in
-    t.expect (
-      t.failures evaluated == [ ]
-    ) "a ${platform} system with no Pending You fails: ${toString (t.failures evaluated)}"
-    ++ t.expect (
-      !builtins.elem set.pendingyou.outPath (profileOf evaluated)
-    ) "the ${platform} system profile with no Pending You holds the set's Pending You"
-    ++ t.expect (
-      signinsOf evaluated == [ ]
-    ) "the ${platform} system profile with no Pending You holds pendingyou-signin"
-    ++ t.expect (
-      steps == [ ]
-    ) "the ${platform} activation with no Pending You writes its folder: ${builtins.toJSON steps}";
+      t.expect (!((system { }).options.services.boomdrive ? ${name}))
+        "a ${platform} system declares services.boomdrive.${name}, so setting ${option} names no option it lacks";
 
   # No activation step, launchd job or systemd unit of the modules' runs
   # `claude` or names a Claude Code home or the set's marketplace, but
@@ -1912,15 +1494,7 @@ onEach "The way in with the runner" withRunner
 // onEach "No boom of the set's" noBoom
 // onEach "No plugin of boom's" noBoomsPlugin
 // onEach "No serving process of the modules'" noServe
-// onEach "The companions with the runner and crew" companionsWithCrew
-// onEach "A host's own Plannotator" hostsPlannotator
-// onEach "No companions without crew" noCompanionsWithoutCrew
-// onEach "No companions without the runner" noCompanionsWithoutRunner
-// onEach "A companion turned on without the runner" companionWithout
-// onEach "The sign-in's two commands" signinRead
-// onEach "The launchers run the given Pending You" launchersRunGiven
-// onEach "No Pending You of the set's" noSetsPendingyou
-// onEach "The wake mod in the folder" wakeModIn
+// onEach "A companion's switch, pendingyou" (companionsSwitch "pendingyou")
 // onEach "No Claude Code of the modules'" noClaudeCode
 // onEach "Each drive of this host in the launcher" eachDrive
 // onEach "A drive of another machine has no entry" anotherMachine
@@ -1929,16 +1503,10 @@ onEach "The way in with the runner" withRunner
 // onEach "No entries without the runner" noEntriesWithout
 // onEach "A host's own launcher" hostsLauncher
 // {
-  "The folder written on nix-darwin" = folderWritten "nix-darwin";
-  "The folder written on NixOS" = folderOnNixOS;
-  "A crew session's stop check" = stopCheck;
-  "The companions' plugins with crew" = companionsPlugins;
   "The plugins linked on nix-darwin" = linkedOnDarwin;
   "The plugins linked on NixOS" = linkedOnNixOS;
   "The plugins linked without the runner on nix-darwin" = linkedWithoutOnDarwin;
   "No primary user on nix-darwin" = noPrimaryUser;
-  "The folder written without the runner on nix-darwin" = folderWithout "nix-darwin" { };
   "The plugins linked without the runner on NixOS" = linkedWithoutOnNixOS;
   "No user on NixOS" = noUser;
-  "The folder written without the runner on NixOS" = folderWithoutOnNixOS;
 }

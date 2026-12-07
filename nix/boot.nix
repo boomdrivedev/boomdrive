@@ -38,9 +38,6 @@ let
     "worktrunk"
     "ghostty"
     "portless"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
   ];
   answerOf =
     name:

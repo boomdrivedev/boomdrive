@@ -29,9 +29,6 @@ let
     "flume"
     "ghostty"
     "herdr"
-    "pendingyou"
-    "plannotator"
-    "plannotator-tui"
     "portless"
     "rex"
     "sluice"
@@ -39,13 +36,11 @@ let
     "worktrunk"
   ];
   # The herdr plugins the modules link, in the order linked, Flume's,
-  # sluice's, timber's and, with crew on, crew's companions'.
+  # sluice's and timber's.
   plugins = [
     "flume-herdr-plugin"
     "sluice-herdr-plugin"
     "timber-herdr-plugin"
-    "pendingyou-herdr-plugin"
-    "plannotator-herdr-plugin"
   ];
   overlay = final: _: lib.genAttrs (names ++ plugins) (name: final.writeShellScriptBin name "");
   # The host's overlay, and crew turned on with its host, its drives and

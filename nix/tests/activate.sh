@@ -306,163 +306,16 @@ run plugins "$herdr"
 expect "$named" "plugins with no plugin exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "plugins with no plugin called $(called)" missing "$calls"
 
-# A case's Pending You folder's source, laid out as the module's store
-# folder is, its files read-only as the store keeps them, and the folder
-# the step writes in the case's home.
-freshFolder() {
-  fresh
-  source=$dir/store/pendingyou-folder
-  folder=$home/.config/pendingyou
-  mkdir -p "$source/bin" "$source/signin" "$source/mod/hooks" "$source/mod/.claude-plugin"
-  printf '#!/bin/sh\nexec pendingyou "$@"\n' >"$source/bin/pendingyou-hook"
-  printf '#!/bin/sh\nexec pendingyou mcp-headers "$@"\n' >"$source/bin/pendingyou-mcp-headers"
-  echo '{"version":1}' >"$source/claude-code.json"
-  echo '{"mcpServers":{}}' >"$source/signin/.claude.json"
-  chmod 0555 "$source/bin/pendingyou-hook" "$source/bin/pendingyou-mcp-headers"
-  echo '{"name":"pendingyou-wake"}' >"$source/mod/.claude-plugin/plugin.json"
-  echo 'The wake mod.' >"$source/mod/README.md"
-  echo '{"modules":["./register.js"]}' >"$source/mod/hooks/hooks.json"
-  echo 'import "./wake.js";' >"$source/mod/hooks/register.js"
-  echo 'export const wake = 1;' >"$source/mod/hooks/wake.js"
-  chmod 0444 "$source/claude-code.json" "$source/signin/.claude.json" \
-    "$source/mod/.claude-plugin/plugin.json" "$source/mod/README.md" \
-    "$source/mod/hooks/hooks.json" "$source/mod/hooks/register.js" "$source/mod/hooks/wake.js"
-}
-modFiles="mod/hooks/wake.js mod/hooks/register.js mod/hooks/hooks.json mod/.claude-plugin/plugin.json mod/README.md"
-# Every file of the source, in the order the step writes them: the wake
-# mod's modules, then its hooks, then the rest by their paths.
-allFiles="mod/hooks/wake.js mod/hooks/register.js mod/hooks/hooks.json bin/pendingyou-hook bin/pendingyou-mcp-headers claude-code.json mod/.claude-plugin/plugin.json mod/README.md signin/.claude.json"
-
 # `$1` has the mode `$2`, as find reads it.
 moded() {
   [ -n "$(find "$1" -prune -perm "$2")" ]
 }
-# `$1` under the folder is a regular file holding its source's bytes.
-written() {
-  [ -f "$folder/$1" ] && [ ! -L "$folder/$1" ] && cmp -s "$source/$1" "$folder/$1"
-}
-# The line the step says for each file written, in order.
-wroteAll() {
-  for path in $allFiles; do
-    echo "boomdrive: wrote $folder/$path"
-  done
-}
-
-named="A fresh home"
-freshFolder
-run pendingyou "$source" "$folder"
-expect "$named" "pendingyou exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$folder is not made with mode 0700" moded "$folder" 0700
-for path in $allFiles; do
-  expect "$named" "$folder/$path is not a regular file holding its source" written "$path"
-done
-for path in $modFiles; do
-  expect "$named" "the wake mod's $path is not 0644" moded "$folder/$path" 0644
-done
-expect "$named" "the launchers are not 0755" moded "$folder/bin/pendingyou-hook" 0755
-expect "$named" "the helper is not 0755" moded "$folder/bin/pendingyou-mcp-headers" 0755
-expect "$named" "the manifest is not 0644" moded "$folder/claude-code.json" 0644
-expect "$named" "the sign-in's Claude folder is not 0644" moded "$folder/signin/.claude.json" 0644
-expect "$named" "$folder/bin is not 0755" moded "$folder/bin" 0755
-expect "$named" "pendingyou says \"$out\", not one line naming each file" [ "$out" = "$(wroteAll)" ]
-expect "$named" "pendingyou left a temporary file: $(find "$folder" -name '*.??????')" \
-  [ -z "$(find "$folder" -name '*.??????')" ]
-quiet "$named"
-
-named="The wake mod's order"
-freshFolder
-run pendingyou "$source" "$folder"
-first=$(printf '%s\n' "$out" | sed -n '1,3p')
-expect "$named" "pendingyou wrote \"$first\" first, not the wake mod's wake.js, register.js and hooks.json in that order" \
-  [ "$first" = "boomdrive: wrote $folder/mod/hooks/wake.js
-boomdrive: wrote $folder/mod/hooks/register.js
-boomdrive: wrote $folder/mod/hooks/hooks.json" ]
-
-named="Nothing differs"
-freshFolder
-run pendingyou "$source" "$folder"
-before=$(ls -li "$folder/bin" "$folder/signin" "$folder/mod/hooks" "$folder")
-run pendingyou "$source" "$folder"
-expect "$named" "pendingyou exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "pendingyou says \"$out$err\" again" [ -z "$out$err" ]
-expect "$named" "pendingyou wrote a file again" [ "$(ls -li "$folder/bin" "$folder/signin" "$folder/mod/hooks" "$folder")" = "$before" ]
-
-named="A file that differs"
-freshFolder
-run pendingyou "$source" "$folder"
-echo '{"version":0}' >"$folder/claude-code.json"
-chmod 0600 "$folder/bin/pendingyou-mcp-headers"
-run pendingyou "$source" "$folder"
-expect "$named" "pendingyou exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "the manifest is not written again" written claude-code.json
-expect "$named" "the helper's mode is not set again" moded "$folder/bin/pendingyou-mcp-headers" 0755
-expect "$named" "pendingyou says \"$out\", not the two files it wrote" \
-  [ "$out" = "boomdrive: wrote $folder/bin/pendingyou-mcp-headers
-boomdrive: wrote $folder/claude-code.json" ]
-
-named="The command line's own files"
-freshFolder
-mkdir -p "$folder/permission-cards" "$folder/bin"
-chmod 0700 "$folder"
-echo 'sign-in' >"$folder/credentials.json"
-echo 'key' >"$folder/machine-key"
-echo '{}' >"$folder/permission-cards/card.json"
-echo 'own' >"$folder/bin/own-tool"
-before=$(cd "$folder" && find . -type f -not -path ./bin/pendingyou-hook \
-  -not -path ./bin/pendingyou-mcp-headers -not -path ./claude-code.json \
-  -not -path ./signin/.claude.json -not -path './mod/*' | sort | xargs cat)
-run pendingyou "$source" "$folder"
-expect "$named" "pendingyou exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "pendingyou changed the command line's files" \
-  [ "$(cd "$folder" && find . -type f -not -path ./bin/pendingyou-hook \
-    -not -path ./bin/pendingyou-mcp-headers -not -path ./claude-code.json \
-    -not -path ./signin/.claude.json -not -path './mod/*' | sort | xargs cat)" = "$before" ]
-expect "$named" "pendingyou removed the permission card" holds "$folder/permission-cards/card.json" '{}'
-expect "$named" "pendingyou changed the folder's own mode" moded "$folder" 0700
-for path in $allFiles; do
-  expect "$named" "$folder/$path is not written beside the command line's" written "$path"
-done
-
-named="A link where a launcher goes"
-freshFolder
-mkdir -p "$folder/bin" "$dir/store/old/bin"
-echo 'old launcher' >"$dir/store/old/bin/pendingyou-hook"
-ln -s "$dir/store/old/bin/pendingyou-hook" "$folder/bin/pendingyou-hook"
-run pendingyou "$source" "$folder"
-expect "$named" "pendingyou exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "$folder/bin/pendingyou-hook is still a link" [ ! -L "$folder/bin/pendingyou-hook" ]
-expect "$named" "$folder/bin/pendingyou-hook does not hold its source's bytes" written bin/pendingyou-hook
-expect "$named" "pendingyou wrote through the link" holds "$dir/store/old/bin/pendingyou-hook" 'old launcher'
-
-named="A file it cannot write"
-freshFolder
-mkdir -p "$folder/bin"
-chmod 0500 "$folder/bin"
-run pendingyou "$source" "$folder"
-chmod 0755 "$folder/bin"
-expect "$named" "pendingyou exits $status, not 0" [ "$status" -eq 0 ]
-expect "$named" "pendingyou said \"$err\", not one line naming $folder/bin/pendingyou-hook" \
-  [ "$(printf '%s\n' "$err" | wc -l | tr -d ' ')" = 1 ]
-expect "$named" "pendingyou said \"$err\", not one line naming $folder/bin/pendingyou-hook" \
-  names "$err" "did not write" "$folder/bin/pendingyou-hook"
-expect "$named" "pendingyou wrote \"$out\", not the wake mod's modules and hooks before the file it could not write and none after it" \
-  [ "$out" = "boomdrive: wrote $folder/mod/hooks/wake.js
-boomdrive: wrote $folder/mod/hooks/register.js
-boomdrive: wrote $folder/mod/hooks/hooks.json" ]
-
-named="pendingyou's usage"
-freshFolder
-run pendingyou "$source"
-expect "$named" "pendingyou with no folder exits $status, not 2" [ "$status" -eq 2 ]
-expect "$named" "pendingyou with no folder made $folder" missing "$folder"
 
 # A case of the install into Claude Code's homes
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
 # a marketplace in the case's store listing flume at 0.31.0, timber at
-# 0.7.0, pendingyou and plannotator, Pending You's server's file,
-# `serverFile`, which the step is given only where a case sets `server` to
-# it, `-` by default, and stubs of flume, run by its path, and of claude,
-# first on PATH. flume records its calls with the others, and for
+# 0.7.0, sluice at 0.116.8 and worktrunk at 0.82.0, and stubs of flume,
+# run by its path, and of claude, first on PATH. flume records its calls with the others, and for
 # `--json status` prints `status.json`, an empty pool by default, or
 # refuses where the case removed it, exiting 1. claude records each call,
 # after the CLAUDE_CONFIG_DIR it sees or `unset`, in `claude-calls`; for
@@ -480,19 +333,15 @@ freshClaude() {
   fresh
   flume=$dir/store/flume/bin/flume
   market=$dir/store/boomdrive-claude-plugins
-  serverFile=$dir/store/pendingyou-server.json
-  server=-
   claudes=$dir/claude-calls
   mkdir -p "$(dirname "$flume")" "$market/.claude-plugin"
   cat >"$market/.claude-plugin/marketplace.json" <<'JSON'
 {"name":"boomdrive","plugins":[
 {"name":"flume","version":"0.31.0","source":"./plugins/flume"},
 {"name":"timber","version":"0.7.0","source":"./plugins/timber"},
-{"name":"pendingyou","version":"0.41.0","source":"./plugins/pendingyou"},
-{"name":"plannotator","version":"0.28.61","source":"./plugins/plannotator"}]}
+{"name":"sluice","version":"0.116.8","source":"./plugins/sluice"},
+{"name":"worktrunk","version":"0.82.0","source":"./plugins/worktrunk"}]}
 JSON
-  serverJSON='{"type":"http","url":"https://www.pendingyou.com/mcp","headersHelper":"/scratch/pendingyou-mcp-headers"}'
-  echo "$serverJSON" >"$serverFile"
   statusOf ""
   cat >"$flume" <<STUB
 #!/bin/sh
@@ -543,7 +392,7 @@ listing() {
 }
 # The step with the plugins `$@` to install, then `--` and those to remove.
 runClaude() {
-  run claude "$flume" "$jq" "$market" "$server" "$@"
+  run claude "$flume" "$jq" "$market" "$@"
 }
 # The homes claude was called in, by the CLAUDE_CONFIG_DIR each saw, in
 # the order first called.
@@ -605,7 +454,7 @@ expect "$named" "claude said \"$err\"" names "$err" "could not read Flume's stat
 
 named="A fresh home"
 freshClaude
-runClaude flume timber -- pendingyou
+runClaude flume timber -- sluice
 expect "$named" "the default home got $(callsIn unset), not the marketplace, the list and the install of flume and timber" \
   [ "$(callsIn unset)" = "$firstTwo;claude plugin install flume@boomdrive --json;claude plugin install timber@boomdrive --json" ]
 
@@ -613,7 +462,7 @@ named="Nothing differs"
 freshClaude
 listing "" "flume@boomdrive 0.31.0
 timber@boomdrive 0.7.0"
-runClaude flume timber -- pendingyou
+runClaude flume timber -- sluice
 expect "$named" "the default home got $(callsIn unset), not the marketplace and the list alone" \
   [ "$(callsIn unset)" = "$firstTwo" ]
 expect "$named" "claude says \"$out$err\"" [ -z "$out$err" ]
@@ -630,11 +479,11 @@ named="A plugin to remove"
 freshClaude
 statusOf "$(accountOf work-1 claude "\"$dir/a\"")"
 listing "" "flume@boomdrive 0.31.0
-pendingyou@boomdrive 0.41.0"
+sluice@boomdrive 0.116.8"
 listing "$dir/a" "flume@boomdrive 0.31.0"
-runClaude flume -- pendingyou plannotator
-expect "$named" "the default home got $(callsIn unset), not pendingyou's uninstall alone" \
-  [ "$(callsIn unset)" = "$firstTwo;claude plugin uninstall pendingyou@boomdrive --json" ]
+runClaude flume -- sluice worktrunk
+expect "$named" "the default home got $(callsIn unset), not sluice's uninstall alone" \
+  [ "$(callsIn unset)" = "$firstTwo;claude plugin uninstall sluice@boomdrive --json" ]
 expect "$named" "$dir/a got $(callsIn "$dir/a"), not the marketplace and the list alone" \
   [ "$(callsIn "$dir/a")" = "$firstTwo" ]
 
@@ -643,41 +492,11 @@ freshClaude
 listing "" "flume@boomdrive 0.31.0
 plannotator@plannotator 0.28.61
 foo@other 1.0.0"
-runClaude flume plannotator -- pendingyou
-expect "$named" "the default home got $(callsIn unset), not plannotator@boomdrive's install alone" \
-  [ "$(callsIn unset)" = "$firstTwo;claude plugin install plannotator@boomdrive --json" ]
+runClaude flume worktrunk -- sluice
+expect "$named" "the default home got $(callsIn unset), not worktrunk@boomdrive's install alone" \
+  [ "$(callsIn unset)" = "$firstTwo;claude plugin install worktrunk@boomdrive --json" ]
 expect "$named" "claude named the home's own plugins: $(callsIn unset)" \
   [ -z "$(grep -e 'plannotator@plannotator' -e 'foo@other' "$claudes")" ]
-
-named="A home with no server"
-freshClaude
-statusOf "$(accountOf work-1 claude "\"$dir/a\"")"
-mkdir -p "$dir/a"
-echo '{"mcpServers":{"other":{"type":"http","url":"https://example.com/mcp"}}}' >"$dir/a/.claude.json"
-server=$serverFile
-runClaude flume
-expect "$named" "the default home got $(callsIn unset), not the server's add after the plugins" \
-  [ "$(callsIn unset)" = "$firstTwo;claude plugin install flume@boomdrive --json;claude mcp add-json --scope user pendingyou $serverJSON" ]
-expect "$named" "$dir/a got $(callsIn "$dir/a"), not the server's add after the plugins" \
-  [ "$(callsIn "$dir/a")" = "$firstTwo;claude plugin install flume@boomdrive --json;claude mcp add-json --scope user pendingyou $serverJSON" ]
-
-named="A home that names one"
-freshClaude
-statusOf "$(accountOf work-1 claude "\"$dir/a\"")"
-mkdir -p "$dir/a"
-echo '{"mcpServers":{"pendingyou":{"type":"http","url":"https://example.com/own"}}}' >"$dir/a/.claude.json"
-echo '{"mcpServers":{"pendingyou":{"type":"http","url":"https://example.com/own"}}}' >"$home/.claude.json"
-server=$serverFile
-runClaude flume
-expect "$named" "claude ran $(grep ' mcp ' "$claudes")" [ -z "$(grep ' mcp ' "$claudes")" ]
-
-named="No server given"
-freshClaude
-echo '{"mcpServers":{"pendingyou":{"type":"http","url":"https://example.com/own"}}}' >"$home/.claude.json"
-runClaude flume
-expect "$named" "claude ran $(grep ' mcp ' "$claudes")" [ -z "$(grep ' mcp ' "$claudes")" ]
-expect "$named" "the server changed" \
-  holds "$home/.claude.json" '{"mcpServers":{"pendingyou":{"type":"http","url":"https://example.com/own"}}}'
 
 named="No Claude Code"
 freshClaude
@@ -691,7 +510,7 @@ bare=$(
 )
 status=0
 mkdir -p "$dir/tmp"
-HOME=$home TMPDIR=$dir/tmp PATH=$dir/bin:${bare%:} sh "$activate" claude "$flume" "$jq" "$market" "$server" flume \
+HOME=$home TMPDIR=$dir/tmp PATH=$dir/bin:${bare%:} sh "$activate" claude "$flume" "$jq" "$market" flume \
   >"$dir/out" 2>"$dir/err" || status=$?
 out=$(cat "$dir/out")
 err=$(cat "$dir/err")
@@ -704,33 +523,31 @@ named="A command refused"
 freshClaude
 statusOf "$(accountOf work-1 claude "\"$dir/a\"")"
 printf '%s\n%s\n' "$dir/a claude plugin install timber@boomdrive --json" "no such plugin" >"$dir/refuse"
-server=$serverFile
 runClaude timber flume
 expect "$named" "claude exits $status, not 0" [ "$status" -eq 0 ]
 expect "$named" "claude said \"$err\", not one line naming $dir/a, the command and Claude Code's words" \
   [ "$err" = "boomdrive: Claude Code refused \`claude plugin install timber@boomdrive --json\` in $dir/a: no such plugin" ]
 expect "$named" "$dir/a got $(callsIn "$dir/a"), not the commands after the one refused" \
-  [ "$(callsIn "$dir/a")" = "$firstTwo;claude plugin install timber@boomdrive --json;claude plugin install flume@boomdrive --json;claude mcp add-json --scope user pendingyou $serverJSON" ]
+  [ "$(callsIn "$dir/a")" = "$firstTwo;claude plugin install timber@boomdrive --json;claude plugin install flume@boomdrive --json" ]
 
 named="Every command held"
 freshClaude
 statusOf "$(accountOf work-1 claude "\"$dir/a\"")"
 listing "$dir/a" "timber@boomdrive 0.6.0
-pendingyou@boomdrive 0.41.0"
-server=$serverFile
-runClaude flume timber -- pendingyou
+sluice@boomdrive 0.116.8"
+runClaude flume timber -- sluice
 expect "$named" "claude exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "claude says \"$out$err\"" [ -z "$out$err" ]
 
 named="claude's usage"
 freshClaude
-run claude "$flume" "$jq" "$market" "$server"
+run claude "$flume" "$jq" "$market"
 expect "$named" "claude with no plugin exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "claude with no plugin ran claude" missing "$claudes"
 
-# The only Claude Code commands the step runs are six:
+# The only Claude Code commands the step runs are five:
 # `plugin marketplace add`, `plugin list`, `plugin install`,
-# `plugin update`, `plugin uninstall` and `mcp add-json`
+# `plugin update` and `plugin uninstall`
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
 # They are read in activate.sh, where each of its calls of Claude Code is
 # one of them and `claude` runs in one place, and in every call the cases
@@ -739,73 +556,19 @@ named="The step's commands"
 read=$(grep -v '^[[:space:]]*#' "$activate" | grep -E '(^|[[:space:]])ask [a-z]' | sed 's/^[[:space:]]*//')
 # The patterns name activate.sh's own words, its `$` among them, as written.
 # shellcheck disable=SC2016
-others=$(printf '%s\n' "$read" | grep -vE '^(if )?ask (plugin marketplace add "\$marketplace" --json|plugin list --json|plugin install "\$plugin@boomdrive" --json|plugin update "\$plugin@boomdrive" --scope user --json|plugin uninstall "\$plugin@boomdrive" --json|mcp add-json --scope user pendingyou "\$\(cat "\$server"\)")( |;|$)' || true)
+others=$(printf '%s\n' "$read" | grep -vE '^(if )?ask (plugin marketplace add "\$marketplace" --json|plugin list --json|plugin install "\$plugin@boomdrive" --json|plugin update "\$plugin@boomdrive" --scope user --json|plugin uninstall "\$plugin@boomdrive" --json)( |;|$)' || true)
 expect "$named" "activate.sh asks Claude Code $others" [ -z "$others" ]
-expect "$named" "activate.sh asks Claude Code $(printf '%s\n' "$read" | wc -l | tr -d ' ') times, not the six commands once each" \
-  [ "$(printf '%s\n' "$read" | wc -l | tr -d ' ')" -eq 6 ]
+expect "$named" "activate.sh asks Claude Code $(printf '%s\n' "$read" | wc -l | tr -d ' ') times, not the five commands once each" \
+  [ "$(printf '%s\n' "$read" | wc -l | tr -d ' ')" -eq 5 ]
 # shellcheck disable=SC2016
 expect "$named" "activate.sh runs claude in more than one place" \
   [ "$(grep -c '"\$claude"' "$activate")" -eq 1 ]
 recorded=$(cat "$scratch"/*/claude-calls 2>/dev/null | awk '{ $1 = ""; sub(/^ /, ""); print }')
-others=$(printf '%s\n' "$recorded" | grep -vE '^claude (plugin marketplace add [^ ]+ --json|plugin list --json|plugin install [a-z-]+@boomdrive --json|plugin update [a-z-]+@boomdrive --scope user --json|plugin uninstall [a-z-]+@boomdrive --json|mcp add-json --scope user pendingyou .*)$' || true)
+others=$(printf '%s\n' "$recorded" | grep -vE '^claude (plugin marketplace add [^ ]+ --json|plugin list --json|plugin install [a-z-]+@boomdrive --json|plugin update [a-z-]+@boomdrive --scope user --json|plugin uninstall [a-z-]+@boomdrive --json)$' || true)
 expect "$named" "the cases recorded $others" [ -z "$others" ]
-for command in "plugin marketplace add" "plugin list" "plugin install" "plugin update" "plugin uninstall" "mcp add-json"; do
+for command in "plugin marketplace add" "plugin list" "plugin install" "plugin update" "plugin uninstall"; do
   expect "$named" "no case recorded claude $command" names "$recorded" "claude $command" ""
 done
-
-# The login environment's lines, nix/modules/plugin-dirs.sh: run by sh in
-# the case's home, `$2` times, with CLAUDE_CODE_PLUGIN_DIRS exported as
-# `$1`, or unset where `$1` is `unset`; what a process started after them
-# sees of the variable, `unset` where it sees none.
-pluginDirs=$(cd "$(dirname "$0")/../modules" && pwd)/plugin-dirs.sh
-dirsAfter() {
-  HOME=$home given=$1 times=$2 lines=$pluginDirs sh -c '
-    if [ "$given" = unset ]; then
-      unset CLAUDE_CODE_PLUGIN_DIRS
-    else
-      CLAUDE_CODE_PLUGIN_DIRS=$given
-      export CLAUDE_CODE_PLUGIN_DIRS
-    fi
-    n=0
-    while [ "$n" -lt "$times" ]; do
-      . "$lines"
-      n=$((n + 1))
-    done
-    sh -c "printf %s \"\${CLAUDE_CODE_PLUGIN_DIRS-unset}\""
-  '
-}
-# A case's home, with Pending You's folder's wake mod in it.
-freshMod() {
-  fresh
-  mod=$home/.config/pendingyou/mod
-  mkdir -p "$mod/.claude-plugin"
-}
-
-named="A fresh environment"
-freshMod
-seen=$(dirsAfter unset 1)
-expect "$named" "the lines give CLAUDE_CODE_PLUGIN_DIRS $seen, not $mod, exported" [ "$seen" = "$mod" ]
-
-named="A person's own value"
-freshMod
-seen=$(dirsAfter /scratch/own 1)
-expect "$named" "the lines give CLAUDE_CODE_PLUGIN_DIRS $seen, not $mod:/scratch/own" [ "$seen" = "$mod:/scratch/own" ]
-
-named="Run twice"
-freshMod
-seen=$(dirsAfter /scratch/own 2)
-expect "$named" "the lines run twice give CLAUDE_CODE_PLUGIN_DIRS $seen, not $mod:/scratch/own" \
-  [ "$seen" = "$mod:/scratch/own" ]
-seen=$(dirsAfter "/scratch/own:$mod" 1)
-expect "$named" "the lines give CLAUDE_CODE_PLUGIN_DIRS $seen where it names the mod already, not /scratch/own:$mod" \
-  [ "$seen" = "/scratch/own:$mod" ]
-
-named="No folder"
-fresh
-seen=$(dirsAfter unset 1)
-expect "$named" "the lines with no folder give CLAUDE_CODE_PLUGIN_DIRS $seen, not none" [ "$seen" = unset ]
-seen=$(dirsAfter /scratch/own 1)
-expect "$named" "the lines with no folder give CLAUDE_CODE_PLUGIN_DIRS $seen, not /scratch/own" [ "$seen" = /scratch/own ]
 
 # A case's managed telemetry document: its source in the case's store,
 # read-only as the store keeps it, and its path in a scratch folder that

@@ -470,7 +470,6 @@ let
   darwinText = darwinActivation darwinRunner;
   pluginsLink = line: lib.hasInfix "-activate.sh plugins " line;
   claudeStep = line: lib.hasInfix "-activate.sh claude " line;
-  folderWrite = line: lib.hasInfix "-activate.sh pendingyou " line;
   managedStep =
     name: line:
     lib.hasInfix "-activate.sh managed " line
@@ -478,12 +477,7 @@ let
   telemetryStep = managedStep "10-boomdrive-telemetry.json";
   transcriptsStep = managedStep "10-boomdrive-transcripts.json";
   darwinRest = lib.filter (
-    line:
-    !pluginsLink line
-    && !folderWrite line
-    && !claudeStep line
-    && !telemetryStep line
-    && !transcriptsStep line
+    line: !pluginsLink line && !claudeStep line && !telemetryStep line && !transcriptsStep line
   ) (linesOf (lib.replaceStrings [ runnerLink ] [ "" ] darwinText));
   darwinTools = linesOf (darwinActivation t.toolsDarwinSystem);
 
@@ -873,9 +867,6 @@ onEach "Each tool's options are its own flake's" ownOptions
       "the nix-darwin system of the tools' own modules fails: ${toString (t.failures t.toolsDarwinSystem)}"
     ++ t.expect (lib.hasInfix runnerLink darwinText) "the nix-darwin activation runs no `${runnerLink}`: ${darwinText}"
     ++ t.expect (
-      builtins.length (lib.filter folderWrite (linesOf darwinText)) == 1
-    ) "the nix-darwin activation with crew writes Pending You's folder other than once: ${darwinText}"
-    ++ t.expect (
       builtins.length (lib.filter pluginsLink (linesOf darwinText)) == 1
     ) "the nix-darwin activation with crew links herdr's plugins other than once: ${darwinText}"
     ++ t.expect (
@@ -889,7 +880,7 @@ onEach "Each tool's options are its own flake's" ownOptions
         "the nix-darwin activation with crew runs the managed transcripts document's step other than once: ${darwinText}"
     ++
       t.expect (darwinRest == darwinTools)
-        "the nix-darwin activation less the runner's link, Pending You's folder, the plugins', activate.sh claude's and the managed telemetry and transcripts documents' steps is ${builtins.toJSON darwinRest}, not the tools' own ${builtins.toJSON darwinTools}";
+        "the nix-darwin activation less the runner's link, the plugins', activate.sh claude's and the managed telemetry and transcripts documents' steps is ${builtins.toJSON darwinRest}, not the tools' own ${builtins.toJSON darwinTools}";
 
   "The tools' activation is their own on NixOS" =
     t.expect (
