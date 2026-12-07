@@ -59,7 +59,7 @@
 //! each, prefixed with its id, which is the part's own, and a pass that
 //! changes nothing says nothing.
 
-use crate::attached::{self, Attachments, Unattached};
+use crate::attached::{self, Attachments, Named, Target, Unattached};
 use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
@@ -598,6 +598,20 @@ impl Carrier<'_> {
         hello.draining = hello::draining(self.clones.dropped(), &saved);
         hello.repository_statuses = hello::repository_statuses(&status, &drives);
         hello.drives = drives;
+        // Each configured drive's target, read as a launch reads it, over
+        // the attachments read once for the pull; no line of an unattached
+        // `cloud_id` is said here, but at a launch alone
+        // (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+        let named = self.attachments.named();
+        hello.targets = self
+            .clones
+            .configured()
+            .iter()
+            .map(|drive| {
+                let target = target_of(drive, self.links, &named, say);
+                (drive.name.clone(), target.id().to_string())
+            })
+            .collect();
         let pulled = match plane.pull(&hello, &saved) {
             Ok(pulled) => pulled,
             Err(Unread(words)) => {
@@ -955,12 +969,13 @@ impl Work<'_> {
         // runner runs at the next launch
         // (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
         let named = self.carrier.attachments.named();
-        let cloud = self.carrier.clones.drive_of(repository).and_then(|drive| {
-            self.carrier
-                .links
-                .cloud_drive(&drive.name, drive.cloud_id.as_deref(), &named, say)
-        });
-        let target = attached::target_in(&named, cloud);
+        let target = self
+            .carrier
+            .clones
+            .drive_of(repository)
+            .map_or(Target::Local, |drive| {
+                target_of(&drive, self.carrier.links, &named, say)
+            });
         self.carrier
             .unattached
             .read(self.carrier.label, &target, say);
@@ -2545,6 +2560,22 @@ fn count_down(room: &mut Option<facts::Room>) {
     if let Some(facts::Room::Count(count)) = room {
         *count -= 1;
     }
+}
+
+/// The drive that a launch of the configured drive `drive` names: the
+/// drive in the cloud its `cloud_id`, else its link, names, where `named`,
+/// the attachments read once, name it; else `local`. It says each line
+/// that [`Links::cloud_drive`] gives, and none of an unattached
+/// `cloud_id`. The launch and the hello both read a drive's target by it
+/// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+fn target_of(
+    drive: &ConfiguredDrive,
+    links: &Links,
+    named: &[Named],
+    say: &mut dyn FnMut(String),
+) -> Target {
+    let cloud = links.cloud_drive(&drive.name, drive.cloud_id.as_deref(), named, say);
+    attached::target_in(named, cloud)
 }
 
 /// The branch Flume's place for a launch of `kind` named `name` works on,
