@@ -90,6 +90,13 @@ pub fn entry<'a>(answer: &'a Value, location: &str) -> Option<&'a Value> {
         .map(|(_, entry)| entry)
 }
 
+/// Whether `entry` is of the place at `location`: the place standing
+/// there, or a record Flume keeps of it once tidied, `<location>@<at>`.
+pub fn of_place(entry: &Value, location: &str) -> bool {
+    self::location(entry)
+        .is_some_and(|named| named == location || tidied_at(named, location).is_some())
+}
+
 /// The time of a tidied place's record, where `named` is `location`'s,
 /// `<location>@<at>`.
 fn tidied_at(named: &str, location: &str) -> Option<u64> {

@@ -641,6 +641,140 @@ fn a_record_pending_for_no_end_of_the_runners() {
     assert!(carried(&bench, "a").listed);
 }
 
+/// The delivery key of the landing of Flume's fix of the place launched
+/// as `a`.
+const FIX_LANDING: &str = "a-1/t/submission/1/landed";
+
+/// A bench that launched `a`, naming `scratch/planner`, whose Flume then
+/// made its own fix of `a`'s place, which takes `a`'s recipients and bears
+/// no mark, as each of the fixes deneb held on 2026-12-07 did, and tidied
+/// it with its landing pending for each of `pending_for`; and the fix's
+/// record.
+fn a_fix_held(pending_for: &[&str]) -> (Bench, Fake, String) {
+    let bench = Bench::new();
+    let mut plane = Fake::holding(vec![Want::Offer(planned("a", "a"))]);
+    bench.pass(&mut plane);
+    let fix = place_of("a-1");
+    bench.flume.stand(json!({
+        "place": fix,
+        "repository": bench.container(KEPT),
+        "kind": "fix",
+        "name": "a-1",
+        "mark": null,
+        "phase": "live",
+        "ends": [],
+        "fix_of": { "place": place_of("a"), "number": 1 },
+        "recipients_from": { "from": "base-place" },
+    }));
+    bench.flume.tidy_held(&fix, 1793559700, pending_for);
+    bench.flume.take_calls();
+    (bench, plane, format!("{fix}@1793559700"))
+}
+
+/// A tidied fix of a carried bolt: Flume's fix of `a`'s place, tidied
+/// with its landing pending for `boomdrive/ops` and the runner, has its
+/// landing confirmed once as the runner at the next pass, `a` carried
+/// still, and stays pending for `boomdrive/ops`.
+#[test]
+fn a_tidied_fix_of_a_carried_bolt() {
+    let (bench, mut plane, record) = a_fix_held(&["boomdrive/ops", "boomdrive"]);
+    let (passed, lines) = bench.pass(&mut plane);
+    assert!(passed.reported);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(confirmed(&bench), [vec![FIX_LANDING.to_string()]]);
+    let held = bench
+        .flume
+        .entry(&place_of("a-1"))
+        .expect("Flume holds its record");
+    assert_eq!(held["place"], record);
+    assert_eq!(
+        held["phase"]["tidied"]["pending_for"],
+        json!(["boomdrive/ops"])
+    );
+    assert!(bench.report().launches.contains_key(&Id::new("a")));
+    bench.pass(&mut plane);
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0], "confirmed once");
+}
+
+/// A fix's confirmation Flume refuses: the pass says one line naming the
+/// part, the fix's record and Flume's words, and the next pass, Flume
+/// taking it, confirms the landing again.
+#[test]
+fn a_fixs_confirmation_flume_refuses() {
+    let (bench, mut plane, record) = a_fix_held(&["boomdrive"]);
+    let words = "the delivery key was not confirmed as boomdrive: the store is busy";
+    bench
+        .flume
+        .confirm_answers(FIX_LANDING, Ok(Reply::Refused(words.to_string())));
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        lines,
+        [format!(
+            "boomdrive: {PART}: Flume refused to confirm the ends of {record} as boomdrive: {words}"
+        )]
+    );
+    assert_eq!(confirmed(&bench), [vec![FIX_LANDING.to_string()]]);
+    bench.flume.confirm_as_flume(FIX_LANDING);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(confirmed(&bench), [vec![FIX_LANDING.to_string()]]);
+    assert!(bench.flume.entry(&place_of("a-1")).is_none());
+}
+
+/// A let-go launch's late landing: the control plane lets go of `a`
+/// while its place works, and the place then lands and is tidied, its
+/// landing pending for the runner; the next pass confirms the landing as
+/// the runner at once, though the control plane refuses its report.
+#[test]
+fn a_let_go_launchs_late_landing() {
+    let bench = Bench::new();
+    let mut plane = Fake::holding(vec![Want::Offer(planned("a", "a"))]);
+    bench.pass(&mut plane);
+    plane.let_go(Id::new("a"));
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(lines, ["a: let go by the control plane"]);
+    assert!(bench.report().launches.is_empty());
+    let place = place_of("a");
+    bench.flume.tidy_held(&place, 1793559694, &["boomdrive"]);
+    bench.flume.take_calls();
+    plane.refuse_reports("the control plane is away");
+    let (passed, lines) = bench.pass(&mut plane);
+    assert!(!passed.reported);
+    assert_eq!(lines.len(), 1, "the report unsent alone: {lines:?}");
+    assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
+    assert!(bench.flume.entry(&place).is_none());
+}
+
+/// A carried launch's ends wait for its control plane: a record of part
+/// `home`'s launch, bearing no mark, its landing held for the runner while
+/// `home`'s control plane takes no status of it, is confirmed by no pass
+/// of `home`'s nor of part `away`'s, each telling it carried by its place
+/// in the report file; and once `home`'s control plane names the status
+/// taken, `home`'s pass confirms it (each-recipient-confirms-its-own-ends).
+#[test]
+fn a_carried_launchs_ends_wait_for_its_control_plane() {
+    let bench = Bench::new();
+    let mut home = Fake::owning("home/");
+    home.set_wants(vec![Want::Offer(planned("home/a", "a"))]);
+    bench.pass_of("home", &bench.flume, &mut home);
+    let place = place_of("a");
+    bench.flume.set(&place, "mark", Value::Null);
+    bench.flume.tidy_held(&place, 1793559694, &["boomdrive"]);
+    home.leave_status(Id::new("home/a"));
+    bench.flume.take_calls();
+    let (passed, _) = bench.pass_of("home", &bench.flume, &mut home);
+    assert!(passed.reported);
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
+    let mut away = Fake::owning("away/");
+    let (passed, lines) = bench.pass_of("away", &bench.flume, &mut away);
+    assert!(passed.reported);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
+    home.take_status(Id::new("home/a"));
+    bench.pass_of("home", &bench.flume, &mut home);
+    assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
+}
+
 /// A control plane that, as it takes each report, has Flume forget the
 /// record `record`, as Flume forgot a tidied place's record while a send
 /// to crew's state repository took its time on deneb on 2026-11-19.
