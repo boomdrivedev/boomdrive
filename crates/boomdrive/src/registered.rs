@@ -12,9 +12,17 @@
 //! nothing in the folder and keeps no copy of what it reads: each read
 //! reads each file again
 //! (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
+//!
+//! The layer is read over the configuration in memory, at each read of it
+//! that serves repositories, and adds repositories without taking any
+//! away. A registered repository that a drive of the configuration keeps
+//! stays there; else it is kept in the first drive of the configuration
+//! that names its cloud drive by `cloud_id` or link; else in a drive of
+//! the attachments' own for that cloud drive, named from `host.toml`.
 
 use crate::attached::{self, Attachments};
-use crate::config::Address;
+use crate::config::{self, Address, Config, Drive, RegisteredLayer};
+use crate::links;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -172,6 +180,104 @@ pub fn read(folder: &Path) -> Registered {
         })
         .collect();
     registered
+}
+
+/// `config` with the registered layer `registered` read over it, `linked`
+/// holding each configured drive's link by its name. For each registered
+/// drive in order of id, each of its repositories in order of address: a
+/// repository that a drive already keeps, of the configuration or of the
+/// attachments' own, stays there, so no repository is kept twice; else it
+/// is kept in the first drive of the configuration that names the cloud
+/// drive by its `cloud_id` or, naming none, by its link; else in the
+/// cloud drive's drive of the attachments' own, made for it, after every
+/// drive of the configuration, named by [`name`]. How the layer was read
+/// is `Read`, or `NotRead` with each file that did not read. Nothing is
+/// written.
+pub fn over(
+    mut config: Config,
+    registered: &Registered,
+    linked: &BTreeMap<String, String>,
+) -> Config {
+    for drive in &registered.drives {
+        for address in &drive.repositories {
+            if config.drive_of(address).is_some() {
+                continue;
+            }
+            let naming = config
+                .accounts
+                .iter_mut()
+                .flat_map(|account| &mut account.drives)
+                .find(|configured| {
+                    configured
+                        .cloud_id
+                        .as_ref()
+                        .or_else(|| linked.get(&configured.name))
+                        == Some(&drive.id)
+                });
+            if let Some(configured) = naming {
+                configured.registered.push(address.clone());
+                continue;
+            }
+            let at = match config
+                .attached_drives
+                .iter()
+                .position(|attached| attached.cloud_id.as_ref() == Some(&drive.id))
+            {
+                Some(at) => at,
+                None => {
+                    let name = name(&config, drive);
+                    config.attached_drives.push(Drive {
+                        name,
+                        repositories: Vec::new(),
+                        cloud_id: Some(drive.id.clone()),
+                        registered: Vec::new(),
+                    });
+                    config.attached_drives.len() - 1
+                }
+            };
+            config.attached_drives[at].registered.push(address.clone());
+        }
+    }
+    config.registered = if registered.unread.is_empty() {
+        RegisteredLayer::Read
+    } else {
+        RegisteredLayer::NotRead {
+            files: registered.unread.clone(),
+        }
+    };
+    config
+}
+
+/// The name of the drive of the attachments' own for the cloud drive
+/// `drive`, among the drives `config` holds: its first name in
+/// `host.toml`, read as a link reads it, where that is of the
+/// configuration's form of a drive's name and no drive of `config` has
+/// it; else `drive-` and the first eight letters and digits of its id in
+/// lower case, with `-2`, `-3` and on where that is taken. A drive of the
+/// attachments' own of a smaller id is among `config`'s drives by then.
+fn name(config: &Config, drive: &RegisteredDrive) -> String {
+    let taken = |name: &str| config.drives().any(|kept| kept.name == name);
+    if let Some(first) = drive.names.first() {
+        let read = links::reading(first);
+        if config::in_form(&read) && !taken(&read) {
+            return read;
+        }
+    }
+    let letters: String = drive
+        .id
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .take(8)
+        .map(|c| c.to_ascii_lowercase())
+        .collect();
+    let base = format!("drive-{letters}");
+    let mut name = base.clone();
+    let mut next = 2;
+    while taken(&name) {
+        name = format!("{base}-{next}");
+        next += 1;
+    }
+    name
 }
 
 /// Each string of `value` where it is an array of strings alone.
@@ -408,6 +514,286 @@ mod tests {
         );
     }
 
+    /// The configuration `text`, read as the runner reads its file alone.
+    fn config(text: &str) -> Config {
+        config::parse(text, Path::new("/c/config.toml"), Path::new("/h")).expect("a configuration")
+    }
+
+    /// `config` with the registered layer of the accounts folder `folder`
+    /// read over it, no drive linked.
+    fn over_folder(config: Config, folder: &Path) -> Config {
+        over(config, &read(folder), &BTreeMap::new())
+    }
+
+    /// Each drive `config` keeps, by its name, with the repositories it
+    /// keeps, as written.
+    fn kept(config: &Config) -> Vec<(String, Vec<String>)> {
+        config
+            .drives()
+            .map(|drive| {
+                (
+                    drive.name.clone(),
+                    drive.kept().map(ToString::to_string).collect(),
+                )
+            })
+            .collect()
+    }
+
+    /// The drive `name` keeping `repositories`.
+    fn keeps(name: &str, repositories: &[&str]) -> (String, Vec<String>) {
+        (
+            name.to_string(),
+            repositories.iter().map(|text| text.to_string()).collect(),
+        )
+    }
+
+    /// A repository picked on the page: the drive `home`, naming `drv-a`,
+    /// keeps its own `example/crew`, then `agentplot/flume`, and the layer
+    /// was read.
+    #[test]
+    fn a_repository_picked_on_the_page() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = [\"example/crew\"]\n\
+                 cloud_id = \"drv-a\"\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(
+            kept(&config),
+            [keeps("home", &["example/crew", "agentplot/flume"])]
+        );
+        let repositories: Vec<String> = config.repositories().map(ToString::to_string).collect();
+        assert_eq!(repositories, ["example/crew", "agentplot/flume"]);
+        assert_eq!(config.registered, RegisteredLayer::Read);
+        assert!(config.attached_drives.is_empty());
+    }
+
+    /// A repository the configuration keeps too stays where it keeps it,
+    /// once, whatever its case in `host.toml`.
+    #[test]
+    fn a_repository_the_configuration_keeps_too() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["AgentPlot/flume", "example/crew"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = [\"agentplot/flume\"]\n\
+                 cloud_id = \"drv-a\"\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(
+            kept(&config),
+            [keeps("home", &["agentplot/flume", "example/crew"])]
+        );
+        assert_eq!(
+            config.accounts[0].drives[0].registered,
+            [address("example/crew")]
+        );
+    }
+
+    /// A repository another configured drive keeps stays in that drive
+    /// alone.
+    #[test]
+    fn a_repository_another_configured_drive_keeps() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/sluice"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = []\n\
+                 cloud_id = \"drv-a\"\n\
+                 [accounts.own.drives.work]\n\
+                 repositories = [\"agentplot/sluice\"]\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(
+            kept(&config),
+            [keeps("home", &[]), keeps("work", &["agentplot/sluice"])]
+        );
+    }
+
+    /// A drive linked by its name: `atlas`, linked to `drv-a`, which
+    /// `host.toml` names `Atlas`, keeps its own, then the registered.
+    #[test]
+    fn a_drive_linked_by_its_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let data = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", Some("Atlas"))],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let config = config(
+            "[accounts.own.drives.atlas]\n\
+             repositories = [\"example/crew\"]\n",
+        );
+        let (links, _) = links::Links::read(data.path());
+        let named = Attachments::At(dir.path().to_path_buf()).named();
+        let linked = links.cloud_drive("atlas", None, &named, &mut |_| {});
+        assert_eq!(linked.map(|cloud| cloud.id), Some("drv-a".to_string()));
+        let config = over(config, &read(dir.path()), &links.linked());
+        assert_eq!(
+            kept(&config),
+            [keeps("atlas", &["example/crew", "agentplot/flume"])]
+        );
+        assert!(config.attached_drives.is_empty());
+    }
+
+    /// Two configured drives naming one cloud drive: the first of them, in
+    /// the configuration's order, keeps its registered repositories.
+    #[test]
+    fn two_configured_drives_naming_one_cloud_drive() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = []\n\
+                 cloud_id = \"drv-a\"\n\
+                 [accounts.own.drives.work]\n\
+                 repositories = []\n\
+                 cloud_id = \"drv-a\"\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(
+            kept(&config),
+            [keeps("home", &["agentplot/flume"]), keeps("work", &[])]
+        );
+    }
+
+    /// Accounts pinned: the managed layer's `pin` holds no registered
+    /// repository, so the drive `home` keeps it and nothing is passed
+    /// over.
+    #[test]
+    fn accounts_pinned() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let layers = config::parse_layers(
+            "pin = [\"accounts\"]\n\
+             [accounts.own.drives.home]\n\
+             repositories = []\n\
+             cloud_id = \"drv-a\"\n",
+            Path::new("/c/config.toml"),
+            Some(""),
+            Path::new("/c/config.local.toml"),
+            Path::new("/h"),
+        )
+        .expect("a configuration");
+        let config = over_folder(layers, dir.path());
+        assert_eq!(kept(&config), [keeps("home", &["agentplot/flume"])]);
+        assert_eq!(
+            config.local,
+            config::LocalLayer::Taken {
+                passed_over: vec![]
+            }
+        );
+    }
+
+    /// A drive made on the page, which no configured drive names, is kept
+    /// as a drive of its own, named from `host.toml`, for its cloud drive,
+    /// after the configuration's drives.
+    #[test]
+    fn a_drive_made_on_the_page() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-b", Some("Fubar"))],
+            &[("drv-b", &["example/openmob"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = [\"example/crew\"]\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(
+            kept(&config),
+            [
+                keeps("home", &["example/crew"]),
+                keeps("fubar", &["example/openmob"])
+            ]
+        );
+        assert_eq!(
+            config.attached_drives,
+            [Drive {
+                name: "fubar".to_string(),
+                repositories: vec![],
+                cloud_id: Some("drv-b".to_string()),
+                registered: vec![address("example/openmob")],
+            }]
+        );
+        assert_eq!(
+            config
+                .drive_of(&address("example/openmob"))
+                .map(|drive| &drive.cloud_id),
+            Some(&Some("drv-b".to_string()))
+        );
+    }
+
+    /// A file that does not read leaves the layer not read, naming it, and
+    /// what the others register is kept.
+    #[test]
+    fn a_file_not_read_leaves_the_layer_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        fs::create_dir_all(dir.path().join("acct-1")).unwrap();
+        fs::write(dir.path().join("acct-1").join("host.toml"), "not = [toml").unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-2",
+            &[("drv-a", None)],
+            &[("drv-a", &["agentplot/flume"])],
+        );
+        let config = over_folder(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = []\n\
+                 cloud_id = \"drv-a\"\n",
+            ),
+            dir.path(),
+        );
+        assert_eq!(kept(&config), [keeps("home", &["agentplot/flume"])]);
+        let RegisteredLayer::NotRead { files } = &config.registered else {
+            panic!("the layer not read: {:?}", config.registered);
+        };
+        assert_eq!(files.len(), 1);
+        assert_eq!(files[0].0, dir.path().join("acct-1").join("host.toml"));
+    }
+
     /// Every file under `folder`, by its path, with its bytes.
     fn listing(folder: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
         let mut files = BTreeMap::new();
@@ -442,7 +828,11 @@ mod tests {
         let before = listing(dir.path());
         let attachments = Attachments::At(dir.path().to_path_buf());
         attachments.registered();
-        attachments.registered();
+        over(
+            config("accounts = {}\n"),
+            &attachments.registered(),
+            &BTreeMap::new(),
+        );
         assert_eq!(listing(dir.path()), before, "the folder as it was");
     }
 }

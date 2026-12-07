@@ -32,7 +32,7 @@ pub fn matches(name: &str, drive: &str) -> bool {
 }
 
 /// `name` in lower case, with each space and each `_` read as `-`.
-fn reading(name: &str) -> String {
+pub(crate) fn reading(name: &str) -> String {
     name.chars()
         .flat_map(char::to_lowercase)
         .map(|c| if c == ' ' || c == '_' { '-' } else { c })
