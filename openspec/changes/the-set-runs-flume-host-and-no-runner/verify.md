@@ -1,74 +1,34 @@
 # Verify: the-set-runs-flume-host-and-no-runner
 
-The work on `change/the-set-runs-flume-host-and-no-runner` at `7f38ab28`,
+The work on `change/the-set-runs-flume-host-and-no-runner` at `1603375b`,
 cut from `bolt/boomdrives-set-leaves-crew-to-crews-flake` (`e897144d`),
-falls short. The whole checks pass, and OpenSpec finds every task done
-and the change valid. The code contradicts no scenario of the six
-delta specs. But two scenarios have no case that runs and proves them,
-and the README still says the set's module does what it no longer does.
-The change is not archived. It goes back to its code stage with the
-three findings below.
-
-## Findings
-
-1. **The case of "The set's launcher" in the binary-cache spec never
-   runs.** `nix/tests/cache.nix:158` and `nix/tests/apps.nix:1387` both
-   make the cases `The set's launcher on nix-darwin` and
-   `The set's launcher on NixOS`. `nix/tests/default.nix` merges
-   `apps.nix` after `cache.nix` with `//`, so the keys of `apps.nix` win
-   and `cache.nix`'s `setsLauncher` is dropped before it is evaluated.
-   The collision came in with `16ab55c0`, where `cache.nix`'s
-   "A host's drives in the launcher" took the name of the binary-cache
-   delta's scenario, which is the same as the service-modules delta's.
-   So no running case checks what only that case checks: with the
-   host's overlay in place, the launcher has `drives == [ ]`, and on
-   nix-darwin its menu is the flake's own
-   (`binary-cache`, "The set's launcher is the flake's own", scenario
-   "The set's launcher"). A case of `cache.nix` named for its own
-   subject, as its predecessor was, fixes it.
-
-2. **"A host's own Flume" of the package requirement has no case.** The
-   service-modules delta's ADDED requirement "Each tool's package is the
-   set's unless the host gives one of its own" says: WHEN
-   `services.flume.package` is a package of the host's own THEN the
-   system profile holds it and not the set's Flume, and Flume's
-   activation links the same file it links with the set's. The code
-   does it (`nix/modules/tools.nix:51`, `lib.mkDefault`). No case checks
-   it. The scenario replaces "A host's own crew", whose case, `ownCrew`
-   in `nix/tests/tools.nix`, left with crew, and no case for Flume took
-   its place. `apps.nix`'s "A host's own Flume" is the herdr-plugins
-   requirement's scenario of that name and checks only
-   `services.boomdrive.herdr.plugins`.
-
-3. **The README's "Running on a host" says the set's module writes the
-   runner's `inboxes`.** `README.md:325-329`: "On a host on the set, the
-   module installs millpond with the runner and names each inbox once,
-   in `services.boomdrive.millpond.settings.inbox`: it writes millpond's
-   own host configuration, linked at `~/.config/millpond/config.toml`,
-   and the runner's `inboxes` from it." After this change the modules
-   write no runner's file and no `inboxes`, and install millpond with
-   the set's switch. The service manager ticks each inbox
-   (`boomdrive-millpond-tick`), as `README.md:820-833` says.
+holds. The whole checks pass. OpenSpec finds every task done and the
+change valid under `--strict`. Every requirement and scenario of the six
+delta specs is met by the code, and each scenario has a case that runs
+and proves it. The change is archived.
 
 ## The whole checks
 
 `devenv shell -- sluice exec main -- moon run :#check-static :#check-fast`,
-run once on the branch as it stood: exit 0, 41 tasks completed (21 from
-the cache), in 1m 37s.
+run once on the branch as it stood: exit 0, 41 tasks completed (33 from
+the cache), in 12s.
 
 - `boomdrive`: format, lint (clippy -D warnings), type check, tests: 862
   run, 862 passed.
 - `boomdrive-control`: format, lint, type check, tests: 48 passed.
 - `boomdrive-crew`: format, lint, type check, tests: 190 passed.
 - `boomdrive-hosted`: format, lint, type check, tests: 234 passed.
-- `nix`: format, lint, type check, Mac scripts (`mac-sh`), tests: each
-  passed, each from moon's cache at its inputs' hash.
-- `root`: format, toolchain, specs (31 passed, 0 failed), changes
-  (1 open, valid under `--strict` and archiving cleanly), commits
-  (no errors in 25), releases, install (70 cases, each passed),
-  versions, workflow: each passed.
+- `nix`: format, lint, type check ("every case holds"), Mac scripts
+  (`mac-sh`, the 5 scripts a Mac runs by its `/bin/sh`), tests ("every
+  case holds", replayed from moon's cache at its inputs' hash
+  `0a4ba53b`, which covers every file under `nix/tests`).
+- `root`: format (767 files, 0 changed), toolchain, specs (31 passed,
+  0 failed), changes (1 open, valid under `--strict` and archiving
+  cleanly), commits (no errors in 30), releases, install, versions,
+  workflow: each passed.
 - `site`: check, build, tests, workflow: each passed.
-- `site-address`: format, lint, type check, tests: each passed.
+- `site-address`: format, lint, type check, tests (32 passed): each
+  passed.
 - `models`: type check: passed.
 
 moon warned that it could not write `.moon/cache/outputs` or the shared
@@ -78,19 +38,31 @@ task failed for it.
 ## OpenSpec
 
 - `openspec instructions apply --change the-set-runs-flume-host-and-no-runner --json`:
-  state `all_done`, 14 of 14 tasks done.
+  state `all_done`, 17 of 17 tasks done.
 - `openspec validate the-set-runs-flume-host-and-no-runner --strict`:
   `Change 'the-set-runs-flume-host-and-no-runner' is valid`.
-- Every REMOVED and RENAMED header of the six deltas matches its main
-  spec's header exactly, once, so the archive can apply them.
+- `root:changes` finds the change archiving cleanly to specs that pass.
 
 ## Tasks
 
 Each task's check passes in the run above. Beyond it:
 
+- 2.5: `nix/tests/default.nix` merges the files of one list and holds
+  `Each case is named once`, which holds: no case of one file hides
+  another's. `cache.nix`'s launcher case is `The launcher with a host's
+  own nixpkgs`, and `apps.nix`'s is `No app without the runner`. The
+  files the list leaves out, `tags.nix` and `git-crates.nix`, are
+  helpers that `packages.nix` and `typecheck.nix` import, with no cases
+  of their own.
+- 2.6: `tools.nix` holds `A host's own Flume package` on each platform,
+  named apart from `apps.nix`'s `A host's own Flume`.
 - 6.2: `devenv shell -- release-preview` prints the three `Host-move:`
-  lines of `4ba5f330` under `Moving a host`, and its tools table names
-  no crew, companion or portless.
+  lines of `4ba5f330` under `Moving a host`.
+- 6.3: the README's **Running on a host** (`README.md:325-332`) says the
+  set's modules write no file of the runner's and no `inboxes`, install
+  millpond with the set's switch, write millpond's own configuration
+  from `services.boomdrive.millpond.settings`, and that the service
+  manager ticks each inbox in `boomdrive-millpond-tick`.
 - What no task changes: against `e897144d`, the branch changes no file
   under `openspec/specs`, `protocol/` or `site/`, and of the crates only
   `crates/boomdrive/moon.yml` and `crates/boomdrive/tests/module_files.rs`,
@@ -108,14 +80,14 @@ Each task's check passes in the run above. Beyond it:
 | The service manager ticks each inbox millpond's configuration names | `millpond.nix` "The tick on nix-darwin", "The tick on NixOS", "No inbox, no tick" |
 | A tick refused stops no other tick | `millpond-tick.sh` "The first inbox's tick refused", "Every tick held" |
 | The launcher is the set's own | `apps.nix` "The set's launcher", "A host's own entries" |
-| Each tool's package is the set's unless the host gives one of its own | `tools.nix` "The set's packages", "No sluice of the set's"; **"A host's own Flume": no case (finding 2)** |
+| Each tool's package is the set's unless the host gives one of its own | `tools.nix` "The set's packages", "A host's own Flume package" (the profile holds the host's Flume and not the set's, and Flume's activation links the same file), "No sluice of the set's" |
 | The modules link the set's herdr plugins by herdr's own command | `apps.nix` "The plugins linked on nix-darwin", "… on NixOS", "No herdr of the set's", "herdr turned off"; `activate.sh` "Each plugin linked" |
 | No step signs without flume host's agent | `darwin.nix` "No signing without Flume" |
-| The README says flume host's grant is asked once | `README.md:726-738`, read |
+| The README says flume host's grant is asked once | `README.md:729-741`, read |
 | The plugins installed are those of the tools the set installs | `sessions.nix` "Every plugin with the set's switch", "A tool turned off" |
 | The Claude Code step never names boom's plugin | `sessions.nix` "boom turned on with the set's switch" |
 | The twelve RENAMED requirements | their cases in `tools.nix`, `apps.nix`, `sessions.nix`, `flume-host.nix`, `caches.nix`, `darwin.nix`, `millpond.nix`, `claude-code.nix`, `collector.nix` and `activate.sh` |
-| The 25 MODIFIED requirements | each scenario's case of the same name in `tools.nix`, `darwin.nix`, `nixos.nix`, `apps.nix`, `claude-code.nix`, `collector.nix`, `sessions.nix`, `millpond.nix`, `flume-host.nix`, `caches.nix` and `activate.sh`; the README's words, `README.md:762-868`, `951-994`, read |
+| The 25 MODIFIED requirements | each scenario's case of the same name, and the apps' "Not without the runner" by `apps.nix` "No app without the runner", in `tools.nix`, `darwin.nix`, `nixos.nix`, `apps.nix`, `claude-code.nix`, `collector.nix`, `sessions.nix`, `millpond.nix`, `flume-host.nix`, `caches.nix` and `activate.sh`; the README's words, `README.md:765-871`, `954-997`, read |
 | The 74 REMOVED requirements | each one's option, file, step, job and case is gone from `nix/`, `flake.nix`, `flake.lock`, `install.sh` and the README's **Installing with nix**; what stays is a keep the design names: the uninstall of an earlier release's runner and crew, the identity `Boomdrive runner`, the runner's old copy, the runner's own configuration in the README, and `nix/tests/files/setup.toml` |
 
 ### family-packages
@@ -138,7 +110,7 @@ Each task's check passes in the run above. Beyond it:
 | Requirement | Met by |
 |---|---|
 | The workflow builds and pushes every package of every system | `workflow.nix` (all 17, the runner among them; a package that does not build; no branch's push) |
-| The set's launcher is the flake's own | `apps.nix` "The set's launcher", `cache.nix` "A host's own nixpkgs", `way-in.nix`; **its own case, `cache.nix` "The set's launcher", never runs (finding 1)** |
+| The set's launcher is the flake's own | `cache.nix` "The launcher with a host's own nixpkgs" (with the host's overlay, the flake's own `boomdrive-launcher`, `drives == [ ]`, and on nix-darwin its menu the flake's own), "A host's own nixpkgs"; `apps.nix` "The set's launcher"; `way-in.nix` |
 | A host's launcher is the flake's own by its override (REMOVED) | gone |
 
 ### way-in
@@ -192,12 +164,13 @@ from the runner.
   `claude-plugins.nix:16-17`, and `way-in.nix:184` says "thirteen
   tools" for seven.
 - The README's "Setting up a drive on a Mac Nix does not manage"
-  (`README.md:1179` on) describes `boomdrive setup` on a Mac whose
+  (`README.md:1180` on) describes `boomdrive setup` on a Mac whose
   programs come from `nix profile add`, where the install no longer
   adds the runner.
   It is the setup spec's, which this change leaves as it is.
 
 ## Outcome
 
-The whole checks pass and OpenSpec's checks pass, but the work falls
-short on findings 1 to 3. The change is not archived.
+The whole checks pass, OpenSpec's checks pass, and the work meets every
+requirement and scenario of the change's specs. The change is archived
+with `openspec archive the-set-runs-flume-host-and-no-runner --yes`.
