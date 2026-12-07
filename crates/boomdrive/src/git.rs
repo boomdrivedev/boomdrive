@@ -1,16 +1,16 @@
-//! Every git call the runner makes (design 5, 10), by git's command line
-//! and never through a library (record 0001). Each runs at a bare
-//! repository or a folder, never asks anyone, and holds no credential of
-//! its own on its command line (core.4). A failure is named by the last
-//! line git wrote on standard error.
+//! Every git call the runner makes, by git's command line and never
+//! through a library (flume-host-changes-a-clone-only-through-the-hosts-git).
+//! Each runs at a bare repository or a folder, never asks anyone, and
+//! holds no credential of its own on its command line. A failure is named
+//! by the last line git wrote on standard error.
 //!
-//! A call to a remote is given a [`Credential`] (record 0007 as amended on
-//! 2026-11-11; core.34): the host's own credential helpers, as the host's
-//! git configuration names them; or, where the configuration names the
-//! Boomdrive App, the App's token alone, every helper of the host's emptied
-//! for that call and its one helper, [`TOKEN_HELPER`], reading the token
-//! from that call's environment, so no process listing shows it; or no
-//! credential, every helper of the host's emptied.
+//! A call to a remote is given a [`Credential`]: the host's own credential
+//! helpers, as the host's git configuration names them; or, where the
+//! configuration names the Boomdrive App, the App's token alone, every
+//! helper of the host's emptied for that call and its one helper,
+//! [`TOKEN_HELPER`], reading the token from that call's environment, so no
+//! process listing shows it; or no credential, every helper of the host's
+//! emptied.
 //!
 //! A call that reaches a remote, a clone's fetch, is bounded: it runs in a
 //! process group of its own and is stopped at the git's limit, thirty
@@ -19,9 +19,10 @@
 //! which the runner's stop sets, as at its limit, failing with words that
 //! say it was stopped as its caller asked; one begun with the halt set
 //! runs no git. weir's crate `weir-bounded` holds the limit, the halt, the
-//! run and the words (weir record 0008 as amended 2026-11-12; record 0042
-//! as amended on 2026-11-11 and 2026-11-12; core.58). Every other call
-//! reaches no remote and runs to its end, whatever the halt says.
+//! run and the words
+//! (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Every
+//! other call reaches no remote and runs to its end, whatever the halt
+//! says.
 
 use std::ffi::{OsStr, OsString};
 use std::fmt;
@@ -32,7 +33,7 @@ use std::time::Duration;
 use weir_bounded::{Halt, Stopped, TRY_FOR};
 
 /// The least git the runner runs with: 2.48, the first whose fetch keeps
-/// origin's HEAD current (`remote.origin.followRemoteHEAD`, design 6).
+/// origin's HEAD current (`remote.origin.followRemoteHEAD`).
 pub const LEAST: (u32, u32, u32) = (2, 48, 0);
 
 /// The variables that would send a call somewhere other than where it
@@ -52,13 +53,12 @@ const TOKEN_VAR: &str = "BOOMDRIVE_FORGE_TOKEN";
 
 /// The call's own credential helper, in git's shell form: it reads what git
 /// sends to its end, answers a `get` with the App's token from the call's
-/// environment, and answers nothing else, `store` and `erase` among them
-/// (design Decision 5).
+/// environment, and answers nothing else, `store` and `erase` among them.
 pub const TOKEN_HELPER: &str = "!f() { cat >/dev/null; test \"$1\" != get || printf \
      'username=x-access-token\\npassword=%s\\n' \"$BOOMDRIVE_FORGE_TOKEN\"; }; f";
 
-/// What a call to a remote is given to answer git's ask for a credential
-/// (design Decision 5). Its `Debug` never shows a token (core.4).
+/// What a call to a remote is given to answer git's ask for a credential.
+/// Its `Debug` never shows a token.
 #[derive(Clone, PartialEq, Eq)]
 pub enum Credential {
     /// The host's own helpers, as the host's git configuration names
@@ -116,17 +116,16 @@ impl fmt::Display for Words {
 
 /// git as the runner runs it: the host's, under the caller's environment
 /// overlay, which is empty on a host and holds the scratch git
-/// configuration in a test (design 11), its call to a remote stopped at
-/// its limit or at its halt, the runner's, whichever comes first (record
-/// 0042 as amended on 2026-11-12; core.58).
+/// configuration in a test, its call to a remote stopped at its limit or
+/// at its halt, the runner's, whichever comes first.
 #[derive(Clone, Debug)]
 pub struct Git {
     overlay: Vec<(OsString, OsString)>,
     /// How long one try of a call to a remote may take: [`TRY_FOR`], or a
-    /// test's (record 0042).
+    /// test's.
     try_for: Duration,
     /// The halt a call to a remote also ends at: the runner's, which its
-    /// stop sets, or one never set (record 0042 as amended on 2026-11-12).
+    /// stop sets, or one never set.
     halt: Halt,
 }
 
@@ -148,8 +147,7 @@ impl Git {
     }
 
     /// This git, its call to a remote stopped at `limit`: a test's
-    /// shorter limit, which no host sets (record 0042). It keeps this
-    /// git's halt.
+    /// shorter limit, which no host sets. It keeps this git's halt.
     pub fn trying_for(self, limit: Duration) -> Git {
         Git {
             try_for: limit,
@@ -158,8 +156,7 @@ impl Git {
     }
 
     /// This git, its call to a remote also ended at `halt`: the runner's,
-    /// which its stop sets (record 0042 as amended on 2026-11-12; core.58).
-    /// It keeps this git's limit.
+    /// which its stop sets. It keeps this git's limit.
     pub fn halted_by(self, halt: Halt) -> Git {
         Git { halt, ..self }
     }
@@ -173,8 +170,7 @@ impl Git {
     /// `remote` as stopped as its caller asked, each after git's last line
     /// on standard error where git wrote one, and its standard output is
     /// not read. A call begun with the halt set runs no git and fails with
-    /// the halted words alone (record 0042 as amended on 2026-11-12;
-    /// core.58).
+    /// the halted words alone.
     pub fn call_remote<I, S>(
         &self,
         at: At,
@@ -263,7 +259,7 @@ impl Git {
     }
 
     /// Refused where git cannot be run or is older than the least the
-    /// runner runs with (design 10's start check 3).
+    /// runner runs with.
     pub fn check_version(&self) -> Result<(), String> {
         let mut command = self.bare_command();
         command.arg("--version");
@@ -325,7 +321,7 @@ fn answer(command: Command) -> Result<Option<String>, Words> {
 /// succeeded, its words otherwise, a call stopped at its limit naming
 /// `call`, `remote` and `limit`, and one ended at the halt, or begun with
 /// it set, `call` and `remote` as stopped as its caller asked, run by
-/// `weir-bounded` (record 0042 as amended on 2026-11-11 and 2026-11-12).
+/// `weir-bounded`.
 fn bounded(
     mut command: Command,
     call: &str,
@@ -428,7 +424,7 @@ pub fn starts_with(said: &str) -> Result<(), String> {
 /// Whether git would reach `url` by ssh: `ssh://` and its `git+ssh://`
 /// spellings, or the scp form `git@github.com:owner/name.git`, a colon
 /// before any slash. Any other scheme is not, a test's `file://` forge
-/// among them (design 5).
+/// among them.
 pub fn is_ssh(url: &str) -> bool {
     if let Some((scheme, _)) = url.split_once("://") {
         return ["ssh", "git+ssh", "ssh+git"]
@@ -550,7 +546,8 @@ mod tests {
         )
     }
 
-    /// The clones spec's "Git is given the App's token alone".
+    /// Git is given the App's token alone: no helper of the host's
+    /// answers, and no argument holds the token.
     #[test]
     fn a_call_given_a_token_gives_git_that_token_alone() {
         let (dir, git) = with_a_host_helper();
@@ -568,7 +565,7 @@ mod tests {
         }
     }
 
-    /// The clones spec's "Git is given no credential".
+    /// Git is given no credential: every helper of the host's is emptied.
     #[test]
     fn a_call_given_nothing_gives_git_no_credential() {
         let (dir, git) = with_a_host_helper();
@@ -629,8 +626,8 @@ mod tests {
         assert!(silent.0.ends_with("and said nothing"), "{silent}");
     }
 
-    /// The clones spec's "The limit is thirty seconds": a git tries a call
-    /// to a remote for the family's limit, and a test's for its own.
+    /// The limit is thirty seconds: a git tries a call to a remote for the
+    /// family's limit, and a test's for its own.
     #[test]
     fn a_git_tries_for_the_familys_limit() {
         assert_eq!(Git::default().try_for, TRY_FOR);
@@ -649,10 +646,9 @@ mod tests {
         command
     }
 
-    /// Record 0042's design Decision 3: a call to a remote stopped at its
-    /// limit fails naming its command, its remote and the limit, after
-    /// git's last line where git wrote one; one that ends by itself is
-    /// read as `run`'s is.
+    /// A call to a remote stopped at its limit fails naming its command,
+    /// its remote and the limit, after git's last line where git wrote one;
+    /// one that ends by itself is read as `run`'s is.
     #[test]
     fn a_call_to_a_remote_stopped_at_its_limit() {
         let limit = Duration::from_millis(300);
@@ -696,10 +692,9 @@ mod tests {
         );
     }
 
-    /// The clones spec's "A fetch in flight at the stop" and "A halted
-    /// fetch's words": a call to a remote whose halt is set while it runs
-    /// ends well before its limit, failing with the halted words after
-    /// git's last line (record 0042 as amended on 2026-11-12; core.58).
+    /// A fetch in flight at the stop, and a halted fetch's words: a call to
+    /// a remote whose halt is set while it runs ends well before its limit,
+    /// failing with the halted words after git's last line.
     #[test]
     fn a_call_to_a_remote_halted() {
         let halt = Halt::default();
@@ -727,9 +722,8 @@ mod tests {
         assert!(took < Duration::from_secs(5), "took {took:?}");
     }
 
-    /// The clones spec's "A fetch begun after the stop" and "A fetch begun
-    /// after the stop says so alone": a call begun with its halt set runs
-    /// no git and fails at once with the halted words alone.
+    /// A fetch begun after the stop says so alone: a call begun with its
+    /// halt set runs no git and fails at once with the halted words alone.
     #[test]
     fn a_call_to_a_remote_begun_after_its_halt() {
         let halt = Halt::default();
@@ -752,8 +746,8 @@ mod tests {
         assert!(took < Duration::from_secs(1), "took {took:?}");
     }
 
-    /// The clones spec's "The runner's git carries one halt": a git's halt
-    /// is never set until it is given one, which `trying_for` keeps.
+    /// The runner's git carries one halt: a git's halt is never set until
+    /// it is given one, which `trying_for` keeps.
     #[test]
     fn a_git_carries_the_halt_it_is_given() {
         assert!(!Git::default().halt.halted());

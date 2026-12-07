@@ -1,7 +1,7 @@
-//! `boomdrive setup` through the binary, over stand-in programs (the
-//! setup spec; the design of the change a-persons-drive-is-set-up-by-one-command).
-//! Every test runs on a `Scratch` home under core.41's neutral names, and
-//! no test runs the host's `crew`, `gh`, `herdr`, `hostname`, `launchctl`,
+//! `boomdrive setup` through the binary, over stand-in programs. Every
+//! test runs on a `Scratch` home under neutral names
+//! (no-private-text-or-real-host-name-in-the-repository), and no test
+//! runs the host's `crew`, `gh`, `herdr`, `hostname`, `launchctl`,
 //! `claude` or `pendingyou`: each is a stand-in of `common::stand`, first
 //! on the binary's `PATH`, which appends each call's arguments to a calls
 //! file and answers what the test has put beside it.
@@ -61,7 +61,9 @@ fn past_first_line(text: &str) -> &str {
     text.split_once('\n').map_or("", |(_, rest)| rest)
 }
 
-/// The setup spec's "The runner's file is Nix's".
+/// The runner's file is Nix's: where it is a link into the store, setup
+/// refuses, naming the file and `services.boomdrive.accounts`, and
+/// changes and runs nothing.
 #[test]
 fn the_runners_file_is_nixs() {
     let stand = Stand::new();
@@ -80,7 +82,8 @@ fn the_runners_file_is_nixs() {
     assert!(!stand.ran_any(), "a program was run");
 }
 
-/// The setup spec's "crew missing".
+/// crew missing: setup refuses, naming `crew` and the package that gives
+/// it, and asks GitHub nothing and writes nothing.
 #[test]
 fn crew_missing() {
     let stand = Stand::new();
@@ -93,7 +96,8 @@ fn crew_missing() {
     nothing_written(&stand);
 }
 
-/// The setup spec's "GitHub not signed in".
+/// GitHub not signed in: setup refuses, naming GitHub's sign-in and
+/// `gh auth login`, and writes nothing.
 #[test]
 fn github_not_signed_in() {
     let stand = Stand::new();
@@ -112,7 +116,8 @@ fn github_not_signed_in() {
     nothing_written(&stand);
 }
 
-/// The setup spec's "Both files there".
+/// Both files there: where the runner's file and the file set aside both
+/// stand, setup refuses, naming both, and changes neither.
 #[test]
 fn both_files_there() {
     let stand = Stand::new();
@@ -135,7 +140,8 @@ fn both_files_there() {
     assert!(stand.calls("crew").is_empty());
 }
 
-/// The setup spec's "Claude Code not signed in".
+/// Claude Code not signed in: setup goes on, and its answer names Claude
+/// Code's sign-in as missing, with the command that signs in.
 #[test]
 fn claude_code_not_signed_in() {
     let stand = Stand::new();
@@ -148,7 +154,8 @@ fn claude_code_not_signed_in() {
     assert_eq!(stand.calls("claude"), ["auth status --json"]);
 }
 
-/// The setup spec's "Pending You not installed".
+/// Pending You not installed: setup goes on, and its answer names Pending
+/// You's sign-in as missing, with the command that installs it.
 #[test]
 fn pending_you_not_installed() {
     let stand = Stand::new();
@@ -160,8 +167,8 @@ fn pending_you_not_installed() {
     );
 }
 
-/// The setup spec's "One drive under crew": the runner's file, past its
-/// first line, is the file Nix's module renders for the same drive.
+/// One drive under crew: the runner's file, past its first line, is the
+/// file Nix's module renders for the same drive.
 #[test]
 fn one_drive_under_crew_is_the_modules_file() {
     let stand = Stand::new();
@@ -178,7 +185,8 @@ fn one_drive_under_crew_is_the_modules_file() {
     assert_eq!(past_first_line(&written), past_first_line(&modules));
 }
 
-/// The setup spec's "A second drive".
+/// A second drive of the same account is added beside the first, each
+/// with its own partition and state repository.
 #[test]
 fn a_second_drive_keeps_the_first() {
     let stand = Stand::new();
@@ -216,7 +224,8 @@ fn a_second_drive_keeps_the_first() {
     assert_eq!(file, want);
 }
 
-/// The setup spec's "Nothing changed".
+/// Nothing changed: setup run again with the same answers leaves the
+/// runner's file untouched and answers `unchanged`.
 #[test]
 fn nothing_changed_writes_nothing() {
     let stand = Stand::new();
@@ -238,7 +247,7 @@ fn nothing_changed_writes_nothing() {
     assert_eq!(std::fs::read_to_string(stand.config()).unwrap(), text);
 }
 
-/// The setup spec's "A local layer beside it".
+/// A local layer beside the runner's file is left as it was.
 #[test]
 fn a_local_layer_beside_it_is_left() {
     let stand = Stand::new();
@@ -251,7 +260,8 @@ fn a_local_layer_beside_it_is_left() {
     );
 }
 
-/// The setup spec's "A person's own file".
+/// A person's own file, which setup did not write, is moved aside, and
+/// the answer names where.
 #[test]
 fn a_persons_own_file_is_moved_aside() {
     let stand = Stand::new();
@@ -274,7 +284,9 @@ fn a_persons_own_file_is_moved_aside() {
     );
 }
 
-/// The setup spec's "crew's flags", through the binary.
+/// crew's flags, through the binary: setup runs crew's `drive set` once,
+/// with the drive, its roles and each repository's clone and view
+/// folders, and with none of `--flume`, `--roles` or `--console`.
 #[test]
 fn crews_flags_through_setup() {
     let stand = Stand::new();
@@ -304,7 +316,8 @@ fn crews_flags_through_setup() {
     }
 }
 
-/// The setup spec's "crew refuses".
+/// crew refuses: setup refuses with crew's words, and writes no runner's
+/// file, loads no agent and links no plugin.
 #[test]
 fn crews_refusal_writes_no_runner_file() {
     let stand = Stand::new();
@@ -326,8 +339,8 @@ fn crews_refusal_writes_no_runner_file() {
     assert!(stand.calls("herdr").is_empty());
 }
 
-/// The setup spec's "Both plugins linked", herdr given no `HERDR_`
-/// variable.
+/// Both plugins linked: setup links Flume's and sluice's herdr plugins,
+/// herdr given no `HERDR_` variable.
 #[test]
 fn both_plugins_linked() {
     let stand = Stand::new();
@@ -353,8 +366,8 @@ fn both_plugins_linked() {
     assert_eq!(answer["missing"], json!([]));
 }
 
-/// The setup spec's "A plugin already linked", and a link herdr refuses
-/// named with its words.
+/// A plugin already linked is left, and a link herdr refuses is named
+/// with its words.
 #[test]
 fn a_plugin_already_linked_is_left() {
     let stand = Stand::new();
@@ -383,7 +396,8 @@ fn a_plugin_already_linked_is_left() {
     );
 }
 
-/// The setup spec's "No plugin in the profile".
+/// No plugin in the profile: setup links none, and its answer names the
+/// set's herdr plugins as missing, with the command that adds them.
 #[test]
 fn no_plugin_in_the_profile() {
     let stand = Stand::new();
@@ -407,7 +421,7 @@ fn no_plugin_in_the_profile() {
     );
 }
 
-/// The setup spec's "First loaded": sluice's daemon's agent, then the
+/// First loaded: setup writes and loads sluice's daemon's agent, then the
 /// runner's.
 #[test]
 fn first_loaded() {
@@ -446,7 +460,8 @@ fn first_loaded() {
     assert!(plist.contains("exec sluice daemon</string>"));
 }
 
-/// The setup spec's "Loaded and unchanged".
+/// Loaded and unchanged: where both agents run, from the files setup
+/// would write, setup rewrites neither file and loads neither agent.
 #[test]
 fn loaded_and_unchanged() {
     let stand = Stand::new();
@@ -472,8 +487,8 @@ fn loaded_and_unchanged() {
     assert_eq!(modified(stand.sluice_plist()), sluice_plist);
 }
 
-/// The setup spec's "Changed and loaded", and a `launchctl` refusal
-/// carried with its words.
+/// Changed and loaded: a running agent whose file changed is booted out
+/// and loaded again, and a `launchctl` refusal is carried with its words.
 #[test]
 fn a_changed_plist_is_booted_out_first() {
     let stand = Stand::new();
@@ -511,8 +526,8 @@ fn a_changed_plist_is_booted_out_first() {
     assert!(reason.contains("Input/output error"), "{reason}");
 }
 
-/// The setup spec's "The answer", and its words without `--json`, ending
-/// with the command that starts crew's agents.
+/// The answer, and its words without `--json`, ending with the command
+/// that starts crew's agents.
 #[test]
 fn the_answer() {
     let stand = Stand::new();
@@ -560,7 +575,8 @@ fn the_answer() {
     assert_eq!(words.lines().last(), Some("start: crew main up home"));
 }
 
-/// The setup spec's "Run again".
+/// Run again: setup makes no state repository, links no plugin, loads no
+/// agent and changes no file, and asks crew as it did the first time.
 #[test]
 fn run_again_changes_nothing() {
     let stand = Stand::new();
@@ -606,7 +622,8 @@ fn run_again_changes_nothing() {
     assert_eq!(answer["service"]["outcome"], json!("running"));
 }
 
-/// The setup spec's "A refusal in JSON".
+/// A refusal in JSON: an account name setup refuses is answered in JSON,
+/// naming it, before any program runs.
 #[test]
 fn a_refusal_in_json() {
     let stand = Stand::new();
@@ -628,7 +645,8 @@ fn a_refusal_in_json() {
     assert!(!stand.ran_any());
 }
 
-/// The setup spec's "Every answer given".
+/// Every answer given: setup asks nothing and says nothing on standard
+/// error.
 #[test]
 fn every_answer_given_asks_nothing() {
     let stand = Stand::new();
@@ -644,7 +662,8 @@ fn every_answer_given_asks_nothing() {
     );
 }
 
-/// The setup spec's "A repository added".
+/// A repository added is kept beside the others, in the runner's file and
+/// in what crew is given.
 #[test]
 fn a_repository_added_is_kept_and_given_crew() {
     let stand = Stand::new();
@@ -679,9 +698,9 @@ fn a_repository_added_is_kept_and_given_crew() {
     );
 }
 
-/// The setup spec's "A repository removed": crew and the runner's file
-/// keep the one left, and the removed one's clone and view are left for
-/// the runner to let go by its own rules.
+/// A repository removed: crew and the runner's file keep the one left,
+/// and the removed one's clone and view are left for the runner to let go
+/// by its own rules.
 #[test]
 fn a_repository_removed_leaves_both() {
     let stand = Stand::new();

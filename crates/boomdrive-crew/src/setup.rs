@@ -1,15 +1,12 @@
 //! A drive's setup under crew, crew's side of `boomdrive setup` on a Mac
-//! Nix does not manage (record 0009 as amended 2026-11-09 and 2026-11-11;
-//! design Decisions 2, 3, 4, 5 and 11 of the change
-//! a-persons-drive-is-set-up-by-one-command): what the host holds of a
-//! drive's answers, in crew's table of the runner's file and crew's own
-//! file; those answers settled and checked before any program runs; and
-//! the drive set up, its state repository made private by gh where none
-//! exists and the drive named in crew's file by `crew drive set`, with
-//! each role's `--runs` and the drive's `--review` and never `--flume`
-//! (crew records 0064 as amended 2026-11-09 and 0065). Every program is
-//! found by the finder the runner hands it, and each tool's answer is
-//! carried as the tool gave it (core.1, core.11).
+//! Nix does not manage: what the host holds of a drive's answers, in
+//! crew's table of the runner's file and crew's own file; those answers
+//! settled and checked before any program runs; and the drive set up, its
+//! state repository made private by gh where none exists and the drive
+//! named in crew's file by `crew drive set`, with each role's `--runs`
+//! and the drive's `--review` and never `--flume`. Every program is found
+//! by the finder the runner hands it, and each tool's answer is carried
+//! as the tool gave it.
 
 use crate::config::{is_name, StateRepository};
 use serde_json::{json, Value};
@@ -24,16 +21,16 @@ pub const ROLES: [&str; 5] = ["design", "planner", "reviewer", "ops", "operator"
 /// How a role runs, as crew's `--runs` takes it.
 pub const RUNS: [&str; 2] = ["standing", "on-demand"];
 
-/// The version of crew's file whose drives `held` reads (crew record
-/// 0064 as amended 2026-11-09).
+/// The version of crew's file whose drives `held` reads.
 const TEAMS_VERSION: u64 = 6;
 
 /// Each role's way of running where neither a flag nor crew's file gives
-/// one (design Decision 3).
+/// one: standing, since setup writes no Flume stream for a role to run
+/// on demand in.
 const STANDING: &str = "standing";
 
 /// The review where neither a flag nor crew's file gives one: five changes
-/// or four hours (design Decision 3).
+/// or four hours.
 const REVIEW: (&str, &str) = ("5", "4");
 
 /// Where the set gives crew, named where it is not found.
@@ -83,7 +80,7 @@ pub struct Settled {
 }
 
 /// A repository the drive keeps, with the runner's clone's folder and its
-/// view (core.57).
+/// view, each given to crew as the runner lays them out.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Kept {
     pub repository: String,
@@ -201,7 +198,7 @@ fn number_text(number: &serde_json::Number) -> String {
 /// The drive's answers settled: each `asked` gives, else each `held`
 /// gives, else setup's own, the drive's first repository as its
 /// blueprints, every role standing and the review `5` changes or `4`
-/// hours (design Decisions 2 and 3); a `--runs` changes its role alone.
+/// hours; a `--runs` changes its role alone.
 /// `repositories` are the drive's, in order. Refused as the host's to fix,
 /// before any program runs, naming the flag and the value: an address out
 /// of form, a blueprints repository not among `repositories`, a role not
@@ -369,13 +366,12 @@ fn refused(words: String) -> Refusal {
 
 /// `crew drive set`'s arguments for the drive `drive` of the account
 /// `account`, on the host `host`, its session's folder `folder`, keeping
-/// `kept` (design Decision 4; crew record 0065): `drive set <drive>
-/// --json`, then `--state`, each `--blueprints`, `--machine`, `--hosts
-/// <host> <host> darwin`, `--session <drive>`, `--folder`, each `--repos`,
-/// `--accounts <role> <account>` for each role, `--runs <role> <how>` for
-/// each role, `--review`, and `--repositories <repository> <dir>
-/// <checkout>` for each kept repository. No `--flume`, `--roles` or
-/// `--console` is ever given.
+/// `kept`: `drive set <drive> --json`, then `--state`, each
+/// `--blueprints`, `--machine`, `--hosts <host> <host> darwin`, `--session
+/// <drive>`, `--folder`, each `--repos`, `--accounts <role> <account>` for
+/// each role, `--runs <role> <how>` for each role, `--review`, and
+/// `--repositories <repository> <dir> <checkout>` for each kept
+/// repository. No `--flume`, `--roles` or `--console` is ever given.
 pub fn drive_set(
     settled: &Settled,
     drive: &str,
@@ -477,9 +473,9 @@ pub fn prepare(find: &dyn Fn(&str) -> Option<PathBuf>) -> Result<Prepared, Refus
     Ok(Prepared { host, gh, crew })
 }
 
-/// Sets up the drive `drive` of the account `account` (design Decisions 4
-/// and 5): the state repository read by `gh repo view`, and made private
-/// by `gh repo create` where gh cannot resolve it; then `crew drive set`
+/// Sets up the drive `drive` of the account `account`: the state
+/// repository read by `gh repo view`, and made private by `gh repo
+/// create` where gh cannot resolve it; then `crew drive set`
 /// with [`drive_set`]'s arguments, its session's folder `folder`, keeping
 /// `kept`. `table` is crew's table of the runner's file, where it has one.
 /// gh's or crew's exit other than 0 is refused with its words, as the
@@ -664,7 +660,9 @@ mod tests {
         .unwrap()
     }
 
-    /// The setup spec's "The first setup's own answers".
+    /// The first setup's own answers: with nothing held, the drive's
+    /// first repository is its blueprints, every role stands and the
+    /// review is five changes or four hours.
     #[test]
     fn the_first_setups_own_answers() {
         let dir = tempfile::tempdir().unwrap();
@@ -687,7 +685,8 @@ mod tests {
         );
     }
 
-    /// The setup spec's "A later setup keeps what crew's file holds".
+    /// A later setup keeps what the host holds: the state repository from
+    /// crew's table, and the blueprints, runs and review from crew's file.
     #[test]
     fn a_later_setup_keeps_what_crews_file_holds() {
         let dir = tempfile::tempdir().unwrap();
@@ -730,7 +729,8 @@ mod tests {
         assert_eq!(halves.review, Some(("3".to_string(), "2.5".to_string())));
     }
 
-    /// The setup spec's "One role changed".
+    /// One role changed: a `--runs` changes its role alone, and every
+    /// other role keeps what crew's file holds.
     #[test]
     fn one_role_changed() {
         let dir = tempfile::tempdir().unwrap();
@@ -745,7 +745,8 @@ mod tests {
         assert_eq!(settled.runs, runs_all("standing", &[("ops", "on-demand")]));
     }
 
-    /// The setup spec's "A blueprints repository the drive does not keep".
+    /// A blueprints repository the drive does not keep is refused as the
+    /// host's to fix, naming the flag and the repository.
     #[test]
     fn a_blueprints_repository_the_drive_does_not_keep() {
         let asked = Asked {
@@ -763,8 +764,8 @@ mod tests {
         }
     }
 
-    /// The setup spec's "A role crew does not have", and a way of running
-    /// crew does not take.
+    /// A role crew does not have, and a way of running crew does not
+    /// take, are refused, naming the value and what crew takes.
     #[test]
     fn a_role_crew_does_not_have() {
         let asked = Asked {
@@ -790,7 +791,8 @@ mod tests {
         assert!(refusal.words.contains("`on-demand`"), "{}", refusal.words);
     }
 
-    /// The setup spec's "A review of nothing", and hours of nothing.
+    /// A review of no changes, or of hours that are no number above 0, is
+    /// refused as the host's to fix.
     #[test]
     fn a_review_of_nothing() {
         let review = |changes: &str, hours: &str| Asked {
@@ -829,7 +831,7 @@ mod tests {
     }
 }
 
-/// `drive_set`'s tests, named by it (task 3.2).
+/// `drive_set`'s tests, named by it.
 #[cfg(test)]
 mod drive_set {
     use super::tests::{runs_all, texts};
@@ -852,7 +854,8 @@ mod drive_set {
         args.iter().map(|arg| arg.to_str().unwrap()).collect()
     }
 
-    /// The setup spec's "crew's flags".
+    /// crew's flags are the drive's answers, in the order `drive_set`
+    /// gives them.
     #[test]
     fn crews_flags_are_the_drives_answers() {
         let settled = Settled {
@@ -915,8 +918,8 @@ mod drive_set {
         assert_eq!(words(&args), want);
     }
 
-    /// The setup spec's "No --flume for any role", over every role run
-    /// either way.
+    /// No `--flume`, `--roles` or `--console` is given for any role, run
+    /// either way, and each role's `--runs` is.
     #[test]
     fn no_flume_is_ever_passed() {
         for role in ROLES {

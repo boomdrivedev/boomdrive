@@ -1,6 +1,5 @@
-# Claude Code's sessions' telemetry (record 0013 as amended on 2026-11-12,
-# the set's sessions in Claude Code's managed settings; design Decisions 1
-# to 6 of the change every-claude-code-session-exports-to-the-hosts-collector):
+# Claude Code's sessions' telemetry
+# (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector):
 # `services.boomdrive.claude-code.telemetry` names the collector on the
 # host, after sluice's `[telemetry]`, and which of metrics, logs and traces
 # Claude Code's sessions export to it. `documentOf` makes, from the option,
@@ -14,8 +13,8 @@
 # darwin.nix writes it by a root step of the activation and nixos.nix by
 # `/etc`, each only with the runner on and a collector named.
 #
-# Claude Code's transcripts (record 0046; design Decisions 1 to 4 of the
-# change the-set-keeps-claude-codes-transcripts-a-year):
+# Claude Code's transcripts
+# (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume):
 # `services.boomdrive.claude-code.cleanupPeriodDays`, named as Claude
 # Code names its key, is how many days every session on the host keeps
 # its transcript, 365 by default. `transcriptsOf` makes, from it, the
@@ -35,12 +34,11 @@ let
   ];
 
   # `http://`, a host of the machine's own loopback, a port, and at most a
-  # path: no user, query or fragment (Task notes 1.1).
+  # path: no user, query or fragment.
   collector = types.strMatching "http://(localhost|127\\.0\\.0\\.1|\\[::1]):[0-9]{1,5}(/[A-Za-z0-9._~/-]*)?";
 
   # The collector's base, its one trailing `/` dropped, which each signal's
-  # `/v1/<signal>` joins: the sessions', Flume's and sluice's alike (the
-  # change the-hosts-collector-reaches-sluice-and-flume, design Decision 4).
+  # `/v1/<signal>` joins: the sessions', Flume's and sluice's alike.
   baseOf = lib.removeSuffix "/";
 
   # The document of `telemetry`, the option's value with a collector named.

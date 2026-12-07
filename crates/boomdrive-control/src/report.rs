@@ -1,9 +1,9 @@
-//! The runner's report (design Decision 2): what it answered of each
-//! launch, act, command, inbox and preview, by id, with each tool's answer
-//! carried as the tool printed it (core.11). It is sent whole at every report and
-//! handed whole to every pull. A part's share also names each place in a
-//! kept repository the part did not launch, with no lease, which is never
-//! written to the report file (record 0054; core.10, core.35).
+//! The runner's report: what it answered of each launch, act, command,
+//! inbox and preview, by id, with each tool's answer carried as the tool
+//! printed it. It is sent whole at every report and handed whole to every
+//! pull. A part's share also names each place in a kept repository the
+//! part did not launch, with no lease, which is never written to the
+//! report file.
 
 use crate::want::{Id, Lease};
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
@@ -21,22 +21,22 @@ pub struct Report {
     pub inboxes: BTreeMap<Id, InboxCarried>,
     /// What the runner answered of each preview, read as none where a
     /// report lacks it and written only where it holds one, so a report
-    /// holding none writes as before (core.36).
+    /// holding none writes as before.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub previews: BTreeMap<Id, Previewed>,
     /// Each place in a repository the runner keeps or drains that the
     /// part did not launch, by its path as Flume printed it: a place a
     /// person started, or another part launched. It names no lease, and
-    /// no answer lets go of, refuses or takes any of it. It is the
-    /// pass's own, made again from Flume's listing at every pass, and
-    /// never written (record 0054; core.10, core.35).
+    /// no answer lets go of, refuses or takes any of it. It is the pass's
+    /// own, made again from Flume's listing at every pass, and never
+    /// written.
     #[serde(skip)]
     pub unleased: BTreeMap<String, Unleased>,
 }
 
 /// A place in a kept repository that a part did not launch: its
 /// repository's address, and Flume's entry of it in the listing, carried
-/// as Flume printed it (record 0054; core.11).
+/// as Flume printed it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Unleased {
     pub repository: String,
@@ -57,16 +57,17 @@ pub struct Launched {
     pub status: Option<Carried>,
     /// sluice's entry of its submission.
     pub entry: Option<Carried>,
-    /// sluice's refusal of the entry Flume names for its submission, which
-    /// the runner asks for no more. Read as none where a report lacks it,
-    /// and written only where it holds one (core.36).
+    /// sluice's refusal of the entry Flume names for its submission,
+    /// which the runner asks for no more. Read as none where a report
+    /// lacks it, and written only where it holds one, so a report holding
+    /// none writes as before.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry_refused: Option<EntryRefused>,
 }
 
 /// sluice's refusal of a submission's entry: the submission's number and
 /// the branch whose queue holds it, as the runner asked for them, and
-/// sluice's words, as sluice gave them (core.11).
+/// sluice's words, as sluice gave them.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EntryRefused {
     pub id: String,
@@ -136,19 +137,17 @@ pub struct Commanded {
     /// The commit a branch command's branch stood at on origin, or none
     /// where origin held no such branch. No command this release answers
     /// fills it: it is kept for a branch command an earlier release
-    /// carried out, which the release before reads in `report.json`
-    /// (core.36), and version 1 of the hosted protocol carries it
-    /// (core.42).
+    /// carried out, which the release before reads in `report.json`, and
+    /// version 1 of the hosted protocol, which never changes, carries it.
     pub origin_commit: Option<String>,
     pub at: At,
 }
 
-/// A preview the runner answered (core.55). Versions 3 and 4 of the
-/// hosted protocol carry it in a report's `previews`, its `text` as the
-/// copy of the tool's answer and its `status` as the copy of the tool's
-/// listing, and version 2 alike; version 1 names none, and never will, a
-/// release having spoken it (core.42; record 0037 as amended on
-/// 2026-11-09; records 0052 and 0053).
+/// A preview the runner answered. Versions 3 and 4 of the hosted protocol
+/// carry it in a report's `previews`, its `text` as the copy of the
+/// tool's answer and its `status` as the copy of the tool's listing, and
+/// version 2 alike; version 1 names none, and never will, a release
+/// having spoken it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Previewed {
     pub lease: Lease,

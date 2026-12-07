@@ -4,11 +4,11 @@
 # Boomdrive's version: the workspace's in Cargo.toml, which each crate
 # takes (version.workspace = true), Cargo.lock's entries for the crates,
 # the entries with no source, and install.sh's `version=`, the set the
-# install adds (the install spec). main gives 0.0.0 in each
-# (check-versions.sh). `release.sh commit` runs this on a copy of the
-# commit it releases, and its tag names the release commit it makes of
-# what this wrote (record 0024, core.48). It changes no other line, which
-# root:releases proves on a scratch copy of the tree's files.
+# install adds. main gives 0.0.0 in each (check-versions.sh).
+# `release.sh commit` runs this on a copy of the commit it releases, and
+# its tag names the release commit it makes of what this wrote
+# (a-release-tags-a-release-commit-off-main). It changes no other line,
+# which root:releases proves on a scratch copy of the tree's files.
 #
 #   sh set-version.sh <major.minor.patch> [<root>]
 #

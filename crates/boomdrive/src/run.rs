@@ -1,21 +1,22 @@
-//! `boomdrive run` (design 10): the start's checks, the lock that keeps
-//! one runner to a data directory, the control plane the configuration
-//! names opened as its parts, and the runner's threads (record 0026;
-//! core.49). The loop keeps the host's own work: a keeping pass on its
-//! timer, each landing it is told of kept at once, between passes and
-//! between two repositories of a pass, and its stop. Each part of the
-//! control plane is carried on a thread of its own from the end of the
-//! first keeping pass: its own control passes on its own timer, at once
-//! when its implementation wakes it, its own reach and its own terminals,
-//! so no part's pull, act, command or report waits on another's or on a
-//! keeping pass. What they share is a clone's lock, for one keep or one
-//! launch, the report file's own lock, for one save of a part's share, and
-//! Flume's room (design Decisions 2 to 6). Each pass, keeping or control,
-//! ends with millpond's tick of each inbox the configuration names, which
-//! no two passes run at once (record 0033). The runner runs no settle of
-//! Flume's: `flume host`, Flume's resident, keeps watch over the host
-//! (core.13; one-resident-per-tool). The runner opens no listening
-//! socket: every connection it makes is outgoing (core.3).
+//! `boomdrive run`: the start's checks, the lock that keeps one runner to
+//! a data directory, the control plane the configuration names opened as
+//! its parts, and the runner's threads
+//! (no-drive-delays-another-drives-work). The loop keeps the host's own
+//! work: a keeping pass on its timer, each landing it is told of kept at
+//! once, between passes and between two repositories of a pass, and its
+//! stop. Each part of the control plane is carried on a thread of its own
+//! from the end of the first keeping pass: its own control passes on its
+//! own timer, at once when its implementation wakes it, its own reach and
+//! its own terminals, so no part's pull, act, command or report waits on
+//! another's or on a keeping pass. What they share is a clone's lock, for
+//! one keep or one launch, the report file's own lock, for one save of a
+//! part's share, and Flume's room. Each pass, keeping or control, ends
+//! with millpond's tick of each inbox the configuration names, which no
+//! two passes run at once. The runner runs no settle of Flume's:
+//! `flume host`, Flume's resident, keeps watch over the host
+//! (flume-host-keeps-the-watch-over-the-host; one-resident-per-tool). The
+//! runner opens no listening socket: every connection it makes is
+//! outgoing (no-connection-comes-in-to-a-host).
 
 use crate::attached::{Attachments, Unattached};
 use crate::carry::{Carrier, Configured, Elsewhere, Least, Passed, Reach};
@@ -149,7 +150,7 @@ impl Edge {
 
 /// A part's own wake, the answers of its commands coming back, and the
 /// runner's stop as that part's thread waits for them: what the part's
-/// thread waits on between its passes (core.50).
+/// thread waits on between its passes.
 #[derive(Debug, Default)]
 pub struct Bell {
     rung: Mutex<Rung>,
@@ -161,7 +162,7 @@ struct Rung {
     /// Woken since the part's pass under way began.
     woken: bool,
     /// An answer of a command of the part's came back since the part last
-    /// took them (record 0002 as amended on 2026-11-19).
+    /// took them.
     answered: bool,
     stopped: bool,
 }
@@ -268,8 +269,7 @@ impl Bells {
         Box::new(move || bell.wake())
     }
 
-    /// Wakes every part, as a change of Flume's status heard does (the
-    /// change the-runner-hears-flume-by-subscription, Decision 4).
+    /// Wakes every part, as a change of Flume's status heard does.
     fn wake_all(&self) {
         for bell in self.bells().values() {
             bell.wake();
@@ -284,11 +284,12 @@ impl Bells {
     }
 }
 
-/// Stops the runner: it ends each try of a call to a remote in flight, its
-/// own git's or crew's implementation's, as the try's limit would, through
-/// the runner's halt, begins no such try, keeps no further repository,
-/// begins no part's pass, lets each part end the pass in hand, and says it
-/// stopped (record 0042 as amended on 2026-11-12; core.58).
+/// Stops the runner: it ends each try of a call to a remote in flight,
+/// its own git's or crew's implementation's, as the try's limit would,
+/// through the runner's halt, begins no such try, keeps no further
+/// repository, begins no part's pass, lets each part end the pass in
+/// hand, and says it stopped
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[derive(Clone)]
 pub struct Stopper {
     notices: Notices,
@@ -313,7 +314,7 @@ impl Stopper {
 }
 
 /// When the pass after one that began at `last_start` begins:
-/// `fetch_interval` after it, or `now` where that is past (design 10).
+/// `fetch_interval` after it, or `now` where that is past.
 pub fn next_pass(last_start: Instant, interval: Duration, now: Instant) -> Instant {
     (last_start + interval).max(now)
 }
@@ -349,7 +350,7 @@ impl Programs {
 /// Flume, sluice, the tools whose versions a hello names, millpond's tick
 /// and the terminals' relays. [`Clis`] runs each tool's own command line
 /// at the programs [`Programs`] names; the runner's loop and `run --once`
-/// reach the tools through it alone (core.16, core.29).
+/// reach the tools through it alone.
 pub trait Toolset: Send + Sync {
     /// Flume as a part's hands run it: its launches, acts and confirms.
     fn flume(&self) -> &dyn Flume;
@@ -416,7 +417,7 @@ impl Toolset for Clis {
 }
 
 /// The control plane whose work the runner carries, as its start opened
-/// it (design Decision 4).
+/// it.
 struct Control {
     /// How often each part's control pass is made, as the configuration
     /// said at start.
@@ -429,9 +430,9 @@ impl Control {
     /// The control plane `table` names, of the configuration file `file`,
     /// keeping what it keeps under `data`, each part woken through its
     /// bell among `bells`, and given `halt`, the runner's, at which every
-    /// call to a remote it makes for the runner ends (record 0042 as
-    /// amended on 2026-11-12; core.58). An implementation says its lines
-    /// on standard error.
+    /// call to a remote it makes for the runner ends
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). An
+    /// implementation says its lines on standard error.
     fn open(
         table: &ControlPlaneTable,
         file: &Path,
@@ -461,7 +462,7 @@ pub struct Runner {
     home: PathBuf,
     /// The managed layer's file.
     file: PathBuf,
-    /// The local layer's file, read over it (design Decision 1).
+    /// The local layer's file, read over it.
     local: PathBuf,
     data: PathBuf,
     config: Config,
@@ -475,22 +476,17 @@ pub struct Runner {
     /// in unless a test puts its own in place.
     flume_socket: Where,
     /// Where the host's attachments are, by the environment the runner
-    /// started in unless a test puts its own in place (the change
-    /// the-runner-launches-into-each-drives-store, design Decision 3).
+    /// started in unless a test puts its own in place.
     attachments: Attachments,
     /// The links of the runner's drives to drives in the cloud, read from
     /// its data directory at its start and shared by the loop and every
-    /// part's thread (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decisions 2 and 3).
+    /// part's thread.
     links: Links,
     /// The start's line of a links file that did not read, where it did
     /// not.
     links_unread: Option<String>,
     /// The give of the drives' repositories to flume host across the
-    /// run's keeping passes (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decision 4).
+    /// run's keeping passes.
     given: Mutex<Given>,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
@@ -500,24 +496,23 @@ pub struct Runner {
     /// The edge every wait of the loop and of each part's thread is on.
     edge: Edge,
     stop: Arc<AtomicBool>,
-    /// The runner's halt, `weir-bounded`'s, given to its git and set by its
-    /// stop, so every try of a call to a remote made for the runner ends
-    /// at it (record 0042 as amended on 2026-11-12; core.58).
+    /// The runner's halt, `weir-bounded`'s, given to its git and set by
+    /// its stop, so every try of a call to a remote made for the runner
+    /// ends at it
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     halt: Halt,
     /// Each part's bell, by its label.
     bells: Bells,
     /// Each clone's lock, which the keeper takes alone and a launch into
-    /// the clone shared (design Decision 4).
+    /// the clone shared.
     locks: Locks,
     /// What keeps the clones, the loop's passes and the keeping of a
     /// landing: the host's, by git, each fetch given its credential by a
     /// forge made at start, which keeps the App's token for each
-    /// repository across passes, minted from `[forge]`'s key or asked of a
-    /// control plane that holds the App (record 0007 as amended on
-    /// 2026-11-11 and 2026-11-18; record 0053; design Decisions 3 and 5).
+    /// repository across passes, minted from `[forge]`'s key or asked of
+    /// a control plane that holds the App.
     keeper: Box<dyn Keeper>,
-    /// The one report file, each part keeping its share of it (design
-    /// Decision 5).
+    /// The one report file, each part keeping its share of it.
     report: ReportFile,
     _lock: File,
 }
@@ -555,12 +550,12 @@ struct Host<'a> {
 }
 
 /// The runner's ticks: millpond's tick of each inbox the configuration
-/// names, `millpond tick --inbox <name> --json`, each run once and awaited
-/// at the end of each pass, keeping or control (core.13; record 0033).
-/// The loop and every part's thread share it, so no two ticks run at once:
-/// a pass that ends while another's ticks are under way shares them, as a
-/// keeping pass shares the ticks of the control pass that follows it at
-/// once, and waits for nothing (core.49).
+/// names, `millpond tick --inbox <name> --json`, each run once and
+/// awaited at the end of each pass, keeping or control. The loop and
+/// every part's thread share it, so no two ticks run at once: a pass that
+/// ends while another's ticks are under way shares them, as a keeping
+/// pass shares the ticks of the control pass that follows it at once, and
+/// waits for nothing (no-drive-delays-another-drives-work).
 struct Ticker {
     /// The `inboxes` the latest reading of the configuration gave.
     read: Mutex<Vec<String>>,
@@ -584,11 +579,10 @@ impl Ticker {
         *self.read.lock().unwrap_or_else(|e| e.into_inner()) = inboxes.to_vec();
     }
 
-    /// Runs millpond's tick of each inbox the latest reading named, in its
-    /// order, and says each answer only where it changes. A tick that
+    /// Runs millpond's tick of each inbox the latest reading named, in
+    /// its order, and says each answer only where it changes. A tick that
     /// fails stops nothing, and where the configuration names no inbox,
-    /// none runs (record 0033). Where another pass's ticks are under way,
-    /// runs none.
+    /// none runs. Where another pass's ticks are under way, runs none.
     fn tick(&self, tools: &dyn Toolset, say: Say<'_>) {
         let mut ticks = match self.ticks.try_lock() {
             Ok(ticks) => ticks,
@@ -606,16 +600,17 @@ impl Ticker {
 impl Runner {
     /// Starts a runner on the configuration `file` names, else the
     /// default one, with the local layer over it, in the environment
-    /// `var` gives. The start's checks run in design 10's order, and the first that fails refuses with
-    /// why, having touched nothing: `HOME` is set, the configuration
-    /// reads, git is 2.48 or later, the data directory is there or can be
-    /// made, and no other runner holds it. Then the control plane the
-    /// configuration names is opened as its parts; one that cannot be is
-    /// named by [`Runner::unopened`], and the runner keeps its
-    /// repositories all the same. The runner makes its halt, gives it to
-    /// `git`, and keeps it for its stop, which sets it: a try of a call to
-    /// a remote in flight at the stop is ended there, and none begins
-    /// after it (record 0042 as amended on 2026-11-12; core.58).
+    /// `var` gives. The start's checks run in this order, and the first
+    /// that fails refuses with why, having touched nothing: `HOME` is
+    /// set, the configuration reads, git is 2.48 or later, the data
+    /// directory is there or can be made, and no other runner holds it.
+    /// Then the control plane the configuration names is opened as its
+    /// parts; one that cannot be is named by [`Runner::unopened`], and
+    /// the runner keeps its repositories all the same. The runner makes
+    /// its halt, gives it to `git`, and keeps it for its stop, which sets
+    /// it: a try of a call to a remote in flight at the stop is ended
+    /// there, and none begins after it
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn start(
         file: Option<&Path>,
         var: impl Fn(&str) -> Option<OsString>,
@@ -711,10 +706,8 @@ impl Runner {
         }
     }
 
-    /// The start's line of `<data>/drive-links.json` where it is there and
-    /// does not read: no drive is then linked in the run (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decision 3).
+    /// The start's line of `<data>/drive-links.json` where it is there
+    /// and does not read: no drive is then linked in the run.
     pub fn links_unread(&self) -> Option<&str> {
         self.links_unread.as_deref()
     }
@@ -859,18 +852,17 @@ impl Runner {
 
     /// One keeping pass over the configuration the runner started with,
     /// saying how it read the local layer as a running runner's first
-    /// pass does, then, where it names a control plane, one control pass of each
-    /// part, side by side (design Decision 2): failed where a git call of
-    /// the keeping pass failed, or no part both pulled and reported, its
-    /// control plane unopened among it. Each part's pass carries out every
-    /// act, since no pass follows it (core.50). Then the ticks that end
-    /// them (record 0033): a tick refused or unanswered is said, and no
-    /// failure. Stopped, as `boomdrive run` is, it ends the try of a call
-    /// to a remote in flight and begins none, through its halt, keeps no
-    /// further repository, begins no part's pass once its keeping pass has
-    /// ended and no tick, lets each part end the pass in hand, says it
-    /// stopped, and fails (record 0042 as amended on 2026-11-12; core.39,
-    /// core.58).
+    /// pass does, then, where it names a control plane, one control pass
+    /// of each part, side by side: failed where a git call of the keeping
+    /// pass failed, or no part both pulled and reported, its control
+    /// plane unopened among it. Each part's pass carries out every act,
+    /// since no pass follows it. Then the ticks that end them: a tick
+    /// refused or unanswered is said, and no failure. Stopped, as
+    /// `boomdrive run` is, it ends the try of a call to a remote in
+    /// flight and begins none, through its halt, keeps no further
+    /// repository, begins no part's pass once its keeping pass has ended
+    /// and no tick, lets each part end the pass in hand, says it stopped,
+    /// and fails.
     pub fn once(&mut self, say: Say<'_>) -> Outcome {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
         self.link(&self.config, say);
@@ -944,26 +936,26 @@ impl Runner {
         stopped
     }
 
-    /// Passes until stopped (design 10 and Decision 2). A keeping pass is
-    /// made at once, on the configuration the runner started with, then
-    /// one each `fetch_interval` after the start of the one before, the
+    /// Passes until stopped. A keeping pass is made at once, on the
+    /// configuration the runner started with, then one each
+    /// `fetch_interval` after the start of the one before, the
     /// configuration read again for each, its local layer over its
     /// managed one, and how it read the local layer said where that
     /// differs from the last one said. A pass that cannot read it names
     /// why and keeps nothing. Between passes, and between two
     /// repositories of a keeping pass, each landing it is told of is kept
-    /// at once. Where the runner carries a control plane's work, each part
-    /// is carried on a thread of its own from the end of the first keeping
-    /// pass: a control pass at once, then one each `poll_interval` after
-    /// the start of the part's one before, sooner, after a pass that
-    /// reported, before a lease of the part's not yet lapsed lapses, and
-    /// at once when its implementation wakes it. Each pass, keeping or
-    /// control, ends with the ticks of each inbox, before its thread
-    /// waits (record 0033). Stopped, it ends the try of a call to a remote
-    /// in flight, its own fetch's or a part's, and begins none, through
-    /// its halt (record 0042 as amended on 2026-11-12; core.58), keeps no
-    /// further repository, begins no part's pass and no tick, waits for
-    /// each part to end the pass in hand, and says so.
+    /// at once. Where the runner carries a control plane's work, each
+    /// part is carried on a thread of its own from the end of the first
+    /// keeping pass: a control pass at once, then one each
+    /// `poll_interval` after the start of the part's one before, sooner,
+    /// after a pass that reported, before a lease of the part's not yet
+    /// lapsed lapses, and at once when its implementation wakes it. Each
+    /// pass, keeping or control, ends with the ticks of each inbox,
+    /// before its thread waits. Stopped, it ends the try of a call to a
+    /// remote in flight, its own fetch's or a part's, and begins none,
+    /// through its halt, keeps no further repository, begins no part's
+    /// pass and no tick, waits for each part to end the pass in hand, and
+    /// says so.
     pub fn keep(&mut self, say: Say<'_>) {
         let mut parts = self.take_parts();
         let bells: Vec<Arc<Bell>> = parts
@@ -972,8 +964,7 @@ impl Runner {
             .collect();
         let this = &*self;
         // One subscription to flume host for every part, held while the
-        // runner carries any (the change the-runner-hears-flume-by-
-        // subscription, Decision 1).
+        // runner carries any.
         let subscription = Subscription::new(this.flume_socket.clone());
         let carries = !parts.is_empty();
         let host = this.host().map(|host| Host {
@@ -1038,8 +1029,8 @@ impl Runner {
                 }
                 // A keeping pass that each part's first control pass
                 // follows at once shares their ticks, so no launch waits
-                // behind a tick; a keeping pass on a configuration that did
-                // not read ticks all the same (record 0033).
+                // behind a tick; a keeping pass on a configuration that
+                // did not read ticks all the same.
                 if kept && !followed {
                     this.ticker.tick(&*this.toolset, say);
                 }
@@ -1072,8 +1063,7 @@ impl Runner {
     }
 
     /// Says how a keeping pass read the local layer, `read`, where it
-    /// differs from `said`, the last one said, once each way (design
-    /// Decision 7; core.23 as the model).
+    /// differs from `said`, the last one said, once each way.
     fn say_local(&self, said: &mut LocalLayer, read: &LocalLayer, say: Say<'_>) {
         if read != said {
             say(local_line(&self.local, read));
@@ -1085,9 +1075,7 @@ impl Runner {
     /// link to the one drive the host's attachments, read now, name whose
     /// name matches its own, saying each line it gives, before the
     /// keeper's pass, so a drive is linked once a `host.toml` names its
-    /// match, with no launch (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decision 2).
+    /// match, with no launch.
     fn link(&self, config: &Config, say: Say<'_>) {
         let named = self.attachments.named();
         for drive in config.drives() {
@@ -1102,11 +1090,9 @@ impl Runner {
 
     /// Gives flume host, on the socket that [`Where`] finds, the
     /// repositories of each drive of `config` that names a cloud drive by
-    /// its `cloud_id` or its link, after the links and before the keeper's
-    /// pass, saying each line of the give; a give not taken stops nothing
-    /// of the pass (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decision 4).
+    /// its `cloud_id` or its link, after the links and before the
+    /// keeper's pass, saying each line of the give; a give not taken
+    /// stops nothing of the pass.
     fn give(&self, config: &Config, say: Say<'_>) {
         let drives = given::drives(config, &self.links);
         self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
@@ -1116,16 +1102,14 @@ impl Runner {
         );
     }
 
-    /// The configuration as it stands, both its layers read again (design
-    /// Decision 8).
+    /// The configuration as it stands, both its layers read again.
     fn read(&self) -> Result<Config, String> {
         config::read_layers(&self.file, &self.local, &self.home)
     }
 
     /// Keeps each landing told since, between two repositories of a
     /// keeping pass, waiting for nothing: a stop told is read by the pass
-    /// from the stop itself. Says whether it kept a landing (design
-    /// Decision 3).
+    /// from the stop itself. Says whether it kept a landing.
     fn between(&self, say: Say<'_>) -> bool {
         let mut kept = false;
         for event in self.waiting.try_iter() {
@@ -1156,9 +1140,9 @@ impl Runner {
     }
 }
 
-/// The line saying how the local layer, the file `file`, was read (design
-/// Decision 7): taken, with each key passed over and its pin; not taken,
-/// with each key it may not set or its fault; or gone.
+/// The line saying how the local layer, the file `file`, was read: taken,
+/// with each key passed over and its pin; not taken, with each key it may
+/// not set or its fault; or gone.
 fn local_line(file: &Path, read: &LocalLayer) -> String {
     let file = file.display();
     match read {
@@ -1197,18 +1181,16 @@ impl Host<'_> {
         !self.stop.load(Ordering::SeqCst)
     }
 
-    /// Carries `part` on the thread this runs on until the runner stops
-    /// (design Decision 2): a pass at once, then each when its timer or
-    /// its wake, through `bell`, says, its own reach, terminals, word of
-    /// Flume's version and the places it did not launch kept across its
-    /// passes, each pass followed by the ticks of each inbox (record
-    /// 0033). Each want's command runs
-    /// on a thread of its own, kept across the part's passes, and each
-    /// answer that comes back rings `bell`, so the part takes it, starts
-    /// what waited on it and sends it at once, between its passes (record
-    /// 0002 as amended on 2026-11-19; core.50). Stopped, it begins no
-    /// further pass and no tick, and waits for every command in flight
-    /// to end, taking and sending their answers.
+    /// Carries `part` on the thread this runs on until the runner stops:
+    /// a pass at once, then each when its timer or its wake, through
+    /// `bell`, says, its own reach, terminals, word of Flume's version
+    /// and the places it did not launch kept across its passes, each pass
+    /// followed by the ticks of each inbox. Each want's command runs on a
+    /// thread of its own, kept across the part's passes, and each answer
+    /// that comes back rings `bell`, so the part takes it, starts what
+    /// waited on it and sends it at once, between its passes. Stopped, it
+    /// begins no further pass and no tick, and waits for every command in
+    /// flight to end, taking and sending their answers.
     fn carry_on(&self, part: &mut Part, bell: &Bell, say: Say<'_>) {
         let relays = self.toolset.relays();
         let (reach, least, unattached, elsewhere) = (
@@ -1258,9 +1240,9 @@ impl Host<'_> {
                                 },
                             );
                             due = passed.next_due(began, self.edge.now(), poll_interval);
-                            // The control pass ends with the ticks of each
-                            // inbox, no part of it, before the part waits
-                            // (record 0033).
+                            // The control pass ends with the ticks of
+                            // each inbox, no part of it, before the part
+                            // waits.
                             if !bell.stopped() {
                                 self.ticker.tick(self.toolset, say);
                             }
@@ -1286,10 +1268,10 @@ impl Host<'_> {
     }
 
     /// One control pass of `part`, as `run --once` makes it, against the
-    /// configuration as `read` gives it (design Decision 2), waiting for
-    /// every command it starts, its lines naming the part's label. A
-    /// configuration that did not read is named, and nothing is carried
-    /// until it reads again.
+    /// configuration as `read` gives it, waiting for every command it
+    /// starts, its lines naming the part's label. A configuration that
+    /// did not read is named, and nothing is carried until it reads
+    /// again.
     fn carry_once(
         &self,
         part: &mut Part,
@@ -1309,9 +1291,9 @@ impl Host<'_> {
     }
 
     /// `body` with the carrier of `part` against the configuration as
-    /// `read` gives it (design Decision 2), its lines naming the part's
-    /// label, and the part's control plane. A configuration that did not
-    /// read is named, and nothing is carried until it reads again.
+    /// `read` gives it, its lines naming the part's label, and the part's
+    /// control plane. A configuration that did not read is named, and
+    /// nothing is carried until it reads again.
     #[allow(clippy::too_many_arguments)]
     fn carry(
         &self,
@@ -1405,9 +1387,9 @@ fn lock(data: &Path) -> Result<File, String> {
 /// control plane could not be opened where it could not, then makes one
 /// keeping pass and one control pass of each part where `once`, else
 /// passes until SIGTERM or SIGINT stops it. Either way SIGTERM and SIGINT
-/// stop it, ending each try of a call to a remote in flight (record 0042
-/// as amended on 2026-11-12; core.58). Exits 2 where the runner does not
-/// start, 1 where `once`'s passes failed or were stopped, and 0 otherwise.
+/// stop it, ending each try of a call to a remote in flight. Exits 2
+/// where the runner does not start, 1 where `once`'s passes failed or
+/// were stopped, and 0 otherwise.
 pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
     // The edge's runtime: multi-thread, as `main` chooses it for a host,
     // its one worker driving the waits' timers (the decision
@@ -1474,11 +1456,10 @@ mod tests {
         (runtime, edge)
     }
 
-    /// The running spec's "A pass ends while a tick is under way": a pass
-    /// that ends while another's ticks run runs none, and returns without
-    /// waiting for them, which it could not do here, the first tick running
-    /// until the test lets it go; a pass after the first ticks ended runs
-    /// its own.
+    /// A pass ends while a tick is under way: a pass that ends while
+    /// another's ticks run runs none, and returns without waiting for
+    /// them, which it could not do here, the first tick running until the
+    /// test lets it go; a pass after the first ticks ended runs its own.
     #[test]
     fn a_tick_under_way_is_shared() {
         let dir = tempfile::tempdir().unwrap();
@@ -1519,8 +1500,8 @@ mod tests {
     }
 
     /// A part's wake is read by its pass under way until its next pass
-    /// begins (core.50), and ends its wait at once; the wake of one part
-    /// wakes no other.
+    /// begins, and ends its wait at once; the wake of one part wakes no
+    /// other.
     #[test]
     fn a_wake_is_read_by_its_parts_pass_under_way() {
         let (_runtime, edge) = paused();
@@ -1556,10 +1537,9 @@ mod tests {
         assert_eq!(stopped.wait(&edge, edge.now()), Rang::Stopped);
     }
 
-    /// The running spec's "Stopped with a fetch in flight" and "Stopped
-    /// with a part's read in flight", at the stopper: a stop sets the stop
-    /// flag and the runner's halt, tells the loop and stops every part
-    /// (record 0042 as amended on 2026-11-12; core.58).
+    /// Stopped with a fetch or a part's read in flight, at the stopper: a
+    /// stop sets the stop flag and the runner's halt, tells the loop and
+    /// stops every part.
     #[test]
     fn a_stop_halts_every_try() {
         let (events, waiting) = std::sync::mpsc::channel();
@@ -1580,9 +1560,9 @@ mod tests {
         assert!(bell.stopped());
     }
 
-    /// The running spec's "Passes on the timer": with `fetch_interval`
-    /// two minutes and a pass begun at 10:00:00, the next begins at
-    /// 10:02:00, or at once when the pass before ends later than that.
+    /// Passes on the timer: with `fetch_interval` two minutes and a pass
+    /// begun at 10:00:00, the next begins at 10:02:00, or at once when
+    /// the pass before ends later than that.
     #[test]
     fn passes_on_the_timer() {
         let ten = Instant::now();
@@ -1594,11 +1574,11 @@ mod tests {
         assert_eq!(next_pass(ten, interval, late), late);
     }
 
-    /// The running spec's "On the control timer": with `poll_interval`
-    /// one minute, `fetch_interval` two minutes, and a control pass of
-    /// `home` and a keeping pass begun at 10:00:00, `home`'s next control
-    /// pass begins at 10:01:00, and the next keeping pass at 10:02:00,
-    /// each on its own timer.
+    /// On the control timer: with `poll_interval` one minute,
+    /// `fetch_interval` two minutes, and a control pass of `home` and a
+    /// keeping pass begun at 10:00:00, `home`'s next control pass begins
+    /// at 10:01:00, and the next keeping pass at 10:02:00, each on its
+    /// own timer.
     #[test]
     fn on_the_control_timer() {
         let ten = Instant::now();

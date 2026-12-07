@@ -1,19 +1,19 @@
 # millpond, by a switch of its own, `services.boomdrive.millpond.enable`,
-# which the runner's turns on by default (record 0033; record 0023 as
-# amended on 2026-11-18; core.63): the Boomdrive module installs
-# millpond, whose tick the runner's pass runs for each inbox the host
-# keeps, writes millpond's host configuration from
+# which the runner's turns on by default
+# (each-tool-of-the-set-has-a-switch-of-its-own): the Boomdrive module
+# installs millpond, whose tick the runner's pass runs for each inbox the
+# host keeps, writes millpond's host configuration from
 # `services.boomdrive.millpond.settings`, and gives the runner's file the
 # names of its inboxes, `inboxes`, so each inbox is named once, here.
 # millpond gives no module of its own. Its package is the set's for the
 # host's system by default, so it is the path the family's cache holds
-# (core.47); a host's own replaces it, and `null` installs none, writes no
-# configuration and names no inbox to the runner. The configuration file
-# is rendered at evaluation, as the runner's is (toml.nix), and darwin.nix
-# and nixos.nix link it at millpond's own path,
-# `~/.config/millpond/config.toml`, at each activation (activate.sh
-# `millpond`). It holds no secret: `secrets` names the folder millpond
-# reads them from.
+# (the-set-reaches-a-host-from-the-familys-cache); a host's own replaces
+# it, and `null` installs none, writes no configuration and names no inbox
+# to the runner. The configuration file is rendered at evaluation, as the
+# runner's is (toml.nix), and darwin.nix and nixos.nix link it at
+# millpond's own path, `~/.config/millpond/config.toml`, at each activation
+# (activate.sh `millpond`). It holds no secret: `secrets` names the folder
+# millpond reads them from.
 { packages }:
 {
   config,

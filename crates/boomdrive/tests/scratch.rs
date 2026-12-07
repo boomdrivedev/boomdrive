@@ -1,5 +1,5 @@
 //! The scratch host stands in for GitHub on disk, and reads nothing of
-//! the user's (design 11, core.4).
+//! the user's.
 
 mod common;
 

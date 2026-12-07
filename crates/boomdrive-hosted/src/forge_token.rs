@@ -1,21 +1,22 @@
-//! The hosted control plane's forge tokens (design Decision 7 of
-//! a-cloud-host-gets-its-github-tokens-from-the-cloud; record 0053;
-//! core.33): under a hosted control plane the Boomdrive App is the control
-//! plane's, so a served repository's token is asked of it by one
+//! The hosted control plane's forge tokens
+//! (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account):
+//! under a hosted control plane the Boomdrive App is the control plane's,
+//! so a served repository's token is asked of it by one
 //! `POST runner/forge-token` of version 5, under the key of a partition
 //! served the repository, each partition so served asked in the table's
 //! order until one gives a token. Each ask is signed afresh over the
 //! context `forge token`, which binds its repository, with the partition's
-//! key read from the host's store at that ask (core.31, core.32). The
-//! store is opened at each token asked, so opening the tokens reads the
-//! hosted table alone.
+//! key read from the host's store at that ask
+//! (the-hosts-key-is-kept-only-in-the-hosts-credential-store). The store
+//! is opened at each token asked, so opening the tokens reads the hosted
+//! table alone.
 //!
 //! An ask opens no socket and no part, keeps nothing, and says no line:
 //! its answer, a token, the App's absence or a refusal, is its caller's,
-//! and no words of it hold a token, a statement or a key (core.4,
-//! core.11, core.35). Every answer is checked against version 5 before it
-//! is read, whatever its status (core.42), and the asks together stop at
-//! [`ASK_FOR`].
+//! and no words of it hold a token, a statement or a key. Every answer is
+//! checked against version 5 before it is read, whatever its status
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version), and
+//! the asks together stop at [`ASK_FOR`].
 
 use crate::check;
 use crate::key::{self, Store};
@@ -31,8 +32,7 @@ use uuid::Uuid;
 /// How long the asks of one token may take together, from the first
 /// ask's start to the last answer's last byte, so a `boomdrive
 /// forge-token get` answers within the thirty seconds sluice gives a
-/// credential command (sluice record 0108), whatever the control plane
-/// does.
+/// credential command, whatever the control plane does.
 pub const ASK_FOR: Duration = Duration::from_secs(20);
 
 /// The most bytes of the control plane's answer read.
@@ -78,8 +78,7 @@ impl Tokens {
     }
 
     /// `self`, the asks of one token stopped at `limit`, a test's shorter
-    /// limit. No configuration key, environment variable or flag sets it
-    /// (core.17).
+    /// limit. No configuration key, environment variable or flag sets it.
     pub fn asking_for(self, limit: Duration) -> Tokens {
         Tokens {
             ask_for: limit,

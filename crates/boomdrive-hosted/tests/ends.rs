@@ -1,11 +1,9 @@
 //! Version 4 names every end Flume 0.21.0 gives a place, as version 3
-//! does (the runner-protocol spec's "Version 3 names every end Flume
-//! 0.21.0 gives a place"; design Decision 1 of
-//! the-hosted-protocol-carries-every-end-of-a-place; record 0037): each
-//! of a status copy's ends, a stage's, a submission's, a stall's and the
-//! end of the place's work by a drop or a done, with its key, its
-//! delivery's key and expiry, and the readers it is owed to and those that
-//! confirmed it, checked against version 4's copy of a place's status.
+//! does: each of a status copy's ends, a stage's, a submission's, a
+//! stall's and the end of the place's work by a drop or a done, with
+//! its key, its delivery's key and expiry, and the readers it is owed
+//! to and those that confirmed it, checked against version 4's copy of
+//! a place's status.
 
 mod common;
 
@@ -73,7 +71,7 @@ fn stage_end(by: &str) -> Value {
     })
 }
 
-/// The runner-protocol spec's "A drop's and a done's end".
+/// A drop's and a done's end.
 #[test]
 fn a_drops_and_a_dones_end() {
     let validator = place_status();
@@ -93,7 +91,7 @@ fn a_drops_and_a_dones_end() {
     );
 }
 
-/// The runner-protocol spec's "A hand-over at a session's start".
+/// A hand-over at a session's start.
 #[test]
 fn a_hand_over_at_a_sessions_start() {
     let validator = place_status();
@@ -111,7 +109,7 @@ fn a_hand_over_at_a_sessions_start() {
     );
 }
 
-/// The runner-protocol spec's "An end with no key".
+/// An end with no key.
 #[test]
 fn an_end_with_no_key() {
     let validator = place_status();
@@ -157,9 +155,8 @@ fn moved() -> Value {
     })
 }
 
-/// The runner-protocol spec's "An end of a form unnamed" (the
-/// requirement "An end of a form version 3 does not name goes up as its
-/// delivery alone").
+/// An end of a form unnamed: an end of a form version 3 does not name
+/// goes up as its delivery alone.
 #[test]
 fn an_end_of_a_form_unnamed() {
     let validator = place_status();
@@ -196,7 +193,7 @@ fn an_end_of_a_form_unnamed() {
     }
 }
 
-/// The runner-protocol spec's "Content beside a delivery alone".
+/// Content beside a delivery alone.
 #[test]
 fn content_beside_a_delivery_alone() {
     let validator = place_status();

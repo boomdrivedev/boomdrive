@@ -1,13 +1,12 @@
-# The service-modules spec's cases on crew's drives in crew's own module
-# (the change a-drives-machine-and-state-are-named-once, design Decisions 3,
-# 4 and 7; the change crew-runs-only-the-drives-set-up-for-it, design
-# Decisions 1 and 5): the Boomdrive module adds to the type of crew's
-# drives, giving each drive crew's settings set up, under an account of
-# the host's accounts that names its state repository, its machine and its
-# account's state repository, with crew's module on, whether or not the
-# runner is, and adding no drive to crew's; and a host's second write of
-# either fails crew's own check, each given value placed at
-# services.boomdrive.accounts. Each case runs on nix-darwin and on NixOS.
+# The cases on crew's drives in crew's own module
+# (the-module-gives-each-tool-the-settings-the-set-knows): the Boomdrive
+# module adds to the type of crew's drives, giving each drive crew's
+# settings set up, under an account of the host's accounts that names its
+# state repository, its machine and its account's state repository, with
+# crew's module on, whether or not the runner is, and adding no drive to
+# crew's; and a host's second write of either fails crew's own check, each
+# given value placed at services.boomdrive.accounts. Each case runs on
+# nix-darwin and on NixOS.
 t:
 let
   inherit (t) lib outputs;
@@ -63,8 +62,7 @@ let
 
   # Whether a definition of crew's drive `home`'s `key` is placed at
   # services.boomdrive.accounts, read from the submodules' `valueMeta`,
-  # reading no definition's value (the change
-  # crew-runs-only-the-drives-set-up-for-it, design Decisions 1 and 5).
+  # reading no definition's value.
   placedFor =
     key: evaluated:
     lib.any (definition: definition.file == "services.boomdrive.accounts")
@@ -77,7 +75,7 @@ let
       inherit (drive) machine state;
     }) evaluated.config.services.crew.settings.drives;
 
-  # What the accounts of crewAccounts give crew (design Decision 3).
+  # What the accounts of crewAccounts give crew.
   given = {
     garden = {
       machine = "host-a";
@@ -161,10 +159,9 @@ let
       t.failures evaluated == [ ]
     ) "the ${platform} system fails: ${toString (t.failures evaluated)}";
 
-  # crewAccounts, whose drives `garden`, `away` and `field` crew's settings
-  # do not set up, beside crewKeys, which sets up `home` alone: crew is
-  # given `home` alone, and no drive of the others (the change
-  # crew-runs-only-the-drives-set-up-for-it, design Decision 5).
+  # crewAccounts, whose drives `garden`, `away` and `field` crew's
+  # settings do not set up, beside crewKeys, which sets up `home` alone:
+  # crew is given `home` alone, and no drive of the others.
   unconfigured =
     platform:
     { system, ... }:
@@ -177,8 +174,8 @@ let
       t.failures evaluated == [ ]
     ) "the ${platform} system fails: ${toString (t.failures evaluated)}";
 
-  # crewDrives with the drive `home`'s `key` written in crew's settings too
-  # (design Decision 4).
+  # crewDrives with the drive `home`'s `key` written in crew's settings
+  # too.
   twice =
     key: value: platform:
     { system, ... }:

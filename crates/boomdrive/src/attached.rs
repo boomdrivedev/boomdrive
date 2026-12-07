@@ -1,6 +1,5 @@
 //! The drives the host's attachments name, and the drive each launch
-//! names (the change each-drive-of-the-runners-configuration-names-its-cloud-drive,
-//! design Decision 3).
+//! names.
 //!
 //! `flume host attach` writes one `host.toml` for each account, at
 //! `$XDG_CONFIG_HOME/flume/accounts/<account id>/host.toml`, else under
@@ -90,9 +89,7 @@ impl Attachments {
     }
 
     /// Each drive the attachments name, read now, with each name a
-    /// `host.toml` gives it: each id once, sorted (the change
-    /// the-runner-links-drives-and-gives-flume-their-repositories, design
-    /// Decision 1).
+    /// `host.toml` gives it: each id once, sorted.
     pub fn named(&self) -> Vec<Named> {
         self.folder()
             .map(|folder| named_in(&folder))
@@ -138,7 +135,7 @@ pub fn accounts_from(var: impl Fn(&str) -> Option<OsString>) -> Option<PathBuf> 
 
 /// A drive that the host's attachments name: its id, and each name that a
 /// `host.toml` gives it, the drive's name in the cloud as `flume host
-/// attach` wrote it (design Decision 1).
+/// attach` wrote it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Named {
     /// The drive's id.
@@ -188,7 +185,7 @@ pub fn named_in(folder: &Path) -> Vec<Named> {
         .collect()
 }
 
-/// The drive a launch names (design Decision 3).
+/// The drive a launch names.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     /// The launch's drive, `drive`, names the drive in the cloud `id`,
@@ -284,9 +281,8 @@ mod tests {
         attach_named(accounts, account, &drives);
     }
 
-    /// Each attached drive with its names (design Decision 1): one id
-    /// that two files name with two names holds both, and a drive written
-    /// with no name has none.
+    /// Each attached drive with its names: one id that two files name with
+    /// two names holds both, and a drive written with no name has none.
     #[test]
     fn each_attached_drive_with_its_names() {
         let dir = tempfile::tempdir().unwrap();
@@ -354,7 +350,8 @@ mod tests {
         }
     }
 
-    /// The work-into-flume spec's "A drive whose cloud drive is attached".
+    /// A drive whose cloud drive is attached: the launch names that cloud
+    /// drive.
     #[test]
     fn a_drive_whose_cloud_drive_is_attached() {
         let dir = tempfile::tempdir().unwrap();
@@ -366,7 +363,7 @@ mod tests {
         assert_eq!(target.id(), "drv-a");
     }
 
-    /// The work-into-flume spec's "Each drive to its own cloud drive".
+    /// Each drive to its own cloud drive.
     #[test]
     fn each_drive_to_its_own_cloud_drive() {
         let dir = tempfile::tempdir().unwrap();
@@ -377,8 +374,8 @@ mod tests {
         assert_eq!(attachments.target(cloud("work", "drv-b")).id(), "drv-b");
     }
 
-    /// The work-into-flume spec's "A drive that names no cloud drive on an
-    /// attached host".
+    /// A drive that names no cloud drive on an attached host: the launch
+    /// names `local`.
     #[test]
     fn a_drive_that_names_no_cloud_drive_on_an_attached_host() {
         let dir = tempfile::tempdir().unwrap();
@@ -388,8 +385,8 @@ mod tests {
         assert_eq!(attachments.target(None).id(), "local");
     }
 
-    /// The work-into-flume spec's "A host attached to none": a missing
-    /// folder, and an empty one.
+    /// A host attached to none, by a missing folder or an empty one: the
+    /// launch names `local`.
     #[test]
     fn a_host_attached_to_none() {
         let dir = tempfile::tempdir().unwrap();
@@ -402,7 +399,7 @@ mod tests {
         assert_eq!(empty.target(cloud("home", "drv-a")).id(), "local");
     }
 
-    /// The work-into-flume spec's "Two accounts that name one drive".
+    /// Two accounts that name one drive: it is named once.
     #[test]
     fn two_accounts_that_name_one_drive() {
         let dir = tempfile::tempdir().unwrap();
@@ -413,9 +410,9 @@ mod tests {
         assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
     }
 
-    /// The work-into-flume spec's "A host.toml that does not read": it
-    /// names no drive, and the others stand; a file in the accounts folder
-    /// that is no account's folder names none either.
+    /// A `host.toml` that does not read names no drive, and the others
+    /// stand; a file in the accounts folder that is no account's folder
+    /// names none either.
     #[test]
     fn a_host_toml_that_does_not_read() {
         let dir = tempfile::tempdir().unwrap();
@@ -428,8 +425,8 @@ mod tests {
         assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
     }
 
-    /// The work-into-flume spec's "An attachment made while the runner
-    /// runs": each read finds the files as they stand.
+    /// An attachment made while the runner runs: each read finds the files
+    /// as they stand.
     #[test]
     fn an_attachment_made_while_the_runner_runs() {
         let dir = tempfile::tempdir().unwrap();
@@ -439,8 +436,8 @@ mod tests {
         assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
     }
 
-    /// The work-into-flume spec's "A scratch configuration home": the
-    /// folder is found from `XDG_CONFIG_HOME`, and left as it was.
+    /// A scratch configuration home: the folder is found from
+    /// `XDG_CONFIG_HOME`, and left as it was.
     #[test]
     fn a_scratch_configuration_home() {
         let dir = tempfile::tempdir().unwrap();
@@ -466,9 +463,8 @@ mod tests {
         assert_eq!(listing(dir.path()), before, "the folder as it was");
     }
 
-    /// The work-into-flume spec's "No XDG_CONFIG_HOME": the folder is
-    /// found under `HOME`, as it is where `XDG_CONFIG_HOME` names no
-    /// absolute folder.
+    /// No `XDG_CONFIG_HOME`: the folder is found under `HOME`, as it is
+    /// where `XDG_CONFIG_HOME` names no absolute folder.
     #[test]
     fn no_xdg_config_home() {
         let dir = tempfile::tempdir().unwrap();
@@ -515,7 +511,7 @@ mod tests {
         )
     }
 
-    /// The work-into-flume spec's "Said once while it stands".
+    /// An unattached `cloud_id` is said once while it stands.
     #[test]
     fn said_once_while_it_stands() {
         let lines = Unattached::default();
@@ -528,7 +524,7 @@ mod tests {
         );
     }
 
-    /// The work-into-flume spec's "Said again once it changes": again once
+    /// An unattached `cloud_id` is said again once it changes: again once
     /// an attachment has named it and then names it no more, and again for
     /// another `cloud_id` of the drive, over the attachments as they stand
     /// at each read.
@@ -552,7 +548,7 @@ mod tests {
         assert_eq!(read(other), [line("home", "drv-c")]);
     }
 
-    /// The work-into-flume spec's "Each drive said of its own".
+    /// Each drive is said of its own.
     #[test]
     fn each_drive_said_of_its_own() {
         let lines = Unattached::default();
@@ -565,7 +561,7 @@ mod tests {
         );
     }
 
-    /// The work-into-flume spec's "A drive with no cloud id says nothing".
+    /// A drive with no cloud id says nothing.
     #[test]
     fn a_drive_with_no_cloud_id_says_nothing() {
         let dir = tempfile::tempdir().unwrap();

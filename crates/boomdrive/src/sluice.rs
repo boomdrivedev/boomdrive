@@ -1,15 +1,16 @@
-//! sluice's command line (design Decision 13), the one way the runner
-//! reaches sluice (record 0001). Each call runs in a clone's container,
-//! where sluice finds the repository, and its answer is read by sluice's
-//! exit and kept as sluice gave it (core.1). Of a submission's entry the
-//! runner carries the fields the cloud's copy of a sluice entry holds,
-//! each field's text as sluice printed it, and never a log or where one
-//! is kept (core.11). The runner asks sluice for no branch: a branch
-//! other places land on is a Flume place's, which sluice makes and closes
-//! at Flume's asking (core.52). It asks sluice for a preview its control
-//! plane asks for, its listing and its release, each sluice's own command,
-//! awaiting the ask no longer than its patience, and carries of a preview
-//! no output of its command (core.55).
+//! sluice's command line, the one way the runner reaches sluice. Each
+//! call runs in a clone's container, where sluice finds the repository,
+//! and its answer is read by sluice's exit and kept as sluice gave it. Of
+//! a submission's entry the runner carries the fields the cloud's copy of
+//! a sluice entry holds, each field's text as sluice printed it, and never
+//! a log or where one is kept. The runner asks sluice for no branch: a
+//! branch other places land on is a Flume place's, which sluice makes and
+//! closes at Flume's asking
+//! (the-cloud-moves-branches-only-through-flumes-acts-on-a-place). It asks
+//! sluice for a preview its control plane asks for, its listing and its
+//! release, each sluice's own command, awaiting the ask no longer than its
+//! patience, and carries of a preview no output of its command
+//! (sluice-starts-a-preview-only-at-the-clouds-asking).
 
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde::Deserialize;
@@ -25,7 +26,7 @@ use std::time::{Duration, Instant};
 /// How long the runner awaits sluice's ask of a preview before it
 /// interrupts it, which ends sluice's wait at the host's bound and
 /// nothing else, so no launch and no other drive's work waits on that
-/// bound behind it (design Decision 3; core.49, core.50, core.55).
+/// bound behind it (no-drive-delays-another-drives-work).
 pub const PREVIEW_PATIENCE: Duration = Duration::from_secs(20);
 
 /// How often an ask is looked at while the runner awaits it.
@@ -42,7 +43,7 @@ const ROW: [&str; 4] = ["task", "hash", "flaky", "system"];
 
 /// The fields of a preview the runner carries, in this order: no
 /// `output`, which is its command's log, no `release_failed`, a log too,
-/// and no `checkout`, `names`, `ports` or `exit` (core.11, core.55).
+/// and no `checkout`, `names`, `ports` or `exit`.
 const PREVIEW: [&str; 6] = ["name", "branch", "revision", "state", "made", "addresses"];
 
 /// The fields of a release the runner carries, in this order.
@@ -89,13 +90,13 @@ pub trait Sluice: Sync {
     fn entry(&self, container_dir: &Path, id: &str, branch: &str) -> Result<Reply, Unrun>;
     /// `sluice preview <branch> <revision> --json`, in the repository
     /// whose clone is in `container_dir`, awaited no longer than the
-    /// patience, then interrupted and awaited (design Decisions 2 and 3).
+    /// patience, then interrupted and awaited.
     fn preview(&self, container_dir: &Path, branch: &str, revision: &str) -> Result<Asked, Unrun>;
     /// `sluice previews --json`, in the repository whose clone is in
-    /// `container_dir` (design Decision 5).
+    /// `container_dir`.
     fn previews(&self, container_dir: &Path) -> Result<Reply, Unrun>;
     /// `sluice release <name> --json`, in the repository whose clone is in
-    /// `container_dir` (design Decision 6).
+    /// `container_dir`.
     fn release(&self, container_dir: &Path, name: &str) -> Result<Reply, Unrun>;
 }
 
@@ -127,7 +128,7 @@ impl Cli {
     /// sluice's output from `args`, run in `dir`, awaited for the
     /// patience, then sent SIGINT and awaited, and whether it was. Its
     /// standard output and error are read on threads of their own while
-    /// it runs, so neither pipe fills (Task notes 4.3).
+    /// it runs, so neither pipe fills.
     fn run_patiently(&self, dir: &Path, args: &[&str]) -> Result<(Output, bool), Unrun> {
         let mut child = Command::new(&self.program)
             .args(args)
@@ -277,14 +278,13 @@ fn stderr(output: &Output) -> String {
 }
 
 /// What the runner carries of `answer`, sluice's `status <id> --branch
-/// <branch> --json`
-/// (design Decision 13): a JSON object of its `id`, `branch`, `head`,
-/// `state`, `failed` and `landed_as`, each where sluice printed it, each
-/// `failed` row with only its `task`, `hash`, `flaky` and `system`. A
-/// value is its text as sluice printed it; an object within a row is
-/// formed of its members as sluice printed each, and holds no `log`,
-/// since a `flaky` reading names where the run it contradicts kept its
-/// output (core.11). None where `answer` is no JSON object.
+/// <branch> --json`: a JSON object of its `id`, `branch`, `head`, `state`,
+/// `failed` and `landed_as`, each where sluice printed it, each `failed`
+/// row with only its `task`, `hash`, `flaky` and `system`. A value is its
+/// text as sluice printed it; an object within a row is formed of its
+/// members as sluice printed each, and holds no `log`, since a `flaky`
+/// reading names where the run it contradicts kept its output, which the
+/// runner never carries. None where `answer` is no JSON object.
 pub fn carried(answer: &str) -> Option<String> {
     let members = serde_json::from_str::<Members>(answer).ok()?.0;
     let mut fields = Vec::new();
@@ -358,22 +358,22 @@ fn member<'a>(members: &[(String, &'a RawValue)], name: &str) -> Option<&'a RawV
 }
 
 /// What the runner carries of `document`, a preview as sluice's ask
-/// answers it or its listing holds it (design Decision 4; core.11): a
-/// JSON object of its `name`, `branch`, `revision`, `state`, `made` and
-/// `addresses`, each where sluice printed it, a value's text as sluice
-/// printed it, an object or an array formed of its members or elements,
-/// each so, on one line. None where `document` is no JSON object, or
-/// names no `name`, so is no preview.
+/// answers it or its listing holds it: a JSON object of its `name`,
+/// `branch`, `revision`, `state`, `made` and `addresses`, each where
+/// sluice printed it, a value's text as sluice printed it, an object or an
+/// array formed of its members or elements, each so, on one line. None
+/// where `document` is no JSON object, or names no `name`, so is no
+/// preview.
 pub fn preview_carried(document: &str) -> Option<String> {
     let members = serde_json::from_str::<Members>(document).ok()?.0;
     member(&members, "name")?;
     Some(fields_of(&members, &PREVIEW))
 }
 
-/// What the runner carries of `answer`, sluice's `release <name> --json`
-/// (design Decision 4): a JSON object of its `preview` and `released`,
-/// each where sluice printed it, as sluice printed it. None where
-/// `answer` is no JSON object, or names no `preview`.
+/// What the runner carries of `answer`, sluice's `release <name> --json`:
+/// a JSON object of its `preview` and `released`, each where sluice
+/// printed it, as sluice printed it. None where `answer` is no JSON
+/// object, or names no `preview`.
 pub fn release_carried(answer: &str) -> Option<String> {
     let members = serde_json::from_str::<Members>(answer).ok()?.0;
     member(&members, "preview")?;

@@ -3,11 +3,10 @@
 //! launch, counted against its stream's room within its pass and launched
 //! as one `flume launch`, and its units after it on its branch; its send
 //! is its control plane's land, carried out as any land, by Flume's own
-//! retry naming the submission, whose answer is Flume's. The runner reads
-//! no kind and asks no tool for a branch (core.9, core.15, core.52,
-//! core.53; the work-into-flume spec's "A bolt is a launch" and "A bolt
-//! is landed on a land"). It runs over the fake Flume and the stub
-//! `flume` and `sluice`, with the neutral kind `bolt`.
+//! retry naming the submission, whose answer is Flume's
+//! (a-land-is-flumes-retry-of-the-places-submission). The runner reads no
+//! kind and asks no tool for a branch. It runs over the fake Flume and the
+//! stub `flume` and `sluice`, with the neutral kind `bolt`.
 
 mod fakes;
 
@@ -51,7 +50,8 @@ fn unit() -> Want {
     Want::Offer(launch(UNIT, "change", "a", "bolt/x"))
 }
 
-/// The bolt's send: a land of its launch (core.53).
+/// The bolt's send: a land of its launch
+/// (a-land-is-flumes-retry-of-the-places-submission).
 fn send() -> Want {
     act(&format!("{BOLT}/send"), BOLT, ActSort::Land)
 }
@@ -98,8 +98,8 @@ fn outcome(bench: &Bench, id: &str) -> Option<Outcome> {
     Some(launched.answer.outcome)
 }
 
-/// The work-into-flume spec's "A bolt and its unit" and "A unit waits for
-/// its bolt's launch": the unit's launch runs once the bolt's has returned.
+/// A bolt and its unit, the unit waiting for its bolt's launch: the
+/// unit's launch runs once the bolt's has returned.
 #[test]
 fn a_bolt_and_its_unit() {
     let bench = keeping_crew();
@@ -164,9 +164,9 @@ fn a_bolt_and_its_unit() {
     );
 }
 
-/// The work-into-flume spec's "A bolt counts against its stream's room
-/// within its pass": the next pass's listing gives `home` a room of 1
-/// again, as Flume gives it with the base place taking none.
+/// A bolt counts against its stream's room within its pass: the next
+/// pass's listing gives `home` a room of 1 again, as Flume gives it with
+/// the base place taking none.
 #[test]
 fn a_bolt_counts_against_its_streams_room_within_its_pass() {
     let bench = keeping_crew();
@@ -225,7 +225,9 @@ fn sending(stub: &Stub) -> (Bench, Outcome, Option<String>, Vec<String>) {
     (bench, acted.outcome, acted.words, lines)
 }
 
-/// The work-into-flume spec's "A bolt's send".
+/// A bolt's send: the land is one `flume retry <place> --submission`,
+/// done and said in one line; the place is found by its mark, so nothing
+/// is launched, and sluice is asked nothing.
 #[test]
 fn a_bolts_send() {
     let stub = stub(bolt_at_p(), 2);
@@ -250,7 +252,8 @@ fn a_bolts_send() {
     );
 }
 
-/// The work-into-flume spec's "A send Flume refuses".
+/// A send Flume refuses: the land is refused in Flume's words, said in
+/// one line, and sluice is asked nothing.
 #[test]
 fn a_send_flume_refuses() {
     let stub = stub(bolt_at_p(), 2);

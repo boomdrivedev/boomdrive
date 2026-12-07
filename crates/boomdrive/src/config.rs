@@ -1,16 +1,17 @@
-//! The runner's configuration (design 2): TOML naming the accounts a host
-//! serves, each account's drives and each drive's repositories by their
-//! GitHub address (record 0028; core.5), the root their views are kept
+//! The runner's configuration, read at every pass: TOML naming the
+//! accounts a host serves, each account's drives and each drive's
+//! repositories by their GitHub address, the root their views are kept
 //! under, how often they are fetched, whether each drive has a VS Code
 //! workspace, and the control planes whose work it carries, each account
-//! naming its own (record 0054), each key named for what it holds
-//! (core.12). A refusal names the file, the line and the
+//! naming its own
+//! (`each-account-takes-its-work-from-the-control-plane-it-names`), each
+//! key named for what it holds. A refusal names the file, the line and the
 //! key or entry. It is built from what is wrong and never from the file's
-//! text around it, a value put there by mistake among it (core.4).
+//! text around it, a value put there by mistake among it
+//! (`no-credential-in-the-repository`).
 //!
-//! The configuration has two layers, in Flume's words (record 0009 as
-//! amended 2026-11-06 and 2026-11-07; core.17): the managed layer, the
-//! file `--config` names or `config.toml`, and the local layer,
+//! The configuration has two layers, in Flume's words: the managed layer,
+//! the file `--config` names or `config.toml`, and the local layer,
 //! `config.local.toml` in the runner's own configuration directory, read
 //! over it. The local layer sets only each drive's `repositories`, which
 //! add to the managed layer's, each drive's `cloud_id`, on a drive the
@@ -23,8 +24,7 @@
 //! layer is read alone.
 //!
 //! `[forge]` names the Boomdrive App whose key the runner holds, on a
-//! host whose control plane does not hold it (record 0007 as amended on
-//! 2026-11-09 and 2026-11-11; core.33): `app_id`, the App's id, and
+//! host whose control plane does not hold it: `app_id`, the App's id, and
 //! `key_file`, the path of its private key, absolute or beneath `~/` and
 //! outside the Nix store, which every user reads. The file holds where
 //! the key is kept and never the key, which is read at each mint and not
@@ -52,15 +52,15 @@ pub struct Config {
     /// How often every repository is fetched.
     pub fetch_interval: Duration,
     /// Whether each drive has a VS Code workspace at the repository
-    /// root, `<repository_root>/<drive>.code-workspace` (core.43): false
-    /// where the file names none.
+    /// root, `<repository_root>/<drive>.code-workspace`: false where the
+    /// file names none.
     pub code_workspaces: bool,
     /// Each account the host serves, in the file's order, its drives
-    /// holding the repositories it keeps (record 0028).
+    /// holding the repositories it keeps.
     pub accounts: Vec<Account>,
     /// `[control_plane]`, where the file holds it: the table of each
     /// control plane an account names. Read at every pass, it is taken
-    /// when the runner starts (design Decision 4; record 0054).
+    /// when the runner starts.
     pub control_plane: Option<ControlPlaneTable>,
     /// `[forge]`, the Boomdrive App whose key the runner holds, where the
     /// file names it: none where it does not, and every fetch goes
@@ -68,14 +68,14 @@ pub struct Config {
     pub forge: Option<ForgeApp>,
     /// `inboxes`: each inbox this host keeps, by the name millpond's host
     /// configuration gives it, whose `millpond tick` each pass runs once
-    /// at its end (record 0033; core.13): none where the file names none.
+    /// at its end: none where the file names none.
     pub inboxes: Vec<String>,
     /// How the local layer was read: none where there is no local file.
     pub local: LocalLayer,
 }
 
-/// How the local layer was read (design Decision 4), in the words of
-/// Flume's own reading of its layers.
+/// How the local layer was read, in the words of Flume's own reading of
+/// its layers.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum LocalLayer {
     /// There is no local file: the managed layer is read alone.
@@ -103,7 +103,7 @@ pub struct PinnedKey {
 impl Config {
     /// Each repository the host keeps, every drive's in the file's order:
     /// its accounts in turn, each account's drives in turn, each drive's
-    /// repositories in turn (design Decision 1).
+    /// repositories in turn.
     pub fn repositories(&self) -> impl Iterator<Item = &Address> {
         self.drives().flat_map(|drive| &drive.repositories)
     }
@@ -122,23 +122,24 @@ impl Config {
 }
 
 /// An account the host serves, `[accounts.<name>]`: what a runner enrolls
-/// with a control plane, and its drives (record 0028).
+/// with a control plane, and its drives.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Account {
     /// The account's name, as the file's key writes it.
     pub name: String,
     /// `control_plane`: the word of the implementation whose control plane
     /// serves the account, whose table `[control_plane]` holds; none where
-    /// no control plane serves it (record 0054; core.19).
+    /// no control plane serves it
+    /// (`each-account-takes-its-work-from-the-control-plane-it-names`).
     pub control_plane: Option<String>,
     /// Each of the account's drives, in the file's order.
     pub drives: Vec<Drive>,
 }
 
 /// One account's body of work, `[accounts.<account>.drives.<name>]`: the
-/// repositories it keeps (record 0028), and the drive in the cloud it
-/// names. Its stream and its branch of the account's crew state are other
-/// tools' configuration, never the runner's (core.5).
+/// repositories it keeps, and the drive in the cloud it names. Its stream
+/// and its branch of the account's crew state are other tools'
+/// configuration, never the runner's.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drive {
     /// The drive's name, as the file's key writes it.
@@ -153,15 +154,16 @@ pub struct Drive {
     pub cloud_id: Option<String>,
 }
 
-/// `[control_plane]` (design Decision 4; record 0054): how often each
-/// part makes a control pass, and the table of each control plane an
-/// account names, each handed whole to its implementation.
+/// `[control_plane]`: how often each part makes a control pass, and the
+/// table of each control plane an account names, each handed whole to its
+/// implementation.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ControlPlaneTable {
     /// How often a control pass is made.
     pub poll_interval: Duration,
     /// Each implementation's own table, `[control_plane.<type>]`, by its
-    /// word, in the file's order, its keys the implementation's (core.2).
+    /// word, in the file's order, its keys the implementation's own, which
+    /// no code outside it names.
     pub implementations: Vec<(String, Table)>,
 }
 
@@ -186,8 +188,7 @@ impl ControlPlaneTable {
 
 /// `[forge]`: the Boomdrive App the runner holds the key of, and mints
 /// every tool's forge token from, on a host whose control plane does not
-/// hold the App (record 0007 as amended on 2026-11-09 and 2026-11-11;
-/// core.33).
+/// hold the App.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
 pub struct ForgeApp {
     /// `app_id`: the App's id, which a mint's JWT names.
@@ -205,8 +206,7 @@ const FORGE_KEYS: [&str; 2] = ["app_id", "key_file"];
 const NIX_STORE: &str = "/nix/store";
 
 /// The keys of `HELD_ELSEWHERE` that name what is each host's Flume
-/// configuration, refused with its words in an account or a drive too
-/// (core.5).
+/// configuration, refused with its words in an account or a drive too.
 const FLUMES: [&str; 5] = ["stream", "streams", "kind", "kinds", "kinds_file"];
 
 /// The fetch interval where the file names none.
@@ -216,8 +216,8 @@ const FETCH_INTERVAL: Duration = Duration::from_secs(2 * 60);
 const POLL_INTERVAL: Duration = Duration::from_secs(60);
 
 /// Keys the runner does not read that a host's file may hold at its top,
-/// each with what its refusal adds: the key that holds it now (core.12;
-/// record 0028), or whose configuration it is (core.5).
+/// each with what its refusal adds: the key that holds it now, or whose
+/// configuration it is.
 const HELD_ELSEWHERE: [(&str, &str); 8] = [
     ("views", "`repository_root` holds it now"),
     ("fetch_every", "`fetch_interval` holds it now"),
@@ -326,7 +326,7 @@ impl Interval {
 
 /// The file as written, each value with where it stands. A key not named
 /// here is refused, so a misspelt key never silently does nothing and the
-/// file has no place for a credential (core.4).
+/// file has no place for a credential.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct File {
@@ -365,8 +365,8 @@ fn pin_list<'de, D: Deserializer<'de>>(
         .map_err(|_| serde::de::Error::custom("`pin` is not a list of dotted keys"))
 }
 
-/// A pin of the managed layer's (design Decision 6): its words as written,
-/// and the path of keys they name.
+/// A pin of the managed layer's: its words as written, and the path of
+/// keys they name.
 struct Pin {
     written: String,
     path: Vec<String>,
@@ -419,16 +419,16 @@ pub fn parse(text: &str, file: &Path, home: &Path) -> Result<Config, String> {
 }
 
 /// The local layer's file, `config.local.toml`, in the directory of the
-/// default configuration file, whatever `--config` names (design Decision
-/// 1): `$XDG_CONFIG_HOME/boomdrive/`, else `~/.config/boomdrive/`.
+/// default configuration file, whatever `--config` names:
+/// `$XDG_CONFIG_HOME/boomdrive/`, else `~/.config/boomdrive/`.
 pub fn local_path(env: &Env) -> PathBuf {
     config_path(None, env).with_file_name("config.local.toml")
 }
 
 /// Reads the managed layer, the file `managed`, and the local layer, the
-/// file `local`, over it, with `~` as `home` (design Decision 4). A managed
-/// file that cannot be read is refused, naming it; a local file that does
-/// not exist is no local layer, and one that cannot be read is not taken.
+/// file `local`, over it, with `~` as `home`. A managed file that cannot
+/// be read is refused, naming it; a local file that does not exist is no
+/// local layer, and one that cannot be read is not taken.
 pub fn read_layers(managed: &Path, local: &Path, home: &Path) -> Result<Config, String> {
     let text = std::fs::read_to_string(managed)
         .map_err(|error| format!("{}: {error}", managed.display()))?;
@@ -450,10 +450,9 @@ pub fn read_layers(managed: &Path, local: &Path, home: &Path) -> Result<Config, 
 
 /// Reads the managed layer in `managed`, the file `managed_file`'s, and
 /// the local layer in `local`, the file `local_file`'s, over it, none
-/// where there is no local file, with `~` as `home` (design Decisions 3
-/// and 4). A fault of the managed layer, a pin of nothing among it,
-/// refuses the configuration; a local layer at fault is not taken, and
-/// the managed layer is read alone.
+/// where there is no local file, with `~` as `home`. A fault of the
+/// managed layer, a pin of nothing among it, refuses the configuration; a
+/// local layer at fault is not taken, and the managed layer is read alone.
 pub fn parse_layers(
     managed: &str,
     managed_file: &Path,
@@ -478,13 +477,12 @@ fn not_taken(alone: Config, keys: Vec<String>, fault: Option<String>) -> Config 
 }
 
 /// The configuration `alone`, the managed layer's, whose pins are `pins`,
-/// with the local layer `text`, the file `file`'s, read over it (design
-/// Decision 4, steps 3 to 6): not taken where it is not TOML, sets a key
-/// it may not, or holds a value the runner's reading or the
-/// implementation's refuses; else each unit a pin holds passed over, each
-/// drive's repositories added (record 0028's amendment of 2026-11-07, the
-/// local layer's accounts), each drive's `cloud_id` set on the managed
-/// layer's drive of that name under that account
+/// with the local layer `text`, the file `file`'s, read over it: not taken
+/// where it is not TOML, sets a key it may not, or holds a value the
+/// runner's reading or the implementation's refuses; else each unit a pin
+/// holds passed over, each drive's repositories added to the managed
+/// layer's, each drive's `cloud_id` set on the managed layer's drive of
+/// that name under that account
 /// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`) and
 /// each unit of a control plane's table set in place.
 fn over(alone: Config, pins: &[Pin], text: &str, file: &Path) -> Config {
@@ -603,10 +601,9 @@ impl Segment {
     }
 }
 
-/// Each key the local layer may set, by its path (design Decision 13;
-/// record 0009's amendment of 2026-11-07): each drive's `repositories`,
-/// `accounts.<account>.drives.<drive>.repositories`, each drive's
-/// `cloud_id`, `accounts.<account>.drives.<drive>.cloud_id`
+/// Each key the local layer may set, by its path: each drive's
+/// `repositories`, `accounts.<account>.drives.<drive>.repositories`, each
+/// drive's `cloud_id`, `accounts.<account>.drives.<drive>.cloud_id`
 /// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`), and
 /// `control_plane.<type>.<key>` for each key each implementation this
 /// binary carries lists.
@@ -676,10 +673,10 @@ fn quoted(segment: &str) -> String {
     }
 }
 
-/// What a local layer's table holds (design Decision 4, step 4): each
-/// unit it sets, by its path; each key it may not set, named once by its
-/// dotted path, the shortest holding no key it may set; and its fault, a
-/// table holding a key it may set that is no table.
+/// What a local layer's table holds: each unit it sets, by its path; each
+/// key it may not set, named once by its dotted path, the shortest holding
+/// no key it may set; and its fault, a table holding a key it may set that
+/// is no table.
 #[derive(Default)]
 struct LocalUnits {
     units: Vec<(Vec<String>, Value)>,
@@ -740,9 +737,9 @@ fn key_path(key: &str) -> Option<Vec<String>> {
     }
 }
 
-/// The managed layer's pins as written in `entries` (design Decision 6):
-/// each a dotted key naming a key the local layer may set or a table
-/// holding one, and any other refused, naming it.
+/// The managed layer's pins as written in `entries`: each a dotted key
+/// naming a key the local layer may set or a table holding one, and any
+/// other refused, naming it.
 fn pins(entries: &Entries, source: &Source<'_>) -> Result<Vec<Pin>, String> {
     let mut pins = Vec::new();
     for entry in entries {
@@ -890,7 +887,7 @@ fn parse_managed(text: &str, file: &Path, home: &Path) -> Result<(Config, Vec<Pi
     let accounts = accounts(document.get_ref(), &held, &refuse, &line)?;
     // Each control plane's table serves the accounts that name it, and a
     // table no account names serves none, which is refused, so no table
-    // is written and read for nothing (record 0054).
+    // is written and read for nothing.
     if let Some((word, at)) = tables_at.iter().find(|(word, _)| {
         !accounts
             .iter()
@@ -970,12 +967,12 @@ fn entry<'t, 'i>(
     table.iter().find(|(key, _)| key.get_ref() == name)
 }
 
-/// `accounts` as the document holds it, `document` (design Decisions 1
-/// to 4): each account with its drives and each drive with its
-/// repositories, in the file's order. Each name is of the hosted label's
-/// form, a drive's given once on the host, and a repository is named
-/// once on the host. Each refusal is made by `refuse`, naming its key by
-/// its path, and `line` gives the line a place stands on.
+/// `accounts` as the document holds it, `document`: each account with its
+/// drives and each drive with its repositories, every level required, in
+/// the file's order. Each name is of the hosted label's form, a drive's
+/// given once on the host, and a repository is named once on the host.
+/// Each refusal is made by `refuse`, naming its key by its path, and
+/// `line` gives the line a place stands on.
 fn accounts(
     document: &Tree<'_>,
     held: &[&str],
@@ -1093,8 +1090,7 @@ fn accounts(
 
 /// The control plane an account names, `word`, at `path`: the word of an
 /// implementation this binary carries whose table `[control_plane]`
-/// holds, `held`; refused by `refuse` otherwise, naming what it may be
-/// (record 0054).
+/// holds, `held`; refused by `refuse` otherwise, naming what it may be.
 fn plane_named(
     word: &Spanned<DeValue<'_>>,
     path: &str,
@@ -1132,16 +1128,14 @@ fn plane_named(
 
 /// Adds to `accounts`, the managed layer's, the repositories of each drive
 /// the local layer sets, `drives_set`, each by its path, the local layer's
-/// text and file being `source`'s (design Decision 13; record 0028's
-/// amendment of 2026-11-07, the local layer's accounts). A drive both
-/// layers name keeps the managed layer's repositories, then each of the
-/// local layer's it does not name; a drive or an account only the local
-/// layer names is declared by it, after the managed layer's; each in the
-/// local file's order. The local layer's fault, named against its file:
-/// a name out of form; a drive it names twice, or under an account the
-/// managed layer does not hold it under; an entry that is no address; a
-/// repository it names twice, or in a drive the managed layer does not
-/// name it in.
+/// text and file being `source`'s. A drive both layers name keeps the
+/// managed layer's repositories, then each of the local layer's it does
+/// not name; a drive or an account only the local layer names is declared
+/// by it, after the managed layer's; each in the local file's order. The
+/// local layer's fault, named against its file: a name out of form; a
+/// drive it names twice, or under an account the managed layer does not
+/// hold it under; an entry that is no address; a repository it names
+/// twice, or in a drive the managed layer does not name it in.
 fn add_drives(
     accounts: &mut Vec<Account>,
     drives_set: &[Vec<String>],
@@ -1305,11 +1299,11 @@ fn add_drives(
 /// Sets on `merged`'s drive the `cloud_id` the local layer, the file
 /// `file`, sets at `path`, `accounts.<account>.drives.<drive>.cloud_id`,
 /// to `value`, replacing the managed layer's or naming one where it names
-/// none (design Decision 2). The drive is looked up in `managed`, the
-/// managed layer's accounts alone, so a drive only the local layer
-/// declares takes none. The local layer's fault, naming the key by its
-/// dotted path and the drive: no drive of that name under that account in
-/// the managed layer, or a value that is not a string that is not empty.
+/// none. The drive is looked up in `managed`, the managed layer's accounts
+/// alone, so a drive only the local layer declares takes none. The local
+/// layer's fault, naming the key by its dotted path and the drive: no
+/// drive of that name under that account in the managed layer, or a value
+/// that is not a string that is not empty.
 fn set_cloud_id(
     merged: &mut [Account],
     managed: &[Account],
@@ -1359,7 +1353,7 @@ fn set_cloud_id(
 }
 
 /// The form of an account's and a drive's name, as a refusal says it:
-/// the hosted table's form of a label (design Decision 3).
+/// the hosted table's form of a label.
 pub const NAME_FORM: &str =
     "name is 1 to 32 lower-case letters, digits and `-`, starting with a letter";
 
@@ -1375,9 +1369,8 @@ pub fn in_form(name: &str) -> bool {
 }
 
 /// Refuses the first key of `table`, at `path`, but `read`, naming its
-/// path and never its value (core.4): a key naming a stream or a kind
-/// with whose configuration it is (core.5), and any other with what the
-/// table holds, `holds`.
+/// path and never its value: a key naming a stream or a kind with whose
+/// configuration it is, and any other with what the table holds, `holds`.
 fn only(
     table: &Tree<'_>,
     read: &[&str],
@@ -1466,15 +1459,14 @@ fn cloud_id(
     }
 }
 
-/// `[forge]` as the document holds it, `document` (design Decision 1): the
-/// Boomdrive App, by its `app_id`, a positive integer, and its `key_file`,
-/// absolute or beneath `~/` as `home`, and outside the Nix store, both
-/// required and nothing else; none where the file names no `[forge]`.
-/// Where every account of `accounts` names a control plane that holds the
-/// App, it is refused, as the implementation's entry says (core.2,
-/// core.33; record 0054). Each
-/// refusal is made by `refuse`, naming its key by its path and never its
-/// value (core.4), and the key file is not read.
+/// `[forge]` as the document holds it, `document`: the Boomdrive App, by
+/// its `app_id`, a positive integer, and its `key_file`, absolute or
+/// beneath `~/` as `home`, and outside the Nix store, both required and
+/// nothing else; none where the file names no `[forge]`. Where every
+/// account of `accounts` names a control plane that holds the App, as the
+/// implementation's entry says, it is refused. Each refusal is made by
+/// `refuse`, naming its key by its path and never its value, and the key
+/// file is not read.
 fn forge(
     document: &Tree<'_>,
     accounts: &[Account],
@@ -1570,12 +1562,11 @@ fn forge(
 }
 
 /// `[control_plane]` as written in `table`, whose key stands at `at`,
-/// each refusal made by `refuse` (design Decision 4; record 0054): its
-/// `poll_interval`, and the table of each implementation this binary
-/// carries that it holds, in the file's order, with where each table's
-/// key stands. It holds nothing else, and at least one table; `type`, the
-/// one control plane of before, is refused, naming where each account's
-/// plane is named.
+/// each refusal made by `refuse`: its `poll_interval`, and the table of
+/// each implementation this binary carries that it holds, in the file's
+/// order, with where each table's key stands. It holds nothing else, and
+/// at least one table; `type`, the one control plane of before, is
+/// refused, naming where each account's plane is named.
 fn control_plane(
     table: &Keys,
     at: usize,
@@ -1683,7 +1674,7 @@ fn named(value: &Value) -> String {
 
 /// `inboxes` as written in `value`: a list of millpond's names of the
 /// inboxes this host keeps, each a string that is not empty and named
-/// once, refused by `refuse` otherwise (record 0033).
+/// once, refused by `refuse` otherwise.
 fn inboxes(
     value: &Spanned<Value>,
     refuse: &impl Fn(usize, String) -> String,
@@ -1723,7 +1714,7 @@ fn named_entry(value: &Value) -> String {
     }
 }
 
-/// A repository's view, `<repository_root>/<owner>/<name>` (design 7).
+/// A repository's view, `<repository_root>/<owner>/<name>`.
 pub fn view_path(config: &Config, address: &Address) -> PathBuf {
     config
         .repository_root
@@ -1771,9 +1762,10 @@ pub fn config_path(arg: Option<&Path>, env: &Env) -> PathBuf {
 }
 
 /// The runner's data directory, `$XDG_DATA_HOME/boomdrive`, else
-/// `~/.local/share/boomdrive` (design 3), and no other, whatever else is
-/// beside it: nothing on disk is read to choose it (core.35, core.36;
-/// record 0035).
+/// `~/.local/share/boomdrive`, and no other, whatever else is beside it:
+/// nothing on disk is read to choose it, so no folder of an earlier name
+/// is looked for
+/// (`no-name-from-before-the-rename-survives-in-the-runner-or-the-set`).
 pub fn data_dir(env: &Env) -> PathBuf {
     xdg(env.data_home.as_deref(), &env.home, ".local/share").join("boomdrive")
 }
@@ -1802,9 +1794,8 @@ mod tests {
         Address::parse(text).unwrap()
     }
 
-    /// The configuration spec's "The inboxes a host keeps": `inboxes`
-    /// names each by millpond's name for it, in the file's order, and a
-    /// file that names none keeps none (record 0033).
+    /// The inboxes a host keeps: `inboxes` names each by millpond's name
+    /// for it, in the file's order, and a file that names none keeps none.
     #[test]
     fn the_inboxes_a_host_keeps() {
         let config = read("inboxes = [\"home\", \"work\"]\naccounts = {}\n").unwrap();
@@ -1812,9 +1803,9 @@ mod tests {
         assert_eq!(read("accounts = {}\n").unwrap().inboxes, [] as [String; 0]);
     }
 
-    /// The configuration spec's "An inbox named twice or not named": a
-    /// name given twice, an empty name or one that is not a string is
-    /// refused, naming the file and the line.
+    /// An inbox named twice or not named: a name given twice, an empty
+    /// name or one that is not a string is refused, naming the file and
+    /// the line.
     #[test]
     fn an_inbox_named_twice_or_not_named() {
         assert_eq!(
@@ -1852,7 +1843,7 @@ mod tests {
             .collect()
     }
 
-    /// The configuration spec's "One drive".
+    /// One drive: it keeps its repositories, and is the drive of each.
     #[test]
     fn one_drive() {
         let text = "[accounts.own.drives.home]\nrepositories = [\"agentplot/flume\"]\n";
@@ -1873,9 +1864,9 @@ mod tests {
         assert_eq!(config.drive_of(&address("agentplot/sluice")), None);
     }
 
-    /// The configuration spec's "Drives of two accounts": every drive's
-    /// repositories are kept in the file's order, whatever the order of
-    /// the accounts' and drives' names.
+    /// Drives of two accounts: every drive's repositories are kept in the
+    /// file's order, whatever the order of the accounts' and drives'
+    /// names.
     #[test]
     fn drives_of_two_accounts() {
         let config = read(
@@ -1919,7 +1910,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "One drive in two accounts".
+    /// One drive in two accounts is refused: a drive's name is given once
+    /// on the host.
     #[test]
     fn one_drive_in_two_accounts() {
         assert_eq!(
@@ -1934,8 +1926,7 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "A name out of form", and each edge of
-    /// the form.
+    /// A name out of form is refused, and each edge of the form is tried.
     #[test]
     fn a_name_out_of_form() {
         assert_eq!(
@@ -1972,7 +1963,7 @@ mod tests {
         }
     }
 
-    /// The configuration spec's "An address with no owner".
+    /// An address with no owner is refused: an address is `owner/name`.
     #[test]
     fn an_address_with_no_owner() {
         assert_eq!(
@@ -1984,7 +1975,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "One repository twice".
+    /// One repository named twice in a drive, in two spellings, is
+    /// refused: GitHub compares addresses without case.
     #[test]
     fn one_repository_twice() {
         assert_eq!(
@@ -2000,8 +1992,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "One repository in two drives", of one
-    /// account or of two.
+    /// One repository in two drives, of one account or of two, is
+    /// refused: a repository belongs to one drive.
     #[test]
     fn one_repository_in_two_drives() {
         for second in ["own", "client"] {
@@ -2020,7 +2012,7 @@ mod tests {
         }
     }
 
-    /// The configuration spec's "No list", which has no `accounts`.
+    /// A file with no `accounts` is refused.
     #[test]
     fn no_accounts() {
         assert_eq!(
@@ -2052,7 +2044,7 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "A drive with no list".
+    /// A drive with no list of repositories is refused.
     #[test]
     fn a_drive_with_no_list() {
         assert_eq!(
@@ -2064,7 +2056,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "Keeping none".
+    /// Keeping none: an `accounts` that names no account keeps no
+    /// repository.
     #[test]
     fn keeping_none() {
         let config = read("accounts = {}\n").unwrap();
@@ -2073,7 +2066,7 @@ mod tests {
         assert_eq!(read("[accounts]\n").unwrap().accounts, vec![]);
     }
 
-    /// The configuration spec's "A drive keeping none".
+    /// A drive keeping none: an empty list is a drive with no repository.
     #[test]
     fn a_drive_keeping_none() {
         assert_eq!(
@@ -2100,7 +2093,8 @@ mod tests {
             .collect()
     }
 
-    /// The configuration spec's "A drive naming its cloud drive".
+    /// A drive naming its cloud drive keeps its `cloud_id` beside its
+    /// repositories.
     #[test]
     fn a_drive_naming_its_cloud_drive() {
         let text = "[accounts.own.drives.home]\n\
@@ -2124,7 +2118,7 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "A drive naming no cloud drive".
+    /// A drive naming no cloud drive has no `cloud_id`.
     #[test]
     fn a_drive_naming_no_cloud_drive() {
         let config =
@@ -2135,8 +2129,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "A cloud id of nothing": an empty string,
-    /// and a value that is no string, refused by its path and its line.
+    /// A cloud id of nothing: an empty string, and a value that is no
+    /// string, refused by its path and its line.
     #[test]
     fn a_cloud_id_of_nothing() {
         for (value, what) in [("\"\"", "is empty"), ("7", "is not a string")] {
@@ -2154,7 +2148,7 @@ mod tests {
         }
     }
 
-    /// The configuration spec's "Two drives naming one cloud drive".
+    /// Two drives naming one cloud drive are both read, each with it.
     #[test]
     fn two_drives_naming_one_cloud_drive() {
         let config = read(
@@ -2238,7 +2232,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "No workspaces setting".
+    /// With no `code_workspaces`, or with it `false`, no drive has a
+    /// workspace.
     #[test]
     fn no_workspaces_setting() {
         let config =
@@ -2248,8 +2243,8 @@ mod tests {
         assert!(!config.code_workspaces);
     }
 
-    /// The configuration spec's "Workspaces asked for in words", and a
-    /// number refused alike.
+    /// Workspaces asked for in words are refused, and a number alike:
+    /// `code_workspaces` is `true` or `false`.
     #[test]
     fn workspaces_asked_for_in_words() {
         for (value, named) in [("\"yes\"", "\"yes\""), ("1", "not a string")] {
@@ -2349,8 +2344,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "A flat list of before", named before
-    /// what else is wrong, `accounts` missing among it.
+    /// The flat `repositories` of before is refused, naming `accounts`,
+    /// before what else is wrong, `accounts` missing among it.
     #[test]
     fn a_flat_list_of_before() {
         for text in [
@@ -2368,8 +2363,8 @@ mod tests {
         }
     }
 
-    /// The configuration spec's "A key in a drive", its value in no
-    /// output.
+    /// A key a drive does not hold is refused by its path, its value in
+    /// no output.
     #[test]
     fn a_key_in_a_drive() {
         let refusal =
@@ -2387,8 +2382,8 @@ mod tests {
         assert!(!refusal.contains("ghp_n0t4r34lt0k3n"), "{refusal}");
     }
 
-    /// The configuration spec's "A key in an account", its value in no
-    /// output.
+    /// A key an account does not hold is refused by its path, its value
+    /// in no output.
     #[test]
     fn a_key_in_an_account() {
         let refusal = read(
@@ -2405,8 +2400,8 @@ mod tests {
         assert!(!refusal.unwrap_err().contains("example/state"));
     }
 
-    /// The configuration spec's "A stream in a drive", and each key of
-    /// Flume's alike in a drive or an account.
+    /// A stream in a drive is refused as Flume's host configuration, and
+    /// each key of Flume's alike in a drive or an account.
     #[test]
     fn a_stream_in_a_drive() {
         assert_eq!(
@@ -2513,8 +2508,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "The App named": `~/` expanded against
-    /// the home, and the key file not read.
+    /// The App named: `~/` expanded against the home, and the key file not
+    /// read.
     #[test]
     fn the_app_named() {
         let config = read(
@@ -2539,15 +2534,15 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "No App named".
+    /// With no `[forge]`, no App is named.
     #[test]
     fn no_app_named() {
         assert_eq!(read("accounts = {}\n").unwrap().forge, None);
         assert_eq!(read(CONTROL_PLANE).unwrap().forge, None);
     }
 
-    /// The configuration spec's "A key file missing from the table", and
-    /// the App's id missing.
+    /// A key file missing from `[forge]` is refused, and the App's id
+    /// missing alike.
     #[test]
     fn a_key_file_missing_from_the_forge_table() {
         let refusal = read("accounts = {}\n\n[forge]\napp_id = 1\n").unwrap_err();
@@ -2581,8 +2576,8 @@ mod tests {
         }
     }
 
-    /// The configuration spec's "A key's text in the forge table": named
-    /// by its path, its value in no output.
+    /// A key's text in `[forge]` is refused, named by its path, its value
+    /// in no output.
     #[test]
     fn a_keys_text_in_the_forge_table() {
         let refusal = read(
@@ -2600,7 +2595,7 @@ mod tests {
         assert!(!refusal.contains("BEGIN"), "{refusal}");
     }
 
-    /// The configuration spec's "A key file in the store".
+    /// A key file in the Nix store, which every user reads, is refused.
     #[test]
     fn a_key_file_in_the_store() {
         for key_file in ["/nix/store/abc-app.pem", "/nix//store/abc-app.pem"] {
@@ -2621,8 +2616,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "A relative key file", and a key file of
-    /// another kind, never quoted.
+    /// A relative key file is refused, and a key file of another kind,
+    /// never quoted.
     #[test]
     fn a_relative_key_file() {
         for key_file in [
@@ -2660,8 +2655,8 @@ mod tests {
         );
     }
 
-    /// The configuration spec's "The App beside a hosted control plane":
-    /// the refusal is the implementation's entry's, which holds the App.
+    /// The App beside a hosted control plane, which holds the App, is
+    /// refused, and kept beside crew's.
     #[test]
     fn the_app_beside_a_hosted_control_plane() {
         let text = format!(
@@ -2680,17 +2675,16 @@ mod tests {
         assert!(read(&crew).unwrap().forge.is_some());
     }
 
-    /// The configuration spec's "The App beside crew and a hosted control
-    /// plane": an account under crew keeps `[forge]` beside an account
-    /// under the cloud (record 0054).
+    /// The App beside crew and a hosted control plane: an account under
+    /// crew keeps `[forge]` beside an account under the cloud.
     #[test]
     fn the_app_beside_crew_and_a_hosted_control_plane() {
         let text = format!("{SIDE_BY_SIDE}\n[forge]\napp_id = 1\nkey_file = \"/etc/app.pem\"\n");
         assert_eq!(read(&text).unwrap().forge.map(|app| app.app_id), Some(1));
     }
 
-    /// The configuration spec's "The App in the local layer": the local
-    /// layer is not taken, naming `forge`.
+    /// The App in the local layer: the local layer is not taken, naming
+    /// `forge`.
     #[test]
     fn the_app_in_the_local_layer() {
         let managed = in_drive("home", &["agentplot/flume"]);
@@ -2708,7 +2702,7 @@ mod tests {
         assert_eq!(config.forge.map(|app| app.app_id), Some(1));
     }
 
-    /// Design Decision 4's example of `[control_plane]`.
+    /// An account under crew, with crew's `[control_plane]` table.
     const CONTROL_PLANE: &str = "[accounts.own]
 control_plane = \"crew\"
 drives = {}
@@ -2725,7 +2719,7 @@ state_repository = \"example/home-state\"
 ";
 
     /// The account `own` under crew and the account `cloud` under a
-    /// hosted control plane, side by side (record 0054).
+    /// hosted control plane, side by side.
     const SIDE_BY_SIDE: &str = "[accounts.own]
 control_plane = \"crew\"
 drives.home.repositories = [\"agentplot/flume\"]
@@ -2749,8 +2743,8 @@ label = \"cloud\"
 repositories = [\"example/app\"]
 ";
 
-    /// The configuration spec's "crew named": the table of the plane an
-    /// account names is handed on whole.
+    /// crew named: the table of the plane an account names is handed on
+    /// whole.
     #[test]
     fn the_control_plane_named() {
         let config = read(CONTROL_PLANE).unwrap();
@@ -2769,9 +2763,8 @@ repositories = [\"example/app\"]
         assert_eq!(config.accounts[0].control_plane.as_deref(), Some("crew"));
     }
 
-    /// The configuration spec's "crew and a cloud side by side": each
-    /// account names its own control plane, and each table is held, in the
-    /// file's order (record 0054).
+    /// crew and a cloud side by side: each account names its own control
+    /// plane, and each table is held, in the file's order.
     #[test]
     fn crew_and_a_cloud_side_by_side() {
         let config = read(SIDE_BY_SIDE).unwrap();
@@ -2794,7 +2787,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "No control plane".
+    /// With no `[control_plane]`, and no account naming one, no control
+    /// plane is read.
     #[test]
     fn no_control_plane() {
         let config = read("accounts = {}\n").unwrap();
@@ -2803,8 +2797,8 @@ repositories = [\"example/app\"]
         assert_eq!(config.accounts[0].control_plane, None);
     }
 
-    /// The configuration spec's "A type of before": `type` is refused,
-    /// naming where each account's plane is named (record 0054).
+    /// A type of before: `type` is refused, naming where each account's
+    /// plane is named.
     #[test]
     fn a_type_of_before() {
         let text = CONTROL_PLANE.replace("[control_plane]\n", "[control_plane]\ntype = \"crew\"\n");
@@ -2818,7 +2812,7 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A table no account names".
+    /// A control plane's table that no account names is refused.
     #[test]
     fn a_table_no_account_names() {
         let text = format!(
@@ -2847,7 +2841,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A plane with no table".
+    /// A plane an account names that `[control_plane]` holds no table of
+    /// is refused.
     #[test]
     fn a_plane_with_no_table() {
         let text = CONTROL_PLANE.replace("control_plane = \"crew\"", "control_plane = \"hosted\"");
@@ -2860,7 +2855,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A plane this binary does not carry".
+    /// A plane this binary does not carry is refused, naming the ones it
+    /// carries, and a plane that is no string alike.
     #[test]
     fn a_plane_this_binary_does_not_carry() {
         let text = CONTROL_PLANE.replace("control_plane = \"crew\"", "control_plane = \"cloud\"");
@@ -2881,8 +2877,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A plane in the local layer": the local
-    /// layer sets no account's plane (core.17).
+    /// A plane in the local layer: the local layer sets no account's
+    /// plane, and is not taken for it.
     #[test]
     fn a_plane_in_the_local_layer() {
         let config = layers(
@@ -2894,7 +2890,7 @@ repositories = [\"example/app\"]
         assert_eq!(config.accounts[0].control_plane.as_deref(), Some("crew"));
     }
 
-    /// The configuration spec's "No poll interval".
+    /// With no `poll_interval`, a control pass is made each minute.
     #[test]
     fn no_poll_interval() {
         let text = CONTROL_PLANE.replace("poll_interval = \"1m\"\n", "");
@@ -2915,7 +2911,7 @@ repositories = [\"example/app\"]
         }
     }
 
-    /// The configuration spec's "A poll interval of nothing".
+    /// A poll interval of nothing, of words or of a number, is refused.
     #[test]
     fn a_poll_interval_of_nothing() {
         for (interval, named) in [
@@ -3181,7 +3177,7 @@ repositories = [\"example/app\"]
         text
     }
 
-    /// The configuration spec's "No local file".
+    /// With no local file, the managed layer is read alone.
     #[test]
     fn no_local_file() {
         let managed = in_drive("home", &["agentplot/flume"]);
@@ -3191,9 +3187,8 @@ repositories = [\"example/app\"]
         assert_eq!(config, read(&managed).unwrap());
     }
 
-    /// The configuration spec's "The local layer's repositories": the
-    /// drive both layers name keeps the managed layer's, then the local
-    /// layer's.
+    /// The local layer's repositories: the drive both layers name keeps
+    /// the managed layer's, then the local layer's.
     #[test]
     fn the_local_layers_repositories() {
         let config = layers(
@@ -3228,9 +3223,8 @@ repositories = [\"example/app\"]
             .and_then(|drive| drive.cloud_id.clone())
     }
 
-    /// The configuration spec's "The local layer's cloud id": the local
-    /// layer names a cloud drive on a drive the managed layer names, which
-    /// names none.
+    /// The local layer's cloud id: the local layer names a cloud drive on
+    /// a drive the managed layer names, which names none.
     #[test]
     fn the_local_layers_cloud_id() {
         let config = layers(
@@ -3254,7 +3248,7 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A cloud id the local layer replaces".
+    /// A cloud id the local layer sets replaces the managed layer's.
     #[test]
     fn a_cloud_id_the_local_layer_replaces() {
         let config = layers(
@@ -3277,9 +3271,9 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A cloud id on a drive only the local
-    /// layer names": the drive the local layer declares takes no cloud id,
-    /// and the whole local layer is not taken.
+    /// A cloud id on a drive only the local layer names: the drive the
+    /// local layer declares takes no cloud id, and the whole local layer is
+    /// not taken.
     #[test]
     fn a_cloud_id_on_a_drive_only_the_local_layer_names() {
         let config = layers(
@@ -3305,7 +3299,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A cloud id under another account".
+    /// A cloud id on a drive the managed layer names under another
+    /// account is the local layer's fault, and it is not taken.
     #[test]
     fn a_cloud_id_under_another_account() {
         let config = layers(
@@ -3324,7 +3319,7 @@ repositories = [\"example/app\"]
         assert_eq!(cloud_id_of(&config, "own", "home"), None);
     }
 
-    /// The configuration spec's "A local cloud id of nothing", and a value
+    /// A local cloud id of nothing is the local layer's fault, and a value
     /// that is no string alike.
     #[test]
     fn a_local_cloud_id_of_nothing() {
@@ -3354,9 +3349,9 @@ repositories = [\"example/app\"]
         }
     }
 
-    /// The configuration spec's "A cloud id pinned": a pin of the key
-    /// passes it over and takes the drive's repositories, and a pin of the
-    /// drive or of `accounts` passes it over too.
+    /// A cloud id pinned: a pin of the key passes it over and takes the
+    /// drive's repositories, and a pin of the drive or of `accounts` passes
+    /// it over too.
     #[test]
     fn a_cloud_id_pinned() {
         let local = format!(
@@ -3404,10 +3399,9 @@ repositories = [\"example/app\"]
         }
     }
 
-    /// The configuration spec's "A drive only the local layer names": a
-    /// drive, and an account, the managed layer does not name are
-    /// declared by the local layer, after the managed layer's, in the
-    /// local file's order.
+    /// A drive only the local layer names: a drive, and an account, the
+    /// managed layer does not name are declared by the local layer, after
+    /// the managed layer's, in the local file's order.
     #[test]
     fn a_drive_only_the_local_layer_names() {
         let config = layers(
@@ -3431,8 +3425,8 @@ repositories = [\"example/app\"]
         assert!(matches!(config.local, LocalLayer::Taken { .. }));
     }
 
-    /// The configuration spec's "A repository both layers name": kept
-    /// once, as the managed layer spells it, and neither layer refused.
+    /// A repository both layers name is kept once, as the managed layer
+    /// spells it, and neither layer is refused.
     #[test]
     fn a_repository_both_layers_name() {
         let config = layers(
@@ -3444,9 +3438,9 @@ repositories = [\"example/app\"]
         assert!(matches!(config.local, LocalLayer::Taken { .. }));
     }
 
-    /// The configuration spec's "A repository the managed layer keeps in
-    /// another drive": the local layer is not taken, and the repository
-    /// stays in the managed layer's drive.
+    /// A repository the managed layer keeps in another drive: the local
+    /// layer is not taken, and the repository stays in the managed layer's
+    /// drive.
     #[test]
     fn a_repository_the_managed_layer_keeps_in_another_drive() {
         let config = layers(
@@ -3468,8 +3462,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A drive the managed layer holds under
-    /// another account".
+    /// A drive the managed layer holds under another account: the local
+    /// layer is not taken, since a drive's name is given once on the host.
     #[test]
     fn a_drive_the_managed_layer_holds_under_another_account() {
         let config = layers(
@@ -3535,9 +3529,8 @@ repositories = [\"example/app\"]
         assert_eq!(config.accounts, []);
     }
 
-    /// The configuration spec's "The local layer's partitions": the
-    /// hosted table holds the managed layer's `url` and the local layer's
-    /// partitions alone.
+    /// The local layer's partitions: the hosted table holds the managed
+    /// layer's `url` and the local layer's partitions alone.
     #[test]
     fn the_local_layers_partitions() {
         let config = layers(&hosted("", &["home"]), Some(&hosted_local("", &["work"]))).unwrap();
@@ -3587,7 +3580,8 @@ repositories = [\"example/app\"]
         }
     }
 
-    /// The configuration spec's "A root in the local layer".
+    /// A root in the local layer is a key it may not set: the local layer
+    /// is not taken, and the managed layer's root stands.
     #[test]
     fn a_root_in_the_local_layer() {
         let config = layers(
@@ -3603,9 +3597,8 @@ repositories = [\"example/app\"]
         assert_eq!(kept(&config), ["agentplot/flume"]);
     }
 
-    /// The configuration spec's "A key in a local drive": a drive and an
-    /// account of the local layer hold only what it may set, each other
-    /// key named by its path.
+    /// A key in a local drive: a drive and an account of the local layer
+    /// hold only what it may set, each other key named by its path.
     #[test]
     fn a_key_in_a_local_drive() {
         let config = layers(
@@ -3627,8 +3620,8 @@ repositories = [\"example/app\"]
         assert_eq!(kept(&config), ["agentplot/flume"]);
     }
 
-    /// The configuration spec's "A flat list in the local layer": the
-    /// flat `repositories` of before is a key the local layer may not set.
+    /// A flat list in the local layer: the flat `repositories` of before is
+    /// a key the local layer may not set.
     #[test]
     fn a_flat_list_in_the_local_layer() {
         let config = layers(
@@ -3640,8 +3633,8 @@ repositories = [\"example/app\"]
         assert_eq!(kept(&config), ["agentplot/flume"]);
     }
 
-    /// The configuration spec's "A control plane named in the local
-    /// layer", and a key of an implementation's table it does not list.
+    /// A control plane named in the local layer is a key it may not set,
+    /// and a key of an implementation's table it does not list alike.
     #[test]
     fn a_control_plane_named_in_the_local_layer() {
         let config = layers(
@@ -3667,8 +3660,8 @@ repositories = [\"example/app\"]
         assert_eq!(config.local, for_keys(&["pin", "streams"]));
     }
 
-    /// The configuration spec's "A token in the local layer": named by
-    /// its key, its value in no output.
+    /// A token in the local layer is named by its key, its value in no
+    /// output.
     #[test]
     fn a_token_in_the_local_layer() {
         let config = layers("accounts = {}\n", Some("token = \"ghp_n0t4r34lt0k3n\"\n")).unwrap();
@@ -3679,8 +3672,8 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A local file that is not TOML": named by
-    /// its file and line, and never quoted.
+    /// A local file that is not TOML is not taken, named by its file and
+    /// line, and never quoted.
     #[test]
     fn a_local_file_that_is_not_toml() {
         let config = layers(
@@ -3702,7 +3695,8 @@ repositories = [\"example/app\"]
         assert!(!fault.contains("ghp_n0t4r34lt0k3n"), "{fault}");
     }
 
-    /// The configuration spec's "A local address out of form".
+    /// A local address out of form is the local layer's fault, and it is
+    /// not taken.
     #[test]
     fn a_local_address_out_of_form() {
         let config = layers(
@@ -3762,9 +3756,9 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A partition the implementation refuses":
-    /// the hosted implementation's reading names the label, and the
-    /// managed layer's table is handed on.
+    /// A partition the implementation refuses: the hosted implementation's
+    /// reading names the label, and the managed layer's table is handed
+    /// on.
     #[test]
     fn a_partition_the_implementation_refuses() {
         let config = layers(&hosted("", &["home"]), Some(&hosted_local("", &["Home"]))).unwrap();
@@ -3835,8 +3829,8 @@ repositories = [\"example/app\"]
         }
     }
 
-    /// The configuration spec's "Repositories pinned": `accounts` holds
-    /// every drive's repositories.
+    /// Repositories pinned: a pin of `accounts` holds every drive's
+    /// repositories.
     #[test]
     fn repositories_pinned() {
         let config = layers(
@@ -3902,7 +3896,7 @@ repositories = [\"example/app\"]
         );
     }
 
-    /// The configuration spec's "A table pinned".
+    /// A table pinned holds each key the local layer may set under it.
     #[test]
     fn a_table_pinned() {
         let config = layers(
@@ -3941,8 +3935,8 @@ repositories = [\"example/app\"]
         assert_eq!(hosted_labels(&config), ["home"]);
     }
 
-    /// The configuration spec's "A pin of nothing", a pin of the flat list
-    /// of before, and a pin of a word this binary does not carry.
+    /// A pin of nothing is refused, and a pin of the flat list of before
+    /// or of a word this binary does not carry alike.
     #[test]
     fn a_pin_of_nothing() {
         for pin in [

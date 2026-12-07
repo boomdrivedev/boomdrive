@@ -1,15 +1,16 @@
-# The service-modules and family-packages specs' cases on millpond with
-# the runner (record 0033; the change the-set-installs-millpond): the set
-# gives millpond through its own flake at its release tag; the module
-# installs it with the runner, renders millpond's host configuration from
+# The cases on millpond with the runner: the set gives millpond through
+# its own flake at its release tag
+# (the-flakes-set-is-each-tool-at-a-release-tag); the module installs it
+# with the runner, renders millpond's host configuration from
 # services.boomdrive.millpond.settings and links it at millpond's own path
-# at each activation, and gives the runner's file the names of its inboxes,
-# `inboxes`, on nix-darwin and on NixOS; with no inbox it writes no
-# configuration and names none, and with no package it installs nothing.
-# millpond is turned on by a switch of its own,
+# at each activation, and gives the runner's file the names of its
+# inboxes, `inboxes`, on nix-darwin and on NixOS; with no inbox it writes
+# no configuration and names none, and with no package it installs
+# nothing. millpond is turned on by a switch of its own,
 # services.boomdrive.millpond.enable, on by default with the runner, so a
 # host without the runner takes it by that switch and a host with the
-# runner leaves it off by it (record 0023 as amended on 2026-11-18; core.63).
+# runner leaves it off by it
+# (each-tool-of-the-set-has-a-switch-of-its-own).
 t:
 let
   inherit (t) inputs lib outputs;

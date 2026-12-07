@@ -1,6 +1,6 @@
-//! The ids crew's implementation gives its wants (design Decisions 17 and
-//! 19): `<label>/<Request>` for a request, `<label>/<role>/<k>` for a
-//! role's `k`th run, and `<label>/<role>/<k>/done` for its done.
+//! The ids crew's implementation gives its wants: `<label>/<Request>` for
+//! a request, `<label>/<role>/<k>` for a role's `k`th run, and
+//! `<label>/<role>/<k>/done` for its done.
 
 use crate::records::whole;
 use boomdrive_control::Id;

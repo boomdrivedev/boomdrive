@@ -1,9 +1,7 @@
 //! `boomdrive enroll`'s ways, on a scratch home, with a fake enrollment in
 //! place of the control plane and the credential store, and a fake agent
 //! or a stand-in `launchctl`, so no test reaches a server, a keychain or
-//! launchd (the hosted-control-plane spec, as the change
-//! a-host-enrolls-from-one-command amends it; the configuration spec's "A
-//! partition enrolled from the local layer").
+//! launchd.
 
 use super::{enroll, Answer, Asked, Host};
 use crate::config::{self, Env};
@@ -154,7 +152,8 @@ fn names_atlas() -> String {
     )
 }
 
-/// "A drive name out of form".
+/// A drive name out of form is refused before the token, naming the name
+/// and the form.
 #[test]
 fn a_drive_name_out_of_form() {
     let home = Home::new();
@@ -175,7 +174,7 @@ fn a_repository_out_of_form() {
     nothing_asked(&seen);
 }
 
-/// "The names" and "A host with no file": the account, the drive and the
+/// The names, on a host with no file: the account, the drive and the
 /// partition named after the drive, the file written after the
 /// enrollment with setup's first line, and the agent loaded to read it.
 #[test]
@@ -217,7 +216,7 @@ fn a_host_with_no_file() {
     assert!(text.contains("label = \"atlas\""), "{text}");
 }
 
-/// "Beside crew's drives": crew's account, drive and table stand as they
+/// Beside crew's drives: crew's account, drive and table stand as they
 /// were.
 #[test]
 fn beside_crews_drives() {
@@ -247,7 +246,7 @@ fn beside_crews_drives() {
     assert!(plane.table("hosted").is_some());
 }
 
-/// "A drive another account holds": refused naming the drive and the
+/// A drive another account holds: refused naming the drive and the
 /// account, before the token.
 #[test]
 fn a_drive_another_account_holds() {
@@ -272,7 +271,7 @@ fn a_drive_another_account_holds() {
     );
 }
 
-/// "Another hosted control plane": refused naming both addresses, before
+/// Another hosted control plane: refused naming both addresses, before
 /// the token, writing nothing.
 #[test]
 fn another_hosted_control_plane() {
@@ -297,7 +296,7 @@ fn another_hosted_control_plane() {
     assert_eq!(std::fs::read_to_string(home.managed()).unwrap(), other);
 }
 
-/// "The token refused" and "A lapsed token": no runner file and no agent.
+/// The token refused, or lapsed: no runner file and no agent.
 #[test]
 fn the_token_refused() {
     let home = Home::new();
@@ -313,7 +312,7 @@ fn the_token_refused() {
     assert!(seen.agent.borrow().is_none());
 }
 
-/// "A host Nix set up": the link names the enrollment, so enroll writes
+/// A host Nix set up: the link names the enrollment, so enroll writes
 /// nothing, touches no agent, and enrolls.
 #[test]
 fn a_host_nix_set_up() {
@@ -334,7 +333,7 @@ fn a_host_nix_set_up() {
     assert_eq!(std::fs::read_to_string(&target).unwrap(), names_atlas());
 }
 
-/// "The file is Nix's": a link that names no hosted control plane is
+/// The file is Nix's: a link that names no hosted control plane is
 /// changed in nothing, the module's options named, before the token.
 #[test]
 fn the_file_is_nixs() {
@@ -360,7 +359,7 @@ fn the_file_is_nixs() {
     assert_eq!(std::fs::read_to_string(&target).unwrap(), "accounts = {}\n");
 }
 
-/// "A person's own file": changed in nothing, the TOML keys to add named,
+/// A person's own file: changed in nothing, the TOML keys to add named,
 /// before the token.
 #[test]
 fn a_persons_own_file() {
@@ -389,7 +388,7 @@ fn a_persons_own_file() {
     );
 }
 
-/// "On Linux with no file": changed in nothing, naming the system and
+/// On Linux with no file: changed in nothing, naming the system and
 /// `services.boomdrive`, before the token.
 #[test]
 fn on_linux_with_no_file() {
@@ -407,10 +406,9 @@ fn on_linux_with_no_file() {
     assert!(!home.managed().exists());
 }
 
-/// The configuration spec's "A partition enrolled from the local layer":
-/// the local layer names the drive and the partition, so enroll enrolls
-/// with the table both layers make, and writes nothing when the control
-/// plane cannot be reached.
+/// A partition enrolled from the local layer: the local layer names the
+/// drive and the partition, so enroll enrolls with the table both layers
+/// make, and writes nothing when the control plane cannot be reached.
 #[test]
 fn a_partition_enrolled_from_the_local_layer() {
     let home = Home::new();
@@ -445,8 +443,8 @@ fn a_partition_enrolled_from_the_local_layer() {
     assert_eq!(std::fs::read_to_string(home.managed()).unwrap(), before);
 }
 
-/// "The answer": the JSON names the partition, the host, the file and
-/// the agent.
+/// The answer: the JSON names the partition, the host, the file and the
+/// agent.
 #[test]
 fn the_answer() {
     let home = Home::new();
@@ -509,7 +507,7 @@ fn launchctl(home: &Home, print_exit: i32) -> (PathBuf, PathBuf) {
     (program, calls)
 }
 
-/// "No agent loaded": the plist written and booted.
+/// No agent loaded: the plist written and booted.
 #[test]
 fn no_agent_loaded() {
     let home = Home::new();
@@ -521,7 +519,7 @@ fn no_agent_loaded() {
     assert!(!calls.contains("kickstart"), "{calls}");
 }
 
-/// "The agent running": a loaded, unchanged agent restarted by
+/// The agent running: a loaded, unchanged agent restarted by
 /// `launchctl kickstart -k`, and no bootstrap; with no restart asked, it
 /// is left running.
 #[test]

@@ -1,6 +1,6 @@
 //! Each drive's VS Code workspace as a pass keeps it beside the clones
 //! that record their drives: a dropped repository's and a moved one's
-//! (the views spec; core.43; record 0017 as revised; design Decision 1).
+//! (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked).
 //! The rest of the workspaces' behaviour is proven by units in
 //! `src/pass.rs` and `src/code_workspace.rs`, which run no git
 //! (logic-is-tested-as-units-and-few-tests-run-the-binary).
@@ -55,7 +55,9 @@ fn of_workspaces(lines: &[String]) -> Vec<&String> {
         .collect()
 }
 
-/// The views spec's "A dropped repository leaves its workspace".
+/// A dropped repository leaves its workspace: the drive's workspace is
+/// written without it, though its view, still holding a change, is left
+/// as it was.
 #[test]
 fn a_dropped_repository_leaves_its_workspace() {
     let scratch = Scratch::new();
@@ -85,7 +87,8 @@ fn a_dropped_repository_leaves_its_workspace() {
     assert_eq!(scratch.git(&sluice, &["rev-parse", "HEAD"]), put);
 }
 
-/// The views spec's "A repository moved to another drive".
+/// A repository moved to another drive leaves the first drive's
+/// workspace for the other's, and its clone and view stay as they were.
 #[test]
 fn a_repository_moved_to_another_drive() {
     let scratch = Scratch::new();

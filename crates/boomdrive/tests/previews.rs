@@ -1,8 +1,8 @@
 //! The preview a control plane asks for, brought up through a stub
 //! `sluice` in a repository the runner keeps, carried as sluice listed it
 //! with no output of its command, and put away on its done only where the
-//! runner asked sluice for it (the previews spec; design Decisions 2 to 8;
-//! core.55; Task notes 3.1 and group 5).
+//! runner asked sluice for it
+//! (sluice-starts-a-preview-only-at-the-clouds-asking).
 
 mod fakes;
 
@@ -84,7 +84,9 @@ const STARTING: &str = concat!(
     r#""addresses":{"web":"http://web-c2b7260--main--repo.localhost:20000"}}"#
 );
 
-/// The previews spec's "A preview brought up".
+/// A preview brought up: `sluice preview` runs once in the kept clone,
+/// its answer is carried done as sluice printed it, a line says so, and
+/// the report sent holds it.
 #[test]
 fn a_preview_brought_up() {
     let bench = bench();
@@ -109,7 +111,8 @@ fn a_preview_brought_up() {
     assert_eq!(plane.held().unwrap().previews[&id("home/30")], *previewed);
 }
 
-/// The previews spec's "A preview sluice refuses".
+/// A preview sluice refuses is answered refused, with sluice's message as
+/// its words and no text, and sluice's previews are not listed.
 #[test]
 fn a_preview_sluice_refuses() {
     let bench = bench();
@@ -135,9 +138,9 @@ fn a_preview_sluice_refuses() {
     assert!(!commands(&bench).contains(&"previews".to_string()));
 }
 
-/// The previews spec's "A preview given twice": the second pass, after
-/// the runner restarts, runs no `sluice preview`, and reports the answer
-/// with its time as it stood.
+/// A preview given twice: the second pass, after the runner restarts,
+/// runs no `sluice preview`, and reports the answer with its time as it
+/// stood.
 #[test]
 fn a_preview_given_twice() {
     let bench = bench();
@@ -157,7 +160,8 @@ fn a_preview_given_twice() {
     assert_eq!(sent.at, first.at);
 }
 
-/// The previews spec's "A preview in a repository not kept".
+/// A preview in a repository not kept is refused, with words naming the
+/// repository, and sluice is not asked.
 #[test]
 fn a_preview_in_a_repository_not_kept() {
     let bench = Bench::new();
@@ -181,8 +185,8 @@ fn a_preview_in_a_repository_not_kept() {
     assert!(bench.sluice.calls().is_empty());
 }
 
-/// The previews spec's "A preview in a repository whose clone is not yet
-/// made".
+/// A preview in a repository whose clone is not yet made is left
+/// unanswered, and sluice is not asked.
 #[test]
 fn a_preview_in_a_repository_whose_clone_is_not_yet_made() {
     let bench = Bench::new();
@@ -195,7 +199,8 @@ fn a_preview_in_a_repository_whose_clone_is_not_yet_made() {
     assert!(bench.sluice.calls().is_empty());
 }
 
-/// The previews spec's "A preview whose lease lapsed".
+/// A preview whose lease lapsed by the runner's clock is left unanswered,
+/// and sluice is not asked.
 #[test]
 fn a_preview_whose_lease_lapsed() {
     let bench = Bench::new();
@@ -210,9 +215,9 @@ fn a_preview_whose_lease_lapsed() {
     assert!(bench.sluice.calls().is_empty());
 }
 
-/// The previews spec's "A preview waiting at sluice's bound": the ask is
-/// interrupted at the runner's patience, the preview held and said once,
-/// and asked again at the next pass (design Decision 3).
+/// A preview waiting at sluice's bound: the ask is interrupted at the
+/// runner's patience, the preview held and said once, and asked again at
+/// the next pass.
 #[test]
 fn a_preview_waiting_at_sluices_bound() {
     let bench = bench();
@@ -270,9 +275,9 @@ const UP: &str = concat!(
     r#""addresses":{"web":"http://web-c2b7260--main--repo.localhost:20000"}}"#
 );
 
-/// The previews spec's "A preview comes up": the row sluice lists under
-/// the name its answer gave is carried as the preview's status, and
-/// Flume's listing is not read again for sluice's commands (record 0027).
+/// A preview comes up: the row sluice lists under the name its answer
+/// gave is carried as the preview's status, and Flume's listing is not
+/// read again for sluice's commands.
 #[test]
 fn a_preview_comes_up() {
     let bench = bench();
@@ -292,7 +297,9 @@ fn a_preview_comes_up() {
     assert_eq!(listings, 1, "Flume's listing read again");
 }
 
-/// The previews spec's "A preview released by a person".
+/// A preview released by a person: once sluice no longer lists it, its
+/// status stays as last carried, marked not listed, and sluice is neither
+/// asked to list it again nor to bring it up again.
 #[test]
 fn a_preview_released_by_a_person() {
     let bench = bench();
@@ -316,7 +323,8 @@ fn a_preview_released_by_a_person() {
     assert_eq!(calls_of(&bench, "preview").len(), 1);
 }
 
-/// The previews spec's "A listing that cannot be read".
+/// A listing that cannot be read leaves the preview's carried status as
+/// it was, and a line names sluice's words.
 #[test]
 fn a_listing_that_cannot_be_read() {
     let bench = bench();
@@ -340,7 +348,8 @@ fn a_listing_that_cannot_be_read() {
     assert!(lines.contains(&line.to_string()), "{lines:?}");
 }
 
-/// The previews spec's "One listing for two previews of one repository".
+/// One listing for two previews of one repository: one `sluice previews`
+/// in its clone lists both.
 #[test]
 fn one_listing_for_two_previews_of_one_repository() {
     let bench = bench();
@@ -361,7 +370,9 @@ fn one_listing_for_two_previews_of_one_repository() {
     assert_eq!(dir, &kept(&bench));
 }
 
-/// The previews spec's "A preview put away".
+/// A preview put away: the done of a preview the runner brought up
+/// releases it by the name sluice gave, is carried done with sluice's
+/// answer, and asks no second `sluice preview`.
 #[test]
 fn a_preview_put_away() {
     let bench = bench();
@@ -396,7 +407,9 @@ fn a_preview_put_away() {
     assert_eq!(calls_of(&bench, "preview").len(), 1);
 }
 
-/// The previews spec's "A done of a preview never asked for".
+/// A done of a preview never asked for is refused, with words saying no
+/// such preview was brought up here at the control plane's asking, and
+/// sluice is not asked.
 #[test]
 fn a_done_of_a_preview_never_asked_for() {
     let bench = bench();
@@ -416,9 +429,9 @@ fn a_done_of_a_preview_never_asked_for() {
     assert!(bench.sluice.calls().is_empty());
 }
 
-/// The previews spec's "A held preview put away": sluice lists the held
-/// preview `waiting` under its name, which the done releases, asking no
-/// `sluice preview`; the held preview is refused, and asked no more.
+/// A held preview put away: sluice lists the held preview `waiting` under
+/// its name, which the done releases, asking no `sluice preview`; the
+/// held preview is refused, and asked no more.
 #[test]
 fn a_held_preview_put_away() {
     let bench = bench();
@@ -477,7 +490,8 @@ fn a_held_preview_put_away() {
     assert_eq!(calls_of(&bench, "release").len(), 1);
 }
 
-/// The previews spec's "A bring-up and its done in one pull".
+/// A bring-up and its done in one pull: the preview is brought up, then
+/// released, and both are answered done.
 #[test]
 fn a_bring_up_and_its_done_in_one_pull() {
     let bench = bench();
@@ -506,11 +520,10 @@ fn a_bring_up_and_its_done_in_one_pull() {
     assert_eq!(report.previews[&id("home/31")].outcome, Outcome::Done);
 }
 
-/// The previews spec's "A preview runs while a launch runs": a pull gives
-/// the preview `home/30`, then the offer `a`, whose launch is readied only
-/// once sluice has been asked for the preview. The preview is brought up
-/// while `a`'s launch runs, each on a thread of its own (core.50,
-/// core.55).
+/// A preview runs while a launch runs: a pull gives the preview
+/// `home/30`, then the offer `a`, whose launch is readied only once
+/// sluice has been asked for the preview. The preview is brought up while
+/// `a`'s launch runs, each on a thread of its own.
 #[test]
 fn a_preview_runs_while_a_launch_runs() {
     let bench = bench();
@@ -539,9 +552,8 @@ fn a_preview_runs_while_a_launch_runs() {
     );
 }
 
-/// The previews spec's "A preview's lease refused": the preview leaves
-/// the report, left on the host as sluice holds it, and nothing is run
-/// against it (design Decision 8; core.10).
+/// A preview's lease refused: the preview leaves the report, left on the
+/// host as sluice holds it, and nothing is run against it.
 #[test]
 fn a_previews_lease_refused() {
     let bench = bench();
@@ -558,9 +570,8 @@ fn a_previews_lease_refused() {
     assert!(calls_of(&bench, "release").is_empty());
 }
 
-/// The control-plane-interface spec's "A preview let go": the preview
-/// leaves the report, and nothing is run against it (core.10; record
-/// 0031 as amended on 2026-11-09).
+/// A preview let go: the preview leaves the report, and nothing is run
+/// against it.
 #[test]
 fn a_preview_let_go() {
     let bench = bench();

@@ -1,13 +1,13 @@
-//! `boomdrive forge-token get|erase` (design Decision 4; record 0007 as
-//! amended on 2026-11-09 and 2026-11-11; core.33): a served repository's
-//! forge token, in git's credential-helper protocol, for every tool on the
-//! host that asks, git and sluice among them.
+//! `boomdrive forge-token get|erase`: a served repository's forge token,
+//! in git's credential-helper protocol, for every tool on the host that
+//! asks, git and sluice among them.
 //!
 //! It reads the configuration as `run` reads it, its local layer over its
 //! managed one, and makes its forge as the running runner does: on a host
 //! whose control plane holds the App, one asking the control plane, which
-//! mints the token, through the implementation's forge tokens (core.2;
-//! record 0053); elsewhere one minting from the App's key `[forge]` names.
+//! mints the token, through the implementation's forge tokens
+//! (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account);
+//! elsewhere one minting from the App's key `[forge]` names.
 //! `get` reads git's `protocol`, `host` and `path`, and for `https`,
 //! `github.com` and a repository of a drive the host serves mints or asks a
 //! token in its own process, gives it on standard output alone, and keeps
@@ -15,15 +15,14 @@
 //! is sent and answers nothing; since no process keeps a token it gave, it
 //! drops nothing and revokes nothing at GitHub, and the next `get` mints or
 //! asks afresh, never giving the erased token. Nothing is written to the
-//! data directory, a file or a log (core.4, core.35).
+//! data directory, a file or a log.
 //!
-//! It takes no `--json`, departing from core.39 for this one command (its
-//! details say so): git reads a helper's standard output as the protocol,
-//! and a refusal written there in JSON would be read as a malformed
-//! credential. A refusal is one line on standard error,
-//! `boomdrive forge-token: <words>`, and nothing on standard output, and
-//! the command exits as core.39 has it: 0 answered, 1 refused, 2 for a
-//! usage error or a host that must be fixed.
+//! It alone of the runner's answering commands takes no `--json`: git
+//! reads a helper's standard output as the protocol, and a refusal written
+//! there in JSON would be read as a malformed credential. A refusal is one
+//! line on standard error, `boomdrive forge-token: <words>`, and nothing
+//! on standard output, and the command exits as the others do: 0
+//! answered, 1 refused, 2 for a usage error or a host that must be fixed.
 
 use crate::config::{self, Address, Config, Env};
 use crate::forge::{Forge, Minted, Refused};
@@ -44,10 +43,8 @@ pub enum Operation {
 /// Runs `boomdrive forge-token <operation>` with the configuration `file`,
 /// else the default one, with the local layer over it, on standard input
 /// and standard output, minting from GitHub's API, or asking the control
-/// plane where it holds the App (design Decision 9 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud). A configuration
-/// that cannot be read, or a control plane's forge tokens that cannot be
-/// opened, is a host to fix.
+/// plane where it holds the App. A configuration that cannot be read, or a
+/// control plane's forge tokens that cannot be opened, is a host to fix.
 pub fn main(file: Option<&Path>, operation: Operation) -> ExitCode {
     let answered = read(file, |name| std::env::var_os(name)).and_then(|(config, file)| {
         let forge = Forge::of(&config, &file).map_err(host)?;
@@ -84,10 +81,9 @@ fn read(
 
 /// Answers `operation` under the configuration `config`, git's request read
 /// from `input` and the answer written to `output`, minting or asking with
-/// `forge` (design Decision 4, steps 2 to 6; design Decision 9 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud): or why it is
-/// refused. `[forge]` is required only where `forge` mints; where it asks,
-/// the control plane holds the App, and `[forge]` is not read.
+/// `forge`: or why it is refused. `[forge]` is required only where
+/// `forge` mints; where it asks, the control plane holds the App, and
+/// `[forge]` is not read.
 pub fn answer(
     config: &Config,
     operation: Operation,

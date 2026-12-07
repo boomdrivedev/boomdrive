@@ -2,7 +2,8 @@
 # site-address:install: the packages bun.lock locks, installed with no
 # network from bun's cache as flume's site/packages.nix builds it, which
 # the devenv shell fetches outside the gate's sandbox and gives as
-# BOOMDRIVE_SITE_ADDRESS_PACKAGES (flume's record 0059), as
+# BOOMDRIVE_SITE_ADDRESS_PACKAGES
+# (flumes-site-installs-its-packages-with-no-network), as
 # site/scripts/install.sh installs the site's. The store keeps it
 # read-only, and bun copies a folder's mode with it, so a package that
 # holds a nested node_modules could not take one: bun reads a writable

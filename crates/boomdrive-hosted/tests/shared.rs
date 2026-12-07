@@ -1,9 +1,7 @@
-//! The hosted implementation passes `boomdrive-control`'s shared cases
-//! (the control-plane-interface spec's "Every implementation passes the
-//! shared cases", its scenario "The hosted implementation passes"; Task
-//! notes 5.3), over the fake hosted control plane on the loopback
-//! address, holding the wants of one partition, `home`. The harness can
-//! see the report that control plane holds.
+//! The hosted implementation passes `boomdrive-control`'s shared cases,
+//! over the fake hosted control plane on the loopback address, holding
+//! the wants of one partition, `home`. The harness can see the report
+//! that control plane holds.
 
 mod common;
 

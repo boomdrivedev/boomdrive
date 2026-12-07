@@ -1,10 +1,10 @@
-# The service-modules spec's cases on crew's kept repositories (the change
-# the-set-gives-crew-each-kept-repositorys-folders, design Decisions 1 to
-# 7): the rule of nix/modules/view-dir.nix held to each row of
-# nix/tests/view-dirs.json, which the runner's own test holds its
-# `config::view_path` to, and `services.crew.settings.repositories` read
-# from each platform's system. A case the spec runs on either platform is
-# a case on each, named for its platform.
+# The cases on crew's kept repositories
+# (the-module-gives-each-tool-the-settings-the-set-knows): the rule of
+# nix/modules/view-dir.nix held to each row of nix/tests/view-dirs.json,
+# which the runner's own test holds its `config::view_path` to, and
+# `services.crew.settings.repositories` read from each platform's system.
+# A case that holds on either platform is a case on each, named for its
+# platform.
 t:
 let
   inherit (t) lib;

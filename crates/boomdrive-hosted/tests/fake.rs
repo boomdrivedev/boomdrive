@@ -1,8 +1,8 @@
 //! The fake hosted control plane does what the tests of the connection
-//! rest on (Task notes 3.4): it takes an upgrade only on a statement that
-//! proves an enrolled key, over its own origin, at a time within its
-//! window and with a nonce not seen; it checks every message against
-//! version 4; and it answers, withholds, drops and sends as a test asks.
+//! rest on: it takes an upgrade only on a statement that proves an
+//! enrolled key, over its own origin, at a time within its window and
+//! with a nonce not seen; it checks every message against version 4; and
+//! it answers, withholds, drops and sends as a test asks.
 //! A client of the test's own dials it, on the loopback address.
 
 mod common;

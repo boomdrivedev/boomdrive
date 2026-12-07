@@ -1,10 +1,10 @@
-// The site-address spec's scenarios on the apply: "The apply's refusals",
-// one table of apply-cases/ (wrong-input-is-one-table-of-cases-for-each-input),
-// "An apply that runs", "The user's logins", "No GitHub login", "The
-// state's folder" and "No XDG_STATE_HOME". Each runs scripts/apply.sh from
-// a place of a scratch git repository, with a stub alchemy at the
-// project's node_modules/.bin/ and a stub gh first on PATH, each of which
-// records what it was given; it reaches neither Alchemy nor GitHub.
+// The apply: "The apply's refusals", one table of apply-cases/
+// (wrong-input-is-one-table-of-cases-for-each-input), "An apply that
+// runs", "The user's logins", "No GitHub login", "The state's folder" and
+// "No XDG_STATE_HOME". Each runs scripts/apply.sh from a place of a
+// scratch git repository, with a stub alchemy at the project's
+// node_modules/.bin/ and a stub gh first on PATH, each of which records
+// what it was given; it reaches neither Alchemy nor GitHub.
 import { afterEach, describe, expect, test } from "bun:test";
 import {
   chmodSync,

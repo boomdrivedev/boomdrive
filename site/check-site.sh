@@ -1,7 +1,7 @@
 #!/bin/sh
-# site:test, the site's tests: each scenario of the site spec that names
-# site:test (design Decision 3). It runs in site/, once site:build has
-# built dist.
+# site:test, the site's tests: the built site's links, the workflow
+# pages, the content kind, the quick start and site-stop. It runs in
+# site/, once site:build has built dist.
 set -eu
 
 status=0
@@ -11,15 +11,15 @@ fail() {
 }
 
 # Every link at the root, the old address and boomdrive-web's name gone
-# (the-site-is-served-at-boomdrive-dev-and-links-through-url; site.6):
+# (the-site-is-served-at-boomdrive-dev-and-links-through-url):
 # no page's own link or asset is under /boomdrive/, a base left behind,
 # or protocol-relative, which leaves the site's host at the root of
 # boomdrive.dev; the one repository a page links is boomdrive's; and
 # nothing the site writes names its old address,
 # boomdrivedev.github.io/boomdrive, or boomdrive-web. The family's entries
 # @agentplot/site-theme draws, its Boomdrive member's site and its hub,
-# stand as the theme gives them (record 0040), read here from the theme
-# itself, so they move with its release at the opening.
+# stand as the theme gives them, read here from the theme itself, so they
+# move with its release at the opening.
 theme=$(bun -e 'import { member, hub } from "@agentplot/site-theme/family"; console.log(member("boomdrive").site); console.log(hub);') ||
   fail "@agentplot/site-theme gave no Boomdrive site or hub"
 pages=$(find dist -name '*.html' | sort)
@@ -48,8 +48,8 @@ done
 # No bare root path in a page or a component
 # (the-site-is-served-at-boomdrive-dev-and-links-through-url): each .astro
 # file under src/ links through url(), and none writes an href or a src as
-# a quoted path that starts with /. It reads no Markdown file (record
-# 0049).
+# a quoted path that starts with /. It reads no Markdown file
+# (no-task-reads-markdown).
 sources=$(find src -name '*.astro' | sort)
 [ -n "$sources" ] || fail "src holds no .astro file"
 bare=$(printf '%s\n' "$sources" | xargs grep -nHE "(href|src)=[\"']/" || true)
@@ -120,9 +120,10 @@ else
   echo "check-site: the workflow pages runs no check"
 fi
 
-# The kind's prompts (site.5): each stage's prompt of [kinds.content] in
-# .config/flume.toml, resolved against that file's own folder as flume
-# resolves it, is a file under site/docs/prompts/.
+# The kind's prompts (a-change-to-what-the-site-shows-is-content-work):
+# each stage's prompt of [kinds.content] in .config/flume.toml, resolved
+# against that file's own folder as flume resolves it, is a file under
+# site/docs/prompts/.
 flume=../.config/flume.toml
 prompts=$(awk '
   /^\[/ { inside = ($0 == "[kinds.content]" || $0 == "[[kinds.content.stages]]") }
@@ -139,8 +140,8 @@ for prompt in $prompts; do
   fi
 done
 
-# The kind's declaration (the content-kind spec; record 0045): the
-# declaration read as TOML with bun's own parser, so its inline tables
+# The kind's declaration (a-change-to-what-the-site-shows-is-content-work):
+# the declaration read as TOML with bun's own parser, so its inline tables
 # read as flume reads them, holds the kind to its stages, and its
 # preview's one agent names no pane or session of a host's terminal.
 kind=$(
@@ -201,11 +202,11 @@ CHECK
 )
 bun -e "$kind" || status=1
 
-# The quick start (the quick-start spec): the built page /start/ and every
-# page's masthead, the built stylesheet, the file the build publishes for
-# crew's setup skill, and the listing of src and public. It reads no word
-# of the skill, only its size, and no page's Markdown
-# (no-task-reads-markdown).
+# The quick start (the-quick-start-is-one-line-a-person-gives-their-agent):
+# the built page /start/ and every page's masthead, the built stylesheet,
+# the file the build publishes for crew's setup skill, and the listing of
+# src and public. It reads no word of the skill, only its size, and no
+# page's Markdown (no-task-reads-markdown).
 quick_start=$(
   cat <<'CHECK'
 import { parse } from "yaml";

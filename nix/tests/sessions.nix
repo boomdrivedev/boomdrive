@@ -1,13 +1,11 @@
-# The service-modules spec's cases on the install into every Claude Code
-# home (design Decisions 3, 5 and 6 of the change
-# every-claude-code-session-has-boomdrives-plugins): the step
-# `activate.sh claude` each platform's activation runs, where and in which
-# order, the plugins it is given to install and to remove, and Pending
-# You's server's file; and the login environment's lines, plugin-dirs.sh,
-# where Pending You's folder is written (design Decision 8); and the step
-# beside boom's module, which loads boom's plugin itself (design Decision 4
-# of the change the-set-turns-boom-on-with-its-own-switch). Each case runs
-# on nix-darwin and on NixOS, unless it names a platform.
+# The cases on the install into every Claude Code home
+# (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
+# the step `activate.sh claude` each platform's activation runs, where and
+# in which order, the plugins it is given to install and to remove, and
+# Pending You's server's file; and the login environment's lines,
+# plugin-dirs.sh, where Pending You's folder is written; and the step
+# beside boom's module, which loads boom's plugin itself. Each case runs on
+# nix-darwin and on NixOS, unless it names a platform.
 t:
 let
   inherit (t) lib outputs;
@@ -291,11 +289,9 @@ let
     { system, ... }:
     pluginsAre platform "with the runner and crew" (system crewOn) every [ ];
 
-  # boom on beside the runner and crew: the step's lists are those of
-  # every plugin, and it names no plugin of boom's, which boom's own module
-  # loads (design Decision 4 of the change
-  # the-set-turns-boom-on-with-its-own-switch;
-  # the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
+  # boom on beside the runner and crew: the step's lists are those of every
+  # plugin, and it names no plugin of boom's, which boom's own module loads
+  # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
   boomBeside =
     platform:
     { system, set, ... }:

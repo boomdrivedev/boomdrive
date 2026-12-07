@@ -1,8 +1,6 @@
-# The service-modules spec's cases on the runner's data folder (the change
-# the-set-names-the-runners-data-folder, design Decisions 1 to 5): the
-# rule of nix/modules/data-dir.nix held to each row of
-# nix/tests/data-dirs.json, which the runner's own test holds its
-# `data_dir` to.
+# The cases on the runner's data folder: the rule of
+# nix/modules/data-dir.nix held to each row of nix/tests/data-dirs.json,
+# which the runner's own test holds its `data_dir` to.
 t:
 let
   inherit (t) lib;

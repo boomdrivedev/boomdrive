@@ -1,12 +1,11 @@
-# The service-modules spec's cases on Claude Code's managed telemetry
-# document (design Decisions 2 to 8 and 12 of the change
-# every-claude-code-session-exports-to-the-hosts-collector):
+# The cases on Claude Code's managed telemetry document
+# (the-set-sends-claude-codes-telemetry-only-to-the-hosts-collector):
 # `services.boomdrive.claude-code.telemetry`, read from each platform's
 # system, and the document each writes, held key by key to the documents
 # written out here: NixOS's read from `/etc`'s text, and nix-darwin's the
-# store path its root step names, held to `pkgs.writeText` of the
-# expected document. Each case runs on nix-darwin and on NixOS, unless it
-# names a platform.
+# store path its root step names, held to `pkgs.writeText` of the expected
+# document. Each case runs on nix-darwin and on NixOS, unless it names a
+# platform.
 t:
 let
   inherit (t) lib;
@@ -102,8 +101,7 @@ let
 
   # The span's option is declared, a span below one day fails evaluation,
   # and its type refuses the span: the module system's failure of a
-  # definition names the option it defines (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, design Decision 3).
+  # definition names the option it defines.
   belowOneDay =
     platform:
     { system, ... }:
@@ -148,14 +146,12 @@ let
         "traces"
       ];
 
-  # The document's module function, which the modules read (Task notes
-  # 1.1).
+  # The document's module function, which the modules read.
   claudeCode = import ../modules/claude-code.nix { inherit lib; };
   collector = "http://localhost:4318";
 
   # NixOS's entries of `/etc` under claude-code, by name, and the
-  # telemetry document's alone, which the telemetry cases read (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, Task notes 1.1).
+  # telemetry document's alone, which the telemetry cases read.
   etcName = "claude-code/managed-settings.d/10-boomdrive-telemetry.json";
   transcriptsEtcName = "claude-code/managed-settings.d/10-boomdrive-transcripts.json";
   claudeEntriesOf =
@@ -206,10 +202,10 @@ let
       entry != null && entry.text == expected
     ) "the NixOS system's ${etcName} holds ${toString (entry.text or null)}, not ${expected}";
 
-  # The transcripts document on NixOS (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, design Decisions 2 and
-  # 5): `/etc`'s entry, mode 0644, its text the document of the span,
-  # wherever Flume is on, and none where Flume is off.
+  # The transcripts document on NixOS
+  # (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume):
+  # `/etc`'s entry, mode 0644, its text the document of the span, wherever
+  # Flume is on, and none where Flume is off.
   transcriptsOnNixos =
     what: evaluated:
     let
@@ -260,7 +256,7 @@ let
       + " || true"
     );
   # The root steps, each document's, and the telemetry document's alone,
-  # by its path (Task notes 1.1).
+  # by its path.
   allManagedLines =
     evaluated: lib.filter (lib.hasInfix "-activate.sh managed ") (darwinLines evaluated);
   managedLines = evaluated: lib.filter (lib.hasInfix darwinPath) (allManagedLines evaluated);
@@ -286,9 +282,7 @@ let
 
   # The transcripts document's root step on nix-darwin, writing `document`
   # where it is given and removing the document where it is null, and the
-  # lines naming its path (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, design Decisions 2 and
-  # 6).
+  # lines naming its path.
   transcriptsPath = "/Library/Application Support/ClaudeCode/managed-settings.d/10-boomdrive-transcripts.json";
   transcriptsLine =
     document:
@@ -333,8 +327,8 @@ let
     t.expect (t.failures evaluated == [ ]) "${what} fails: ${toString (t.failures evaluated)}"
     ++ runsOnce "the activation of ${what}" evaluated (managedLine null);
 
-  # The documents the cases expect, written out key by key (design
-  # Decisions 3 to 5): the keys every document holds, then each signal's.
+  # The documents the cases expect, written out key by key: the keys every
+  # document holds, then each signal's.
   fixed = {
     CLAUDE_CODE_ENABLE_TELEMETRY = "1";
     OTEL_METRICS_INCLUDE_SESSION_ID = "1";
@@ -409,8 +403,8 @@ let
 
   # The document a platform's system of `telemetry` and `given` writes, or
   # null with what fails: on NixOS `/etc`'s text, read; on nix-darwin the
-  # store path its root step names, which holds `expected` only where it is
-  # `pkgs.writeText` of it (design Decision 12).
+  # store path its root step names, which holds `expected` only where it
+  # is `pkgs.writeText` of it.
   writtenOf =
     platform: telemetry: given: expected:
     if platform == "NixOS" then
@@ -580,10 +574,9 @@ let
   contentOff = document: map (key: envIs document key "0") contentKeys;
   attributesOn = document: map (key: envIs document key "1") attributeKeys;
 
-  # Each document's path, on each platform, with crew on (design Decision
-  # 1): the platform's managed-settings folder, in no home, the telemetry
-  # document's among them (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, Task notes 1.1).
+  # Each document's path, on each platform, with crew on: the platform's
+  # managed-settings folder, in no home, the telemetry document's among
+  # them.
   inNoHome =
     platform: _:
     let
@@ -627,9 +620,7 @@ let
   # writes, held byte for byte to `expected`, its text, or null with what
   # fails: on NixOS `/etc`'s text, read; on nix-darwin the store path its
   # root step names, which holds `expected` only where it is
-  # `pkgs.writeText` of it (the change
-  # the-set-keeps-claude-codes-transcripts-a-year, design Decisions 4 and
-  # 8).
+  # `pkgs.writeText` of it.
   transcriptsWrittenOf =
     platform: given: expected:
     let
@@ -720,7 +711,8 @@ onEach "A collector off the host" offHost
   ofDocument givesDefault { } byDefault attributesOn
 )
 # The collector and the span README shows a host naming, each an example
-# of its own (record 0049), written as the set writes them.
+# of its own (an-example-a-test-checks-is-a-file-of-its-own), written as
+# the set writes them.
 // onEach "The telemetry example" (
   ofDocument { } (import ./examples/telemetry.nix) byDefault metricsAndLogs
 )

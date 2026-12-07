@@ -1,7 +1,7 @@
-//! The work the forge lacks in a clone and in its view (design 8): what
-//! the runner would lose by removing them. The forge is judged by
-//! origin's refs as the last fetch left them, so a misjudgement keeps a
-//! clone longer than needed and never loses work.
+//! The work the forge lacks in a clone and in its view: what the runner
+//! would lose by removing them. The forge is judged by origin's refs as
+//! the last fetch left them, so a misjudgement keeps a clone longer than
+//! needed and never loses work.
 
 use crate::clone;
 use crate::git::{At, Git, Words};
@@ -100,9 +100,9 @@ pub struct View {
     pub ahead: u32,
 }
 
-/// Design 8: each ref of the clone's own holding commits origin's refs
-/// do not reach, each worktree other than the view whose folder is
-/// there, and what the view holds.
+/// What the forge lacks of what `facts` reads: each ref of the clone's own
+/// holding commits origin's refs do not reach, each worktree other than
+/// the view whose folder is there, and what the view holds.
 pub fn holdings(facts: &Facts) -> Vec<Holding> {
     let refs = facts
         .refs

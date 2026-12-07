@@ -1,7 +1,5 @@
-//! The drives' repositories that each keeping pass gives flume host (the
-//! change the-runner-links-drives-and-gives-flume-their-repositories,
-//! design Decision 4;
-//! `a-connected-host-registers-the-repositories-its-configuration-gives-each-drive`):
+//! The drives' repositories that each keeping pass gives flume host
+//! (`a-connected-host-registers-the-repositories-its-configuration-gives-each-drive`):
 //! each drive in the cloud that a configured drive names by its `cloud_id`
 //! or its link, with the address of each repository that the
 //! configuration gives the drives naming it, whole at every keeping pass,
@@ -15,7 +13,7 @@
 //! drive names a cloud drive, but once after a pass that gave drives: one
 //! ask naming no drive, so flume host holds none of the runner's. It says
 //! when flume host does not take the ask, once while its why stands, and
-//! when it takes one again (core.22, core.23).
+//! when it takes one again.
 
 use crate::config::{Address, Config};
 use crate::links::Links;
@@ -155,9 +153,9 @@ mod tests {
         }
     }
 
-    /// The running spec's "A drive's repositories given": `boomdrive`,
-    /// linked to `drv-a`, gives its two repositories, and `madswan`, which
-    /// names no cloud drive, gives nothing.
+    /// A drive's repositories given: `boomdrive`, linked to `drv-a`, gives
+    /// its two repositories, and `madswan`, which names no cloud drive,
+    /// gives nothing.
     #[test]
     fn a_drives_repositories_given() {
         let data = tempfile::tempdir().expect("a data directory");
@@ -177,8 +175,8 @@ mod tests {
         );
     }
 
-    /// The running spec's "Two drives that name one cloud drive": `drv-a`
-    /// once, with each drive's repository, in the configuration's order.
+    /// Two drives that name one cloud drive give `drv-a` once, with each
+    /// drive's repository, in the configuration's order.
     #[test]
     fn two_drives_that_name_one_cloud_drive() {
         let data = tempfile::tempdir().expect("a data directory");
@@ -197,8 +195,8 @@ mod tests {
         );
     }
 
-    /// The running spec's "A drive no attachment names is given too": the
-    /// give reads no attachment.
+    /// A drive no attachment names is given too: the give reads no
+    /// attachment.
     #[test]
     fn a_drive_no_attachment_names_is_given_too() {
         let data = tempfile::tempdir().expect("a data directory");
@@ -214,8 +212,8 @@ mod tests {
         );
     }
 
-    /// The running spec's "A repository whose clone is not made": the data
-    /// directory holds no clone, and the repository is given.
+    /// A repository whose clone is not made is given: the data directory
+    /// holds no clone, and the repository is given.
     #[test]
     fn a_repository_whose_clone_is_not_made() {
         let data = tempfile::tempdir().expect("a data directory");
@@ -265,9 +263,8 @@ mod tests {
         }
     }
 
-    /// The running spec's "The last cloud id removed": a pass gives
-    /// `drv-a`, the next, with no drive, gives one ask naming no drive,
-    /// and the third gives nothing.
+    /// The last cloud id removed: a pass gives `drv-a`, the next, with no
+    /// drive, gives one ask naming no drive, and the third gives nothing.
     #[test]
     fn the_last_cloud_id_removed() {
         let mut given = Given::default();
@@ -297,9 +294,8 @@ mod tests {
         assert_eq!(gives.asked, [home.to_vec(), Vec::new(), Vec::new()]);
     }
 
-    /// The running spec's "flume host stops and comes back": two passes
-    /// not taken say one line, the next taken says it is taken again, and
-    /// every pass gives `drv-a`.
+    /// flume host stops and comes back: two passes not taken say one line,
+    /// the next taken says it is taken again, and every pass gives `drv-a`.
     #[test]
     fn flume_host_stops_and_comes_back() {
         let mut given = Given::default();
@@ -316,8 +312,8 @@ mod tests {
         assert_eq!(gives.asked, vec![home.to_vec(); 4]);
     }
 
-    /// The running spec's "A flume host that refuses the ask": two passes
-    /// refused with `unknown ask` say the line once, naming the words.
+    /// A flume host that refuses the ask: two passes refused with
+    /// `unknown ask` say the line once, naming the words.
     #[test]
     fn a_flume_host_that_refuses_the_ask() {
         let mut given = Given::default();

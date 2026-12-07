@@ -1,16 +1,11 @@
 //! The drives in the cloud that the runner's drives name, by their
 //! `cloud_id` or by a link the runner makes, read at each keeping pass,
-//! and their repositories given to flume host: the runner runs in the
-//! test's process over a scratch home, its keeper keeping nothing, reads
-//! the host's attachments in a scratch accounts folder, and asks a stub
-//! flume host on a scratch socket (the change
-//! the-runner-links-drives-and-gives-flume-their-repositories, design
-//! Decisions 2 and 4; the work-into-flume spec's "A drive linked by its
-//! name" and "Nothing of the configuration or of flume's is written"; the
-//! running spec's "A runner that carries no part", "A runner that carries
-//! no part gives a linked drive's repositories", "Given at each keeping
-//! pass", "A repository the configuration no longer gives", "boomdrive run
-//! --once gives them once" and "Nothing of flume's is written").
+//! and their repositories given to flume host
+//! (the-runner-gives-flume-host-each-drives-repositories-by-one-ask),
+//! with nothing of the configuration or of flume's written: the runner
+//! runs in the test's process over a scratch home, its keeper keeping
+//! nothing, reads the host's attachments in a scratch accounts folder, and
+//! asks a stub flume host on a scratch socket.
 
 mod fakes;
 
@@ -284,9 +279,9 @@ fn linked(drive: &str, id: &str, name: &str) -> String {
     )
 }
 
-/// The work-into-flume spec's "A drive linked by its name": `run --once`'s
-/// keeping pass links both drives, with no launch, keeps both links in
-/// `<data>/drive-links.json`, and says one line of each.
+/// A drive linked by its name: `run --once`'s keeping pass links both
+/// drives, with no launch, keeps both links in `<data>/drive-links.json`,
+/// and says one line of each.
 #[test]
 fn a_drive_linked_at_the_keeping_pass() {
     let home = Home::new(TWO_DRIVES);
@@ -318,9 +313,9 @@ fn a_drive_linked_at_the_keeping_pass() {
     }
 }
 
-/// The work-into-flume spec's "Nothing of the configuration or of flume's
-/// is written": the configuration's files and flume's accounts folder are
-/// byte for byte as they were.
+/// Nothing of the configuration or of flume's is written: the
+/// configuration's files and flume's accounts folder are byte for byte as
+/// they were.
 #[test]
 fn nothing_of_the_configuration_or_of_flumes_is_written_for_a_link() {
     let home = Home::new(TWO_DRIVES);
@@ -347,8 +342,8 @@ fn nothing_of_the_configuration_or_of_flumes_is_written_for_a_link() {
     assert_eq!(listing(&home.dir.path().join(".config/flume")), flumes);
 }
 
-/// The running spec's "A runner that carries no part": no drive names a
-/// cloud drive, and the runner's keeping pass asks flume host nothing.
+/// A runner that carries no part: no drive names a cloud drive, and the
+/// runner's keeping pass asks flume host nothing.
 #[test]
 fn a_runner_that_carries_no_part() {
     let home = Home::new(TWO_DRIVES);
@@ -358,9 +353,9 @@ fn a_runner_that_carries_no_part() {
     assert_eq!(host.asks(), [] as [String; 0], "{lines:#?}");
 }
 
-/// The running spec's "A runner that carries no part gives a linked
-/// drive's repositories": the loop's keeping passes each give `drv-a`'s
-/// repositories, and ask no subscription and no status.
+/// A runner that carries no part gives a linked drive's repositories: the
+/// loop's keeping passes each give `drv-a`'s repositories, and ask no
+/// subscription and no status.
 #[test]
 fn a_runner_that_carries_no_part_gives_a_linked_drives_repositories() {
     let home = Home::new(HOME_DRV_A);
@@ -373,8 +368,8 @@ fn a_runner_that_carries_no_part_gives_a_linked_drives_repositories() {
     assert_eq!(other_asks(&host), [] as [String; 0]);
 }
 
-/// The running spec's "Given at each keeping pass": three keeping passes
-/// with no change to the configuration each give `drv-a`'s repositories.
+/// Given at each keeping pass: three keeping passes with no change to the
+/// configuration each give `drv-a`'s repositories.
 #[test]
 fn given_at_each_keeping_pass() {
     let home = Home::new(HOME_DRV_A);
@@ -390,9 +385,9 @@ fn given_at_each_keeping_pass() {
     );
 }
 
-/// The running spec's "A repository the configuration no longer gives":
-/// the local layer that named `agentplot/sluice` removed, the next pass
-/// gives `drv-a` with `agentplot/flume` alone.
+/// A repository the configuration no longer gives: the local layer that
+/// named `agentplot/sluice` removed, the next pass gives `drv-a` with
+/// `agentplot/flume` alone.
 #[test]
 fn a_repository_the_configuration_no_longer_gives() {
     let home = Home::new(HOME_DRV_A);
@@ -415,7 +410,8 @@ fn a_repository_the_configuration_no_longer_gives() {
     );
 }
 
-/// The running spec's "boomdrive run --once gives them once".
+/// `boomdrive run --once` gives them once: one ask of `drv-a`'s
+/// repositories, and no other ask of flume host.
 #[test]
 fn boomdrive_run_once_gives_them_once() {
     let home = Home::new(HOME_DRV_A);
@@ -426,9 +422,9 @@ fn boomdrive_run_once_gives_them_once() {
     assert_eq!(other_asks(&host), [] as [String; 0]);
 }
 
-/// The running spec's "Nothing of flume's is written": a keeping pass
-/// gives flume host `drv-a`'s repositories, and flume's configuration
-/// folder and state folder are byte for byte as they were.
+/// Nothing of flume's is written: a keeping pass gives flume host
+/// `drv-a`'s repositories, and flume's configuration folder and state
+/// folder are byte for byte as they were.
 #[test]
 fn nothing_of_flumes_is_written() {
     let home = Home::new(HOME_DRV_A);

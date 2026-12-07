@@ -1,13 +1,12 @@
 # nix:typecheck: everything the flake gives evaluates, each module in a
-# system of its platform, and each tag in flake.nix is the lock's (design
-# Decision 14).
+# system of its platform, and each tag in flake.nix is the lock's.
 t:
 let
   inherit (t) lib outputs systems;
   inherit (lib) concatLists mapAttrsToList;
   tags = import ./tags.nix { inherit lib; };
 
-  # The family-packages spec's set, for each system.
+  # The set's packages, for each system.
   set = [
     "boom"
     "boom-claude-plugin"
@@ -65,7 +64,7 @@ let
     );
 
   # The host's own tools, which the set holds none of: git alone, since
-  # herdr joined the set (records 0012 and 0023).
+  # herdr joined the set.
   hosts = [ "git" ];
   ownedBy =
     system: name: package:
@@ -110,9 +109,8 @@ in
     t.expect (builtins.tryEval (t.nixosSystem { }).config.system.build.toplevel.drvPath).success
       "a NixOS system with services.boomdrive enabled does not evaluate";
 
-  # The booted-system spec's "The boot's check": the boot on aarch64-linux
-  # alone, whose derivation evaluates, and no check of another system
-  # (design Decision 2 of the change a-booted-nixos-system-proves-the-set).
+  # The boot's check: the boot on aarch64-linux alone, whose derivation
+  # evaluates, and no check of another system.
   "The boot" =
     let
       checks = outputs.checks or { };

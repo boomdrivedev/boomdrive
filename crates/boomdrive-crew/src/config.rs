@@ -1,10 +1,10 @@
-//! crew's table, `[control_plane.crew]` (design Decision 4): crew's name
-//! for this host, and each partition served with its state repository.
-//! Every key is named for what it holds (core.12), and the table names no
-//! credential: a state repository is reached through the host's own git
-//! credential helper (core.4). A refusal names the file and the key, and
-//! never quotes a key the implementation does not read, a value put there
-//! by mistake among it.
+//! crew's table, `[control_plane.crew]`: crew's name for this host, and
+//! each partition served with its state repository. Every key is named
+//! for what it holds, and the table names no credential: a state
+//! repository is reached through the host's own git credential helper
+//! (no-credential-in-the-repository). A refusal names the file and the
+//! key, and never quotes a key the implementation does not read, a value
+//! put there by mistake among it.
 
 use std::fmt;
 use std::path::Path;
@@ -19,8 +19,7 @@ const KEYS: [&str; 2] = ["host", "partitions"];
 const PARTITION_KEYS: [&str; 2] = ["label", "state_repository"];
 
 /// The keys of this table the runner's local layer may set, each taken
-/// whole over the managed layer's (record 0009 as amended 2026-11-06 and
-/// 2026-11-07; core.17).
+/// whole over the managed layer's.
 pub const LOCAL_KEYS: [&str; 1] = ["partitions"];
 
 /// crew's table, read.
@@ -196,7 +195,7 @@ pub fn read(table: &Table, file: &Path) -> Result<Config, String> {
 }
 
 /// Refuses each key of `table` that `read` does not hold, named and never
-/// quoted, `kinds` saying whose configuration kinds are (core.5).
+/// quoted, `kinds` saying whose configuration kinds are.
 fn unread(table: &Table, read: &[&str], within: &str) -> Result<(), String> {
     let refused: Vec<String> = table
         .keys()

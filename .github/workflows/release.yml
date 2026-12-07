@@ -1,4 +1,6 @@
-# The workflow `release` (record 0024, core.48): at each push to main, the
+# The workflow `release`
+# (boomdrives-version-is-git-cliffs-from-its-conventional-commits,
+# a-release-tags-a-release-commit-off-main): at each push to main, the
 # next version git-cliff finds in the commits since the newest v* tag
 # (cliff.toml), asked through release.sh. Where it is not tagged yet, its
 # notes, then its release commit, cut from the commit pushed by
@@ -8,15 +10,16 @@
 # through gh's credential helper given to that one push, and publishes the
 # tag's GitHub release with git-cliff's notes and one file, install.sh
 # as the release commit writes it, which GitHub then serves under the
-# release (the install spec; record 0012 as amended on 2026-11-27). The
-# notes name the set's versions, the flake's lib.versions of x86_64-linux,
-# the system the job runs on, which `nix eval` evaluates and does not
-# build (each-release-names-each-tools-least-version; design Decision 6 of
-# the change a-set-release-names-each-tools-version). main
+# release (the-one-install-is-a-script-that-adds-the-set-from-the-flake).
+# The notes name the set's versions, the flake's lib.versions of
+# x86_64-linux, the system the job runs on, which `nix eval` evaluates
+# and does not build (each-release-names-each-tools-least-version). main
 # holds only what the gate passed, so it tests nothing; it builds
-# nothing, the binaries being the workflow cache's (record 0020). GitHub runs no workflow on a tag this
-# workflow's token pushed, so it runs cache at the tag itself.
-# root:releases holds this file to the releases spec.
+# nothing, the binaries being the workflow cache's
+# (the-set-reaches-a-host-from-the-familys-cache). GitHub runs no
+# workflow on a tag this workflow's token pushed, so it runs cache at the
+# tag itself. root:releases reads this file's trigger and steps line by
+# line.
 name: release
 
 on:

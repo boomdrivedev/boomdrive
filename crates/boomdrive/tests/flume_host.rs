@@ -1,11 +1,9 @@
-//! flume host's socket as the runner asks it (the change
-//! the-runner-hears-flume-by-subscription): a status ask, a subscription,
-//! another protocol, the least Flume's protocol, an error line, no flume
-//! host, and the repositories ask taken and refused (the change
-//! the-runner-links-drives-and-gives-flume-their-repositories), each
+//! flume host's socket as the runner asks it: a status ask, a
+//! subscription, another protocol, the least Flume's protocol, an error
+//! line, no flume host, and the repositories ask taken and refused, each
 //! against a flume host of the test's own on a scratch socket. It lives
 //! here, and not beside the module, so that no source of the runner's
-//! names a listener (core.3).
+//! names a listener (no-connection-comes-in-to-a-host).
 
 mod fakes;
 
@@ -82,9 +80,8 @@ fn a_status_ask() {
     );
 }
 
-/// The running spec's "Another protocol": flume host 0.38.3's hello,
-/// naming protocol 1, the words naming it and the protocol the runner
-/// takes.
+/// Another protocol: flume host 0.38.3's hello, naming protocol 1, is
+/// refused in words naming it and the protocol the runner takes.
 #[test]
 fn another_protocol() {
     let dir = tempfile::tempdir().unwrap();
@@ -118,9 +115,9 @@ fn another_protocol() {
     );
 }
 
-/// The running spec's "The least Flume's protocol": a hello naming the
-/// protocol of flume host at the least Flume, then a document, which the
-/// runner reads as Flume's status after its ask.
+/// The least Flume's protocol: a hello naming the protocol of flume host
+/// at the least Flume, then a document, which the runner reads as Flume's
+/// status after its ask.
 #[test]
 fn the_least_flumes_protocol() {
     let dir = tempfile::tempdir().unwrap();
@@ -250,11 +247,11 @@ fn a_subscription() {
     assert!(matches!(subscription.latest(&[]), Err(Unrun(_))));
 }
 
-/// The running spec's "The subscription names the kept clones": a status
-/// ask names each folder it reads, and a subscription asks first at the
-/// first read, naming its folders, and asks again on a new connection
-/// when a read names others, a read waiting for the document of its own
-/// ask; the first document of each ask wakes no part.
+/// The subscription names the kept clones: a status ask names each
+/// folder it reads, and a subscription asks first at the first read,
+/// naming its folders, and asks again on a new connection when a read
+/// names others, a read waiting for the document of its own ask; the
+/// first document of each ask wakes no part.
 #[test]
 fn the_asks_name_the_folders_read() {
     let dir = tempfile::tempdir().unwrap();
@@ -364,9 +361,9 @@ fn given(id: &str, repositories: &[&str]) -> GivenDrive {
     }
 }
 
-/// The repositories ask in the form flume's `drive-repositories` spec
-/// gives it at Flume 0.45.0, each drive in order with its repositories,
-/// taken by the stub flume host, and one ask naming no drive.
+/// The repositories ask in the form flume host takes it at Flume 0.45.0,
+/// each drive in order with its repositories, taken by the stub flume
+/// host, and one ask naming no drive.
 #[test]
 fn the_drives_repositories_asked_in_flumes_form() {
     let answers = tempfile::tempdir().unwrap();
@@ -386,8 +383,7 @@ fn the_drives_repositories_asked_in_flumes_form() {
     );
 }
 
-/// The running spec's "A flume host that refuses the ask": its words are
-/// the give's error.
+/// A flume host that refuses the ask: its words are the give's error.
 #[test]
 fn a_flume_host_that_refuses_the_ask() {
     let answers = tempfile::tempdir().unwrap();

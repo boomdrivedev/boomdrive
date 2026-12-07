@@ -1,14 +1,13 @@
 //! crew's own command after a report, `crew _reported <label>` (Boom
-//! decision the-crew-control-plane-runs-crews-command-after-a-report;
-//! the change the-runner-runs-crews-command-after-a-report): when it runs,
-//! that it runs beside the partition's pass, its bound, and what a failed
-//! run says. crew's program is a stand-in, a `sh` script in the test's
-//! scratch folder, which notes each call and answers what the test has
-//! put beside it; no test runs the host's own `crew`. A test waits for the
-//! runs by `Crew::await_runs`, or for a fact the stand-in writes, and
-//! asserts no bound on real time (a-gate-test-asserts-no-real-time-bound).
-//! A run a test holds is let go, or halted, before the test ends
-//! (a-leaked-child-fails-its-test).
+//! decision the-crew-control-plane-runs-crews-command-after-a-report):
+//! when it runs, that it runs beside the partition's pass, its bound, and
+//! what a failed run says. crew's program is a stand-in, a `sh` script in
+//! the test's scratch folder, which notes each call and answers what the
+//! test has put beside it; no test runs the host's own `crew`. A test
+//! waits for the runs by `Crew::await_runs`, or for a fact the stand-in
+//! writes, and asserts no bound on real time
+//! (a-gate-test-asserts-no-real-time-bound). A run a test holds is let
+//! go, or halted, before the test ends (a-leaked-child-fails-its-test).
 
 mod common;
 

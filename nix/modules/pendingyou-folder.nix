@@ -1,11 +1,10 @@
 # What the Boomdrive module writes into Pending You's folder,
 # `<home>/.config/pendingyou`, standing as Pending You's module, since
-# Pending You gives none (record 0044, point 7; design Decision 7 of the
-# change crews-companions-come-with-the-flake): a function, not a module,
-# of the runner's user's `home` and the Pending You `package` the modules
-# install, giving one store folder of what Pending You's `init` writes
-# there, which activate.sh's `pendingyou` copies into the folder, each
-# file whole and only where it differs:
+# Pending You gives none: a function, not a module, of the runner's user's
+# `home` and the Pending You `package` the modules install, giving one
+# store folder of what Pending You's `init` writes there, which
+# activate.sh's `pendingyou` copies into the folder, each file whole and
+# only where it differs:
 #
 # - bin/pendingyou-hook, the launcher Pending You's hooks run, as its
 #   `init`'s (dist/shim.js), with what a crew session needs: a Stop check
@@ -22,16 +21,15 @@
 # - mod, the package's wake mod, copied whole, each file 0644, as `init`
 #   copies it there: named `pendingyou-wake`, with its root at
 #   `<folder>/mod`, a session that loads it from there finds the folder,
-#   says presence, writes its loaded note and marks herdr's pane (record
-#   0044, point 5). The package's `mod` where it gives one, else its
+#   says presence, writes its loaded note and marks herdr's pane. The
+#   package's `mod` where it gives one, else its
 #   lib/node_modules/pendingyou/mod, where npm installs it.
 #
 # The sign-ins, the computer's key, the cards and the state are the
 # command line's own, and never here. `folder`, `texts` and `mod` are
 # given to the evaluated cases, and `server`, the server signin/.claude.json
 # names, to sessions.nix, which adds it to each Claude Code home that names
-# none (design Decision 6 of the change
-# every-claude-code-session-has-boomdrives-plugins).
+# none.
 {
   lib,
   runCommand,

@@ -1,12 +1,11 @@
-//! The cases every implementation passes (the control-plane-interface
-//! spec's "Every implementation passes the shared cases"), each a function
-//! over a [`Harness`] that makes one implementation's control plane
-//! holding given wants. The wants they give are those every
-//! implementation can hold, as crew's requests can: ids the harness
-//! gives, in order; leases numbered 1 with no expiry; launches of
-//! [`REPOSITORY`] with no held stage and no agent setting; and acts on
-//! those launches, none a drop, since crew offers a launch a drop names
-//! only where the runner launched it.
+//! The cases every implementation passes, each a function over a
+//! [`Harness`] that makes one implementation's control plane holding
+//! given wants. The wants they give are those every implementation can
+//! hold, as crew's requests can: ids the harness gives, in order; leases
+//! numbered 1 with no expiry; launches of [`REPOSITORY`] with no held
+//! stage and no agent setting; and acts on those launches, none a drop,
+//! since crew offers a launch a drop names only where the runner launched
+//! it.
 
 use crate::report::{Acted, Answer, At, Carried, Launched, Outcome, Report};
 use crate::want::{Act, ActSort, Id, Launch, Lease, Offer, Want};
@@ -116,9 +115,8 @@ pub fn a_settled_want_is_given<H: Harness>(harness: &mut H) {
     assert_eq!(pulled.wants, wants);
 }
 
-/// Every want a pull gives carries an id its control plane owns (design
-/// Decision 1), so the runner keeps each part's share of its report by
-/// asking the part.
+/// Every want a pull gives carries an id its control plane owns, so the
+/// runner keeps each part's share of its report by asking the part.
 pub fn each_id_given_is_owned<H: Harness>(harness: &mut H) {
     let wants = vec![
         offer(harness, 1, "a", &[]),

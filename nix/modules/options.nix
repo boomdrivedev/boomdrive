@@ -1,12 +1,12 @@
-# services.boomdrive, the options both modules share (design Decision 8),
-# given the flake's own `packages`: the runner's package, the flake's own
-# for the host's system, so it is the path the family's cache holds
-# whatever nixpkgs the host runs (design Decision 4); and `accounts` and
-# `settings`, the runner's file under its own names (core.46). `accounts`
-# names the host's accounts, each account's crew state repository and its
-# drives, each drive's machine and stream, each drive's repositories by
-# owner (records 0028 and 0032) and each drive's `cloud_id`, the id of its
-# drive in the cloud (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names),
+# services.boomdrive, the options both modules share, given the flake's
+# own `packages`: the runner's package, the flake's own for the host's
+# system, so it is the path the family's cache holds whatever nixpkgs the
+# host runs; and `accounts` and `settings`, the runner's file under its
+# own names (each-tools-module-writes-its-own-file-from-one-option-per-key).
+# `accounts` names the host's accounts, each account's crew state
+# repository and its drives, each drive's machine and stream, each drive's
+# repositories by owner and each drive's `cloud_id`, the id of its drive
+# in the cloud (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names),
 # and the module writes the runner's `accounts` from it, every level
 # always written and a drive's `cloud_id` where it is set (accounts.nix); an
 # account and a drive hold no key the module does not declare, so one
@@ -14,35 +14,30 @@
 # module (drives.nix), and with crew's module on its machine and its
 # account's state repository to crew's drive of its name where crew's
 # settings set it up (crew-drives.nix), never to the runner's file
-# (core.5). `settings` holds the rest of the file, free-form TOML with the
-# README's keys declared for their types (RFC 42). Under crew, with crew's
-# module on, `control_plane.crew` is written from the accounts' drives on
-# this host that crew's settings set up, under an account that names its
-# state repository, in the accounts' order, a table written out winning
-# whole (record 0023; record 0032 as amended on 2026-11-15 and 2026-11-18;
-# the change crews-partitions-give-the-runner-its-crew-table). Under crew,
-# an account with a drive crew's settings set up and no state repository,
-# and a drive of crew's that no account names, each fail evaluation
-# (record 0032 as amended on 2026-11-18); an account none of whose drives
-# crew's settings set up needs no state repository.
+# (the-module-gives-each-tool-the-settings-the-set-knows). `settings`
+# holds the rest of the file, free-form TOML with the README's keys
+# declared for their types (RFC 42). Under crew, with crew's module on,
+# `control_plane.crew` is written from the accounts' drives on this host
+# that crew's settings set up, under an account that names its state
+# repository, in the accounts' order, a table written out winning whole.
+# Under crew, an account with a drive crew's settings set up and no state
+# repository, and a drive of crew's that no account names, each fail
+# evaluation; an account none of whose drives crew's settings set up
+# needs no state repository.
 # Any other key left unset is left out of the file, so the runner's own
 # default holds and the two never drift; a top-level key the module does
 # not declare passes to the file, and the runner judges it, but `accounts`
 # and the flat `repositories` of before each fail evaluation, naming
 # services.boomdrive.accounts. A key named for a credential fails
-# evaluation, since the file is in the store, which every user reads
-# (design Decision 12, core.4). `settings.forge` names the Boomdrive App by
-# its id and the path of its key, never the key, and a key file in the
-# store fails evaluation (record 0007 as amended on 2026-11-11). Each tool of the set is installed by its
-# own module, its package the set's unless the host gives its own
-# (tools.nix; record 0023), timber's among them (record 0023 as amended on
-# 2026-11-15), so `tools` and `timber.package` are gone, and setting
-# either fails evaluation, naming what replaces it (the change
-# the-set-takes-timbers-own-module, design Decision 6). `enable` turns on
-# the runner, and by default each tool's switch, so a host without it
-# takes only the tools it turns on (record 0023 as amended on 2026-11-18;
-# design Decisions 1 and 2 of the change
-# boomdrives-tools-install-on-a-machine-without-the-runner).
+# evaluation, since the file is in the store, which every user reads.
+# `settings.forge` names the Boomdrive App by its id and the path of its
+# key, never the key, and a key file in the store fails evaluation. Each
+# tool of the set is installed by its own module, its package the set's
+# unless the host gives its own (tools.nix), timber's among them, so
+# `tools` and `timber.package` are gone, and setting either fails
+# evaluation, naming what replaces it. `enable` turns on the runner, and
+# by default each tool's switch, so a host without it takes only the
+# tools it turns on (each-tool-of-the-set-has-a-switch-of-its-own).
 { packages }:
 {
   config,
@@ -74,15 +69,15 @@ let
     };
 
   # A drive's stream, which Flume's module is given (drives.nix): its name,
-  # its room, its priority and the agents each label is owed, record
-  # 0028's keys, with that record's room and shares by default, each named
-  # and ranged as Flume's own option is (flume record 0063). Each default
-  # label's share is the module's own default, so a drive that sets
-  # another label, or one of these, keeps the rest; a label's `owed` has
-  # none of its own. Any other key of a stream, a label's `reserved` among
-  # them, is Flume's own option, services.flume.settings.streams.<stream>.
-  # A label's `reserve`, Flume's word before `owed`, is no option of the
-  # drive's: setting it fails evaluation, naming `owed` (drives.nix).
+  # its room, its priority and the agents each label is owed, with the room
+  # and shares below by default, each named and ranged as Flume's own
+  # option is. Each default label's share is the module's own default, so
+  # a drive that sets another label, or one of these, keeps the rest; a
+  # label's `owed` has none of its own. Any other key of a stream, a
+  # label's `reserved` among them, is Flume's own option,
+  # services.flume.settings.streams.<stream>. A label's `reserve`, Flume's
+  # word before `owed`, is no option of the drive's: setting it fails
+  # evaluation, naming `owed` (drives.nix).
   stream =
     drive:
     types.submodule {
@@ -129,7 +124,7 @@ let
   # A drive, `[accounts.<account>.drives.<drive>]`: its machine, its
   # stream, its repositories by owner and its `cloud_id`, and nothing else,
   # so a key the module does not declare fails evaluation, naming its
-  # option (core.5).
+  # option.
   drive = types.submodule (
     { name, ... }:
     {
@@ -153,7 +148,7 @@ let
 
   # An account, `[accounts.<account>]`: its drives and nothing else, and
   # beside them the account's crew state repository, which is no key of
-  # the runner's file (core.5; record 0028; record 0032).
+  # the runner's file.
   account = types.submodule {
     options = {
       drives = mkOption {
@@ -175,16 +170,14 @@ let
   # crew's module as the host sets it, off where the system declares none,
   # as options.nix evaluated alone does.
   crew = config.services.crew or { enable = false; };
-  # The runner's crew table written from the accounts (record 0023; record
-  # 0032 as amended on 2026-11-15 and 2026-11-18): crew's host, and each
-  # drive of this host, naming no machine or that host, that crew's
+  # The runner's crew table written from the accounts: crew's host, and
+  # each drive of this host, naming no machine or that host, that crew's
   # settings set up, under an account that names crew as its control plane
   # and its state repository, in the accounts' order, as the runner's file
-  # lists
-  # them, by its name as its label and its account's state repository
-  # alone, since crew's implementation refuses any other key and reads each
-  # partition by its label. The runner's own key stays `partitions`. None
-  # where crew's module is off.
+  # lists them, by its name as its label and its account's state
+  # repository alone, since crew's implementation refuses any other key
+  # and reads each partition by its label. The runner's own key stays
+  # `partitions`. None where crew's module is off.
   written =
     if crew.enable then
       {
@@ -218,10 +211,9 @@ let
     };
   });
 
-  # `[forge]`, the Boomdrive App whose key the runner holds (record 0007 as
-  # amended on 2026-11-11): its id, and the path of its key, a string, so a
-  # Nix path value fails the type and a key is never copied into the store.
-  # It holds nothing else.
+  # `[forge]`, the Boomdrive App whose key the runner holds: its id, and
+  # the path of its key, a string, so a Nix path value fails the type and a
+  # key is never copied into the store. It holds nothing else.
   forgeApp = types.submodule {
     options = {
       app_id = mkOption {
@@ -236,9 +228,9 @@ let
   };
 
   # The App's key file where `settings.forge` names one, and whether it
-  # lies in the store, which every user reads (core.4): the store of the
-  # nix evaluating it, `builtins.storeDir`, or `/nix/store`, which the
-  # runner refuses too.
+  # lies in the store, which every user reads: the store of the nix
+  # evaluating it, `builtins.storeDir`, or `/nix/store`, which the runner
+  # refuses too.
   keyFile = if cfg.settings.forge == null then null else cfg.settings.forge.key_file;
   inStore =
     file:
@@ -284,9 +276,9 @@ let
     address: builtins.match "[A-Za-z0-9-]+/[A-Za-z0-9._-]+" address == null
   ) addresses;
 
-  # What is given more than once, each by what gives it (design Decision
-  # 6): a drive's name by its accounts, and an address by its drives, a
-  # drive named again for each time it keeps the address.
+  # What is given more than once, each by what gives it: a drive's name by
+  # its accounts, and an address by its drives, a drive named again for
+  # each time it keeps the address.
   twice =
     pairs:
     lib.filterAttrs (_: givers: lib.length givers > 1) (
@@ -310,7 +302,7 @@ let
   );
 
   # The control planes the accounts name, each once, and whether crew is
-  # among them (record 0054).
+  # among them.
   planes = lib.unique (
     lib.filter (plane: plane != null) (
       lib.mapAttrsToList (_: account: account.control_plane) cfg.accounts
@@ -319,7 +311,7 @@ let
   crewPlane = lib.elem "crew" planes;
   # Whether crew's settings set up the drive, crew's drives' names being
   # the host's settings' alone (crew-drives.nix); read only where crew's
-  # module is on (record 0032 as amended on 2026-11-18).
+  # module is on.
   crewRuns = drive: crew.settings.drives ? ${drive.name};
   # The machines the drives crew's settings set up, of the accounts that
   # name a state repository, name, each once, in the accounts' order, or
@@ -337,8 +329,7 @@ let
 
   # Under crew, the accounts that name no state repository and hold a
   # drive crew's settings set up, and the drives of crew's that no account
-  # names, read only where crew's module is on (record 0032 as amended on
-  # 2026-11-18).
+  # names, read only where crew's module is on.
   stateless = lib.attrNames (
     lib.filterAttrs (
       _: account:

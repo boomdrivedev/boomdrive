@@ -1,13 +1,10 @@
-//! The protocol's worked contexts (the runner-protocol spec's "The README
-//! names the paths and the signatures' contexts"; design Decisions 4 and
-//! 5; record 0018; design Decision 2 of
-//! a-cloud-host-gets-its-github-tokens-from-the-cloud): the enrollment's,
-//! the connection's and a forge token's ask's contexts, signatures and
-//! header, made from the worked example's fixed key, token, origin, time,
-//! nonce and repository, are its worked bytes, each starting with
-//! `boomdrive.v5`. The example is
-//! `tests/worked-bytes.json`, of which the protocol's README shows its
-//! own copy, which its writers keep to the file (record 0049).
+//! The protocol's worked contexts: the enrollment's, the connection's and
+//! a forge token's ask's contexts, signatures and header, made from the
+//! worked example's fixed key, token, origin, time, nonce and repository,
+//! are its worked bytes, each starting with `boomdrive.v5`. The example
+//! is `tests/worked-bytes.json`, of which the protocol's README shows its
+//! own copy, which its writers keep to the file
+//! (an-example-a-test-checks-is-a-file-of-its-own).
 
 use boomdrive_hosted::key;
 use boomdrive_hosted::protocol::V5;
@@ -130,12 +127,11 @@ fn the_examples_enroll_carries_the_worked_key_and_signature() {
     );
 }
 
-/// The runner-protocol spec's "The README's worked contexts" for the ask
-/// (design Decision 2 of a-cloud-host-gets-its-github-tokens-from-the-cloud;
-/// record 0053): the context `forge token` made from the worked key,
-/// origin, time, nonce and the repository `example/app` is the worked
-/// bytes, starting with `boomdrive.v5`; the key's signature over it checks
-/// and is the worked one; and the ask's header is the worked header.
+/// The README's worked contexts for a forge token's ask: the context
+/// `forge token` made from the worked key, origin, time, nonce and the
+/// repository `example/app` is the worked bytes, starting with
+/// `boomdrive.v5`; the key's signature over it checks and is the worked
+/// one; and the ask's header is the worked header.
 #[test]
 fn the_asks_worked_context() {
     let values = worked("forge_token");

@@ -1,11 +1,11 @@
-//! A role's run, read as crew's `asks.py` at `9913f249` reads it (design
-//! Decision 19; crew's `roles-run-as-flume-kinds` R1 to R4). A role whose
-//! record names this host is wanted while anything is pending for it: an
-//! ask, or a place of any host's that waits on it, that no ended turn
-//! took. Its run is offered while it is wanted and none stands, its kind
-//! the identity `<Kinds>/<Kind>`, and declared done once its turn has
-//! delivered. Wanted, standing and done are crew's rules, read here from
-//! crew's files (core.1 "Not ruled out"; core.2).
+//! A role's run, read as crew's `asks.py` at `9913f249` reads it. A role
+//! whose record names this host is wanted while anything is pending for
+//! it: an ask, or a place of any host's that waits on it, that no ended
+//! turn took. Its run is offered while it is wanted and none stands, its
+//! kind the identity `<Kinds>/<Kind>`, and declared done once its turn
+//! has delivered. Wanted, standing and done are crew's rules, read here
+//! from crew's files, so the runner itself decides nothing of a role's
+//! run.
 
 use crate::ids;
 use crate::read::{Main, Request, LEASE};
@@ -230,7 +230,7 @@ pub fn of_host<'a>(main: &'a Main, host: &str) -> BTreeMap<&'a str, &'a Record> 
         .collect()
 }
 
-/// A role's run's launch, from its role record (R1): its repository, its
+/// A role's run's launch, from its role record: its repository, its
 /// kind's identity `<Kinds>/<Kind>`, its name, stream, priority and
 /// intent, and the agent setting `model=<Model>`; no base, brief or
 /// recipient. Or the field it lacks or can't be read.

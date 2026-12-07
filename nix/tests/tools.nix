@@ -1,10 +1,8 @@
-# The service-modules spec's cases on the tools' own modules (design
-# Decisions 4 and 5): Flume's, sluice's, crew's, timber's and boom's
-# modules, each as its flake gives it, imported by the platform's Boomdrive
-# module and given again beside it, and what the Boomdrive module sets of
-# their options (the change the-set-takes-timbers-own-module, design
-# Decisions 1 to 5; the change the-set-turns-boom-on-with-its-own-switch,
-# design Decisions 2 and 7).
+# The cases on the tools' own modules
+# (each-tools-module-writes-its-own-file-from-one-option-per-key):
+# Flume's, sluice's, crew's, timber's and boom's modules, each as its
+# flake gives it, imported by the platform's Boomdrive module and given
+# again beside it, and what the Boomdrive module sets of their options.
 # Each case runs on nix-darwin and on NixOS, unless it names a platform.
 t:
 let
@@ -82,8 +80,7 @@ let
   # option's name, each with its file: crew-drives.nix's of
   # services.crew.settings and its drives, adding to crew's drive type the
   # module that gives each drive crew's settings set up its machine and
-  # state (the change crew-runs-only-the-drives-set-up-for-it, design
-  # Decisions 1 and 5).
+  # state.
   again = lib.genAttrs [
     "services.crew.settings"
     "services.crew.settings.drives"
@@ -177,8 +174,7 @@ let
     ) "a ${platform} system that imports default and boomdrive fails: ${toString failures.value}";
 
   # A system of the runner's, of the platform's `default` and timber's
-  # flake's own module both: timber's key takes it once (the change
-  # the-set-takes-timbers-own-module, design Decision 1; Task notes 1.1).
+  # flake's own module both: timber's key takes it once.
   timberBeside =
     platform:
     { system, timber, ... }:
@@ -194,8 +190,7 @@ let
 
   # A system of the runner's with boom on, of the platform's `default` and
   # boom's flake's own module both: boom's key takes it once, and the
-  # profile holds the set's boom once (the change
-  # the-set-turns-boom-on-with-its-own-switch, design Decisions 2 and 7).
+  # profile holds the set's boom once.
   boomBeside =
     platform:
     {
@@ -265,9 +260,8 @@ let
 
   # The runner's switch turns sluice's daemon on, so sluice's own module
   # keeps `sluice daemon` running and says so in sluice's file; a host's
-  # `false` wins, and without the runner the daemon is the host's (design
-  # Decision 1 of the change a-runner-host-keeps-sluices-daemon-running;
-  # the-service-manager-starts-each-resident).
+  # `false` wins, and without the runner the daemon is the host's
+  # (the-service-manager-starts-each-resident).
   daemonKept =
     platform:
     { system, ... }:
@@ -386,8 +380,7 @@ let
     ];
   };
 
-  # A host's `enable` or `package` of a tool, over the Boomdrive module's
-  # (design Decision 5).
+  # A host's `enable` or `package` of a tool, over the Boomdrive module's.
   ownFlumeFile =
     platform:
     {
@@ -459,18 +452,12 @@ let
     ++ t.expect (lib.hasInfix fileNames.sluice (activationOf evaluated "sluice")) "the ${platform} activation with no sluice links no sluice's file";
 
   # The runner's system with crew on beside one of the tools' own modules
-  # alone (design Decision 5): the Boomdrive module adds the runner's own
-  # link, and on nix-darwin Pending You's folder and herdr's plugins' links
-  # (design Decisions 7 and 8 of the change
-  # crews-companions-come-with-the-flake), the managed telemetry
-  # document's step (design Decision 10 of the change
-  # every-claude-code-session-exports-to-the-hosts-collector) and the
-  # managed transcripts document's (design Decision 7 of the change
-  # the-set-keeps-claude-codes-transcripts-a-year), each by its path, and
-  # the install into Claude Code's homes, activate.sh's `claude` (design
-  # Decision 10 of the change
-  # every-claude-code-session-has-boomdrives-plugins), and nothing else to
-  # the tools' activations.
+  # alone: the Boomdrive module adds the runner's own link, and on
+  # nix-darwin Pending You's folder and herdr's plugins' links, the
+  # managed telemetry document's step and the managed transcripts
+  # document's, each by its path, and the install into Claude Code's
+  # homes, activate.sh's `claude`, and nothing else to the tools'
+  # activations.
   render = import ../modules/toml.nix { inherit lib; };
   inherit (import ../modules/accounts.nix { inherit lib; }) fileOf;
   linesOf = text: lib.filter (line: line != "") (lib.splitString "\n" text);
@@ -504,8 +491,7 @@ let
   # accounts `own`, with the drives `garden` and `home` on host-a, and
   # `work`, with `away` on host-b and `field` on host-a: the table holds
   # this host's in the accounts' order, each account's drives in the order
-  # of their names (the change a-drives-machine-and-state-are-named-once,
-  # design Decision 5).
+  # of their names.
   accountsOrder =
     platform:
     { system, ... }:
@@ -540,8 +526,7 @@ let
     ) "the ${platform} runner's crew table is ${builtins.toJSON table}, not ${builtins.toJSON ordered}";
 
   # crewAccounts beside crewKeys, which sets up `home` alone: the table
-  # holds `home` alone of this host's drives (the change
-  # crew-runs-only-the-drives-set-up-for-it, design Decision 5).
+  # holds `home` alone of this host's drives.
   setUp =
     platform:
     { system, ... }:
@@ -578,8 +563,7 @@ let
       word: t.expect (lib.hasInfix word failures) "the failure of ${what} names no ${word}: ${failures}"
     ) words;
 
-  # Under crew, with no crew table written and crew's module off (design
-  # Decision 6).
+  # Under crew, with no crew table written and crew's module off.
   neither =
     platform:
     { system, ... }:
@@ -591,7 +575,7 @@ let
       ];
 
   # Under crew, with no crew table written and the accounts' one drive on
-  # host-b while crew's host is host-a (design Decision 6).
+  # host-b while crew's host is host-a.
   elsewhere =
     platform:
     { system, ... }:
@@ -608,8 +592,7 @@ let
 
   # Under crew, with no crew table written, the drive `home` on this host,
   # which crew's settings do not set up, beside `away` on host-b, which
-  # they do (the change crew-runs-only-the-drives-set-up-for-it, design
-  # Decision 5).
+  # they do.
   elsewhereHere =
     platform:
     { system, ... }:
@@ -625,9 +608,8 @@ let
       ];
 
   # Under crew, with no crew table written, an account with a drive and no
-  # state repository, beside crew's settings that write the drive's machine
-  # and state (the change a-drives-machine-and-state-are-named-once, design
-  # Decision 6).
+  # state repository, beside crew's settings that write the drive's
+  # machine and state.
   stateless =
     platform:
     { system, ... }:
@@ -639,8 +621,7 @@ let
   # Under crew, with no crew table written, the account `work`, naming no
   # state repository, whose drive `field` crew's settings do not set up,
   # beside `own`'s `home`, which they do: crew has `home` alone, the table
-  # holds it, and Flume is given both drives' streams (the change
-  # crew-runs-only-the-drives-set-up-for-it, design Decision 5).
+  # holds it, and Flume is given both drives' streams.
   reading =
     platform:
     { system, ... }:
@@ -675,7 +656,7 @@ let
         "the ${platform} system's Flume streams are ${toString (lib.attrNames streams)}, not home and field";
 
   # Under crew, with no crew table written, a drive of crew's, `stray`,
-  # that no account names (design Decision 6).
+  # that no account names.
   stray =
     platform:
     { system, ... }:
@@ -692,14 +673,15 @@ let
   # Whether crew's teams file, as crew's module renders it in `evaluated`,
   # evaluates whole: the module system throws for an option used with no
   # value and for a definition of an option a submodule does not declare,
-  # and tryEval catches both, so success alone is read (design Decision 6).
+  # and tryEval catches both, so success alone is read.
   loads =
     evaluated:
     (builtins.tryEval (builtins.deepSeq evaluated.config.services.crew.settings true)).success;
 
   # A host on the set's crew loads crew's teams file at version 6, written
-  # here as 6 and not read from crew, so a crew release that moves it fails
-  # this case in the change that moves the pin (core.45; design Decision 6).
+  # here as 6 and not read from crew, so a crew release that moves it
+  # fails this case in the change that moves the pin
+  # (the-gate-proves-the-flakes-set-with-its-own-binaries).
   setsCrew =
     platform:
     { system, ... }:
@@ -716,8 +698,7 @@ let
         "crew's teams file of a ${platform} system on the set's crew is version ${toString version}, not 6";
 
   # crew's `hosts`, and the drive `home`'s `runs` and `review`, are what
-  # the host wrote: the module adds and changes none of them (design
-  # Decision 4).
+  # the host wrote: the module adds and changes none of them.
   crewsKeys =
     platform:
     { system, ... }:
@@ -734,8 +715,7 @@ let
       t.expect (written.drives.home.review == given.drives.home.review)
         "the drive home's review on ${platform} is ${builtins.toJSON written.drives.home.review}, not ${builtins.toJSON given.drives.home.review}";
 
-  # crew's old names, its teams file's version 5's, fail evaluation (design
-  # Decision 6).
+  # crew's old names, its teams file's version 5's, fail evaluation.
   oldRuns =
     platform:
     { system, ... }:
@@ -755,9 +735,10 @@ let
   textOf = scripts: tool: builtins.unsafeDiscardStringContext (scripts.${tool}.text or "");
 
   # The configuration's own module of host-a in the Mac's flake README
-  # shows, examples/host-flake.nix (record 0049): its outputs called with a
-  # nix-darwin whose darwinSystem gives back its arguments and a set whose
-  # module is a marker.
+  # shows, examples/host-flake.nix
+  # (an-example-a-test-checks-is-a-file-of-its-own): its outputs called
+  # with a nix-darwin whose darwinSystem gives back its arguments and a
+  # set whose module is a marker.
   hostModules =
     ((import ./examples/host-flake.nix).outputs {
       nix-darwin.lib.darwinSystem = arguments: arguments;
@@ -792,11 +773,9 @@ onEach "Each tool's options are its own flake's" ownOptions
 // onEach "crew's old batch names" oldReview
 // {
   # The Mac's flake README shows names crew as its account's control plane
-  # and writes no crew table beside crew's drives, which the module writes
-  # (design Decision 8; the change a-drives-machine-and-state-are-named-once,
-  # design Decision 9), and declares no source of crew's to Flume, which
-  # the module declares (Task notes 2.1 of the change
-  # the-set-declares-crews-source-to-flume).
+  # and writes no crew table beside crew's drives, which the module
+  # writes, and declares no source of crew's to Flume, which the module
+  # declares.
   "The host flake's crew table" =
     let
       controlPlane = hostModule.services.boomdrive.settings.control_plane or null;
@@ -813,8 +792,7 @@ onEach "Each tool's options are its own flake's" ownOptions
     ) "examples/host-flake.nix sets services.flume.sources";
 
   # The Mac's flake README shows writes crew's settings by crew's names,
-  # its teams file's version 6's, and none of version 5's (design
-  # Decisions 6 and 8).
+  # its teams file's version 6's, and none of version 5's.
   "The host flake's crew settings" =
     let
       crew = hostModule.services.crew.settings;
@@ -836,8 +814,7 @@ onEach "Each tool's options are its own flake's" ownOptions
 
   # The Mac's flake README shows names the account's crew state repository
   # in services.boomdrive.accounts, and neither a drive's state nor its
-  # machine in crew's settings (the change
-  # a-drives-machine-and-state-are-named-once, design Decision 9).
+  # machine in crew's settings.
   "The host flake's machine and state" =
     let
       account = hostModule.services.boomdrive.accounts.own;
@@ -849,9 +826,7 @@ onEach "Each tool's options are its own flake's" ownOptions
     ++ t.expect (!(home ? state)) "examples/host-flake.nix's crew drive home names its state"
     ++ t.expect (!(home ? machine)) "examples/host-flake.nix's crew drive home names its machine";
 
-  # The set's user given to the tools a host without the runner turns on
-  # (design Decision 4 of the change
-  # boomdrives-tools-install-on-a-machine-without-the-runner).
+  # The set's user given to the tools a host without the runner turns on.
   "The tools' user without the runner" =
     let
       evaluated = t.nixosOf [

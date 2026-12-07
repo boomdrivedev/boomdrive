@@ -1,8 +1,8 @@
 //! sluice's command line against a stub `sluice` written into each test's
-//! own temporary directory (design Decision 21): the argv it is given,
-//! where it runs, the reading of each answer by sluice's exit, and what
-//! the runner carries of a submission, over sluice 0.61.1's own answers
-//! (design Decision 13; core.11; Task notes 5.1).
+//! own temporary directory: the argv it is given, where it runs, the
+//! reading of each answer by sluice's exit, and what the runner carries
+//! of a submission, over sluice 0.61.1's own answers, with no log of its
+//! runs (a-tools-store-holds-no-repository-content).
 
 mod fakes;
 
@@ -37,7 +37,8 @@ fn every_fixture_is_read() {
     each_fixture_is_read(&preview_fixtures(), &READ_PREVIEWS);
 }
 
-/// `dir` holds `read` and its README, which no test reads (record 0049).
+/// `dir` holds `read` and its README, which no test reads
+/// (no-task-reads-markdown).
 fn each_fixture_is_read(dir: &Path, read: &[&str]) {
     let held: BTreeSet<String> = fs::read_dir(dir)
         .expect("the fixtures")
@@ -150,7 +151,8 @@ fn a_failed_row_carried_without_its_log() {
 }
 
 /// The withdrawn submission's `flaky` reading names where the run it
-/// contradicts kept its output, and that is left out too (core.11).
+/// contradicts kept its output, and that is left out too
+/// (a-tools-store-holds-no-repository-content).
 #[test]
 fn a_flaky_readings_log_is_left_out() {
     let printed = sluice_fixture("status-withdrawn.json");
@@ -188,7 +190,8 @@ fn a_flaky_readings_log_is_left_out() {
 
 /// `preview-starting.json` carried as its `name`, `branch`, `revision`,
 /// `state`, `made` and `addresses`, in that order, each as the fixture
-/// prints it, and nothing more (design Decision 4).
+/// prints it, and nothing more
+/// (a-tools-store-carries-only-the-fields-its-schema-names).
 #[test]
 fn a_preview_carried() {
     let carried = sluice::preview_carried(&preview_fixture("preview-starting.json")).unwrap();
@@ -203,9 +206,9 @@ fn a_preview_carried() {
     );
 }
 
-/// The previews spec's "A failed preview's output left out":
-/// `previews.json`'s failed row is carried with its `state`, `name` and
-/// `addresses` as the fixture prints them, and no `output` (core.11).
+/// A failed preview's output left out: `previews.json`'s failed row is
+/// carried with its `state`, `name` and `addresses` as the fixture prints
+/// them, and no `output` (a-tools-store-holds-no-repository-content).
 #[test]
 fn a_failed_previews_output_is_left_out() {
     let printed = preview_fixture("previews.json");
@@ -247,8 +250,7 @@ fn a_release_carried() {
 }
 
 /// A preview is asked of sluice in the clone's container, the branch and
-/// the revision as given, and its answer read by sluice's exit (design
-/// Decision 2).
+/// the revision as given, and its answer read by sluice's exit.
 #[test]
 fn a_preview_is_asked_in_the_clones_container() {
     let stub = SluiceStub::new();
@@ -277,8 +279,7 @@ fn a_preview_is_asked_in_the_clones_container() {
 }
 
 /// An ask sluice holds past the patience is sent SIGINT, and its exit
-/// with no document read as sluice holding the preview waiting (design
-/// Decision 3).
+/// with no document read as sluice holding the preview waiting.
 #[test]
 fn an_ask_past_the_patience_is_interrupted_and_waits() {
     let stub = SluiceStub::new();
@@ -293,8 +294,7 @@ fn an_ask_past_the_patience_is_interrupted_and_waits() {
     assert!(took < Duration::from_secs(5), "{took:?}");
 }
 
-/// sluice's previews are listed in the clone's container (design
-/// Decision 5).
+/// sluice's previews are listed in the clone's container.
 #[test]
 fn previews_are_listed_in_the_clones_container() {
     let stub = SluiceStub::new();
@@ -309,8 +309,7 @@ fn previews_are_listed_in_the_clones_container() {
     );
 }
 
-/// A preview is released by its name in the clone's container (design
-/// Decision 6).
+/// A preview is released by its name in the clone's container.
 #[test]
 fn a_release_is_asked_by_name() {
     let stub = SluiceStub::new();

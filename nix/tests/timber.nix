@@ -1,9 +1,8 @@
-# The family-packages spec's cases on timber's plugins in the set (design
-# Decisions 4 and 5 of the change timber-comes-with-boomdrives-flake), for
-# each system the flake gives: "timber's plugins say the set's timber", "A
-# timber plugin other than the set's timber" and "timber's Claude Code
-# plugin from its command's source". Each reads a manifest from timber's
-# source and builds nothing.
+# The cases on timber's plugins in the set, for each system the flake
+# gives (plugins-come-from-the-tools-flake): timber's plugins say the
+# set's timber, a timber plugin other than the set's timber, and timber's
+# Claude Code plugin from its command's source. Each reads a manifest from
+# timber's source and builds nothing.
 t:
 let
   inherit (t) lib outputs;
@@ -17,9 +16,9 @@ let
       builtins.unsafeDiscardStringContext text
     );
 
-  # timber's plugins against timber (design Decision 5): `timber` is its
-  # version, and `plugins` maps each plugin's name to its manifest's
-  # version. One failure for each plugin whose version differs.
+  # timber's plugins against timber: `timber` is its version, and
+  # `plugins` maps each plugin's name to its manifest's version. One
+  # failure for each plugin whose version differs.
   timberHeld =
     { timber, plugins }:
     lib.concatLists (

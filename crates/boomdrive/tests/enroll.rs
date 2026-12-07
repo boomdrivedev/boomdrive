@@ -1,15 +1,12 @@
-//! `boomdrive enroll` through the binary (the hosted-control-plane spec's
-//! "A partition is enrolled once by boomdrive enroll", its scenarios "The
-//! answer as JSON" and "The token never shown", "boomdrive enroll refuses
-//! before the token what it cannot set up" and "The token comes on
-//! standard input alone", as the change a-host-enrolls-from-one-command
-//! amends them). Its ways are proved by `enroll`'s own tests, with a fake
-//! enrollment in place of the store. The binary runs under
-//! the scratch host, its token piped to it, with a stub `systemd-creds`
-//! first on its `PATH` and a loopback port with nothing on it as its
-//! control plane, so no test reaches a server, a keychain or a
-//! credential: on macOS the scratch host's `HOME` holds no keychain, and
-//! an enrollment that is refused writes no key.
+//! `boomdrive enroll` through the binary: its answer as JSON, the token,
+//! read from standard input alone, never shown, and a refusal before any
+//! request where the enrollment cannot be set up. Its ways are proved by
+//! `enroll`'s own tests, with a fake enrollment in place of the store.
+//! The binary runs under the scratch host, its token piped to it, with a
+//! stub `systemd-creds` first on its `PATH` and a loopback port with
+//! nothing on it as its control plane, so no test reaches a server, a
+//! keychain or a credential: on macOS the scratch host's `HOME` holds no
+//! keychain, and an enrollment that is refused writes no key.
 
 mod common;
 mod fakes;
@@ -127,9 +124,8 @@ fn flags<'a>(before: &[&'a str], url: &'a str) -> Vec<&'a str> {
     flags
 }
 
-/// The hosted-control-plane spec's "The answer as JSON": standard output
-/// is one object, a refusal naming the control plane as unreachable, and
-/// the command exits 1.
+/// The answer as JSON: standard output is one object, a refusal naming
+/// the control plane as unreachable, and the command exits 1.
 #[test]
 fn the_answer_as_json() {
     let url = loopback_with_nothing_on_it();
@@ -152,9 +148,8 @@ fn the_answer_as_json() {
     host.kept_nothing();
 }
 
-/// The hosted-control-plane spec's "The token never shown": neither
-/// standard output nor standard error holds the token, in words or as
-/// JSON.
+/// The token never shown: neither standard output nor standard error
+/// holds the token, in words or as JSON.
 #[test]
 fn the_token_never_shown() {
     let url = loopback_with_nothing_on_it();
@@ -169,9 +164,8 @@ fn the_token_never_shown() {
     }
 }
 
-/// The hosted-control-plane spec's "Nothing listening": refused naming the
-/// control plane as unreachable, exiting 1, with no key and no file
-/// written.
+/// Nothing listening: refused naming the control plane as unreachable,
+/// exiting 1, with no key and no file written.
 #[test]
 fn nothing_listening() {
     let url = loopback_with_nothing_on_it();

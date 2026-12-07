@@ -1,9 +1,9 @@
 #!/bin/sh
-# Boomdrive's install (the install spec;
-# the-one-install-is-a-script-that-adds-the-set-from-the-flake). The
-# workflow release attaches this file to each release,
-# its version written in by the release commit (set-version.sh), and
-# GitHub serves it at
+# Boomdrive's install
+# (the-one-install-is-a-script-that-adds-the-set-from-the-flake). The
+# workflow release attaches this file to each release, its version
+# written in by the release commit (set-version.sh), and GitHub serves it
+# at
 #
 #   https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh
 #   https://github.com/boomdrivedev/boomdrive/releases/download/v<version>/install.sh
@@ -93,9 +93,8 @@ ask() {
 # The lines of the profile's elements, one for each, its name,
 # originalUrl, attrPath and url separated by tabs, each empty field "-",
 # from the JSON of nix profile list --json on the standard input: Nix is
-# the one reader of JSON that every Mac the uninstall serves has (design
-# Decision 3 of the change the-one-install-adds-crew-and-takes-out-what-it-added).
-# A manifest before version 3, whose elements are a list, fails it.
+# the one reader of JSON that every Mac the uninstall serves has. A
+# manifest before version 3, whose elements are a list, fails it.
 # shellcheck disable=SC2016 # its ${ } are Nix's, which the eval expands.
 profile_lines='let
   manifest = builtins.fromJSON (builtins.readFile "/dev/stdin");
@@ -125,9 +124,7 @@ EOF
 }
 
 # The uninstall: it finds each element of the profile that the install
-# adds, by its source, and each of setup's agents, names them, and asks
-# (design Decisions 3 to 5 of the change
-# the-one-install-adds-crew-and-takes-out-what-it-added).
+# adds, by its source, and each of setup's agents, names them, and asks.
 uninstall() {
   tab=$(printf '\t')
   names=
@@ -231,7 +228,7 @@ It keeps Nix, the cache's lines in Nix's configuration, each tool's data and set
   # Each of setup's agents goes before the programs it runs: an agent left
   # loaded after its program leaves the profile fails, and launchd starts
   # it again. It is ended by launchd's name for the job alone
-  # (an-agent-ends-only-the-processes-it-started; design Decision 4).
+  # (an-agent-ends-only-the-processes-it-started).
   if [ -n "$agents" ]; then
     uid=$(id -u)
     for label in $agents; do
@@ -255,8 +252,7 @@ It keeps Nix, the cache's lines in Nix's configuration, each tool's data and set
 }
 
 # The flags, each checked before the install runs anything. --cloud and
-# --code are flume host attach's, taken together or not at all (design
-# Decision 2 of the change the-one-install-adds-crew-and-takes-out-what-it-added).
+# --code are flume host attach's, taken together or not at all.
 yes=no
 uninstalling=no
 attaching=no
@@ -316,7 +312,7 @@ esac
 
 # The uninstall takes out the set that an install added, whatever else
 # gives a runner, so the checks of the runner's file and of boomdrive on
-# the PATH are the install's alone (design Decision 5).
+# the PATH are the install's alone.
 [ "$uninstalling" = no ] || uninstall
 
 # The runner's file, which Nix links into the store where the host's

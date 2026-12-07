@@ -2,10 +2,8 @@
 //! relayed through Flume's relay of that place, `flume --json relay
 //! <place>`, on a thread of its own: Flume's screens out as Flume gives
 //! them, the far end's input in as one line each, closed by closing
-//! Flume's input or by Flume's end, and nothing of it is kept (the
-//! terminal-relay spec; core.11, core.13 and core.29; record 0004 as
-//! amended on 2026-11-15). Each runs against the fake control plane's
-//! link and a stub `flume` that relays.
+//! Flume's input or by Flume's end, and nothing of it is kept. Each runs
+//! against the fake control plane's link and a stub `flume` that relays.
 
 mod fakes;
 
@@ -65,10 +63,9 @@ fn argv(words: &[&str]) -> Vec<String> {
     words.iter().map(|word| word.to_string()).collect()
 }
 
-/// The terminal-relay spec's "A launch not held": a terminal on a launch
-/// the report does not hold, or holds under another lease number, is
-/// closed with words naming the launch and the lease, and no `flume
-/// relay` runs.
+/// A launch not held: a terminal on a launch the report does not hold, or
+/// holds under another lease number, is closed with words naming the
+/// launch and the lease, and no `flume relay` runs.
 #[test]
 fn a_launch_not_held() {
     let bench = Bench::new();
@@ -91,10 +88,9 @@ fn a_launch_not_held() {
     ));
 }
 
-/// The terminal-relay spec's "A launch at no place": a terminal on a
-/// launch the report holds unlaunched, waiting on its After, is closed
-/// with words saying it has no place Flume named, and no `flume relay`
-/// runs.
+/// A launch at no place: a terminal on a launch the report holds
+/// unlaunched, waiting on its After, is closed with words saying it has no
+/// place Flume named, and no `flume relay` runs.
 #[test]
 fn a_launch_at_no_place() {
     let bench = Bench::new();
@@ -121,9 +117,8 @@ fn a_launch_at_no_place() {
     assert_eq!(bench.flume_relay.calls(), Vec::<Vec<String>>::new());
 }
 
-/// The terminal-relay spec's "Flume refuses the relay": the stub `flume`
-/// is run once as `flume --json relay <place>`, and its refusal closes
-/// the link in its words.
+/// Flume refuses the relay: the stub `flume` is run once as `flume --json
+/// relay <place>`, and its refusal closes the link in its words.
 #[test]
 fn flumes_refusal_closes_the_terminal() {
     let bench = Bench::new();
@@ -139,9 +134,9 @@ fn flumes_refusal_closes_the_terminal() {
     );
 }
 
-/// The terminal-relay spec's "A Flume with no relay": a Flume before
-/// `relay` answers with its usage error on standard error, which closes
-/// the link, its one final newline left off.
+/// A Flume with no relay: a Flume before `relay` answers with its usage
+/// error on standard error, which closes the link, its one final newline
+/// left off.
 #[test]
 fn a_flume_with_no_relay() {
     let bench = Bench::new();
@@ -157,11 +152,10 @@ fn a_flume_with_no_relay() {
     ended(&bench);
 }
 
-/// The terminal-relay spec's "Screens as Flume gives them": the stub
-/// writes three screens, the second and third the same, and the link
-/// receives the three, in order, each as the stub wrote it; Flume ran
-/// with `FLUME_RECIPIENT` unset, though the runner's own environment
-/// names one.
+/// Screens as Flume gives them: the stub writes three screens, the second
+/// and third the same, and the link receives the three, in order, each as
+/// the stub wrote it; Flume ran with `FLUME_RECIPIENT` unset, though the
+/// runner's own environment names one.
 #[test]
 fn screens_as_flume_gives_them() {
     std::env::set_var("FLUME_RECIPIENT", "someone/else");
@@ -182,10 +176,10 @@ fn screens_as_flume_gives_them() {
     );
 }
 
-/// The terminal-relay spec's "An unread read and an untyped input": an
-/// unread read is said with Flume's words, an untyped input without
-/// them, each naming the terminal, its launch and its place, and the
-/// relay goes on to send the screen after them.
+/// An unread read and an untyped input: an unread read is said with
+/// Flume's words, an untyped input without them, each naming the
+/// terminal, its launch and its place, and the relay goes on to send the
+/// screen after them.
 #[test]
 fn an_unread_read_and_an_untyped_input() {
     let bench = Bench::new();
@@ -222,9 +216,8 @@ fn an_unread_read_and_an_untyped_input() {
     assert!(!bench.relays.relaying().is_empty(), "the relay goes on");
 }
 
-/// The terminal-relay spec's "Input passed in": the text `yes` and then
-/// the keys `ctrl+c` and `enter` are written to Flume's input, one line
-/// each, as the link gave them.
+/// Input passed in: the text `yes` and then the keys `ctrl+c` and `enter`
+/// are written to Flume's input, one line each, as the link gave them.
 #[test]
 fn input_passed_in() {
     let bench = Bench::new();
@@ -255,9 +248,9 @@ fn closed(far: &FarEnd) -> String {
     }
 }
 
-/// The terminal-relay spec's "The agent's terminal gone": Flume answers
-/// that its relay ended `gone`, the runner having closed nothing, so the
-/// link is closed in those words and the thread ends.
+/// The agent's terminal gone: Flume answers that its relay ended `gone`,
+/// the runner having closed nothing, so the link is closed in those words
+/// and the thread ends.
 #[test]
 fn the_agents_terminal_gone() {
     let bench = Bench::new();
@@ -273,9 +266,9 @@ fn the_agents_terminal_gone() {
     )));
 }
 
-/// The terminal-relay spec's "The link closed": the far end closes it, so
-/// Flume's input reaches its end, Flume answers that its caller ended it
-/// and exits, and the link is closed with `its link closed`.
+/// The link closed: the far end closes it, so Flume's input reaches its
+/// end, Flume answers that its caller ended it and exits, and the link is
+/// closed with `its link closed`.
 #[test]
 fn the_link_closed() {
     let bench = Bench::new();
@@ -316,9 +309,8 @@ fn the_far_end_stops_listening() {
     )));
 }
 
-/// The terminal-relay spec's "The launch let go": a report refusing the
-/// terminal's launch as no longer this runner's closes Flume's input and
-/// the terminal.
+/// The launch let go: a report refusing the terminal's launch as no
+/// longer this runner's closes Flume's input and the terminal.
 #[test]
 fn the_launch_let_go() {
     let bench = Bench::new();
@@ -350,9 +342,9 @@ fn a_launch_the_control_plane_lets_go() {
     assert!(bench.flume_relay.closed(1), "flume's input reached its end");
 }
 
-/// The terminal-relay spec's "The runner stopped": the runner's terminals
-/// dropped while one is open close Flume's input, and the drop returns
-/// once Flume has exited, the link closed with `the runner stopped`.
+/// The runner stopped: the runner's terminals dropped while one is open
+/// close Flume's input, and the drop returns once Flume has exited, the
+/// link closed with `the runner stopped`.
 #[test]
 fn the_runner_stopped() {
     let bench = Bench::new();
@@ -380,10 +372,10 @@ fn the_runner_stopped() {
     )));
 }
 
-/// The terminal-relay spec's "Nothing written": a screen and an input
-/// relayed, then closed, leave nothing of either in the data directory, a
-/// line the runner said or a report, though Flume's input held the input;
-/// the lines name the terminal, its launch and its place alone.
+/// Nothing written: a screen and an input relayed, then closed, leave
+/// nothing of either in the data directory, a line the runner said or a
+/// report, though Flume's input held the input; the lines name the
+/// terminal, its launch and its place alone.
 #[test]
 fn nothing_written() {
     let screen = "secret-screen-text";

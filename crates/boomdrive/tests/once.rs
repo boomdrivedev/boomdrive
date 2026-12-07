@@ -1,14 +1,12 @@
 //! Each launch, act and command is carried out once, across a restart
-//! (design Decision 11; core.10; the work-into-flume spec's "Each launch,
-//! act and command is carried out once"; Task notes 4.4). The report is
-//! saved whole by rename after each act and before the next, read at the
-//! start of every pass, and taken from the control plane where the file
-//! is missing; a launch whose answer was lost is found by its mark. Each
-//! pass here runs a carrier of its own, as a runner started again does:
-//! all it keeps between passes is the report file. Each part keeps its
-//! share of the one file, the entries its control plane owns, and keeps
-//! every other part's share as it stands (record 0026; design Decision
-//! 5).
+//! (each-leased-event-names-its-lease-and-each-act-runs-once). The report
+//! is saved whole by rename after each act and before the next, read at
+//! the start of every pass, and taken from the control plane where the
+//! file is missing; a launch whose answer was lost is found by its mark.
+//! Each pass here runs a carrier of its own, as a runner started again
+//! does: all it keeps between passes is the report file. Each part keeps
+//! its share of the one file, the entries its control plane owns, and
+//! keeps every other part's share as it stands.
 
 mod common;
 mod fakes;
@@ -35,9 +33,9 @@ fn retry() -> ActSort {
     }
 }
 
-/// The work-into-flume spec's "A retry not made twice": a pass retries a
-/// place and its report then fails, and the runner starts again from its
-/// saved report with the same act pulled.
+/// A retry not made twice: a pass retries a place and its report then
+/// fails, and the runner starts again from its saved report with the same
+/// act pulled.
 #[test]
 fn a_retry_not_made_twice() {
     let bench = Bench::new();
@@ -124,12 +122,11 @@ fn the_report_is_saved_after_each_act() {
     assert_eq!(names, ["report.json"], "no partial file is left");
 }
 
-/// The work-into-flume spec's "A launch found by its mark", over Flume
-/// 0.4.1's own listing: `boomdrive:scratch/4` marks `fix--tabs`, and
-/// `boomdrive:scratch/1` the record of `fix--parser`, tidied with an end
-/// pending, which is found at the place it stood, and nothing is
-/// launched. `a_launch_whose_answer_was_lost` proves it over the fake's
-/// listing.
+/// A launch found by its mark, over Flume 0.4.1's own listing:
+/// `boomdrive:scratch/4` marks `fix--tabs`, and `boomdrive:scratch/1` the
+/// record of `fix--parser`, tidied with an end pending, which is found at
+/// the place it stood, and nothing is launched.
+/// `a_launch_whose_answer_was_lost` proves it over the fake's listing.
 #[test]
 fn a_launch_found_by_its_mark() {
     let bench = Bench::new();
@@ -165,11 +162,10 @@ fn a_launch_found_by_its_mark() {
     );
 }
 
-/// The work-into-flume spec's "A mark the runner does not give", over
-/// Flume 0.4.1's own listing with `fix--tabs` marked `other:scratch/4`
-/// in place of the runner's `boomdrive:scratch/4`: the offer `scratch/4`
-/// is not answered launched at `fix--tabs`, and no line names that mark
-/// (record 0035; core.10).
+/// A mark the runner does not give, over Flume 0.4.1's own listing with
+/// `fix--tabs` marked `other:scratch/4` in place of the runner's
+/// `boomdrive:scratch/4`: the offer `scratch/4` is not answered launched
+/// at `fix--tabs`, and no line names that mark.
 #[test]
 fn a_mark_the_runner_does_not_give() {
     let bench = Bench::new();
@@ -209,8 +205,8 @@ fn a_launch_whose_answer_was_lost() {
     assert_eq!(answer.place_dir.as_deref(), Some(place_of("a").as_str()));
 }
 
-/// Task notes 4.4's third case: the report file missing and the pull's
-/// report holding an act, which is not carried out again.
+/// The report file missing and the pull's report holding an act, which
+/// is not carried out again.
 #[test]
 fn an_act_the_control_plane_holds_is_not_made_twice() {
     let bench = Bench::new();
@@ -326,10 +322,10 @@ fn part(label: &str, retry: bool) -> Fake {
     plane
 }
 
-/// The work-into-flume spec's "A part's save keeps every other part's
-/// share": the file holds `home`'s launch `home/1` and `work`'s act
-/// `work/2`, and `home` saves its share holding `home/1` and `home/3`. The
-/// file holds all three, and names `home` and `work` in `parts`.
+/// A part's save keeps every other part's share: the file holds `home`'s
+/// launch `home/1` and `work`'s act `work/2`, and `home` saves its share
+/// holding `home/1` and `home/3`. The file holds all three, and names
+/// `home` and `work` in `parts`.
 #[test]
 fn a_parts_save_keeps_every_other_parts_share() {
     let bench = Bench::new();
@@ -364,11 +360,10 @@ fn a_parts_save_keeps_every_other_parts_share() {
     assert_eq!(sent, ["home/1", "home/3"], "home reports its own share");
 }
 
-/// The work-into-flume spec's "A file from the release before": the file
-/// names no `parts` and holds `work`'s retry `work/2` done, and `work`
-/// pulls `work/2` again. It is answered from the file, and no `flume`
-/// command is run for it; `work/1`, held with no repository, gains its
-/// offer's.
+/// A file from the release before: the file names no `parts` and holds
+/// `work`'s retry `work/2` done, and `work` pulls `work/2` again. It is
+/// answered from the file, and no `flume` command is run for it; `work/1`,
+/// held with no repository, gains its offer's.
 #[test]
 fn a_file_from_the_release_before() {
     let bench = Bench::new();
@@ -396,10 +391,10 @@ fn a_file_from_the_release_before() {
     assert!(!sent.launches.contains_key(&Id::new("home/1")));
 }
 
-/// The work-into-flume spec's "A part the file does not hold": the file
-/// names only `home` in `parts`, and `work`'s pull gives back a report
-/// holding `work/2` done. `work` takes `work/2` from its pull's report,
-/// answers it from there, and saves it with `work` named in `parts`.
+/// A part the file does not hold: the file names only `home` in `parts`,
+/// and `work`'s pull gives back a report holding `work/2` done. `work`
+/// takes `work/2` from its pull's report, answers it from there, and saves
+/// it with `work` named in `parts`.
 #[test]
 fn a_part_the_file_does_not_hold() {
     let bench = Bench::new();

@@ -1,11 +1,8 @@
 //! A repository the configuration drops: never fetched again, its clone
 //! and view removed once neither holds work the forge lacks, and left
-//! and named until then (the clones spec's dropped repository and the
-//! work the forge lacks; the views spec's owner folder, taken only when
-//! empty; the running spec's "Left for the user"; design 8; design
-//! Decision 10; core.43). One the runner's report holds a launch in, at
-//! a place that has not ended, is drained: kept as it is until the place
-//! ends (record 0021).
+//! and named until then. Its view's owner folder is taken only when it
+//! is empty. One the runner's report holds a launch in, at a place that
+//! has not ended, is drained: kept as it is until the place ends.
 
 mod common;
 
@@ -320,7 +317,8 @@ fn only_ignored_files() {
     assert_gone(&scratch);
 }
 
-/// The views spec's "The owner's last view".
+/// The owner's last view: where the dropped view was the last in its
+/// owner's folder, the folder is removed and the repository root left.
 #[test]
 fn the_owners_last_view() {
     let scratch = Scratch::new();
@@ -337,7 +335,8 @@ fn the_owners_last_view() {
     assert_eq!(entries(&root), [] as [&str; 0]);
 }
 
-/// The views spec's "The owner's folder holds more".
+/// The owner's folder holds more: the folder is left with what else it
+/// holds, and only the dropped view and clone are removed.
 #[test]
 fn the_owners_folder_holds_more() {
     let scratch = Scratch::new();
@@ -412,10 +411,9 @@ fn an_old_views_folder_of_the_users_holds_nothing() {
     );
 }
 
-/// The views spec's "An owner's workspace from before": a workspace an
-/// earlier runner kept in the owner's folder, with its partial file or
-/// without, is left as it is, with its folder, where the drive's
-/// workspace is kept at the root.
+/// An owner's workspace from before: a workspace an earlier runner kept
+/// in the owner's folder, with its partial file or without, is left as it
+/// is, with its folder, where the drive's workspace is kept at the root.
 #[test]
 fn an_owners_workspace_from_before() {
     for partial in [false, true] {
@@ -508,7 +506,7 @@ fn report_file(scratch: &Scratch) -> PathBuf {
 const HELD_BY_THE_PLACE: &str =
     "agentplot/flume: left: held by the place /places/change--a of a, which has not ended";
 
-/// The clones spec's "Dropped while a place is live": kept, neither
+/// Dropped while a place is live: the clone and view are kept, neither
 /// fetched nor moved, and named held by the place.
 #[test]
 fn dropped_while_a_place_is_live() {
@@ -536,8 +534,8 @@ fn dropped_while_a_place_is_live() {
     assert!(scratch.container("agentplot/flume").exists());
 }
 
-/// The clones spec's "The place tidied": its record `<place>@<at>`
-/// carried tidied and landed, the next pass removes the clone and view.
+/// The place tidied: its record `<place>@<at>` carried tidied and landed,
+/// the next pass removes the clone and view.
 #[test]
 fn the_place_tidied() {
     let scratch = Scratch::new();
@@ -559,12 +557,11 @@ fn the_place_tidied() {
     assert_gone(&scratch);
 }
 
-/// The clones spec's "The place's end held for the runner": its record
-/// `<place>@<at>` carried tidied and landed, pending for the runner and
-/// `scratch/planner`, the next pass keeps the clone and view, named held
-/// by the place; once the runner has confirmed its ends and the carried
-/// record is pending for `scratch/planner` alone, the pass after removes
-/// them (record 0030 as amended on 2026-11-09; design Decision 6).
+/// The place's end held for the runner: its record `<place>@<at>` carried
+/// tidied and landed, pending for the runner and `scratch/planner`, the
+/// next pass keeps the clone and view, named held by the place; once the
+/// runner has confirmed its ends and the carried record is pending for
+/// `scratch/planner` alone, the pass after removes them.
 #[test]
 fn the_places_end_held_for_the_runner() {
     let scratch = Scratch::new();
@@ -599,8 +596,8 @@ fn the_places_end_held_for_the_runner() {
     assert_gone(&scratch);
 }
 
-/// The clones spec's "The place no longer listed": its carried status
-/// standing not listed, the next pass removes the clone and view.
+/// The place no longer listed: its carried status standing not listed,
+/// the next pass removes the clone and view.
 #[test]
 fn the_place_no_longer_listed() {
     let scratch = Scratch::new();
@@ -617,8 +614,8 @@ fn the_place_no_longer_listed() {
     assert_gone(&scratch);
 }
 
-/// The clones spec's "A report that cannot be read": no dropped clone is
-/// let go, each named with the report file, and the pass fails.
+/// A report that cannot be read: no dropped clone is let go, each named
+/// with the report file, and the pass fails.
 #[test]
 fn a_report_that_cannot_be_read() {
     let scratch = Scratch::new();

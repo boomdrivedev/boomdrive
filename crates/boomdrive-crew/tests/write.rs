@@ -1,6 +1,5 @@
 //! The runner's branch, written in crew's formats by weir's write, with
-//! crew's descriptors byte for byte, and no other ref pushed (design
-//! Decision 17; Task notes 8.4).
+//! crew's descriptors byte for byte, and no other ref pushed.
 
 mod common;
 
@@ -20,7 +19,7 @@ const APP: &str = "example/app";
 const BRANCH: &str = "home/runner/host-a";
 
 // crew's descriptors, copied from `plugin/lib/runner.py` at `9913f249`,
-// which `the-team-machinery-leaves` (`2b97ee57`) leaves as they are.
+// which crew's later `2b97ee57` leaves as they are.
 const RUNNER: &str = "%rec: Runner\n%key: Host\n%type: Since date\n\
                       %mandatory: Host Version Since\n%allowed: Host Version Since\n";
 const ANSWERS: &str = "%rec: Answer\n%key: Request\n%type: Request int\n\
@@ -31,8 +30,7 @@ const PLACES: &str = "%rec: Place\n%key: Request\n%type: Request int\n%type: At 
 const RUNS: &str = "%rec: Run\n%key: Address\n%type: At date\n%mandatory: Address At\n\
                     %allowed: Address Place At Status Words\n";
 // crew's descriptor of `repositories.rec`, copied from
-// `plugin/lib/runner.py` at `323c77fb`, whose `0c0acc15` added it
-// (the-runner-names-each-repository-it-keeps, design Decision 3).
+// `plugin/lib/runner.py` at `323c77fb`, whose `0c0acc15` added it.
 const REPOSITORIES: &str = "%rec: Repository\n\
                             %doc: A repository the runner keeps on its host: its forge address \
                             as its configuration names it, and the folder of its clone, where \
@@ -40,7 +38,7 @@ const REPOSITORIES: &str = "%rec: Repository\n\
                             %key: Repository\n%mandatory: Repository Folder\n\
                             %allowed: Repository Folder\n";
 // The descriptor of `previews.rec` this repository proposes for crew to
-// hold (design Decision 10).
+// hold.
 const PREVIEWS: &str = "%rec: Preview\n%key: Request\n%type: Request int\n\
                         %type: Outcome enum held done refused\n%type: Listed enum yes no\n\
                         %type: At date\n%mandatory: Request Outcome At\n\
@@ -231,11 +229,10 @@ fn the_first_report() {
     );
 }
 
-/// The crew-control-plane spec's "A drive's repositories and their
-/// folders": `repositories.rec` opens with crew's descriptor, holds the
-/// drive `home`'s repositories in the hello's order, each with its
-/// folder, names none of the drive `work`'s, and passes `recfix --check`
-/// (design Decision 3).
+/// A drive's repositories and their folders: `repositories.rec` opens
+/// with crew's descriptor, holds the drive `home`'s repositories in the
+/// hello's order, each with its folder, names none of the drive `work`'s,
+/// and passes `recfix --check`.
 #[test]
 fn a_drives_repositories_and_their_folders() {
     let (state, mut crew) = pulled();
@@ -261,10 +258,9 @@ fn subject(state: &State) -> String {
         .to_string()
 }
 
-/// The crew-control-plane spec's "A repository the drive comes to keep":
-/// once the drive `home` keeps `KIT` beside `CREW`, the next report's
-/// commit names `repositories example/kit`, and the file holds both
-/// (design Decision 3).
+/// A repository the drive comes to keep: once the drive `home` keeps
+/// `KIT` beside `CREW`, the next report's commit names `repositories
+/// example/kit`, and the file holds both.
 #[test]
 fn a_repository_the_drive_comes_to_keep() {
     let (state, mut crew) = unpulled();
@@ -286,10 +282,10 @@ fn a_repository_the_drive_comes_to_keep() {
     );
 }
 
-/// The crew-control-plane spec's "A repository the drive no longer
-/// names": once the drive `home` keeps `CREW` alone and `KIT` drains, the
-/// next report's commit names `repositories example/kit`, and the file
-/// holds `CREW` alone (design Decisions 2 and 3).
+/// A repository the drive no longer names: once the drive `home` keeps
+/// `CREW` alone and `KIT` drains, the next report's commit names
+/// `repositories example/kit`, and the file holds `CREW` alone, since a
+/// repository the runner drains is in no drive.
 #[test]
 fn a_repository_the_drive_no_longer_names() {
     let (state, mut crew) = unpulled();
@@ -311,10 +307,9 @@ fn a_repository_the_drive_no_longer_names() {
     );
 }
 
-/// The crew-control-plane spec's "A label no drive has": the hello names
-/// the drives `family` and `work` alone, so `home`'s `repositories.rec`
-/// is crew's descriptor alone, and one line names `home` and the drives
-/// there are (design Decision 4).
+/// A label no drive has: the hello names the drives `family` and `work`
+/// alone, so `home`'s `repositories.rec` is crew's descriptor alone, and
+/// one line names `home` and the drives there are.
 #[test]
 fn a_label_no_drive_has() {
     let (state, _) = unpulled();
@@ -389,9 +384,9 @@ fn a_held_answer_becoming_launched() {
     );
 }
 
-/// The crew-control-plane spec's "A place's status as Flume gave it": the
-/// report carries the place's own status of `status-code.json`, and
-/// `places.rec`'s `Status` is that text, byte for byte, with no host part.
+/// A place's status as Flume gave it: the report carries the place's own
+/// status of `status-code.json`, and `places.rec`'s `Status` is that
+/// text, byte for byte, with no host part.
 #[test]
 fn a_places_status_as_flume_gave_it() {
     let (state, mut crew) = pulled();
@@ -578,9 +573,9 @@ fn the_report_comes_back_in_the_next_pull() {
     assert_eq!(back, report);
 }
 
-/// The crew-control-plane spec's "A preview brought up": `previews.rec`
-/// opens with crew's descriptor of a `Preview`, byte for byte, and holds
-/// one `Preview` as the report answers it, passing `recfix --check`.
+/// A preview brought up: `previews.rec` opens with crew's descriptor of a
+/// `Preview`, byte for byte, and holds one `Preview` as the report
+/// answers it, passing `recfix --check`.
 #[test]
 fn a_preview_brought_up_is_written_in_previews_rec() {
     let (state, mut crew) = pulled();
@@ -599,7 +594,7 @@ fn a_preview_brought_up_is_written_in_previews_rec() {
     assert!(message.contains("previews 30"), "{message}");
 }
 
-/// The crew-control-plane spec's "A branch with no preview".
+/// A branch with no preview writes no `previews.rec`.
 #[test]
 fn a_branch_with_no_preview() {
     let (state, mut crew) = pulled();
@@ -608,8 +603,7 @@ fn a_branch_with_no_preview() {
     assert_eq!(state.file(BRANCH, "previews.rec"), None);
 }
 
-/// The descriptor of `unleased.rec` this repository proposes for crew
-/// (record 0054).
+/// The descriptor of `unleased.rec` this repository proposes for crew.
 const UNLEASED: &str = "%rec: Unleased\n%key: Place\n%type: At date\n\
                         %mandatory: Place Repository At Status\n\
                         %allowed: Place Repository At Status\n";
@@ -626,10 +620,10 @@ fn unleased(repository: &str, status: &str) -> Unleased {
     }
 }
 
-/// The crew-control-plane spec's "A place started by hand": the unleased
-/// place in the drive's repository is written in `unleased.rec`, under
-/// its descriptor byte for byte, and the one in a repository the drive
-/// does not keep is not, the file passing `recfix --check` (record 0054).
+/// A place started by hand: the unleased place in the drive's repository
+/// is written in `unleased.rec`, under its descriptor byte for byte, and
+/// the one in a repository the drive does not keep is not, the file
+/// passing `recfix --check`.
 #[test]
 fn a_place_started_by_hand_is_written_in_unleased_rec() {
     let (state, mut crew) = pulled();
@@ -660,7 +654,7 @@ fn a_place_started_by_hand_is_written_in_unleased_rec() {
     );
 }
 
-/// The crew-control-plane spec's "A branch with no unleased place".
+/// A branch with no unleased place writes no `unleased.rec`.
 #[test]
 fn a_branch_with_no_unleased_place() {
     let (state, mut crew) = pulled();
@@ -669,9 +663,9 @@ fn a_branch_with_no_unleased_place() {
     assert_eq!(state.file(BRANCH, "unleased.rec"), None);
 }
 
-/// The crew-control-plane spec's "A preview read back": a pull handed no
-/// report gives back the preview `previews.rec` holds, as its request
-/// names it, its repository resolved as at a pull.
+/// A preview read back: a pull handed no report gives back the preview
+/// `previews.rec` holds, as its request names it, its repository resolved
+/// as at a pull.
 #[test]
 fn a_preview_read_back() {
     let state = State::new();

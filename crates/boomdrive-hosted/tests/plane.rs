@@ -1,16 +1,13 @@
 //! `Hosted`, the hosted implementation of the interface, over the fake
-//! hosted control plane on the loopback address (the hosted-control-plane
-//! spec's "A pull gives each partition's wants under its own ids", "A
-//! partition's connection carries only its own repositories and work", "A
-//! report goes to each partition, answered by its id", "What goes up is
-//! version 5's copy, checked before it goes" and "A terminal the control
-//! plane opens is closed at once"; the control-plane-interface spec's "An
-//! implementation serves its control plane as parts" and "A part says
-//! which ids are its own"; design Decisions 7, 8, 9 and 11, and Decision
-//! 8 of the change each-partition-the-runner-serves-runs-on-its-own). Two
-//! partitions, `home` and `work`, are served by one fake, each enrolled
-//! with a key of the test's own, as parts or by one `Hosted` serving
-//! both.
+//! hosted control plane on the loopback address: a pull gives each
+//! partition's wants under its own ids; a partition's connection carries
+//! only its own repositories and work; a report goes to each partition,
+//! answered by its id; what goes up is version 5's copy, checked before
+//! it goes; a terminal the control plane opens is closed at once; and the
+//! implementation serves its control plane as parts, each saying which
+//! ids are its own. Two partitions, `home` and `work`, are served by one
+//! fake, each enrolled with a key of the test's own, as parts or by one
+//! `Hosted` serving both.
 
 mod common;
 
@@ -258,8 +255,8 @@ fn sent(taken: &[Taken], partition: &str, of: &str) -> bool {
         .any(|message| kind(message).as_deref() == Some(of))
 }
 
-/// The control-plane-interface spec's "The hosted partitions as parts":
-/// a table naming `home` and `work` opens two parts, `home` then `work`.
+/// The hosted partitions as parts: a table naming `home` and `work` opens
+/// two parts, `home` then `work`.
 #[test]
 fn the_hosted_partitions_as_parts() {
     let fake = Fake::start();
@@ -268,9 +265,8 @@ fn the_hosted_partitions_as_parts() {
     assert_eq!(labels, ["home", "work"]);
 }
 
-/// The control-plane-interface spec's "A hosted control plane is read
-/// through the runner": each part says its readers reach the host only
-/// through the runner.
+/// A hosted control plane is read through the runner: each part says its
+/// readers reach the host only through the runner.
 #[test]
 fn a_hosted_control_plane_is_read_through_the_runner() {
     let fake = Fake::start();
@@ -280,8 +276,8 @@ fn a_hosted_control_plane_is_read_through_the_runner() {
     }
 }
 
-/// The control-plane-interface spec's "The hosted ids by partition":
-/// each part owns its own launch `l-1`, and not the other's.
+/// The hosted ids by partition: each part owns its own launch `l-1`, and
+/// not the other's.
 #[test]
 fn the_hosted_ids_by_partition() {
     let fake = Fake::start();
@@ -354,10 +350,9 @@ fn home_pulls(fake: &Fake, wants: Value) -> (Vec<Want>, bool) {
     (pulled.wants, refused)
 }
 
-/// The hosted-control-plane spec's "A confirm carried" (design Decision 8
-/// of the-hosted-protocol-carries-every-end-of-a-place): a confirm the
-/// control plane asks is given to the runner as an act under the
-/// partition's prefix, its recipient and keys as given.
+/// A confirm carried: a confirm the control plane asks is given to the
+/// runner as an act under the partition's prefix, its recipient and keys
+/// as given.
 #[test]
 fn a_confirm_carried() {
     let fake = Fake::start();
@@ -385,10 +380,9 @@ fn a_confirm_carried() {
     );
 }
 
-/// The hosted-control-plane spec's "A confirm the runner refuses": a
-/// confirm of no key reaches the runner as an act, the hosted
-/// implementation refusing nothing of it, and it is the runner's to
-/// refuse (core.56).
+/// A confirm the runner refuses: a confirm of no key reaches the runner
+/// as an act, the hosted implementation refusing nothing of it, and it is
+/// the runner's to refuse.
 #[test]
 fn a_confirm_the_runner_refuses() {
     let fake = Fake::start();
@@ -414,10 +408,10 @@ fn a_confirm_the_runner_refuses() {
     );
 }
 
-/// The hosted-control-plane spec's "A land carried" (design Decision 6): a
-/// land the control plane asks is given to the runner as an act under the
-/// partition's prefix, its launch under it too, and the hosted
-/// implementation reads nothing else of it (core.53).
+/// A land carried: a land the control plane asks is given to the runner
+/// as an act under the partition's prefix, its launch under it too, and
+/// the hosted implementation reads nothing else of it
+/// (a-land-is-flumes-retry-of-the-places-submission).
 #[test]
 fn a_land_carried() {
     let fake = Fake::start();
@@ -463,11 +457,11 @@ fn a_hold_given(asked: Value, id: &str, what: ActSort) {
     assert_eq!(act.what, what);
 }
 
-/// The hosted-control-plane spec's "A hold carried" (design Decision 6): a
-/// hold the control plane asks is given to the runner as an act under the
-/// partition's prefix, its launch under it too, its words and bound as
-/// given, and the hosted implementation reads nothing else of it (core.59;
-/// record 0052).
+/// A hold carried: a hold the control plane asks is given to the runner
+/// as an act under the partition's prefix, its launch under it too, its
+/// words and bound as given, and the hosted implementation reads nothing
+/// else of it
+/// (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
 #[test]
 fn a_hold_carried() {
     let words = "the user sends it on the landings card, row 3";
@@ -481,9 +475,9 @@ fn a_hold_carried() {
     );
 }
 
-/// The hosted-control-plane spec's "A hold the runner refuses": a hold of
-/// no words and bound 0 is given to the runner as given, and no
-/// `message_refused` is sent, since refusing it is the runner's (core.59).
+/// A hold the runner refuses: a hold of no words and bound 0 is given to
+/// the runner as given, and no `message_refused` is sent, since refusing
+/// it is the runner's.
 #[test]
 fn a_hold_the_runner_refuses() {
     a_hold_given(
@@ -496,9 +490,9 @@ fn a_hold_the_runner_refuses() {
     );
 }
 
-/// The hosted-control-plane spec's "One partition unreachable": `home`'s
-/// part gives its offer without waiting on `work`'s connection, and
-/// `work`'s part is unread, its words not repeating its label.
+/// One partition unreachable: `home`'s part gives its offer without
+/// waiting on `work`'s connection, and `work`'s part is unread, its words
+/// not repeating its label.
 #[test]
 fn one_partition_unreachable() {
     let fake = Fake::start();
@@ -543,9 +537,8 @@ fn no_partition_read_is_unread_naming_each() {
     );
 }
 
-/// The hosted-control-plane spec's "Woken": a `pulled` between passes on
-/// `home`'s connection calls the wake handed for `home`, and not the one
-/// handed for `work`.
+/// Woken: a `pulled` between passes on `home`'s connection calls the wake
+/// handed for `home`, and not the one handed for `work`.
 #[test]
 fn woken() {
     let fake = Fake::start();
@@ -624,12 +617,13 @@ fn app_status() -> Value {
     })
 }
 
-/// The hosted-control-plane spec's "Each repository's status goes up in
-/// its own partition's hello": from version 7, `home`'s hello names
-/// `example/app`'s status alone, its copy without the clone's folder or
-/// the field Flume added, and `work`'s names `example/service`'s as
-/// missing, with Flume's words; a version before 7 names none (core.26,
-/// core.27, core.42).
+/// Each repository's status goes up in its own partition's hello: from
+/// version 7, `home`'s hello names `example/app`'s status alone, its copy
+/// without the clone's folder or the field Flume added, and `work`'s
+/// names `example/service`'s as missing, with Flume's words; a version
+/// before 7 names none
+/// (one-accounts-connection-carries-only-that-accounts-work,
+/// a-tools-store-carries-only-the-fields-its-schema-names).
 #[test]
 fn each_repositorys_status_goes_up_in_its_own_partitions_hello() {
     let fake = Fake::start();
@@ -683,11 +677,10 @@ fn each_repositorys_status_goes_up_in_its_own_partitions_hello() {
     );
 }
 
-/// The hosted-control-plane spec's "A repository's status whose copy
-/// fails goes up missing": from version 7, a status whose `kinds` is no
-/// list goes up missing, with words naming the path and no value, said
-/// once over two pulls; and a repository the hello gives no status of
-/// goes up missing (core.11, core.42).
+/// A repository's status whose copy fails goes up missing: from version
+/// 7, a status whose `kinds` is no list goes up missing, with words
+/// naming the path and no value, said once over two pulls; and a
+/// repository the hello gives no status of goes up missing.
 #[test]
 fn a_repositorys_status_whose_copy_fails_goes_up_missing() {
     if boomdrive_hosted::protocol::spoken().number < 7 {
@@ -728,11 +721,11 @@ fn a_repositorys_status_whose_copy_fails_goes_up_missing() {
     assert_eq!(said.len(), 1, "{said:#?}");
 }
 
-/// The hosted-control-plane spec's "No drive or folder goes up": the
-/// runner's hello names the drive `family` with `example/app` at its
-/// clone's folder, and `home`'s hello names `example/app` and neither the
-/// drive nor the folder, since version 5 carries neither (design Decision
-/// 6 of the-runner-names-each-repository-it-keeps; core.27, core.42).
+/// No drive or folder goes up: the runner's hello names the drive
+/// `family` with `example/app` at its clone's folder, and `home`'s hello
+/// names `example/app` and neither the drive nor the folder, since
+/// version 5 carries neither
+/// (a-tools-store-carries-only-the-fields-its-schema-names).
 #[test]
 fn no_drive_or_folder_goes_up() {
     let fake = Fake::start();
@@ -762,9 +755,9 @@ fn no_drive_or_folder_goes_up() {
     assert!(!text.contains("/data/repositories"), "{text}");
 }
 
-/// The hosted-control-plane spec's "A repository drained goes up in no
-/// hello": version 5 names no repository drained, nor the repository a
-/// launch was answered in (record 0021; core.42).
+/// A repository drained goes up in no hello: version 5 names no
+/// repository drained, nor the repository a launch was answered in, and
+/// the launch's lease still goes up.
 #[test]
 fn a_repository_draining_goes_up_in_no_hello() {
     let fake = Fake::start();
@@ -824,11 +817,11 @@ fn each_report_its_own() {
     assert_eq!(launches("work"), ["l-2"]);
 }
 
-/// The hosted-control-plane spec's "A place in the partition's
-/// repositories" and "No unleased place": each partition is told of the
-/// unleased places of its own repositories alone, each status a copy of
-/// version 5, with no lease, and of none where the share holds none
-/// (record 0054; core.26).
+/// A place in the partition's repositories, and no unleased place: each
+/// partition is told of the unleased places of its own repositories
+/// alone, each status a copy of version 5, with no lease, and of none
+/// where the share holds none
+/// (one-accounts-connection-carries-only-that-accounts-work).
 #[test]
 fn unleased_places_by_partition() {
     let fake = Fake::start();
@@ -903,10 +896,9 @@ fn preview(id: &str, repository: &str, revision: &str, done: bool) -> Value {
 /// A full revision of the tests' own.
 const REVISION: &str = "0123456789abcdef0123456789abcdef01234567";
 
-/// The hosted-control-plane spec's "A preview carried" (design Decision
-/// 6): a preview and its done the control plane asks are given to the
-/// runner in its order, each id under the partition's prefix and every
-/// other field as given (core.55).
+/// A preview carried: a preview and its done the control plane asks are
+/// given to the runner in its order, each id under the partition's prefix
+/// and every other field as given.
 #[test]
 fn a_preview_carried() {
     let fake = Fake::start();
@@ -937,9 +929,8 @@ fn a_preview_carried() {
     }
 }
 
-/// The hosted-control-plane spec's "A preview of a revision that is not
-/// a commit" (design Decision 2): a preview at the revision `R1` is given
-/// as given, sluice's to answer.
+/// A preview of a revision that is not a commit: a preview at the
+/// revision `R1` is given as given, sluice's to answer.
 #[test]
 fn a_preview_of_a_revision_that_is_not_a_commit() {
     let fake = Fake::start();
@@ -955,11 +946,11 @@ fn a_preview_of_a_revision_that_is_not_a_commit() {
     assert_eq!(preview.revision, "R1");
 }
 
-/// The hosted-control-plane spec's "A preview of a repository not
-/// served", beside `another_partitions_repository`: a preview of
-/// `example/service`, which `home` is not served, is given at neither of
-/// two pulls, and one line names it, `home` and `example/service`
-/// (core.26).
+/// A preview of a repository not served, beside
+/// `another_partitions_repository`: a preview of `example/service`, which
+/// `home` is not served, is given at neither of two pulls, and one line
+/// names it, `home` and `example/service`
+/// (one-accounts-connection-carries-only-that-accounts-work).
 #[test]
 fn a_preview_of_a_repository_not_served() {
     let fake = Fake::start();
@@ -1062,10 +1053,9 @@ fn a_report_resent() {
     assert_eq!(home[3]["body"], home[1]["body"]);
 }
 
-/// The hosted-control-plane spec's "A report unanswered by another
-/// partition": `work`'s control plane takes a `report` and never answers
-/// it, and `home`'s part's report is answered at once, while `work`'s is
-/// unsent after 10 seconds.
+/// A report unanswered by another partition: `work`'s control plane takes
+/// a `report` and never answers it, and `home`'s part's report is
+/// answered at once, while `work`'s is unsent after 10 seconds.
 #[test]
 fn a_report_unanswered_by_another_partition() {
     let fake = Fake::start();
@@ -1142,7 +1132,7 @@ fn a_terminal_opened() {
     assert_eq!(closed["words"], json!(NO_TERMINAL));
     // The words say why: the runner's half of the terminal's end-to-end
     // exchange is not built, and not that the host's Flume relays none
-    // (core.30; record 0004 as amended on 2026-11-15).
+    // (a-terminal-leaves-the-host-only-encrypted-end-to-end).
     assert!(NO_TERMINAL.contains("end-to-end"), "{NO_TERMINAL}");
     assert!(
         !NO_TERMINAL.to_lowercase().contains("flume"),
@@ -1152,10 +1142,9 @@ fn a_terminal_opened() {
     assert!(pulled.terminals.is_empty());
 }
 
-/// Each end of `place`, as Flume 0.4.1 printed it, given the fields
-/// Flume 0.21.0 prints of it: its key, its delivery's key and expiry, the
-/// readers it is owed to, and those that confirmed it (design Decision 9
-/// of the-hosted-protocol-carries-every-end-of-a-place).
+/// Each end of `place`, as Flume 0.4.1 printed it, given the fields Flume
+/// 0.21.0 prints of it: its key, its delivery's key and expiry, the
+/// readers it is owed to, and those that confirmed it.
 fn ends_as_flume_0_21_0_prints_them(place: &mut Value) {
     let short = format!(
         "{}--{}",
@@ -1308,11 +1297,10 @@ fn ends_flume_adds() -> Value {
     json!([moved, dreaming, keyless, submission])
 }
 
-/// The hosted-control-plane spec's "An end Flume adds" (design Decision 2
-/// of the-hosted-protocol-carries-every-end-of-a-place): each end is
-/// copied on its own, the rest of the status goes up as its copy, and
-/// one line names the launch and each end's path that went up by its
-/// delivery alone or was left out, once while it lasts, and no value.
+/// An end Flume adds: each end is copied on its own, the rest of the
+/// status goes up as its copy, and one line names the launch and each
+/// end's path that went up by its delivery alone or was left out, once
+/// while it lasts, and no value.
 #[test]
 fn an_end_flume_adds() {
     let fake = Fake::start();
@@ -1407,10 +1395,8 @@ fn a_status_that_passes_goes_up_as_its_copy() {
     assert_eq!(status["at"], json!("2026-11-01T10:01:00Z"));
 }
 
-/// The hosted-control-plane spec's "A status with an end by its delivery
-/// alone" (design Decision 3 of
-/// the-hosted-protocol-carries-every-end-of-a-place): the status goes up
-/// with that end as its delivery alone, and the report's answer names no
+/// A status with an end by its delivery alone: the status goes up with
+/// that end as its delivery alone, and the report's answer names no
 /// status of that launch taken, whatever the control plane answers.
 #[test]
 fn a_status_with_an_end_by_its_delivery_alone() {
@@ -1440,11 +1426,9 @@ fn a_status_with_an_end_by_its_delivery_alone() {
     assert!(ends[1].get("deliveries").is_some(), "whole");
 }
 
-/// The hosted-control-plane spec's "A drop held for the runner" (design
-/// Decisions 3 and 9 of the-hosted-protocol-carries-every-end-of-a-place):
-/// Flume 0.21.0's tidied place, dropped, goes up with its drop's end and
-/// the delivery's key Flume gave it, and the report's answer names that
-/// launch's status taken.
+/// A drop held for the runner: Flume 0.21.0's tidied place, dropped, goes
+/// up with its drop's end and the delivery's key Flume gave it, and the
+/// report's answer names that launch's status taken.
 #[test]
 fn a_drop_held_for_the_runner() {
     let fake = Fake::start();
@@ -1608,10 +1592,10 @@ fn keys(value: &Value) -> BTreeSet<&str> {
         .unwrap_or_default()
 }
 
-/// The hosted-control-plane spec's "Previews go up as their copies"
-/// (design Decisions 3 and 5): a preview brought up, its done answered
-/// with sluice's release, and a preview refused with sluice's words go up
-/// under their bare ids, sluice's answer and listing as their copies.
+/// Previews go up as their copies: a preview brought up, its done
+/// answered with sluice's release, and a preview refused with sluice's
+/// words go up under their bare ids, sluice's answer and listing as their
+/// copies.
 #[test]
 fn previews_go_up_as_their_copies() {
     let fake = Fake::start();
@@ -1686,11 +1670,10 @@ fn previews_go_up_as_their_copies() {
     );
 }
 
-/// The hosted-control-plane spec's "A preview's copy that fails" (design
-/// Decision 5): a preview whose listing holds a `made` that is a number
-/// goes up with its `status` `null` and its `copy` as before, the report
-/// passing and sent, and one line names the preview and the path, and not
-/// the value, once while it fails (core.11).
+/// A preview's copy that fails: a preview whose listing holds a `made`
+/// that is a number goes up with its `status` `null` and its `copy` as
+/// before, the report passing and sent, and one line names the preview
+/// and the path, and not the value, once while it fails.
 #[test]
 fn a_previews_copy_that_fails() {
     let fake = Fake::start();
@@ -1794,7 +1777,7 @@ fn a_launch_and_a_preview_of_one_id_both_failing() {
 
 /// Beside `a_launch_and_a_preview_of_one_id_both_failing`: a preview's
 /// status whose copy fails keeps no launch's status of the same id from
-/// being taken, where the launch's passes (core.54).
+/// being taken, where the launch's passes.
 #[test]
 fn a_previews_failing_copy_keeps_no_launchs_status_of_its_id_from_being_taken() {
     let fake = Fake::start();
@@ -1838,8 +1821,7 @@ fn a_preview_whose_status_fails() -> Previewed {
     )
 }
 
-/// The hosted-control-plane spec's "A report taken back holds its
-/// previews" (design Decision 7), beside
+/// A report taken back holds its previews, beside
 /// `a_report_taken_back_holds_no_status`: a preview of the report the
 /// control plane hands back is given to the runner under the partition's
 /// prefix, as held, its copy's JSON as its text and no status.

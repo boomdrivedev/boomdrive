@@ -1,6 +1,5 @@
 //! `boomdrive`, the runner on each host: its command line over the
-//! library (design 10). A usage error prints the usage on standard error
-//! and exits 2.
+//! library. A usage error prints the usage on standard error and exits 2.
 
 use boomdrive::forge_token::Operation;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
@@ -244,8 +243,7 @@ mod tests {
         "example/app",
     ];
 
-    /// The hosted-control-plane spec's "A flag missing": `--drive`
-    /// missing is a usage error naming it.
+    /// A flag missing: `--drive` missing is a usage error naming it.
     #[test]
     fn a_flag_missing() {
         let error = enroll(&[
@@ -260,8 +258,8 @@ mod tests {
         assert!(error.to_string().contains("--drive"), "{error}");
     }
 
-    /// The hosted-control-plane spec's "A token flag": `--token` is a
-    /// usage error naming it, and its words hold no token.
+    /// A token flag: `--token` is a usage error naming it, and its words
+    /// hold no token.
     #[test]
     fn a_token_flag() {
         let mut words = vec!["--token", TOKEN];

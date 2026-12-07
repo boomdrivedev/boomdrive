@@ -1,8 +1,9 @@
-//! The validators of each version the runner speaks (design Decisions 9
-//! and 10; core.42): built once for each version from its files alone, each under its `$id`, with every other
-//! address refused, so nothing is fetched. A check's words name the
-//! instance's path and the schema's, and never a value, since a value may
-//! be text the control plane must not hold (core.11).
+//! The validators of each version the runner speaks
+//! (each-stores-schema-is-closed-json-schema-one-folder-per-version):
+//! built once for each version from its files alone, each under its
+//! `$id`, with every other address refused, so nothing is fetched. A
+//! check's words name the instance's path and the schema's, and never a
+//! value, since a value may be text the control plane must not hold.
 
 use crate::protocol::Version;
 use jsonschema::{Draft, Registry, Resource, Retrieve, Uri, Validator};

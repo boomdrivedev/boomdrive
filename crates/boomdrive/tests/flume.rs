@@ -1,12 +1,13 @@
 //! Flume's command line against a stub `flume` written into each test's
-//! own temporary directory (design Decision 21): the argv it is given,
-//! its environment, the brief's file, and the reading of each answer by
-//! Flume's exit, over Flume 0.4.1's own answers (Task notes 3.1), and
-//! the runner named one more recipient, confirming a place's ends as
-//! that recipient (record 0030 as amended on 2026-11-09), a control
-//! plane's confirm of a reader's ends as Flume's confirm (core.56), and a
-//! control plane's hold of a place's waiting move as Flume's hold of it
-//! (core.59).
+//! own temporary directory: the argv it is given, its environment, the
+//! brief's file, and the reading of each answer by Flume's exit, over
+//! Flume 0.4.1's own answers; the runner named one more recipient,
+//! confirming a place's ends as that recipient
+//! (each-recipient-confirms-its-own-ends); a control plane's confirm of a
+//! reader's ends as Flume's confirm of exactly the keys it names, as the
+//! recipient it names; and a control plane's hold of a place's waiting
+//! move as Flume's hold of it, with the words and bound given
+//! (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
 
 use boomdrive::flume::{self, Act, Cli, Flume, LaunchArgs, Reply};
 use std::ffi::OsString;
@@ -108,7 +109,7 @@ impl Stub {
     }
 }
 
-/// A launch with every flag, as design Decision 9 names them.
+/// A launch with every flag the runner gives `flume launch`.
 fn every_flag(container_dir: &Path) -> LaunchArgs {
     LaunchArgs {
         container_dir: container_dir.to_path_buf(),
@@ -229,8 +230,8 @@ fn a_launch_naming_no_stream_priority_or_intent() {
     assert!(!stub.brief_dir().exists(), "a folder made for no brief");
 }
 
-/// The work-into-flume spec's "A host attached to one drive", at the
-/// command line: the launch names the drive it is given, after its name.
+/// A host attached to one drive, at the command line: the launch names
+/// the drive it is given, after its name.
 #[test]
 fn a_launch_naming_an_attached_drive() {
     let stub = Stub::new();
@@ -265,10 +266,9 @@ fn a_launch_naming_an_attached_drive() {
     );
 }
 
-/// The work-into-flume spec's "The runner is one more recipient", at the
-/// command line: a launch that names a recipient names the runner after
-/// it, and one that names none names no recipient, so Flume's default is
-/// its recipient (core.15, core.54; Task notes 2.1).
+/// The runner is one more recipient, at the command line: a launch that
+/// names a recipient names the runner after it, and one that names none
+/// names no recipient, so Flume's default is its recipient.
 #[test]
 fn the_runner_is_one_more_recipient() {
     let stub = Stub::new();
@@ -324,11 +324,10 @@ fn the_runner_is_one_more_recipient() {
     );
 }
 
-/// The work-into-flume spec's "A launch read through the runner alone", at
-/// the command line: a launch that names no recipient, of a control plane
-/// read through the runner, names the runner alone, so Flume takes it
-/// where no session or answerer stands behind its stream (core.54; record
-/// 0030 as amended on 2026-11-26).
+/// A launch read through the runner alone, at the command line: a launch
+/// that names no recipient, of a control plane read through the runner,
+/// names the runner alone, so Flume takes it where no session or answerer
+/// stands behind its stream.
 #[test]
 fn a_launch_read_through_the_runner_alone() {
     let stub = Stub::new();
@@ -367,8 +366,7 @@ fn a_launch_read_through_the_runner_alone() {
 
 /// A confirmation is one `flume confirm` naming the recipient, then each
 /// key in the order given after `--`, and no repository, as a confirm act
-/// does, its answer read by Flume's exit as every call's is (design
-/// Decisions 5 and 8; core.56).
+/// does, its answer read by Flume's exit as every call's is.
 #[test]
 fn a_confirmation_names_its_keys_and_its_recipient() {
     let stub = Stub::new();
@@ -520,7 +518,7 @@ fn a_confirms_argv() {
     };
     for act in [
         confirm("scratch/planner", &["K1", "K2"]),
-        // Neither the recipient nor a key is read as a flag (core.56).
+        // Neither the recipient nor a key is read as a flag.
         confirm("-x", &["--recipient=boomdrive", "K1"]),
     ] {
         let reply = cli.act("/places/P", &act).expect("flume answers");
@@ -552,7 +550,7 @@ fn a_confirms_argv() {
 
 /// Flume's relay of a place names it by its location after `relay`, a
 /// place `--json` passed as one argument, run with `FLUME_RECIPIENT`
-/// unset (record 0004 as amended on 2026-11-15; Flume's 221).
+/// unset.
 #[test]
 fn a_relays_argv() {
     assert_eq!(
@@ -593,7 +591,7 @@ fn a_holds_argv() {
     for act in [
         hold("the user sends it", 28800),
         // The words are never read as a flag, and a bound of 0 is passed
-        // as given (core.59).
+        // as given.
         hold("--stage code", 0),
     ] {
         let reply = cli.act("/places/P", &act).expect("flume answers");
@@ -638,7 +636,7 @@ fn status_and_one_places_status() {
         Ok(Reply::Given(one.clone()))
     );
     // A place whose repository the runner keeps no more, by its location
-    // alone (record 0021).
+    // alone.
     assert_eq!(cli.status_of(None, "/places/P"), Ok(Reply::Given(one)));
     assert_eq!(
         stub.calls(),

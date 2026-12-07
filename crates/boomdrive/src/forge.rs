@@ -1,27 +1,25 @@
-//! The Boomdrive App's tokens (record 0007 as amended on 2026-11-09 and
-//! 2026-11-11; core.28, core.33): on a host whose control plane does not
-//! hold the App, the runner mints a short-lived installation token for a
+//! The Boomdrive App's tokens: on a host whose control plane does not hold
+//! the App, the runner mints a short-lived installation token for a
 //! served repository from the App's key its configuration's `[forge]`
 //! names. A mint reads the key, signs a JWT with it, RS256, finds the
 //! App's installation on the repository and buys a token from it for that
 //! repository alone, by two calls to GitHub's API, each stopped at
-//! [`CALL_FOR`] (design Decision 2). GitHub's word that the App has no
-//! installation there is an answer of its own.
+//! [`CALL_FOR`]. GitHub's word that the App has no installation there is
+//! an answer of its own.
 //!
 //! A repository whose account names a control plane that holds the App
 //! takes its tokens from that plane: a [`Forge`] asks the plane's forge
 //! tokens for each of those repositories in place of minting, whatever
-//! `[forge]` names, and mints for every other (design Decision 8 of
-//! a-cloud-host-gets-its-github-tokens-from-the-cloud; records 0053 and
-//! 0054), keeping what it is given as it keeps what it mints.
+//! `[forge]` names, and mints for every other, keeping what it is given
+//! as it keeps what it mints.
 //!
 //! No token is kept but in a [`Forge`]'s memory, for the process that
 //! minted or asked it: nothing is written to a file, the data directory,
 //! the host's credential store or a log, and no refusal's words hold a
-//! token, the JWT or the key (core.4, core.35). The running runner holds
-//! one `Forge` across its passes, which keeps one token for each repository
-//! for its own git calls until [`RENEW_BEFORE`] its end, and the word that
-//! the App is not installed on one for as long (design Decision 3).
+//! token, the JWT or the key. The running runner holds one `Forge` across
+//! its passes, which keeps one token for each repository for its own git
+//! calls until [`RENEW_BEFORE`] its end, and the word that the App is not
+//! installed on one for as long.
 
 use crate::config::{Address, Config, ForgeApp};
 use crate::git::Credential;
@@ -46,7 +44,7 @@ pub const API: &str = "https://api.github.com";
 
 /// How long each of a mint's calls to GitHub's API may take, so a
 /// `boomdrive forge-token get` answers within the thirty seconds sluice
-/// gives a credential command (sluice record 0108), whatever GitHub does.
+/// gives a credential command, whatever GitHub does.
 pub const CALL_FOR: Duration = Duration::from_secs(10);
 
 /// How long before its end a kept token is minted again, as sluice's
@@ -68,7 +66,7 @@ const JWT_LIFE: i64 = 9 * 60;
 const ANSWER_LIMIT: u64 = 64 * 1024;
 
 /// An installation token for one repository, and its end. Its `Debug`
-/// names its end and never its secret (core.4).
+/// names its end and never its secret.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Token {
     secret: String,
@@ -101,8 +99,7 @@ impl fmt::Debug for Token {
 
 /// What a mint or an ask gives: a token, or the word that the App has no
 /// installation covering the repository, GitHub's or the control plane's,
-/// with words saying whose (design Decision 8 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// with words saying whose.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Minted {
     Token(Token),
@@ -110,8 +107,8 @@ pub enum Minted {
 }
 
 /// A mint refused: words saying why, which hold no token, JWT or key, and
-/// whether the host must fix its key before a mint can go (core.39's exit
-/// 2), or GitHub refused it or could not be reached (exit 1).
+/// whether the host must fix its key before a mint can go (exit 2), or
+/// GitHub refused it or could not be reached (exit 1).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Refused {
     pub words: String,
@@ -157,7 +154,7 @@ pub struct Forge {
 
 /// A control plane's forge tokens, which hold the App, and the repositories
 /// they are asked for: those of the accounts that name the plane, or every
-/// repository where none are named (records 0053 and 0054).
+/// repository where none are named.
 struct Asks {
     tokens: Box<dyn ForgeTokens>,
     repositories: Option<Vec<Address>>,
@@ -192,7 +189,7 @@ impl Forge {
 
     /// A forge whose mints call `github`: GitHub's API over HTTPS on a
     /// host, a test's GitHub otherwise. No configuration key, environment
-    /// variable or flag gives another (core.17).
+    /// variable or flag gives another.
     pub fn over(github: Box<dyn GitHubApi>) -> Forge {
         Forge {
             github,
@@ -206,9 +203,7 @@ impl Forge {
     /// asking the control plane's forge tokens for each repository of the
     /// accounts that name a plane that holds the App, or the words saying
     /// why they could not be opened, and minting every other from the
-    /// App's key `[forge]` names, calling GitHub's API (design Decisions 8
-    /// and 9 of a-cloud-host-gets-its-github-tokens-from-the-cloud; record
-    /// 0054).
+    /// App's key `[forge]` names, calling GitHub's API.
     pub fn of(config: &Config, file: &Path) -> Result<Forge, String> {
         match planes::forge_tokens(config, file) {
             Some((tokens, repositories)) => Ok(Forge::asking_for(tokens?, repositories)),
@@ -220,8 +215,7 @@ impl Forge {
     /// makes it, but where the control plane's forge tokens could not be
     /// opened, one whose every ask is refused with the open's words, so
     /// each fetch goes with no credential and a failed one's line names
-    /// them (design Decision 8 of
-    /// a-cloud-host-gets-its-github-tokens-from-the-cloud).
+    /// them.
     pub fn for_runner(config: &Config, file: &Path) -> Forge {
         Forge::of(config, file).unwrap_or_else(|words| {
             let mut forge = Forge::new();
@@ -234,8 +228,7 @@ impl Forge {
     }
 
     /// A forge asking `tokens`, a control plane's that holds the App, for
-    /// each token in place of minting, whatever `[forge]` names (design
-    /// Decision 8 of a-cloud-host-gets-its-github-tokens-from-the-cloud).
+    /// each token in place of minting, whatever `[forge]` names.
     pub fn asking(tokens: Box<dyn ForgeTokens>) -> Forge {
         Forge {
             asks: Some(Asks {
@@ -247,8 +240,7 @@ impl Forge {
     }
 
     /// A forge asking `tokens`, a control plane's that holds the App, for
-    /// the tokens of `repositories` alone, and minting every other's
-    /// (record 0054).
+    /// the tokens of `repositories` alone, and minting every other's.
     pub fn asking_for(tokens: Box<dyn ForgeTokens>, repositories: Vec<Address>) -> Forge {
         Forge {
             asks: Some(Asks {
@@ -276,11 +268,10 @@ impl Forge {
 
     /// What `boomdrive forge-token get` answers with for `address`: a
     /// token minted from the App `app`, or asked of the control plane,
-    /// afresh, and never one kept (design Decision 8 of
-    /// a-cloud-host-gets-its-github-tokens-from-the-cloud). A forge that
-    /// mints refuses, as the host's to fix, where `app` is none; a forge
-    /// that asks reads no `app`, and gives the control plane's answer, its
-    /// refusal's words the implementation's.
+    /// afresh, and never one kept. A forge that mints refuses, as the
+    /// host's to fix, where `app` is none; a forge that asks reads no
+    /// `app`, and gives the control plane's answer, its refusal's words the
+    /// implementation's.
     pub fn fresh(&self, app: Option<&ForgeApp>, address: &Address) -> Result<Minted, Refused> {
         match self.asks_for(address) {
             None => match app {
@@ -305,16 +296,14 @@ impl Forge {
     }
 
     /// What the runner's own call to `address` is given, the App `app`
-    /// where the configuration names one (design Decisions 3 and 5): for a
-    /// forge that mints, the host's own helpers where it names none; else
-    /// the token kept for `address` while it ends more than
-    /// [`RENEW_BEFORE`] from now, or one minted, or asked of the control
-    /// plane, and kept; no credential where the App is not installed
-    /// there, kept for [`NOT_INSTALLED_FOR`]; and no credential with the
-    /// refusal's words where a mint or an ask was refused, which is kept
-    /// not at all. An App other than the one held empties what is kept
-    /// first. A forge that asks reads no `app` (design Decision 8 of
-    /// a-cloud-host-gets-its-github-tokens-from-the-cloud).
+    /// where the configuration names one: for a forge that mints, the
+    /// host's own helpers where it names none; else the token kept for
+    /// `address` while it ends more than [`RENEW_BEFORE`] from now, or one
+    /// minted, or asked of the control plane, and kept; no credential where
+    /// the App is not installed there, kept for [`NOT_INSTALLED_FOR`]; and
+    /// no credential with the refusal's words where a mint or an ask was
+    /// refused, which is kept not at all. An App other than the one held
+    /// empties what is kept first. A forge that asks reads no `app`.
     pub fn credential(&self, app: Option<&ForgeApp>, address: &Address) -> Asked {
         let app = match (self.asks_for(address), app) {
             (Some(_), _) => None,
@@ -389,12 +378,12 @@ impl Forge {
         self.kept.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    /// Mints a token for `address` from the App `app`'s key (design
-    /// Decision 2): the key read and the JWT signed, then GitHub asked for
-    /// the App's installation on `address`, whose 404 gives
-    /// [`Minted::NotInstalled`], and a token bought from it for `address`
-    /// alone. Every other answer, and a call that could not be made or was
-    /// stopped at its limit, refuses the mint, naming the call.
+    /// Mints a token for `address` from the App `app`'s key: the key read
+    /// and the JWT signed, then GitHub asked for the App's installation on
+    /// `address`, whose 404 gives [`Minted::NotInstalled`], and a token
+    /// bought from it for `address` alone. Every other answer, and a call
+    /// that could not be made or was stopped at its limit, refuses the
+    /// mint, naming the call.
     pub fn mint(&self, app: &ForgeApp, address: &Address) -> Result<Minted, Refused> {
         if self.asks_for(address).is_some() {
             return Err(Refused::host(
@@ -645,7 +634,8 @@ mod tests {
     use std::path::{Path, PathBuf};
     use std::sync::OnceLock;
 
-    /// The tests' key, made once, since no key is committed (core.4).
+    /// The tests' key, made once, since no key is committed
+    /// (no-credential-in-the-repository).
     fn the_key() -> &'static RsaPrivateKey {
         static KEY: OnceLock<RsaPrivateKey> = OnceLock::new();
         KEY.get_or_init(|| {

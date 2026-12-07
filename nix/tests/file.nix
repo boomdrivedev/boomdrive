@@ -1,17 +1,16 @@
-# The service-modules spec's file (design Decisions 9 and 12; the change
-# each-repository-is-named-once-by-its-owner, design Decisions 1 and 2),
-# over options.nix evaluated alone: each of the spec's values renders the
-# text of its file under nix/tests/files, byte for byte, through
-# accounts.nix's `fileOf`; each drive's owners are turned into addresses; a
-# key named for a credential fails evaluation, naming its path; and a flat
-# `repositories` of before, the accounts in `settings`, a key in a drive
-# the module does not declare, an owner and a name that make no address, a
-# drive's name under two accounts, or an address kept twice, fails it too
-# (record 0028), and so does an account's crew state repository that is no
-# address (record 0032), and a drive's `cloud_id` of nothing
-# (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names). The App is named by `settings.forge`, its key file never
-# in the store and never a Nix path value (record 0007 as amended on
-# 2026-11-11).
+# The runner's file, over options.nix evaluated alone: each of
+# settings.nix's three values renders the text of its file under
+# nix/tests/files, byte for byte, through accounts.nix's `fileOf`; each
+# drive's owners are turned into addresses; a key named for a credential
+# fails evaluation, naming its path; and a flat `repositories` of before,
+# the accounts in `settings`, a key in a drive the module does not
+# declare, an owner and a name that make no address, a drive's name under
+# two accounts, or an address kept twice, fails it too, and so does an
+# account's crew state repository that is no address, and a drive's
+# `cloud_id` of nothing
+# (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names). The App
+# is named by `settings.forge`, its key file never in the store and never
+# a Nix path value.
 t:
 let
   inherit (t) lib;

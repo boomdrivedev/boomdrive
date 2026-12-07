@@ -1,22 +1,21 @@
 # What the Boomdrive module gives Flume's own module of each drive of this
-# host (the change each-repository-is-named-once-by-its-owner, design
-# Decisions 3 to 6; record 0028): with the runner enabled, the drive's
-# stream, `services.flume.settings.streams.<stream>`, its room, its
-# priority where the drive sets one, and the agents each label is `owed`
-# (flume record 0063); and each
+# host: with the runner enabled, the drive's stream,
+# `services.flume.settings.streams.<stream>`, its room, its priority where
+# the drive sets one, and the agents each label is `owed`; and each
 # address the drive keeps, `services.flume.settings.repos."<owner>/<name>"`,
-# the drive's stream, by its address and never a folder (flume record
-# 0055). A drive of this host names no `machine`, or names
-# services.crew.host; one of another host gives Flume nothing. Each value
-# is given by `lib.mkDefault`, so a host's own value in
-# services.flume.settings wins, and a key of a stream the module does not
-# give, set there, sits beside the module's; where no drive of this host is
-# named, Flume is given no `streams` and no `repos` at all. Nothing else:
-# the module writes no file of Flume's, which Flume's own module renders
-# from its `settings` (core.18, core.46), and a drive's stream is never a
-# key of the runner's file (core.5). A drive's label that names `reserve`,
-# Flume's word before `owed`, fails evaluation, naming `owed`, whether or
-# not the runner is on.
+# the drive's stream, by its address and never a folder. A drive of this
+# host names no `machine`, or names services.crew.host; one of another
+# host gives Flume nothing. Each value is given by `lib.mkDefault`, so a
+# host's own value in services.flume.settings wins, and a key of a stream
+# the module does not give, set there, sits beside the module's; where no
+# drive of this host is named, Flume is given no `streams` and no `repos`
+# at all (the-module-gives-each-tool-the-settings-the-set-knows). Nothing
+# else: the module writes no file of Flume's, which Flume's own module
+# renders from its `settings`
+# (each-tools-module-writes-its-own-file-from-one-option-per-key), and a
+# drive's stream is never a key of the runner's file. A drive's label that
+# names `reserve`, Flume's word before `owed`, fails evaluation, naming
+# `owed`, whether or not the runner is on.
 {
   config,
   lib,
@@ -29,7 +28,7 @@ let
   drives = drivesOf cfg.accounts;
 
   # This host, as crew names it, whether or not crew is on; null where it
-  # is not set (design Decision 5).
+  # is not set.
   host = if options.services.crew.host.isDefined then config.services.crew.host else null;
 
   # The drives of this host: those that name no machine, or this one. A
@@ -40,8 +39,7 @@ let
   # The drives that name a machine where this host has no name to compare.
   unplaced = lib.filter (drive: drive.machine != null && host == null) drives;
 
-  # Each stream given by more than one drive of this host, by its drives
-  # (design Decision 6).
+  # Each stream given by more than one drive of this host, by its drives.
   streamsTwice = lib.filterAttrs (_: given: lib.length given > 1) (
     lib.mapAttrs (_: map (drive: drive.name)) (lib.groupBy (drive: drive.stream.name) here)
   );
@@ -68,8 +66,7 @@ let
   ) drives;
 
   # Each address a drive keeps, as Flume's `[repos."<owner>/<name>"]` names
-  # it, given the drive's stream: by its address, never a folder (flume
-  # record 0055).
+  # it, given the drive's stream: by its address, never a folder.
   reposOf =
     { stream, addresses, ... }:
     lib.genAttrs addresses (_: {

@@ -1,7 +1,7 @@
-//! Every type that passes over the interface round-trips as JSON (design
-//! Decision 2), so the runner's report file and a hosted control plane's
-//! messages carry each value unchanged. A terminal, and so a pull's
-//! answer, holds a link, which is a channel and no value.
+//! Every type that passes over the interface round-trips as JSON, so the
+//! runner's report file and a hosted control plane's messages carry each
+//! value unchanged. A terminal, and so a pull's answer, holds a link,
+//! which is a channel and no value.
 
 use boomdrive_control::*;
 use serde::de::DeserializeOwned;
@@ -192,7 +192,8 @@ fn an_act_of_each_sort() {
             what,
         }));
     }
-    // A land is the word `land`, holding nothing more (core.53).
+    // A land is the word `land`, holding nothing more
+    // (a-land-is-flumes-retry-of-the-places-submission).
     let land = Act {
         id: Id::new("home/2"),
         launch: Id::new("home/1"),
@@ -204,8 +205,7 @@ fn an_act_of_each_sort() {
         serde_json::json!({"id": "home/2", "launch": "home/1", "lease": 3, "what": "land"}),
     );
     // A confirm holds its recipient and its keys, in the order it was
-    // given them (the control-plane-interface spec's "A confirm's form";
-    // core.56).
+    // given them.
     let confirm = Act {
         what: confirm(),
         ..land.clone()
@@ -225,8 +225,7 @@ fn an_act_of_each_sort() {
             }},
         }),
     );
-    // A hold holds its words and its bound in whole seconds (the
-    // control-plane-interface spec's "A hold's form"; core.59).
+    // A hold holds its words and its bound in whole seconds.
     let hold = Act {
         what: hold(),
         ..land
@@ -424,9 +423,8 @@ fn a_report_from_before_reads() {
     round_trip(&read);
 }
 
-/// The control-plane-interface spec's "A report written with unleased
-/// places": the share's unleased places are the pass's own, and the
-/// written report holds none of them (record 0054; core.35).
+/// A report written with unleased places: the share's unleased places are
+/// the pass's own, and the written report holds none of them.
 #[test]
 fn a_report_written_holds_no_unleased_place() {
     let mut report = Report::default();

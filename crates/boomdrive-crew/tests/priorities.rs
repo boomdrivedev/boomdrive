@@ -1,7 +1,6 @@
 //! A priority given only while it is its launch's newest, or while the
-//! runner holds it (record 0002 as amended on 2026-11-16; the change
-//! the-pull-gives-only-a-launchs-newest-priority). Each test runs over one
-//! bare state repository, `host-a` its host.
+//! runner holds it. Each test runs over one bare state repository,
+//! `host-a` its host.
 
 mod common;
 
@@ -85,9 +84,9 @@ fn set(pulled: &boomdrive_control::Pulled, id: &str) -> i64 {
     }
 }
 
-/// The crew-control-plane spec's "Moot priorities the runner does not
-/// hold": of launch 12's three priorities, only the newest is given, and
-/// launch 13's one priority beside it.
+/// Moot priorities the runner does not hold: of launch 12's three
+/// priorities, only the newest is given, and launch 13's one priority
+/// beside it.
 #[test]
 fn moot_priorities_the_runner_does_not_hold() {
     let state = State::new();
@@ -176,8 +175,8 @@ fn moot_priorities_naming_no_host() {
     assert_eq!(set(&pulled, "home/22"), 5);
 }
 
-/// The brief's case: a launch whose priority crew appended at every
-/// start or reorder, hundreds of times, is given its newest alone.
+/// A launch whose priority crew appended at every start or reorder,
+/// hundreds of times, is given its newest alone.
 #[test]
 fn a_launch_reordered_many_times_is_given_its_newest_priority_alone() {
     let state = State::new();

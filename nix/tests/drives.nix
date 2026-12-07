@@ -1,10 +1,9 @@
-# The service-modules spec's cases on each drive's stream in Flume's own
-# module (the change each-repository-is-named-once-by-its-owner, design
-# Decisions 3 to 6): what the Boomdrive module gives Flume's settings of
-# each drive of this host, read from the system's
-# `config.services.flume.settings`, whose keys the module does not give
-# read null. Each case runs on nix-darwin and on NixOS, unless it names a
-# platform.
+# The cases on each drive's stream in Flume's own module
+# (the-module-gives-each-tool-the-settings-the-set-knows): what the
+# Boomdrive module gives Flume's settings of each drive of this host,
+# read from the system's `config.services.flume.settings`, whose keys the
+# module does not give read null. Each case runs on nix-darwin and on
+# NixOS, unless it names a platform.
 t:
 let
   inherit (t) lib outputs;
@@ -321,8 +320,8 @@ let
     in
     t.expect names "no ${platform} failure names the stream home and the drives home and garden: ${toString failures}";
 
-  # A label's share by Flume's word before `owed` (flume record 0063),
-  # with the runner on and with it off.
+  # A label's share by Flume's word from before `owed`, `reserve`, with
+  # the runner on and with it off.
   oldWord =
     platform:
     { system, off }:
@@ -357,7 +356,7 @@ let
         }
       ];
 
-  # A stream of no agents, which Flume reads from 1 (flume record 0063).
+  # A stream of no agents, which Flume reads from 1.
   noAgents =
     platform:
     { system, ... }:

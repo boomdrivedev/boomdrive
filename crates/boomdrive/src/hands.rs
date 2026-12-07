@@ -1,22 +1,21 @@
 //! The threads a part carries its wants' commands on, and the channel
-//! their answers come back over (record 0002 as amended on 2026-11-19;
-//! core.50). A launch, an act on a place, a preview and a release each run
-//! their tool's command on a thread of their own as soon as the pass gives
-//! it one, so no want waits on another want's command; each thread sends
-//! its answer back to its part over one channel the moment its command
-//! returns, and wakes the part. The part alone reads the report, answers
-//! the control plane and says each line: a thread runs a command and
-//! judges nothing of its answer (core.1). Where the part reads a drop
-//! refused as its agent not quiet, it starts one more job for the same
-//! act, [`Job::ForcedDrop`], which waits on the runner's [`Pause`] and
-//! then asks Flume again, forced (the work-into-flume spec's "A drop Flume
-//! refuses as its agent not quiet is asked again, forced, after a set
-//! wait").
+//! their answers come back over. A launch, an act on a place, a preview
+//! and a release each run their tool's command on a thread of their own
+//! as soon as the pass gives it one, so no want waits on another want's
+//! command; each thread sends its answer back to its part over one channel
+//! the moment its command returns, and wakes the part. The part alone
+//! reads the report, answers the control plane and says each line: a
+//! thread runs a command and judges nothing of its answer. Where the part
+//! reads a drop refused as its agent not quiet, it starts one more job for
+//! the same act, [`Job::ForcedDrop`], which waits on the runner's
+//! [`Pause`] and then asks Flume again, forced
+//! (a-drop-refused-as-not-quiet-is-asked-again-forced-after-a-wait).
 //!
 //! What a part has in flight is kept across its passes in [`Underway`],
 //! so a want being carried is never taken again from a later pull
-//! (core.10), and the part's next send carries each answer once it is
-//! made, waiting on no command and on no pass's end.
+//! (each-leased-event-names-its-lease-and-each-act-runs-once), and the
+//! part's next send carries each answer once it is made, waiting on no
+//! command and on no pass's end.
 
 use crate::config::Address;
 use crate::facts;
@@ -42,8 +41,8 @@ pub type Pause<'a> = &'a (dyn Fn(Duration) -> bool + Sync);
 pub enum Job {
     /// `flume launch`, in the clone at `container`, under the clone's lock
     /// held shared where `address` names its repository, so it waits for
-    /// that repository's keep alone (record 0026; core.14), and only where
-    /// the clone is still there once the lock is held.
+    /// that repository's keep alone, and only where the clone is still
+    /// there once the lock is held.
     Launch {
         args: Box<LaunchArgs>,
         briefs: PathBuf,
@@ -53,8 +52,9 @@ pub enum Job {
     /// Flume's own command for an act on the place at `place`, its entry
     /// `listed` where the pass's listing holds it. A place the listing does
     /// not hold is first asked of Flume's status, whose refusal is the
-    /// act's answer (core.51); a confirm naming a key that is the delivery
-    /// of no end of the place runs nothing (core.56).
+    /// act's answer (flume-refuses-an-act-on-a-place-it-does-not-hold); a
+    /// confirm naming a key that is the delivery of no end of the place
+    /// runs nothing.
     Act {
         place: String,
         listed: Option<Value>,
@@ -185,7 +185,7 @@ fn run(flume: &dyn Flume, sluice: &dyn Sluice, locks: &Locks, pause: Pause, job:
 }
 
 /// Carries out `what` on the place at `place`, its entry `listed` where
-/// the pass's listing held it (core.51, core.56).
+/// the pass's listing held it.
 fn act(flume: &dyn Flume, place: &str, listed: Option<Value>, what: &ActSort) -> ActRan {
     let entry = match listed {
         Some(entry) => Some(entry),
@@ -219,14 +219,15 @@ pub fn flume_act(what: &ActSort) -> flume::Act {
             submission: *submission,
         },
         // A land is Flume's retry of the submission, naming no stage and
-        // no words, whatever the launch's kind (core.53).
+        // no words, whatever the launch's kind
+        // (a-land-is-flumes-retry-of-the-places-submission).
         ActSort::Land => flume::Act::Retry {
             stage: None,
             words: None,
             submission: true,
         },
         // A confirm is Flume's confirm of exactly the keys it names, in
-        // its order, as the recipient it names (core.56).
+        // its order, as the recipient it names.
         ActSort::Confirm {
             recipient,
             deliveries,
@@ -235,7 +236,8 @@ pub fn flume_act(what: &ActSort) -> flume::Act {
             keys: deliveries.clone(),
         },
         // A hold is Flume's hold of the move the place waits on its caller
-        // for, with exactly the words and the bound it names (core.59).
+        // for, with exactly the words and the bound it names
+        // (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
         ActSort::Hold {
             words,
             bound_interval,
@@ -303,14 +305,14 @@ impl Flight {
 
 /// What a part carries across its passes: its hands, the answers coming
 /// back, each want in flight, and what the last pass read, so a part takes
-/// answers between its passes (record 0002 as amended on 2026-11-19).
+/// answers between its passes.
 pub struct Underway<'h> {
     hands: &'h dyn Hands,
     answers: Receiver<Done>,
     flights: RefCell<BTreeMap<Id, Flight>>,
     next: Cell<u64>,
     /// What the control plane let go or refused while a command of it, or
-    /// of an act on it, ran: its answer is not reported (core.10).
+    /// of an act on it, ran: its answer is not reported.
     gone: RefCell<BTreeSet<Id>>,
     /// Each want started since the part's pass began: one whose command
     /// returned with no answer, its tool not run, waits for the next pass.

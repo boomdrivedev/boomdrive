@@ -1,5 +1,5 @@
 //! flume host, Flume's resident, as the runner asks it: by its socket and
-//! never by a command (residents-ask-each-other-by-socket; core.13). While
+//! never by a command (residents-ask-each-other-by-socket). While
 //! the runner carries a control plane's parts it holds one subscription,
 //! `{"ask":"subscribe","repositories":[…]}`, naming the folder of each
 //! clone the passes read, and keeps the latest document, which each pass
@@ -17,15 +17,15 @@
 //! `~/.local/state/flume`, resolved. Each line is one JSON object: the
 //! runner says `{"hello":"boomdrive/<version>"}`, takes flume host's answer
 //! only where it names [`PROTOCOL`], 4, that of flume host at the least
-//! Flume, 0.45.0, then asks. Each `{"document":…}` holds
-//! what `flume --json status` prints, and the runner keeps its bytes as
-//! flume host sent them (core.11, core.27). A refusal in the document is
-//! Flume's refusal, as the command's exit 1 was.
+//! Flume, 0.45.0, then asks. Each `{"document":…}` holds what
+//! `flume --json status` prints, and the runner keeps its bytes as flume
+//! host sent them. A refusal in the document is Flume's refusal, as the
+//! command's exit 1 was.
 //!
 //! Where no flume host answers, Flume's status is unread, and the runner
 //! tries again on a bounded backoff, saying one line when flume host stops
-//! answering and one when it answers again (core.22, core.23). It starts
-//! no flume host, which is the host's service manager's
+//! answering and one when it answers again. It starts no flume host,
+//! which is the host's service manager's
 //! (the-service-manager-starts-each-resident).
 
 use crate::flume::{Act, Cli, Flume, LaunchArgs, Reply, Unrun};
@@ -48,9 +48,7 @@ pub const USER_SCRATCH: &str = "FLUME_USER_SCRATCH";
 /// the least Flume, [`crate::flume::LEAST`], 0.45.0, whose `status`,
 /// `subscribe` and `repositories` asks are those the runner asks; flume
 /// 0.45.0 added the `repositories` ask to protocol 4, changing no answer
-/// of the others (the change
-/// the-runner-links-drives-and-gives-flume-their-repositories, design
-/// Decision 5).
+/// of the others.
 pub const PROTOCOL: u64 = 4;
 
 /// How long the runner waits for flume host to answer its hello.
@@ -65,8 +63,7 @@ const FIRST_WAIT: Duration = Duration::from_secs(10);
 /// How often the subscription's thread looks whether the runner stopped.
 const TICK: Duration = Duration::from_millis(200);
 
-/// The subscription's first wait before it tries again, and its longest
-/// (core.22).
+/// The subscription's first wait before it tries again, and its longest.
 const BACKOFF_FIRST: Duration = Duration::from_secs(1);
 const BACKOFF_MOST: Duration = Duration::from_secs(60);
 
@@ -345,8 +342,8 @@ pub fn status(socket: &Path, repositories: &[String]) -> Result<Reply, Unrun> {
     connection.document(&line).map_err(Unrun)
 }
 
-/// The ask that gives flume host `drives`, as flume's `drive-repositories`
-/// spec gives it at Flume 0.45.0:
+/// The ask that gives flume host `drives`, as flume host takes it from
+/// Flume 0.45.0:
 /// `{"ask":"repositories","drives":{<drive id>:[<owner>/<name>, ...]}}`,
 /// each drive in order, naming none where `drives` is empty.
 pub fn repositories(drives: &[GivenDrive]) -> serde_json::Value {
@@ -375,9 +372,8 @@ struct Taken {
 /// connection of its own: the hello, [`repositories`], flume host's
 /// answer, and the close, each wait bounded as a status ask's. Taken where
 /// flume host answers `{"taken":true}`; else why, flume host's own words
-/// where it answers `{"error":…}` (the change
-/// the-runner-links-drives-and-gives-flume-their-repositories, design
-/// Decisions 4 and 5).
+/// where it answers `{"error":…}`
+/// (the-runner-gives-flume-host-each-drives-repositories-by-one-ask).
 pub fn give(socket: &Path, drives: &[GivenDrive]) -> Result<(), String> {
     let mut connection = Connection::open(socket)?;
     connection.send(&repositories(drives))?;
@@ -514,9 +510,9 @@ impl Subscription {
     /// folders makes it ask again at once, naming them; a subscription
     /// that ends, or cannot be made, is tried again on a bounded backoff.
     /// It says one line when flume host stops answering and one when it
-    /// answers again (core.22, core.23). Each wait between its tries, and
-    /// its wait for a first read to name folders, is `pause`'s, which
-    /// the runner gives on its edge and ends at its stop
+    /// answers again. Each wait between its tries, and its wait for a
+    /// first read to name folders, is `pause`'s, which the runner gives on
+    /// its edge and ends at its stop
     /// (a-residents-core-stays-synchronous-behind-a-tokio-edge).
     pub fn hold(
         &self,
@@ -596,7 +592,7 @@ impl Subscription {
 }
 
 /// `wait`, give or take a quarter, so runners started together do not try
-/// again together (core.22).
+/// again together.
 fn jittered(wait: Duration) -> Duration {
     let nanos = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -615,8 +611,7 @@ pub enum Source<'a> {
 }
 
 /// Flume as the running runner reaches it: its status from flume host's
-/// socket, and every command of Flume's by its command line (the change
-/// the-runner-hears-flume-by-subscription, Decision 6).
+/// socket, and every command of Flume's by its command line.
 pub struct Resident<'a> {
     pub cli: &'a Cli,
     pub source: Source<'a>,
@@ -657,10 +652,10 @@ mod tests {
     /// runner's edge: with the edge's clock paused, it tries no second
     /// time, however long it waits in real time, and once the clock moves
     /// past the backoff it tries again; it says flume host does not
-    /// answer once, and ends at the runner's stop (core.22, core.23;
-    /// the-runtime-flavour-is-chosen-in-main-and-tests-pause-tokios-
-    /// clock). Its socket's path holds nothing at the first try and a
-    /// file that is no socket at the second, so each try's words differ.
+    /// answer once, and ends at the runner's stop
+    /// (the-runtime-flavour-is-chosen-in-main-and-tests-pause-tokios-clock).
+    /// Its socket's path holds nothing at the first try and a file that is
+    /// no socket at the second, so each try's words differ.
     #[test]
     fn a_subscription_waits_its_backoff_on_the_edge() {
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -723,7 +718,8 @@ mod tests {
         move |name| map.get(name).cloned()
     }
 
-    /// The running spec's "The socket of a scratch home".
+    /// The socket of a scratch home: in `$FLUME_USER_SCRATCH`, named by
+    /// the key of flume's state folder.
     #[test]
     fn the_socket_of_a_scratch_home() {
         let dir = tempfile::tempdir().unwrap();
@@ -755,7 +751,8 @@ mod tests {
         assert_eq!(key(Path::new("/a")), "2256c6ac80");
     }
 
-    /// The running spec's "A refusal in the document".
+    /// A refusal in the document is Flume's refusal; any other document is
+    /// given as flume host sent it.
     #[test]
     fn a_refusal_in_the_document() {
         assert_eq!(

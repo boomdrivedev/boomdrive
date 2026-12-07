@@ -55,9 +55,9 @@ let
     eval "$(${proto}/bin/proto activate bash --export --no-bin --config-mode upwards 2>/dev/null)"
   '';
 
-  # git, which boomdrive:test runs (design 11): nixpkgs' build, pinned by
-  # devenv.lock and asserted to be this version where it goes on PATH. Bump
-  # the version with the lock.
+  # git, which boomdrive:test runs: nixpkgs' build, pinned by devenv.lock
+  # and asserted to be this version where it goes on PATH. Bump the version
+  # with the lock.
   gitVersion = "2.55.0";
 
   # gh, which site-address/scripts/apply.sh reads the user's GitHub token
@@ -66,15 +66,15 @@ let
   ghVersion = "2.100.0";
 
   # recutils, whose recfix weir-branch runs on every record file it writes,
-  # and so boomdrive-crew:test runs (design Decision 21): nixpkgs' build,
-  # pinned by devenv.lock and asserted to be this version as git is.
+  # and so boomdrive-crew:test runs: nixpkgs' build, pinned by devenv.lock
+  # and asserted to be this version as git is.
   recutilsVersion = "1.9";
 
-  # The nix project's tools (record 0020, design Decision 14): the nix its
-  # type check and test evaluate with, nixfmt its format runs, and statix,
-  # deadnix and actionlint its lint runs. nixpkgs' builds, pinned by
-  # devenv.lock and asserted to be these versions as git is. treefmt.nix's
-  # nixfmt and deadnix are the same packages.
+  # The nix project's tools: the nix its type check and test evaluate
+  # with, nixfmt its format runs, and statix, deadnix and actionlint its
+  # lint runs. nixpkgs' builds, pinned by devenv.lock and asserted to be
+  # these versions as git is. treefmt.nix's nixfmt and deadnix are the same
+  # packages.
   nixVersion = "2.34.8";
   nixfmtVersion = "1.5.0";
   statixVersion = "0.5.8-unstable-2026-07-17";
@@ -83,41 +83,40 @@ let
 
   # cargo-nextest, which runs each crate's test task: each test in a
   # process of its own, so the gate finds a child a test leaves running
-  # (each-tools-tests-run-under-cargo-nextest; a-leaked-child-fails-its-
-  # test). nixpkgs' build, pinned by devenv.lock and asserted to be this
-  # version, the one sluice's tree pins, so every host that runs the gate
-  # runs the same (core.8).
+  # (each-tools-tests-run-under-cargo-nextest;
+  # a-leaked-child-fails-its-test). nixpkgs' build, pinned by devenv.lock
+  # and asserted to be this version, the one sluice's tree pins, so every
+  # host that runs the gate runs the same (tools-at-their-pinned-versions).
   nextestVersion = "0.9.143";
 
-  # The site's tools (record 0038, design Decision 5): bun, which installs
-  # its packages and runs Astro, and Node.js, which runs Astro's bin under
-  # bun, nixpkgs' builds pinned by devenv.lock and asserted to be these
-  # versions as git is; and Biome, which formats the site's TypeScript,
-  # JavaScript and CSS through treefmt.nix, whose Biome is the same
-  # package (core.7).
+  # The site's tools: bun, which installs its packages and runs Astro, and
+  # Node.js, which runs Astro's bin under bun, nixpkgs' builds pinned by
+  # devenv.lock and asserted to be these versions as git is; and Biome,
+  # which formats the site's TypeScript, JavaScript and CSS through
+  # treefmt.nix, whose Biome is the same package
+  # (each-tracked-file-has-a-formatter).
   bunVersion = "1.4.2";
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
 
   # flock, which nix:test's case of the places' compiler cache server's
   # refresh, nix/tests/caches-refresh.sh, takes the places' lock with, as
-  # the refresh and rustc's wrapper of the set's logins do (Decision 2 of
-  # the change the-places-cache-server-sees-the-queues-writes): nixpkgs'
+  # the refresh and rustc's wrapper of the set's logins do: nixpkgs'
   # build, pinned by devenv.lock and asserted to be this version as git
   # is.
   flockVersion = "0.4.0";
 
   # clang-format, which treefmt.nix runs over the launcher's menu,
-  # nix/packages/launcher.m, the tree's one Objective-C file (design
-  # Decision 6 of the change each-drive-opens-from-the-launcher):
-  # nixpkgs' clang-tools, pinned by devenv.lock and asserted to be this
-  # version as git is. treefmt.nix's clang-format is the same package.
+  # nix/packages/launcher.m, the tree's one Objective-C file: nixpkgs'
+  # clang-tools, pinned by devenv.lock and asserted to be this version as
+  # git is. treefmt.nix's clang-format is the same package.
   clangFormatVersion = "21.1.8";
 
-  # Vale, which the shell's prose runs over the site's words (site.4),
-  # from its own release, as boomdrive-web's shell took it: nixpkgs trails
-  # it (3.17.1 against 3.24.0). Bump the version and the four hashes from
-  # the release's checksums file.
+  # Vale, which the shell's prose runs over the site's words
+  # (the-glossary-is-the-sites-one-vocabulary), from its own release, as
+  # boomdrive-web's shell took it: nixpkgs trails it (3.17.1 against
+  # 3.24.0). Bump the version and the four hashes from the release's
+  # checksums file.
   valeVersion = "3.24.0";
   valeAssets = {
     aarch64-darwin = {
@@ -161,9 +160,10 @@ let
   # scripts a Mac runs by /bin/sh with: nix/modules/activate.sh, which the
   # nix-darwin module's activation runs as `/bin/sh activate.sh`, and
   # nix/packages/launcher.sh, the launcher's script, run by its `#!/bin/sh`
-  # (record 0020 as amended on 2026-11-15). Built from GNU's release of the
-  # version Apple's /bin/sh reports, since nixpkgs carries no bash 3 and a
-  # Linux host that runs the gate has no such /bin/sh of its own (core.8).
+  # (the-gate-reads-each-mac-script-with-macos-bin-sh). Built from GNU's
+  # release of the version Apple's /bin/sh reports, since nixpkgs carries
+  # no bash 3 and a Linux host that runs the gate has no such /bin/sh of
+  # its own (tools-at-their-pinned-versions).
   # Its parser is made again from parse.y by bison, since the release's
   # y.tab.c predates its patches, and its C, of 2006, is compiled as C89
   # with the warnings today's compilers make errors let pass. Given to
@@ -198,24 +198,24 @@ let
   };
 
   # The flake's inputs as flake.lock locks them, fetched by this shell
-  # outside the gate's sandbox (design Decision 14).
+  # outside the gate's sandbox.
   flakeInputs = import ./nix/inputs.nix { };
 
-  # The release's tools (record 0024, core.48): git-cliff, which makes the
-  # next version and its notes, and convco, which root:commits holds each
-  # commit to the convention with. The flake's nixpkgs' builds, the ones
-  # the workflow release runs as `nix shell --inputs-from .
-  # nixpkgs#git-cliff`, so the gate, release-preview and the release run
-  # one git-cliff. Pinned by flake.lock and asserted to be these versions
-  # as git is.
+  # The release's tools
+  # (boomdrives-version-is-git-cliffs-from-its-conventional-commits):
+  # git-cliff, which makes the next version and its notes, and convco,
+  # which root:commits holds each commit to the convention with. The
+  # flake's nixpkgs' builds, the ones the workflow release runs as
+  # `nix shell --inputs-from . nixpkgs#git-cliff`, so the gate,
+  # release-preview and the release run one git-cliff. Pinned by flake.lock
+  # and asserted to be these versions as git is.
   gitCliffVersion = "2.14.2";
   convcoVersion = "0.7.2";
   # jq, with which `release.sh notes` adds the set's versions to
   # git-cliff's context, for root:releases, release-preview and the
   # workflow release, which runs it as `nix shell --inputs-from .
   # nixpkgs#jq`: the flake's nixpkgs' build, so the three run one jq
-  # (tools-at-their-pinned-versions; design Decision 7 of the change
-  # a-set-release-names-each-tools-version).
+  # (tools-at-their-pinned-versions).
   jqVersion = "1.8.2";
   flakePkgs = flakeInputs.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
@@ -233,26 +233,27 @@ let
     in
     outputs;
 
-  # The set the runner's tests prove (record 0020, core.45, design
-  # Decision 6): the flake's own packages for this shell's system, so they
-  # are the paths the family's cache holds.
+  # The set the runner's tests prove
+  # (the-gate-proves-the-flakes-set-with-its-own-binaries): the flake's own
+  # packages for this shell's system, so they are the paths the family's
+  # cache holds.
   set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
 
   # The set's versions for this shell's system, the flake's lib.versions,
   # as `nix eval --json` prints them, which release-preview gives
-  # `release.sh notes` (design Decision 6 of the change
-  # a-set-release-names-each-tools-version).
+  # `release.sh notes`.
   setVersions = pkgs.writeText "boomdrive-set-versions.json" (
     builtins.toJSON setOutputs.lib.versions.${pkgs.stdenv.hostPlatform.system}
   );
 
   # The packages site/bun.lock locks, as bun's install cache holds them,
   # fetched by this shell outside the gate's sandbox, from which
-  # site:install installs with no network (design Decision 4). flume's
-  # function at the set's flume tag, flake.lock's input `flume`, which owns
-  # how a site's packages reach a sandboxed gate (flume's record 0059); a
-  # tag that changes its arguments fails this shell's evaluation in the
-  # change that moves it (core.45).
+  # site:install installs with no network. flume's function at the set's
+  # flume tag, flake.lock's input `flume`, which owns how a site's packages
+  # reach a sandboxed gate (flumes-site-installs-its-packages-with-no-network);
+  # a tag that changes its arguments fails this shell's evaluation in the
+  # change that moves it
+  # (the-gate-proves-the-flakes-set-with-its-own-binaries).
   sitePackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
     inherit pkgs lib;
     lock = ./site/bun.lock;
@@ -338,7 +339,7 @@ in
   # the boomdrive:proto:install task on entering the shell and activated by
   # enterShell. git, gh, recutils, OpenSpec, the nix project's tools, the
   # release's, the site's and clang-format are the releases pinned above,
-  # never the host's (core.8).
+  # never the host's (tools-at-their-pinned-versions).
   packages = [
     # Allium's checker (models:typecheck).
     allium
@@ -418,8 +419,7 @@ in
 
   # The flake's inputs as flake.lock locks them, fetched by this shell
   # outside the gate's sandbox and given to the nix project's checks by
-  # their store paths, which they read with no network and no nix daemon
-  # (design Decision 14).
+  # their store paths, which they read with no network and no nix daemon.
   env.BOOMDRIVE_FLAKE_INPUTS = builtins.toJSON flakeInputs.paths;
 
   # The site's packages, given to site:install by their store path
@@ -445,11 +445,11 @@ in
 
   # The set's Flume and sluice, given to the runner's tests by their paths
   # (crates/boomdrive/tests/family.rs) and on no PATH, so a shell's `sluice
-  # exec` still runs the host's sluice (design Decision 6). The shell
-  # substitutes them from the family's cache where the host's nix trusts
-  # it, and builds them where it does not. It pushes nothing: the cache's
-  # workflow alone pushes (core.47), until the user rules on devenv's own
-  # push (design, The user's to rule on).
+  # exec` still runs the host's sluice. The shell substitutes them from the
+  # family's cache where the host's nix trusts it, and builds them where it
+  # does not. It pushes nothing: the cache's workflow alone pushes
+  # (the-set-reaches-a-host-from-the-familys-cache), until the user rules
+  # on devenv's own push.
   env.BOOMDRIVE_SET_FLUME = lib.getExe set.flume;
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
 
@@ -461,19 +461,18 @@ in
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;
   cachix.pull = [ "boomdrive" ];
 
-  # Claude Code's project files (record 0022): .mcp.json from the servers
-  # below and .claude/settings.json, each a regular file devenv copies out
-  # of the store at every entry to the shell and git ignores. Never a link
-  # into the store: Claude Code watches a project's settings by their real
-  # path, so a link had every session watching all of /nix/store and
-  # reading it again at every change to the store, which on 2026-11-11 held
-  # a host's store behind its sessions and hung every program from it
-  # (record 0022 as amended that day). The servers are hosted, need no
-  # sign-in and start no process on the host: devenv's, which searches
-  # packages and devenv's options, named here because a list of the
-  # repository's own replaces devenv's default; and Astro's documentation,
-  # astro-docs, for the Astro release site/package.json pins (records
-  # 0022, 0025 and 0041; design Decision 14). Every server named is
+  # Claude Code's project files (boomdrives-devenv-declares-its-mcp-servers):
+  # .mcp.json from the servers below and .claude/settings.json, each a
+  # regular file devenv copies out of the store at every entry to the shell
+  # and git ignores. Never a link into the store: Claude Code watches a
+  # project's settings by their real path, so a link had every session
+  # watching all of /nix/store and reading it again at every change to the
+  # store, which on 2026-11-11 held a host's store behind its sessions and
+  # hung every program from it. The servers are hosted, need no sign-in and
+  # start no process on the host: devenv's, which searches packages and
+  # devenv's options, named here because a list of the repository's own
+  # replaces devenv's default; and Astro's documentation, astro-docs, for
+  # the Astro release site/package.json pins. Every server named is
   # approved by name in the settings, so a session in a trusted folder, a
   # place among them, starts them and asks nothing. OpenSpec's skills and
   # commands under .claude/ are tracked, as the openspec pinned above
@@ -505,9 +504,10 @@ in
     # devenv's files, Claude Code's above, made here as well as by devenv's
     # own task: a place's readiness is sluice's equip, which sources this
     # script from `devenv print-dev-env` and runs no task, and the agent
-    # started after it reads them as it starts (record 0022). Its words go
-    # to no output a caller reads the environment from, and a working copy
-    # where they cannot be written still gets its shell.
+    # started after it reads them as it starts
+    # (boomdrives-devenv-declares-its-mcp-servers). Its words go to no
+    # output a caller reads the environment from, and a working copy where
+    # they cannot be written still gets its shell.
     if ! (${writeFiles}) >/dev/null; then
       echo "devenv.nix: Claude Code's files were not written in ${config.devenv.root}" >&2
     fi
@@ -562,9 +562,7 @@ in
 
   # What the workflow release would release from here: the notes
   # `release.sh notes` makes for the version git-cliff bumps to, with the
-  # set's versions of this shell's system (record 0024; design Decision 6
-  # of the change a-set-release-names-each-tools-version). It writes
-  # nothing.
+  # set's versions of this shell's system. It writes nothing.
   scripts.release-preview = {
     description = "The next release's notes: release.sh notes of git-cliff's bumped version and the shell's BOOMDRIVE_SET_VERSIONS";
     exec = ''
@@ -575,8 +573,8 @@ in
     '';
   };
 
-  # The site's scripts (design Decision 10), each run in site/, each check
-  # the gate's own task but Vale, the writers' own.
+  # The site's scripts, each run in site/, each check the gate's own task
+  # but Vale, the writers' own.
   scripts.vocab = {
     description = "The glossary into Vale's vocabulary and terms: moon run site:vocab";
     exec = ''
@@ -585,8 +583,9 @@ in
     '';
   };
   # Vale is the writers' check of their words and no task of the gate's
-  # (site.4; record 0049): prose writes the vocabulary, then runs Vale, and
-  # site-check runs it after the site's own tasks.
+  # (the-glossary-is-the-sites-one-vocabulary): prose writes the
+  # vocabulary, then runs Vale, and site-check runs it after the site's own
+  # tasks.
   scripts.prose = {
     description = "Vale over the site's words, after vocab: the writers' own, no task of the gate's";
     exec = ''

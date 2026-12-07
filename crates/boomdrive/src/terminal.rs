@@ -1,20 +1,18 @@
-//! The terminal relay (record 0004 as amended on 2026-11-15; the
-//! terminal-relay spec): a terminal the control plane opens on a launch,
+//! The terminal relay: a terminal the control plane opens on a launch,
 //! relayed between its link and Flume's relay of the launch's place,
 //! `flume --json relay <place>`, the one way the runner reaches an
-//! agent's terminal (core.29; Flume's 221 and 222). A terminal opens only
-//! on a launch the report holds under the terminal's lease number, at a
-//! place Flume named; whether the place has a live agent, and whether its
-//! terminal offers a relay, are Flume's to answer (core.1). Each open
-//! terminal runs on a thread of its own, its one process Flume's relay,
-//! held while the terminal is open and ended by closing its input,
-//! Flume's caller's word to end, never by a signal (core.13). Each screen
-//! Flume gives goes on the link as Flume gave it, and each input from the
-//! link goes to Flume as one line. Nothing of either is kept: the thread
-//! holds no screen, and its lines name the terminal, its launch and its
-//! place, with Flume's words of an unread read and of a refusal, never
-//! what passed (core.11, core.35). It reaches its far end over no
-//! connection but the control plane's own (core.3).
+//! agent's terminal. A terminal opens only on a launch the report holds
+//! under the terminal's lease number, at a place Flume named; whether the
+//! place has a live agent, and whether its terminal offers a relay, are
+//! Flume's to answer. Each open terminal runs on a thread of its own, its
+//! one process Flume's relay, held while the terminal is open and ended by
+//! closing its input, Flume's caller's word to end, never by a signal.
+//! Each screen Flume gives goes on the link as Flume gave it, and each
+//! input from the link goes to Flume as one line. Nothing of either is
+//! kept: the thread holds no screen, and its lines name the terminal, its
+//! launch and its place, with Flume's words of an unread read and of a
+//! refusal, never what passed. It reaches its far end over no connection
+//! but the control plane's own (no-connection-comes-in-to-a-host).
 
 use crate::flume;
 use boomdrive_control::{Id, Input, Link, Report, Terminal};
@@ -159,7 +157,7 @@ fn held_place(report: &Report, launch: &Id, lease: u64) -> Result<String, String
         .ok_or_else(|| format!("{launch} has no place Flume named"))
 }
 
-/// One line Flume's relay writes on its standard output (Flume's 221).
+/// One line Flume's relay writes on its standard output.
 #[derive(Deserialize)]
 #[serde(rename_all = "lowercase")]
 enum Out {
@@ -168,7 +166,7 @@ enum Out {
     /// Flume's words of a read the terminal did not answer.
     Unread(String),
     /// An input Flume did not type. Its words may name what the person
-    /// typed, so they are never read (core.11).
+    /// typed, so they are never read.
     Untyped(IgnoredAny),
     /// Flume's answer: the relay ended.
     Relayed(Relayed),

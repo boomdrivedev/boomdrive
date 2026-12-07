@@ -1,9 +1,8 @@
-# The service-modules spec's cases on the host's collector reaching Flume
-# and sluice (design Decisions 2 to 7 of the change
-# the-hosts-collector-reaches-sluice-and-flume): Flume's and sluice's
-# `settings.telemetry`, read from each platform's system with its `null`
-# keys dropped (Task notes 1.2 and 1.3). Each case runs on nix-darwin and
-# on NixOS, unless it names a platform.
+# The cases on the host's collector reaching Flume and sluice
+# (the-module-gives-each-tool-the-settings-the-set-knows): Flume's and
+# sluice's `settings.telemetry`, read from each platform's system with its
+# `null` keys dropped. Each case runs on nix-darwin and on NixOS, unless
+# it names a platform.
 t:
 let
   inherit (t) lib;
@@ -164,8 +163,8 @@ let
     }) none;
 
   # Claude Code's traces on and its logs off, beside a key of each tool's
-  # own: each tool keeps its own, and is given Claude Code's switches none
-  # (design Decision 5).
+  # own: each tool keeps its own, and is given Claude Code's switches
+  # none.
   keepsSignals =
     platform:
     { system, ... }:
@@ -194,7 +193,7 @@ let
     };
 
   # A host's `send = false` in sluice's own settings wins, and leaves
-  # Flume's sending (design Decision 3).
+  # Flume's sending.
   sendingOff =
     platform:
     { system, ... }:
@@ -222,8 +221,7 @@ let
       word: t.expect (lib.hasInfix word failures) "the failure of ${what} names no ${word}: ${failures}"
     ) words;
 
-  # Flume's own collector, the host's with a trailing `/` (design Decision
-  # 6).
+  # Flume's own collector, the host's with a trailing `/`.
   namedAgain =
     platform:
     { system, ... }:
@@ -232,7 +230,7 @@ let
       (named system collector { services.flume.settings.telemetry.collector = "${collector}/"; });
 
   # Each of `tools`' own collector apart from the host's, given as `give`
-  # does (design Decision 6).
+  # does.
   apart =
     give: tools: platform:
     { system, ... }:
@@ -253,10 +251,10 @@ let
     ) tools;
 
   # The runner's system with crew and the collector, beside the tools' own
-  # modules alone given the same `telemetry` keys, as *The tools'
-  # activation is their own* sets them (design Decision 7). Each tool's
-  # activation links the file its module rendered from its settings, so
-  # equal lines show each tool's module wrote the same `[telemetry]`.
+  # modules alone given the same `telemetry` keys. Each tool's activation
+  # links the file its module rendered from its settings, so equal lines
+  # show each tool's module wrote the same `[telemetry]`
+  # (each-tools-module-writes-its-own-file-from-one-option-per-key).
   settings = import ./settings.nix;
   render = import ../modules/toml.nix { inherit lib; };
   inherit (import ../modules/accounts.nix { inherit lib; }) fileOf;
@@ -270,11 +268,9 @@ let
   );
   linesOf = text: lib.filter (line: line != "") (lib.splitString "\n" text);
 
-  # nix-darwin's activation, as text, less the runner's link, Pending You's
-  # folder, the plugins' links, the install into Claude Code's homes
-  # (design Decision 10 of the change
-  # every-claude-code-session-has-boomdrives-plugins) and the managed
-  # telemetry and transcripts documents' steps.
+  # nix-darwin's activation, as text, less the runner's link, Pending
+  # You's folder, the plugins' links, the install into Claude Code's homes
+  # and the managed telemetry and transcripts documents' steps.
   darwinActivation =
     evaluated:
     builtins.unsafeDiscardStringContext evaluated.config.system.activationScripts.postActivation.text;

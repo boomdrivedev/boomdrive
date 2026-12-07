@@ -1,23 +1,21 @@
-//! The fake hosted control plane (design Decision 14; Task notes 3.4):
-//! test code alone, listening on the loopback address. It answers
-//! `runner/enroll` and `runner/forge-token` with HTTP written by hand, and
-//! upgrades `runner/connect` by tokio-tungstenite's handshake. It checks
-//! every message it is sent against the version it speaks, the one the
-//! runner speaks unless a test names another, verifies the enrollment's
-//! and each connection's signature over its context, built here from the
-//! protocol's README and not from the crate's code, and each forge token's
-//! ask's over the context the crate's `key` makes, so it proves the bytes
-//! the crate signs (Task notes 3.3 of
-//! a-cloud-host-gets-its-github-tokens-from-the-cloud), and records what it
-//! took, in order. A test sets what it answers each partition's ask of
-//! each repository's token, or that it never answers. It holds
-//! each partition's last report as a control plane does, but for what it
-//! lets go or refuses. A test sets each partition's wants and the report
-//! it holds, and can make it
-//! refuse a token, a key or the subprotocol, drop a connection, answer no
-//! ping, withhold or delay a `reported`, and send any message. A test on
-//! tokio's paused clock waits on what the fake takes without blocking its
-//! runtime, by [`Fake::until`].
+//! The fake hosted control plane: test code alone, listening on the
+//! loopback address. It answers `runner/enroll` and `runner/forge-token`
+//! with HTTP written by hand, and upgrades `runner/connect` by
+//! tokio-tungstenite's handshake. It checks every message it is sent
+//! against the version it speaks, the one the runner speaks unless a test
+//! names another, verifies the enrollment's and each connection's
+//! signature over its context, built here from the protocol's README and
+//! not from the crate's code, and each forge token's ask's over the
+//! context the crate's `key` makes, so it proves the bytes the crate
+//! signs, and records what it took, in order. A test sets what it answers
+//! each partition's ask of each repository's token, or that it never
+//! answers. It holds each partition's last report as a control plane
+//! does, but for what it lets go or refuses. A test sets each partition's
+//! wants and the report it holds, and can make it refuse a token, a key
+//! or the subprotocol, drop a connection, answer no ping, withhold or
+//! delay a `reported`, and send any message. A test on tokio's paused
+//! clock waits on what the fake takes without blocking its runtime, by
+//! [`Fake::until`].
 
 use super::VERSIONS;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;

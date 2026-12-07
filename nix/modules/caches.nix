@@ -1,9 +1,6 @@
-# The host's check caches (a-places-checks-share-the-hosts-caches-with-the-merge-queue;
-# design Decisions 3 to 6 of the change
-# an-agents-checks-share-the-hosts-caches-with-the-merge-queue, and
-# Decisions 1 to 3 of the change
-# the-places-cache-server-sees-the-queues-writes), shared by both
-# platforms as claude-code.nix is. `module`, which darwin.nix and
+# The host's check caches
+# (a-places-checks-share-the-hosts-caches-with-the-merge-queue), shared by
+# both platforms as claude-code.nix is. `module`, which darwin.nix and
 # nixos.nix import with the set's user's home and their own default
 # folder, declares `services.boomdrive.caches`: `enable`, on by default
 # with the runner and sluice's module on with a package, a host's own
@@ -13,33 +10,30 @@
 # `pkgs.sccache` by default; and `sccache.size`, the most the compiler
 # cache holds. With the caches on, a `dir` that is not absolute, or whose
 # sockets' paths are longer than a socket's path holds on macOS, fails
-# evaluation (design Decision 6). `serversOf` gives, from the option's
-# value, each compiler cache server's environment and program, from which
-# darwin.nix declares a launchd user agent and nixos.nix a systemd user
-# service of each name (design Decision 3). `refreshOf` gives the program
-# of the places' server's refresh, which darwin.nix runs as a launchd user
-# agent and nixos.nix as a systemd user service on a timer of its own,
-# every `refreshSeconds`. With the caches on, the module adds sluice's two
-# `[[caches]]` entries, `entriesOf`'s, to `services.sluice.settings.caches`
-# at the module's normal priority, so a host's own entries merge beside
-# them (design Decision 5), and fails evaluation where another entry sets
-# a variable that the set's entries set, naming the variable and the
-# switch. It puts the login lines of caches.sh in `environment.extraInit`,
-# after the four variables they read, so every login of the set's user
-# reads both caches and writes neither (design Decision 4), each compile
-# through `wrapperOf`'s wrapper. This file writes nothing.
+# evaluation. `serversOf` gives, from the option's value, each compiler
+# cache server's environment and program, from which darwin.nix declares
+# a launchd user agent and nixos.nix a systemd user service of each name.
+# `refreshOf` gives the program of the places' server's refresh, which
+# darwin.nix runs as a launchd user agent and nixos.nix as a systemd user
+# service on a timer of its own, every `refreshSeconds`. With the caches
+# on, the module adds sluice's two `[[caches]]` entries, `entriesOf`'s, to
+# `services.sluice.settings.caches` at the module's normal priority, so a
+# host's own entries merge beside them, and fails evaluation where
+# another entry sets a variable that the set's entries set, naming the
+# variable and the switch. It puts the login lines of caches.sh in
+# `environment.extraInit`, after the four variables they read, so every
+# login of the set's user reads both caches and writes neither, each
+# compile through `wrapperOf`'s wrapper. This file writes nothing.
 { lib }:
 let
   inherit (lib) mkOption types;
 
   # The most bytes a socket's path holds: macOS's `sun_path` of 104, less
-  # its end byte (design Decision 6).
+  # its end byte.
   socketBytes = 103;
 
   # The compiler cache, its two servers' sockets and the places' lock,
-  # beside it and not in it, so sccache's folder holds only its entries
-  # (design Decisions 3 and 6; Decision 2 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # beside it and not in it, so sccache's folder holds only its entries.
   pathsOf = dir: {
     sccache = "${dir}/sccache";
     queue = "${dir}/sccache-queue.sock";
@@ -49,14 +43,13 @@ let
 
   # How often the places' server's refresh runs: every five minutes, so
   # the places' server finds an entry within ten minutes of its write
-  # where no compile holds it longer (Decision 1 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # where no compile holds it longer
+  # (the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
   refreshSeconds = 300;
 
   # Twice an sccache size as sccache reads it, digits with a unit of K, M,
   # G or T or none. Another value stays as it is, which sccache reads as
-  # it reads the queue's (Decision 3 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # it reads the queue's.
   twice =
     size:
     let
@@ -69,19 +62,17 @@ let
 
   # Each compiler cache server's job, by name: the queue's, which reads and
   # writes the compiler cache for sluice's runs, and the places', which only
-  # reads it for every login of the set's user (design Decision 3). Each
-  # runs in the foreground of its job, kept by the service manager, so no
-  # process of it runs detached (nothing-detached) and no client starts
-  # one, and never stops for idling. Its program makes the compiler cache
-  # where it is missing, removes a socket left at its path by a server
-  # that ended, and holds the job's own process by exec; the environment
-  # gives the rest. The queue's server keeps the compiler cache to its
-  # size. sccache's listing of its folder removes the oldest entries past
-  # a server's size, so the places' server takes twice the queue's, and
-  # its listing removes none of the entries that the queue's server
-  # keeps, those it adds and drops while the listing runs among them
-  # (Decision 3 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # reads it for every login of the set's user. Each runs in the foreground
+  # of its job, kept by the service manager, so no process of it runs
+  # detached (nothing-detached) and no client starts one, and never stops
+  # for idling. Its program makes the compiler cache where it is missing,
+  # removes a socket left at its path by a server that ended, and holds the
+  # job's own process by exec; the environment gives the rest. The queue's
+  # server keeps the compiler cache to its size. sccache's listing of its
+  # folder removes the oldest entries past a server's size, so the places'
+  # server takes twice the queue's, and its listing removes none of the
+  # entries that the queue's server keeps, those it adds and drops while the
+  # listing runs among them.
   serversOf =
     caches:
     let
@@ -121,9 +112,9 @@ let
   # compile runs through the places' server, stops it, and waits for the
   # service manager to start it again, so the new server lists the
   # compiler cache again at its first lookup and finds what the queue's
-  # server wrote since (Decisions 1 and 2 of the change
-  # the-places-cache-server-sees-the-queues-writes). It stops no other
-  # server, the queue's among them.
+  # server wrote since
+  # (the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
+  # It stops no other server, the queue's among them.
   refreshOf =
     { caches, pkgs }:
     let
@@ -146,9 +137,7 @@ let
   # rustc's wrapper in every login of the set's user: the package's sccache,
   # run while it holds the places' lock shared, so the refresh never stops
   # the places' server under a compile. `-o` closes the lock's descriptor
-  # in sccache, so a server that an sccache client starts never holds it
-  # (Decision 2 of the change
-  # the-places-cache-server-sees-the-queues-writes).
+  # in sccache, so a server that an sccache client starts never holds it.
   wrapperOf =
     { caches, pkgs }:
     pkgs.writeScript "boomdrive-sccache-places" ''
@@ -166,13 +155,12 @@ let
 
   # sluice's entries, which every run of sluice, a candidate's or a
   # session's, gets exactly as written, so every such run reads and writes
-  # both caches (design Decisions 1 and 5): the compiler cache through the
-  # queue's server, and moon's shared worktree cache in moon's
-  # `read-write` mode. Each names every variable that the login lines set,
-  # so whatever environment a run starts from, these decide where its
-  # caches are and that it writes them. moon's `dir` is moon's own store
-  # where a toolchain leaves moon's home where it is; sluice opens moon's
-  # store wherever moon finds it.
+  # both caches: the compiler cache through the queue's server, and moon's
+  # shared worktree cache in moon's `read-write` mode. Each names every
+  # variable that the login lines set, so whatever environment a run starts
+  # from, these decide where its caches are and that it writes them. moon's
+  # `dir` is moon's own store where a toolchain leaves moon's home where it
+  # is; sluice opens moon's store wherever moon finds it.
   entriesOf =
     { caches, home }:
     let
@@ -199,7 +187,7 @@ let
     ];
 
   # Each variable that sluice's entries and the login lines set, by the
-  # cache whose entry sets it (design Decision 5).
+  # cache whose entry sets it.
   variables = {
     RUSTC_WRAPPER = "compiler cache";
     SCCACHE_DIR = "compiler cache";
@@ -209,8 +197,8 @@ let
     MOON_CACHE_SHARED_WORKTREE_CACHE = "moon cache";
   };
 
-  # The login lines: the four variables caches.sh reads, then its text
-  # (design Decision 4), rustc's wrapper `wrapperOf`'s.
+  # The login lines: the four variables caches.sh reads, then its text,
+  # rustc's wrapper `wrapperOf`'s.
   linesOf =
     {
       caches,
@@ -263,7 +251,7 @@ let
 
       # No entry of the host's own sets `variable`: a second definition
       # would leave the winner to the order of the entries, which no host
-      # reads (design Decision 5).
+      # reads.
       notOwn = variable: cache: {
         assertion = !lib.any (entry: entry.env != null && entry.env ? ${variable}) own;
         message = "services.sluice.settings.caches holds an entry of the host's own whose env sets ${variable}, which the set's entry for the host's ${cache} sets: with services.boomdrive.caches.enable on, the set keeps the host's compiler cache and moon cache, and every run of sluice writes them. Drop that entry, or set services.boomdrive.caches.enable = false to keep both caches the host's own.";
@@ -338,7 +326,7 @@ let
         };
 
         # The folder named by its absolute path, with room for each socket's
-        # path (design Decision 6).
+        # path.
         assertions = [
           {
             assertion = lib.hasPrefix "/" cfg.dir;

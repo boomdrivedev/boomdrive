@@ -1,29 +1,30 @@
 # The family's host tools, pinned together and built from source: the
 # runner at this tree, Flume, sluice, crew, timber, boom, herdr and
 # worktrunk each at a release tag through its own flake, timber's herdr
-# plugin and boom's Claude Code plugin each from its tool's same tag, and portless at its release tag through this flake's
-# recipe (records 0020 and 0023, core.44). Rex, which publishes no
+# plugin and boom's Claude Code plugin each from its tool's same tag, and
+# portless at its release tag through this flake's recipe
+# (boomdrive-is-the-familys-distribution,
+# the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the
-# release Flume's tree locks (record 0023 as amended on 2026-11-18).
-# crew's companions come with
-# them (record 0044): Pending You as it publishes it on npm, Plannotator
-# and plannotator-tui through numtide/llm-agents.nix's flake at their
-# release tags, and their herdr plugins at the commits the lock names.
-# The set's marketplace holds every Claude Code plugin its tools ship but
-# boom's, which boom's own module loads, each from its tool's pin (record
-# 0044 as amended on 2026-11-18). git is
-# the host's own. A host's nix substitutes their binaries from the
-# family's cache where it trusts it, and builds the same paths where it
-# does not (core.47). Its shell, devShells.<system>.default, puts the set on PATH and
-# starts herdr (record 0023); the repository's own development shell is
-# devenv's (devenv.nix). Everything else of the flake's is under nix/, the
-# moon project `nix`.
+# release Flume's tree locks. crew's companions come with them: Pending
+# You as it publishes it on npm, Plannotator and plannotator-tui through
+# numtide/llm-agents.nix's flake at their release tags, and their herdr
+# plugins at the commits the lock names. The set's marketplace holds
+# every Claude Code plugin its tools ship but boom's, which boom's own
+# module loads, each from its tool's pin
+# (plugins-come-from-the-tools-flake). git is the host's own. A host's
+# nix substitutes their binaries from the family's cache where it trusts
+# it, and builds the same paths where it does not
+# (the-set-reaches-a-host-from-the-familys-cache). Its shell,
+# devShells.<system>.default, puts the set on PATH and starts herdr; the
+# repository's own development shell is devenv's (devenv.nix). Everything
+# else of the flake's is under nix/, the moon project `nix`.
 {
   description = "Boomdrive: the runner, Flume, sluice, crew, timber and Boom, pinned together, with herdr, Rex, Ghostty, portless and worktrunk";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
-  # nix reads no input's nixConfig (design Decision 4).
+  # nix reads no input's nixConfig.
   nixConfig = {
     extra-substituters = [ "https://boomdrive.cachix.org" ];
     extra-trusted-public-keys = [
@@ -32,7 +33,8 @@
   };
 
   # A tool's tag moves only with the lock, in a change the gate passes
-  # (core.45). git is the host's own (record 0023).
+  # (the-gate-proves-the-flakes-set-with-its-own-binaries). git is the
+  # host's own.
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     rust-overlay = {
@@ -68,7 +70,7 @@
       };
     };
     # The herdr Flume's tree pins at its tag, which Flume's terminal profile
-    # was checked against (record 0023; design Decision 1).
+    # was checked against.
     herdr = {
       url = "github:herdrdev/herdr/v0.9.5";
       inputs = {
@@ -79,7 +81,7 @@
     # Rex, which Flume's Rex profile drives from the PATH, through its own
     # flake by the URL its release keeps for good: the one Flume's tree
     # locks at its tag, which Flume's Rex profile was checked against, and
-    # which moves with Flume's pin (record 0023 as amended on 2026-11-18).
+    # which moves with Flume's pin.
     # Its flake packages Rex's release binary, as Rex publishes no source.
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz";
@@ -87,13 +89,13 @@
     };
     # portless publishes no flake, so the set builds it from its source at
     # its release tag by this flake's recipe, nix/packages/portless.nix
-    # (record 0023, core.44).
+    # (the-flakes-set-is-each-tool-at-a-release-tag).
     portless = {
       url = "github:vercel-labs/portless/v0.17.0";
       flake = false;
     };
     # The worktrunk sluice's tree pins at its tag, which sluice's worktree
-    # driver was checked against (record 0023; design Decision 1).
+    # driver was checked against.
     worktrunk = {
       url = "github:max-sixty/worktrunk/v0.82.0";
       inputs = {
@@ -103,8 +105,7 @@
     };
     # timber through its own flake at its release tag, its CLI, its module
     # and both its plugins, herdr's and Claude Code's, from this one pin
-    # (record 0023 as amended on 2026-11-13 and 2026-11-15; design
-    # Decision 1).
+    # (plugins-come-from-the-tools-flake).
     timber = {
       url = "github:boomdrivedev/timber/v0.9.0";
       inputs = {
@@ -117,8 +118,7 @@
     # Code plugin from this one pin at one version, following the set's
     # nixpkgs, rust-overlay and nix-darwin, so the paths are the ones the
     # family's cache holds (the-flakes-set-is-each-tool-at-a-release-tag;
-    # plugins-come-from-the-tools-flake; design Decision 1 of the change
-    # the-set-turns-boom-on-with-its-own-switch).
+    # plugins-come-from-the-tools-flake).
     boom = {
       url = "github:boomdrivedev/boom/v0.30.0";
       inputs = {
@@ -128,7 +128,7 @@
       };
     };
     # millpond through its own flake at its release tag, whose tick the
-    # runner's pass runs for each inbox the host keeps (record 0033).
+    # runner's pass runs for each inbox the host keeps.
     millpond = {
       url = "github:boomdrivedev/millpond/v0.1.0";
       inputs = {
@@ -136,9 +136,9 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # crew's companions (record 0044, point 6). Pending You's command line
-    # as Pending You publishes it on npm, since its source tags no release
-    # and locks no dependency.
+    # crew's companions. Pending You's command line as Pending You
+    # publishes it on npm, since its source tags no release and locks no
+    # dependency.
     pendingyou = {
       url = "https://registry.npmjs.org/pendingyou/-/pendingyou-0.41.0.tgz";
       flake = false;
@@ -175,7 +175,7 @@
       inherit (nixpkgs) lib;
       # The systems sluice's flake builds that nixpkgs builds for, each with
       # its job in the cache's workflow: nixpkgs 26.11 refuses
-      # x86_64-darwin (design Decision 2).
+      # x86_64-darwin.
       systems = [
         "aarch64-darwin"
         "aarch64-linux"
@@ -185,7 +185,7 @@
 
       # The flake's own nixpkgs for one system, which the set and the shell
       # are made with, so their paths are the ones the family's cache holds
-      # (design Decision 4).
+      # (the-set-reaches-a-host-from-the-familys-cache).
       pkgsOf =
         system:
         import nixpkgs {
@@ -193,9 +193,8 @@
           overlays = [ rust-overlay.overlays.default ];
         };
 
-      # The set for one system (design Decisions 2 and 3), made with the
-      # flake's own nixpkgs, so its paths are the ones the family's cache
-      # holds (design Decision 4). git is the host's own (record 0023).
+      # The set for one system, made with the flake's own nixpkgs, so its
+      # paths are the ones the family's cache holds. git is the host's own.
       packagesOf =
         system:
         let
@@ -203,33 +202,32 @@
           tools = {
             boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix { platforms = systems; };
             # Flume's and crew's own flakes' packages, unchanged: each tagged
-            # tree carries its version (core.44).
+            # tree carries its version
+            # (a-build-takes-its-version-from-its-tree).
             flume = inputs.flume.packages.${system}.flume;
             crew = inputs.crew.packages.${system}.crew;
             # timber's own flake's package, unchanged: its tagged tree
-            # carries its version (timber's record 0031; core.44).
+            # carries its version (a-build-takes-its-version-from-its-tree).
             timber = inputs.timber.packages.${system}.default;
             # boom's own flake's packages, unchanged: its tagged tree
             # carries its version, and its plugin is of the same tree at
             # boom's version (the-flakes-set-is-each-tool-at-a-release-tag;
-            # plugins-come-from-the-tools-flake; design Decision 1 of the
-            # change the-set-turns-boom-on-with-its-own-switch).
+            # plugins-come-from-the-tools-flake).
             inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
-            # (nix/packages/millpond.nix; record 0033; core.44).
+            # (nix/packages/millpond.nix).
             millpond = pkgs.callPackage ./nix/packages/millpond.nix {
               package = inputs.millpond.packages.${system}.millpond;
               src = inputs.millpond;
             };
             # sluice's own flake's package, unchanged: its tagged tree
-            # carries its version (sluice's record 0111; core.44).
+            # carries its version (a-build-takes-its-version-from-its-tree).
             sluice = inputs.sluice.packages.${system}.default;
             inherit (inputs.herdr.packages.${system}) herdr;
             # Rex's own flake's package, unchanged: Rex's release binary at
             # the release Flume's Rex profile was checked against, its
-            # version that release's (record 0023 as amended on
-            # 2026-11-18).
+            # version that release's.
             inherit (inputs.rex.packages.${system}) rex;
             worktrunk = import ./nix/packages/worktrunk.nix {
               package = inputs.worktrunk.packages.${system}.worktrunk;
@@ -238,13 +236,14 @@
             # Ghostty from the flake's nixpkgs, at the release Flume's window
             # profile was checked against: built from source on Linux, and on
             # macOS, where nothing builds its app from source, Ghostty's own
-            # release as `ghostty-bin` gives it (design Decision 2).
+            # release as `ghostty-bin` gives it.
             ghostty = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty;
             # portless by this flake's recipe from its source at its release
-            # tag, as it publishes no flake (core.44).
+            # tag, as it publishes no flake
+            # (the-flakes-set-is-each-tool-at-a-release-tag).
             portless = pkgs.callPackage ./nix/packages/portless.nix { src = inputs.portless; };
-            # crew's companions (record 0044, point 6): Pending You as it
-            # publishes it on npm, run on the flake's Node.js 24.
+            # crew's companions: Pending You as it publishes it on npm, run
+            # on the flake's Node.js 24.
             pendingyou = pkgs.callPackage ./nix/packages/pendingyou.nix { src = inputs.pendingyou; };
             # Plannotator and plannotator-tui, unchanged, through
             # numtide/llm-agents.nix's flake, which builds each from its
@@ -262,19 +261,15 @@
         // {
           default = tools.boomdrive;
           # The way in: an app on macOS and a desktop entry on Linux that
-          # runs `flume open` (design Decision 3).
+          # runs `flume open`.
           boomdrive-launcher = pkgs.callPackage ./nix/packages/launcher.nix { };
           # The set's marketplace of every Claude Code plugin its tools
           # ship but boom's, crew's companions', timber's, Flume's,
-          # sluice's, crew's and worktrunk's (record 0044, point 2, and its
-          # amendments of 2026-11-13 and 2026-11-18), which the modules
-          # install into every Claude Code home of Flume's accounts and the
-          # default home, the plugins of the tools the host installs
-          # (record 0044, point 3). boom's own module loads boom's plugin,
-          # so the marketplace does not list it
-          # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands;
-          # design Decision 4 of the change
-          # the-set-turns-boom-on-with-its-own-switch).
+          # sluice's, crew's and worktrunk's, which the modules install into
+          # every Claude Code home of Flume's accounts and the default home,
+          # the plugins of the tools the host installs. boom's own module
+          # loads boom's plugin, so the marketplace does not list it
+          # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
           # worktrunk's plugin is of its tree at its tag, as its package's
           # source holds only what its build compiles.
           boomdrive-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
@@ -290,9 +285,9 @@
             worktrunkSource = inputs.worktrunk;
             skill = ./nix/packages/pendingyou-skill.md;
           };
-          # The companions' herdr plugins, each at the commit the lock names
-          # (record 0044, point 6): Annotate's bin holds its runtime and the
-          # set's plannotator-tui, so herdr's link fetches nothing.
+          # The companions' herdr plugins, each at the commit the lock names:
+          # Annotate's bin holds its runtime and the set's plannotator-tui,
+          # so herdr's link fetches nothing.
           pendingyou-herdr-plugin = pkgs.callPackage ./nix/packages/pendingyou-herdr-plugin.nix {
             src = inputs.herdr-pendingyou;
           };
@@ -301,36 +296,33 @@
             inherit (tools) plannotator-tui;
           };
           # timber's plugins/herdr at its tag, as Flume's and sluice's are,
-          # outside `plugins`, so `herdr-plugins` stays theirs (design
-          # Decisions 3 and 9).
+          # outside `plugins`, so `herdr-plugins` stays theirs.
           timber-herdr-plugin = pluginOf tools.timber;
           # The two plugins in one package a profile holds, which
-          # `boomdrive setup` links from it (record 0009 as amended
-          # 2026-11-11).
+          # `boomdrive setup` links from it.
           herdr-plugins = pkgs.callPackage ./nix/packages/herdr-plugins.nix (
             plugins // { inherit (tools) boomdrive; }
           );
         };
       packages = lib.genAttrs systems packagesOf;
 
-      # A platform's modules (design Decision 4): `boomdrive`, also
-      # `default`, is the runner's service, its options the runner's file
-      # (record 0020, core.46), with Flume's, sluice's, crew's, timber's and
-      # boom's own modules, each as its tool's flake gives it at the tag the
-      # lock names, none carried here (record 0023 as amended on
-      # 2026-11-15, core.18); and each tool's module again, as its flake
-      # gives it. Each tool is turned on by a switch of its own, its
-      # module's `enable` or the Boomdrive module's, which the runner's
-      # turns on, so a system that imports `default` without the runner
-      # takes the tools it turns on and nothing else (record 0023 as amended
-      # on 2026-11-18, core.63). boom's switch, `services.boom.enable`, is
-      # the host's alone, with the runner or without: the runner's does not
-      # turn it on, as it does not turn on crew's
-      # (each-tool-of-the-set-has-a-switch-of-its-own; design Decisions 2
-      # and 3 of the change the-set-turns-boom-on-with-its-own-switch).
-      # Keyed, as Flume's, timber's and boom's are, so a system that
-      # imports `default` and `boomdrive`, or `default` and timber's or
-      # boom's flake's own module, takes each once.
+      # A platform's modules: `boomdrive`, also `default`, is the runner's
+      # service, its options the runner's file
+      # (each-tools-module-writes-its-own-file-from-one-option-per-key),
+      # with Flume's, sluice's, crew's, timber's and boom's own modules,
+      # each as its tool's flake gives it at the tag the lock names, none
+      # carried here
+      # (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer);
+      # and each tool's module again, as its flake gives it. Each tool is
+      # turned on by a switch of its own, its module's `enable` or the
+      # Boomdrive module's, which the runner's turns on, so a system that
+      # imports `default` without the runner takes the tools it turns on
+      # and nothing else (each-tool-of-the-set-has-a-switch-of-its-own).
+      # boom's switch, `services.boom.enable`, is the host's alone, with the
+      # runner or without: the runner's does not turn it on, as it does not
+      # turn on crew's. Keyed, as Flume's, timber's and boom's are, so a
+      # system that imports `default` and `boomdrive`, or `default` and
+      # timber's or boom's flake's own module, takes each once.
       tools = [
         "flume"
         "sluice"
@@ -361,8 +353,7 @@
       # with, for each system: `version` the system's package's, or null
       # where the set holds no package of that name, and `least` the one
       # nix/least-versions.nix names. A release's notes name them
-      # (each-release-names-each-tools-least-version; design Decision 2 of
-      # the change a-set-release-names-each-tools-version).
+      # (each-release-names-each-tools-least-version).
       lib.versions = lib.genAttrs systems (
         system:
         builtins.mapAttrs (tool: least: {
@@ -372,16 +363,16 @@
       );
 
       # The boot: a NixOS system with the module, booted on aarch64-linux,
-      # the system the boxes run, and on no other system (record 0020 as
-      # amended on 2026-11-14; nix/boot.nix).
+      # the system the boxes run, and on no other system
+      # (the-boot-starts-a-place-before-a-set-reaches-a-box; nix/boot.nix).
       checks.aarch64-linux.boot = import ./nix/boot.nix {
         pkgs = pkgsOf "aarch64-linux";
         module = nixosModules.default;
         set = packages.aarch64-linux;
       };
 
-      # A host's way in: the set on PATH, starting herdr on entering
-      # (record 0023). The repository's own development shell is devenv's.
+      # A host's way in: the set on PATH, starting herdr on entering. The
+      # repository's own development shell is devenv's.
       devShells = lib.genAttrs systems (system: {
         default = import ./nix/shell.nix {
           pkgs = pkgsOf system;

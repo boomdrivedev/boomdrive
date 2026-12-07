@@ -1,15 +1,16 @@
-//! `Hosted`, the hosted control plane's implementation of the interface
-//! (design Decisions 1, 7, 8, 9 and 11; core.2, core.21, core.26,
-//! core.27): one connection for each partition of the hosted table, on a
-//! runtime of its own, which the runner reaches through `pull`, `report`
-//! and `owns` alone. [`Hosted::parts`] gives a part for each partition,
-//! an account's enrollment and its one connection, each pulled, answered
-//! and reported on its own and woken alone, all on one runtime the parts
-//! share (record 0026; core.49). Every id a partition's control plane gives is handed to
-//! the runner as `<label>/<id>`, and has its prefix taken off as it goes
-//! up, so a partition's connection carries only its own repositories,
-//! leases and work. What goes up of each tool's answer is the spoken version's copy
-//! of it, cut and checked.
+//! `Hosted`, the hosted control plane's implementation of the interface:
+//! one connection for each partition of the hosted table, on a runtime of
+//! its own, which the runner reaches through `pull`, `report` and `owns`
+//! alone. [`Hosted::parts`] gives a part for each partition, an account's
+//! enrollment and its one connection, each pulled, answered and reported
+//! on its own and woken alone, all on one runtime the parts share
+//! (no-drive-delays-another-drives-work). Every id a partition's control
+//! plane gives is handed to the runner as `<label>/<id>`, and has its
+//! prefix taken off as it goes up, so a partition's connection carries
+//! only its own repositories, leases and work
+//! (one-accounts-connection-carries-only-that-accounts-work). What goes up
+//! of each tool's answer is the spoken version's copy of it, cut and
+//! checked (a-tools-store-carries-only-the-fields-its-schema-names).
 
 use crate::connection::{self, Answered, Connection, Dial};
 use crate::copy;
@@ -35,7 +36,7 @@ use tokio::runtime::Runtime;
 pub type Say = Box<dyn FnMut(String) + Send>;
 
 /// How long a pull waits for a partition being attempted, and a report
-/// for each partition's `reported` (design Decision 7).
+/// for each partition's `reported`.
 pub const PATIENCE: Duration = Duration::from_secs(10);
 
 /// How long dropping the implementation waits for its sockets to close.
@@ -46,7 +47,7 @@ const CLOSE_WAIT: Duration = Duration::from_secs(1);
 /// connection trying again on a backoff whose cap stops at
 /// `poll_interval`, saying its lines to the say `say_for` makes for its
 /// label and waking the runner for it by the wake `wake_for` makes for it
-/// (design Decision 1; record 0026). Each partition's key is read from
+/// (no-drive-delays-another-drives-work). Each partition's key is read from
 /// the host's own credential store at every attempt; a host with none
 /// says so for each partition, once, and opens nonetheless.
 pub fn open(
@@ -65,7 +66,8 @@ pub fn open(
 }
 
 /// A host with no credential store: every key is unread, with the words
-/// saying what the host lacks (core.32).
+/// saying what the host lacks
+/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 pub(crate) struct Lacking(pub(crate) String);
 
 impl Store for Lacking {
@@ -150,14 +152,13 @@ pub(crate) struct Failing {
     /// is said.
     copies: BTreeSet<(&'static str, Id, &'static str)>,
     /// Each launch whose status went up with an end carried by its
-    /// delivery alone or left out (design Decisions 2 and 3 of
-    /// the-hosted-protocol-carries-every-end-of-a-place).
+    /// delivery alone or left out.
     partial: BTreeSet<Id>,
 }
 
 impl Failing {
     /// The copy `key` names fails for `words`: said where `was`, the last
-    /// cut's, did not hold it, never naming a value (core.11).
+    /// cut's, did not hold it, never naming a value.
     fn fails(
         &mut self,
         was: &Failing,
@@ -177,14 +178,14 @@ impl Failing {
     }
 }
 
-/// The launch `id`'s status and entry, `launched`'s, cut to the spoken version's
-/// copies, each `{copy, at, listed}`, or none where it is none or its copy
-/// fails, which `now` holds and is said where `was` did not hold it. A
-/// status goes up with each end of the place copied on its own, and one
-/// with an end carried by its delivery alone or left out is said once
-/// while it does, naming each end's path and never a value (design
-/// Decision 9; design Decision 2 of
-/// the-hosted-protocol-carries-every-end-of-a-place; core.11, core.27).
+/// The launch `id`'s status and entry, `launched`'s, cut to the spoken
+/// version's copies
+/// (only-what-a-person-reads-of-a-places-status-reaches-the-cloud), each
+/// `{copy, at, listed}`, or none where it is none or its copy fails, which
+/// `now` holds and is said where `was` did not hold it. A status goes up
+/// with each end of the place copied on its own, and one with an end
+/// carried by its delivery alone or left out is said once while it does,
+/// naming each end's path and never a value.
 fn cut_launch(
     id: &Id,
     launched: &Launched,
@@ -223,10 +224,10 @@ fn cut_launch(
     (status, entry)
 }
 
-/// The status of the unleased place `place`, cut to the spoken version's copy,
-/// `{copy, at, listed}`, or none where its copy fails, which `now` holds
-/// and is said where `was` did not hold it, as a launch's is (record
-/// 0054; core.27).
+/// The status of the unleased place `place`, cut to the spoken version's
+/// copy, `{copy, at, listed}`, or none where its copy fails, which `now`
+/// holds and is said where `was` did not hold it, as a launch's is
+/// (only-what-a-person-reads-of-a-places-status-reaches-the-cloud).
 fn cut_status(
     place: &str,
     carried: &Carried,
@@ -300,8 +301,8 @@ impl Hosted {
     /// partition's one connection, its key read from `store`, saying its
     /// lines to the say `say_for` makes for its label and woken by the
     /// wake `wake_for` makes for it, so a `pulled` on one connection wakes
-    /// that part alone (record 0026; design Decision 8). The parts share
-    /// one runtime, stopped once the last of them is dropped.
+    /// that part alone (no-drive-delays-another-drives-work). The parts
+    /// share one runtime, stopped once the last of them is dropped.
     pub fn parts(
         table: &Table,
         store: Arc<dyn Store>,
@@ -350,9 +351,9 @@ impl Hosted {
         }
     }
 
-    /// The host's capacity as the spoken version carries it: Flume's host part as
-    /// its copy, or `missing` with words naming the path where the copy
-    /// fails, said once while it fails (design Decision 9).
+    /// The host's capacity as the spoken version carries it: Flume's host
+    /// part as its copy, or `missing` with words naming the path where the
+    /// copy fails, said once while it fails.
     fn capacity(&mut self, capacity: &Capacity) -> v7::Capacity {
         let part = match capacity {
             Capacity::Missing(words) => return v7::Capacity::Missing(words.clone()),
@@ -642,12 +643,12 @@ impl Partition {
         id.as_str().strip_prefix(&self.prefix()).map(Id::new)
     }
 
-    /// The runner's `hello` as this partition's control plane is told it
-    /// (design Decision 8): only the repositories its table names, of
-    /// those kept, and none the runner drains, which the spoken version cannot name
-    /// (record 0021), and only its own leases, their prefixes taken off;
-    /// the host's tools and capacity as every partition's; and from
-    /// version 7, of `statuses`, only those of its own repositories.
+    /// The runner's `hello` as this partition's control plane is told it:
+    /// only the repositories its table names, of those kept, and none the
+    /// runner drains, which the spoken version cannot name, and only its
+    /// own leases, their prefixes taken off; the host's tools and capacity
+    /// as every partition's; and from version 7, of `statuses`, only those
+    /// of its own repositories.
     fn hello(
         &self,
         hello: &Hello,
@@ -679,15 +680,15 @@ impl Partition {
     /// The wants of the partition's control plane as the runner takes
     /// them, their ids under its prefix, but for a want naming a
     /// repository the partition is not served, which is said once while
-    /// it is offered (design Decision 8). Version 5 carries a land, a
-    /// confirm and a hold among the acts and a preview among the wants: a
-    /// land, a confirm and a hold are each given as any act, their words
-    /// and bound as given, read and refused by nothing here, and a preview
-    /// of a repository the partition is not served is withheld as an offer
-    /// is, every other field of it as given (design Decision 6 of
-    /// the-hosted-protocol-carries-land-and-preview and of
-    /// the-hosted-protocol-carries-a-hold; core.26, core.53, core.55,
-    /// core.56, core.59).
+    /// it is offered
+    /// (one-accounts-connection-carries-only-that-accounts-work). Version 5
+    /// carries a land, a confirm and a hold among the acts and a preview
+    /// among the wants: a land, a confirm and a hold are each given as any
+    /// act, their words and bound as given, read and refused by nothing
+    /// here
+    /// (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given),
+    /// and a preview of a repository the partition is not served is
+    /// withheld as an offer is, every other field of it as given.
     fn own_wants(&mut self, wants: Vec<Want>, say: &connection::Say) -> Vec<Want> {
         let mut withheld = BTreeSet::new();
         let mut own = Vec::new();
@@ -757,13 +758,11 @@ impl Partition {
     /// A report taken back from the partition's control plane, its ids
     /// under the partition's prefix: each launch's lease and answer, each
     /// act, command and inbox, and no launch's status or entry, which the
-    /// control plane holds as their copies and not as the tools' answers
-    /// (design Decision 7). Each preview is given back with its copy's
-    /// JSON as its text, so a done after the runner lost its report file
-    /// puts away the preview by the name sluice gave it, and no status,
-    /// which the runner reads again from sluice's listing (design Decision
-    /// 7 of the-hosted-protocol-carries-land-and-preview; core.10,
-    /// core.55).
+    /// control plane holds as their copies and not as the tools' answers.
+    /// Each preview is given back with its copy's JSON as its text, so a
+    /// done after the runner lost its report file puts away the preview by
+    /// the name sluice gave it, and no status, which the runner reads again
+    /// from sluice's listing.
     fn taken_back(&self, report: v7::Report) -> Report {
         Report {
             launches: report
@@ -823,8 +822,8 @@ impl Partition {
 
     /// The partition's own part of the runner's `report`: the entries
     /// whose ids carry its prefix, still under it, and the unleased places
-    /// in the repositories its table names, and no other (record 0054;
-    /// core.26).
+    /// in the repositories its table names, and no other
+    /// (one-accounts-connection-carries-only-that-accounts-work).
     fn part(&self, report: &Report) -> Report {
         let prefix = self.prefix();
         fn own<T: Clone>(entries: &BTreeMap<Id, T>, prefix: &str) -> BTreeMap<Id, T> {
@@ -857,20 +856,17 @@ impl Partition {
             .any(|served| served.eq_ignore_ascii_case(repository))
     }
 
-    /// `part` as the spoken version's `report` carries it: each id with its prefix
-    /// taken off, and each launch's status and entry as its copy, or
-    /// `null` where the copy fails, which is said once while it fails
-    /// (design Decision 9). A status goes up with each end of the place
-    /// copied on its own, and one with an end carried by its delivery
-    /// alone or left out is said once while it does, naming each end's
-    /// path and never a value (design Decision 2 of
-    /// the-hosted-protocol-carries-every-end-of-a-place; core.11). Each
+    /// `part` as the spoken version's `report` carries it: each id with its
+    /// prefix taken off, and each launch's status and entry as its copy, or
+    /// `null` where the copy fails, which is said once while it fails. A
+    /// status goes up with each end of the place copied on its own, and one
+    /// with an end carried by its delivery alone or left out is said once
+    /// while it does, naming each end's path and never a value. Each
     /// preview goes up with sluice's answer as its copy, a release's where
     /// the preview is done and a preview's where it is not, and its
     /// listing as `{copy, at, listed}`, each `null` where its copy fails,
     /// which is said once while it fails, naming the preview and the path
-    /// and never a value (design Decision 5 of
-    /// the-hosted-protocol-carries-land-and-preview; core.27, core.55).
+    /// and never a value.
     fn upward(&mut self, part: &Report, say: &connection::Say) -> Value {
         let was = std::mem::take(&mut self.failing);
         let mut now = Failing::default();
@@ -969,11 +965,9 @@ impl Partition {
 
     /// The launches of `part` whose status went up whole as its copy at
     /// the last [`Partition::upward`]: each with a status, but those whose
-    /// copy failed and went up `null` (design Decision 2), and those that
-    /// went up with an end carried by its delivery alone or left out, so
-    /// no end the control plane holds only the delivery of is confirmed
-    /// (design Decision 3 of
-    /// the-hosted-protocol-carries-every-end-of-a-place; core.54).
+    /// copy failed and went up `null`, and those that went up with an end
+    /// carried by its delivery alone or left out, so no end the control
+    /// plane holds only the delivery of is confirmed.
     fn statuses_up(&self, part: &Report) -> BTreeSet<Id> {
         part.launches
             .iter()
@@ -1002,7 +996,7 @@ impl Partition {
     /// is what the control plane holds, and it gives each launch whose
     /// status went up in it as its copy, but those let go or refused: the
     /// statuses taken, which the caller names where the answer is the one
-    /// it waited for (design Decision 2).
+    /// it waited for.
     fn answered(
         &mut self,
         id: &MessageId,
@@ -1071,7 +1065,7 @@ fn merge(into: &mut Report, part: Report) {
 
 /// The line said of the launch `id` whose status went up as `placed`,
 /// with an end carried by its delivery alone or left out: the launch and
-/// each such end's path in Flume's status, and never a value (core.11).
+/// each such end's path in Flume's status, and never a value.
 fn partial_words(id: &Id, placed: &copy::PlaceCopy) -> String {
     let ends: Vec<String> = placed
         .by_delivery

@@ -1,11 +1,7 @@
-//! An offer waits, held, for each launch it comes after, and an act on a
-//! launch not yet launched is answered from the report with no command
-//! run (design Decisions 7 and 9; the work-into-flume spec's "An offer
-//! waits for each launch it comes after", "A priority or a drop of a
-//! launch not yet launched is answered from its report" and "A retry, a
-//! land, a confirm or a done of a launch not launched, and an act on
-//! another's launch, are refused"; Task notes 4.3; core.53, core.56,
-//! core.59).
+//! An offer waits, held, for each launch it comes after; a priority or a
+//! drop of a launch not yet launched is answered from its report with no
+//! command run; and a retry, a land, a confirm, a hold or a done of a
+//! launch not launched, and an act on another's launch, are refused.
 
 mod fakes;
 
@@ -44,7 +40,9 @@ fn retry() -> ActSort {
     }
 }
 
-/// The work-into-flume spec's "A dependent held, then launched".
+/// A dependent held, then launched: `b`, after `a`, is held with words
+/// naming where `a` stands, said once and not again while nothing
+/// changes, and launched once `a`'s place lands.
 #[test]
 fn a_dependent_held_then_launched() {
     let bench = Bench::new();
@@ -70,12 +68,11 @@ fn a_dependent_held_then_launched() {
     assert_eq!(names, ["a", "b"]);
 }
 
-/// The work-into-flume spec's "A dependent of a landing held for the
-/// runner": `a`'s place lands and is tidied between two passes, Flume
-/// holding its record for the runner, and the next pass launches `b`, its
-/// listing holding the record landed, carries the record as `a`'s status,
-/// and confirms its landing once the control plane has taken it (design
-/// Decision 3; record 0030 as amended on 2026-11-09).
+/// A dependent of a landing held for the runner: `a`'s place lands and is
+/// tidied between two passes, Flume holding its record for the runner,
+/// and the next pass launches `b`, its listing holding the record landed,
+/// carries the record as `a`'s status, and confirms its landing once the
+/// control plane has taken it.
 #[test]
 fn a_dependent_of_a_landing_held_for_the_runner() {
     let bench = Bench::new();
@@ -109,9 +106,9 @@ fn a_dependent_of_a_landing_held_for_the_runner() {
     );
 }
 
-/// Task notes 4.3's first case, over Flume 0.4.1's own answers: `a`'s
-/// place reads live as its launch answered, and landed as
-/// `status-landed-kept.json` reads it.
+/// A dependent launched once Flume's own status reads its After landed,
+/// over Flume 0.4.1's own answers: `a`'s place reads live as its launch
+/// answered, and landed as `status-landed-kept.json` reads it.
 #[test]
 fn a_dependent_launched_once_flumes_own_status_reads_landed() {
     let bench = Bench::new();
@@ -170,7 +167,8 @@ fn held_words_for_each_standing() {
     assert_eq!(answer(&bench, "b"), (Outcome::Held, Some(words)));
 }
 
-/// The work-into-flume spec's "A dependent of a dropped launch".
+/// A dependent of a dropped launch stays held, its words saying the
+/// dropped launch's place will never land, and is not launched.
 #[test]
 fn a_dependent_of_a_dropped_launch() {
     let bench = Bench::new();
@@ -218,7 +216,8 @@ fn a_held_launch_with_no_room_names_its_stream() {
     assert_eq!(bench.flume.launches().len(), 1);
 }
 
-/// The work-into-flume spec's "A priority of a held launch".
+/// A priority of a held launch is done from its report, running no Flume
+/// command, and the launch takes it once it is launched.
 #[test]
 fn a_priority_of_a_held_launch() {
     let bench = Bench::new();
@@ -242,7 +241,8 @@ fn a_priority_of_a_held_launch() {
     assert_eq!(launches[1].priority, Some(7));
 }
 
-/// The work-into-flume spec's "A drop of a held launch".
+/// A drop of a held launch is done from its report, the launch answered
+/// as dropped before it was launched, and it is never launched.
 #[test]
 fn a_drop_of_a_held_launch() {
     let bench = Bench::new();
@@ -270,8 +270,8 @@ fn a_drop_of_a_held_launch() {
     assert_eq!(names, ["a"]);
 }
 
-/// The work-into-flume spec's "A retry of a held launch", and a done of
-/// one.
+/// A retry or a done of a held launch is refused, naming what it waits
+/// on, and runs no Flume command.
 #[test]
 fn a_retry_or_a_done_of_a_held_launch() {
     let bench = Bench::new();
@@ -295,9 +295,8 @@ fn a_retry_or_a_done_of_a_held_launch() {
     assert_eq!(bench.flume.acts(), []);
 }
 
-/// The work-into-flume spec's "A confirm of a held launch": the confirm
-/// is refused with the words a retry of it is given, and runs no `flume
-/// confirm` (core.56).
+/// A confirm of a held launch: the confirm is refused with the words a
+/// retry of it is given, and runs no `flume confirm`.
 #[test]
 fn a_confirm_of_a_held_launch() {
     let bench = Bench::new();
@@ -322,10 +321,10 @@ fn a_confirm_of_a_held_launch() {
     assert_eq!(bench.flume.acts(), []);
 }
 
-/// The work-into-flume spec's "A hold of a held launch": the hold is
-/// refused with the words a retry of it is given, and runs no `flume
-/// hold`, since a launch not launched has no place waiting on its caller
-/// (core.59).
+/// A hold of a held launch: the hold is refused with the words a retry of
+/// it is given, and runs no `flume hold`, since a launch not launched has
+/// no place waiting on its caller
+/// (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
 #[test]
 fn a_hold_of_a_held_launch() {
     let bench = Bench::new();
@@ -350,10 +349,12 @@ fn a_hold_of_a_held_launch() {
     assert_eq!(bench.flume.acts(), []);
 }
 
-/// The work-into-flume spec's "A land of a held launch": the land is
-/// refused with the words a retry of it is given, runs no `flume retry`,
-/// and `b` is launched as its offer gives it, its submission still held,
-/// once `a` reads landed (core.15, core.53).
+/// A land of a held launch: the land is refused with the words a retry of
+/// it is given, runs no `flume retry`, since a launch not launched has no
+/// place whose submission to retry
+/// (a-land-is-flumes-retry-of-the-places-submission), and `b` is launched
+/// as its offer gives it, its submission still held, once `a` reads
+/// landed.
 #[test]
 fn a_land_of_a_held_launch() {
     let bench = Bench::new();
@@ -420,7 +421,8 @@ fn a_retry_of_a_dropped_launch() {
     );
 }
 
-/// The work-into-flume spec's "An act on another's launch".
+/// An act on another's launch is refused, naming it as no launch of this
+/// runner's, and runs no Flume command but the pass's status.
 #[test]
 fn an_act_on_anothers_launch() {
     let bench = Bench::new();

@@ -1,11 +1,9 @@
-# The family-packages spec's cases on the Claude Code plugins the set's
-# tools ship, in the set's marketplace (record 0044 as amended on
-# 2026-11-18; the design of the fix
-# the-sets-marketplace-holds-every-tools-claude-code-plugins), for each
-# system the flake gives: "Each tool's plugins from its tool's pin", "Each
-# tool's plugins say its tool's version", "A plugin other than its tool"
-# and "worktrunk's plugin, which names no version". Each reads a manifest
-# from a tool's source and builds nothing.
+# The cases on the Claude Code plugins the set's tools ship, in the set's
+# marketplace (plugins-come-from-the-tools-flake), for each system the
+# flake gives: each tool's plugins from its tool's pin, each tool's
+# plugins say its tool's version, a plugin other than its tool, and
+# worktrunk's plugin, which names no version. Each reads a manifest from a
+# tool's source and builds nothing.
 t:
 let
   inherit (t) inputs lib outputs;

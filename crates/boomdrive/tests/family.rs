@@ -1,10 +1,10 @@
-//! The set's own Flume and sluice (record 0020, core.45, design Decision
-//! 6): the flake's packages of its lock, which the devenv shell gives by
-//! their paths as `BOOMDRIVE_SET_FLUME` and `BOOMDRIVE_SET_SLUICE`, run on
-//! the scratch host and read with the runner's own readers (the
-//! family-packages spec's "The set is the one the runner's tests pass
-//! with"). Neither is looked for on `PATH`: where the shell gives no path,
-//! the test fails, saying so.
+//! The set's own Flume and sluice: the flake's packages of its lock,
+//! which the devenv shell gives by their paths as `BOOMDRIVE_SET_FLUME`
+//! and `BOOMDRIVE_SET_SLUICE`, run on the scratch host and read with the
+//! runner's own readers, so the set is the one the runner's tests pass
+//! with (the-gate-proves-the-flakes-set-with-its-own-binaries). Neither is
+//! looked for on `PATH`: where the shell gives no path, the test fails,
+//! saying so.
 
 mod common;
 
@@ -179,7 +179,7 @@ impl Family {
     }
 
     /// The set's `flume host` on the scratch host, whose socket Flume's
-    /// status asks (the change the-runner-hears-flume-by-subscription).
+    /// status asks.
     fn flume_host(&self) -> Resident {
         let mut command = std::process::Command::new(self.set("flume"));
         command.arg("host").current_dir(&self.scratch.home);
@@ -280,8 +280,8 @@ impl Family {
     }
 }
 
-/// The family-packages spec's "Each tool's version": each program's first
-/// line of `--version`, read as the hello reads it, is its tag's.
+/// Each tool's version: each program's first line of `--version`, read as
+/// the hello reads it, is its tag's.
 #[test]
 fn each_tools_version_is_its_tags() {
     let family = Family::new();
@@ -299,9 +299,9 @@ fn each_tools_version_is_its_tags() {
     family.no_host_tool_ran();
 }
 
-/// The family-packages spec's "Flume's status of a scratch host": the
-/// set's Flume's `--json status` of a host that holds no place, read by
-/// `flume::Cli` and the runner's readers of the listing and the host part.
+/// Flume's status of a scratch host: the set's Flume's `--json status` of
+/// a host that holds no place, read by `flume::Cli` and the runner's
+/// readers of the listing and the host part.
 #[test]
 fn flumes_status_of_a_scratch_host() {
     let family = Family::new();
@@ -344,14 +344,14 @@ fn flumes_status_of_a_scratch_host() {
     family.no_host_tool_ran();
 }
 
-/// The family-packages spec's "The set's Flume takes the runner as a
-/// recipient" (design Decision 8): the set's Flume, asked on a scratch
-/// host under its own flume host as the runner asks it, to launch in a
-/// folder that holds no repository naming the drive `local` and the
-/// runner beside another recipient, and to confirm as the runner a key no
-/// end is under, refuses each on exit 1 with its reason, which
-/// `flume::Cli` reads as Flume's reason, and neither is a usage error; and
-/// its `--version` is no older than the least the runner launches with.
+/// The set's Flume takes the runner as a recipient: the set's Flume,
+/// asked on a scratch host under its own flume host as the runner asks
+/// it, to launch in a folder that holds no repository naming the drive
+/// `local` and the runner beside another recipient, and to confirm as the
+/// runner a key no end is under, refuses each on exit 1 with its reason,
+/// which `flume::Cli` reads as Flume's reason, and neither is a usage
+/// error; and its `--version` is no older than the least the runner
+/// launches with.
 #[test]
 fn the_sets_flume_takes_the_runner_as_a_recipient() {
     let family = Family::new();
@@ -420,13 +420,13 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
     family.no_host_tool_ran();
 }
 
-/// The family-packages spec's "A submission sluice has no record of": the
-/// set's sluice, asked in the runner's clone of a scratch repository for
-/// an entry it never recorded, refuses with its `not_found` answer, which
-/// `sluice::Cli` reads as a refused entry in sluice's own words. The set's
-/// sluice host runs on the scratch host first, [`Family::sluice_host`]:
-/// from sluice 0.116.3 a read starts no host, and with none running sluice
-/// cannot say what it recorded.
+/// A submission sluice has no record of: the set's sluice, asked in the
+/// runner's clone of a scratch repository for an entry it never recorded,
+/// refuses with its `not_found` answer, which `sluice::Cli` reads as a
+/// refused entry in sluice's own words. The set's sluice host runs on the
+/// scratch host first, [`Family::sluice_host`]: from sluice 0.116.3 a read
+/// starts no host, and with none running sluice cannot say what it
+/// recorded.
 #[test]
 fn a_submission_sluice_has_no_record_of() {
     let family = Family::new();
@@ -462,7 +462,7 @@ fn a_submission_sluice_has_no_record_of() {
 /// are numbered by two counts: `main`'s records on its remote, which the
 /// signer `a`, whose public key is `public`, makes it keep there, and
 /// `next`'s on the host. So each branch's first submission is 1, as a
-/// bolt's branch and `main` came to hold one number (sluice record 0114).
+/// bolt's branch and `main` came to hold one number.
 fn two_counts_policy(public: &str) -> String {
     format!(
         "[signers.a]\n\
@@ -479,7 +479,8 @@ fn two_counts_policy(public: &str) -> String {
 
 /// A new ed25519 key written at `file` in OpenSSH's form, which sluice's
 /// `[signing] key` reads, readable by its owner alone, and its public key
-/// as one line, `ssh-ed25519 <base64>` (core.4: made at run time).
+/// as one line, `ssh-ed25519 <base64>`, made at run time
+/// (no-credential-in-the-repository).
 fn signing_key(file: &Path) -> String {
     use base64::engine::general_purpose::STANDARD;
     use base64::Engine as _;
@@ -540,16 +541,15 @@ fn signing_key(file: &Path) -> String {
     format!("ssh-ed25519 {}", STANDARD.encode(&blob))
 }
 
-/// The family-packages spec's "The set's sluice takes each of the
-/// runner's asks": in the runner's clone of a scratch repository whose
-/// `main` and `next` each hold a submission 1, the set's sluice answers
-/// each ask the runner makes, by the runner's own `sluice::Cli`, with its
-/// arguments as the runner gives them: the entry of 1 on each branch, a
-/// preview, the previews and a release. Each reads its command line,
-/// exiting other than 64, and the entries are each branch's own. An ask
-/// that names no branch is refused here, as sluice 0.92.0 began to refuse
-/// it (sluice record 0114), so this fails where the runner's arguments
-/// fall behind the set's sluice.
+/// The set's sluice takes each of the runner's asks: in the runner's
+/// clone of a scratch repository whose `main` and `next` each hold a
+/// submission 1, the set's sluice answers each ask the runner makes, by
+/// the runner's own `sluice::Cli`, with its arguments as the runner gives
+/// them: the entry of 1 on each branch, a preview, the previews and a
+/// release. Each reads its command line, exiting other than 64, and the
+/// entries are each branch's own. An ask that names no branch is refused
+/// here, as sluice 0.92.0 began to refuse it, so this fails where the
+/// runner's arguments fall behind the set's sluice.
 #[test]
 fn the_sets_sluice_takes_each_of_the_runners_asks() {
     let family = Family::new();
@@ -660,9 +660,9 @@ fn the_sets_sluice_takes_each_of_the_runners_asks() {
     family.no_host_tool_ran();
 }
 
-/// The family-packages spec's "Not the host's tools": where the `PATH`
-/// the set runs under finds a `flume` and a `sluice` of the host's, the
-/// readers run the set's, by their paths, and never the host's.
+/// Not the host's tools: where the `PATH` the set runs under finds a
+/// `flume` and a `sluice` of the host's, the readers run the set's, by
+/// their paths, and never the host's.
 #[test]
 fn not_the_hosts_tools() {
     let family = Family::new();
@@ -705,11 +705,11 @@ fn not_the_hosts_tools() {
     family.no_host_tool_ran();
 }
 
-/// The terminal-relay spec's "The set's Flume refuses a relay of no
-/// place" (design Decision 11; core.45): a terminal on a launch the
-/// report holds at a place that stands nowhere on the scratch host,
+/// The set's Flume refuses a relay of no place: a terminal on a launch
+/// the report holds at a place that stands nowhere on the scratch host,
 /// relayed through the set's own Flume under its own flume host, is
-/// closed with the set's Flume's refusal.
+/// closed with the set's Flume's refusal
+/// (the-gate-proves-the-flakes-set-with-its-own-binaries).
 #[test]
 fn the_sets_flume_answers_a_relay() {
     let family = Family::new();
@@ -911,13 +911,13 @@ fn stores(family: &Family) -> (BTreeMap<String, Vec<String>>, Value) {
     (stores, document["closed"].clone())
 }
 
-/// The family-packages spec's "A place in the attached drive's store":
-/// on a scratch host whose `acct-1/host.toml` names `drv-a`, where the
-/// scratch repository's configured drive says `cloud_id = "drv-a"`, the
-/// runner's launch through the set's Flume names `--drive drv-a`, the
-/// place is in the store `flume_drv-a` alone, and the runner's status ask
-/// of the set's flume host gives it with `drive` `drv-a` and that store's
-/// id of it (a-places-drive-is-the-one-its-launch-names).
+/// A place in the attached drive's store: on a scratch host whose
+/// `acct-1/host.toml` names `drv-a`, where the scratch repository's
+/// configured drive says `cloud_id = "drv-a"`, the runner's launch through
+/// the set's Flume names `--drive drv-a`, the place is in the store
+/// `flume_drv-a` alone, and the runner's status ask of the set's flume
+/// host gives it with `drive` `drv-a` and that store's id of it
+/// (a-places-drive-is-the-one-its-launch-names).
 #[test]
 fn a_place_the_runner_launches_goes_to_the_attached_drives_store() {
     let family = Family::new();
@@ -950,11 +950,11 @@ fn a_place_the_runner_launches_goes_to_the_attached_drives_store() {
     family.no_host_tool_ran();
 }
 
-/// The family-packages spec's "A place in the host's own store": on a
-/// scratch host with no attachment, where the scratch repository's
-/// configured drive names `drv-a` all the same, the runner's launch names
-/// `--drive local`, the place is in the store `flume_local` alone, and
-/// the runner's status ask gives it with `drive` `local`
+/// A place in the host's own store: on a scratch host with no
+/// attachment, where the scratch repository's configured drive names
+/// `drv-a` all the same, the runner's launch names `--drive local`, the
+/// place is in the store `flume_local` alone, and the runner's status ask
+/// gives it with `drive` `local`
 /// (a-host-that-is-not-attached-serves-one-drive-named-local).
 #[test]
 fn a_place_the_runner_launches_goes_to_flume_local() {
@@ -982,12 +982,11 @@ fn a_place_the_runner_launches_goes_to_flume_local() {
     family.no_host_tool_ran();
 }
 
-/// The family-packages spec's "A status ask and a subscription of the
-/// set's flume host": the runner's status ask and its subscription, each
-/// naming the folder of its clone of a scratch repository, take the set's
-/// flume host's answer to their hello, and read a document whose
-/// `repositories` names that folder; the subscription's holder ends at
-/// the test's stop.
+/// A status ask and a subscription of the set's flume host: the runner's
+/// status ask and its subscription, each naming the folder of its clone
+/// of a scratch repository, take the set's flume host's answer to their
+/// hello, and read a document whose `repositories` names that folder; the
+/// subscription's holder ends at the test's stop.
 #[test]
 fn the_runners_link_to_the_sets_flume_host() {
     let family = Family::new();

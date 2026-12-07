@@ -1,10 +1,12 @@
-//! The hosted table, `[control_plane.hosted]` (design Decision 2): the
-//! control plane's address, and each partition served, one enrollment
-//! each, with the repositories that partition is served (core.26). Every
-//! key is named for what it holds (core.12), and the table names no
-//! credential: each partition's key is made by `boomdrive enroll` and kept
-//! in the host's credential store (core.4, core.32). A refusal names the
-//! file and the key, and never quotes the `url` or a key the
+//! The hosted table, `[control_plane.hosted]`: the control plane's
+//! address, and each partition served, one enrollment each, with the
+//! repositories that partition is served
+//! (one-accounts-connection-carries-only-that-accounts-work). Every key is
+//! named for what it holds, and the table names no credential: each
+//! partition's key is made by `boomdrive enroll` and kept in the host's
+//! credential store
+//! (the-hosts-key-is-kept-only-in-the-hosts-credential-store). A refusal
+//! names the file and the key, and never quotes the `url` or a key the
 //! implementation does not read, a value put there by mistake among it.
 
 use crate::key::KeyName;
@@ -21,8 +23,7 @@ const KEYS: [&str; 2] = ["url", "partitions"];
 const PARTITION_KEYS: [&str; 2] = ["label", "repositories"];
 
 /// The keys of this table the runner's local layer may set, each taken
-/// whole over the managed layer's (record 0009 as amended 2026-11-06 and
-/// 2026-11-07; core.17).
+/// whole over the managed layer's.
 pub const LOCAL_KEYS: [&str; 1] = ["partitions"];
 
 /// The keys a credential would be put under, each refused with where the
@@ -166,7 +167,7 @@ impl Table {
     }
 
     /// What `label`'s key is kept under in the host's credential store:
-    /// the label and the control plane's host (design Decision 3).
+    /// the label and the control plane's host.
     pub fn key_name(&self, label: &str) -> KeyName {
         let plane = self.url.host_str().unwrap_or_default().to_lowercase();
         KeyName::new(label, &plane)
@@ -174,8 +175,7 @@ impl Table {
 
     /// The command that enrolls the partition `label` of this table,
     /// whole but for its token, which it takes on standard input: its
-    /// control plane, its drive and each of its repositories (design
-    /// Decision 7 of a-host-enrolls-from-one-command).
+    /// control plane, its drive and each of its repositories.
     pub fn enroll_command(&self, label: &str) -> String {
         let url = self.url.as_str();
         let mut words = format!(
@@ -196,8 +196,7 @@ impl Table {
     /// Whether this table names the enrollment of the partition `label`
     /// at the control plane `url`, serving each of `repositories`: its
     /// `url` enrolls where `url` does, and its partition `label` names each
-    /// repository, by its address ignoring case (design Decision 3 of
-    /// a-host-enrolls-from-one-command).
+    /// repository, by its address ignoring case.
     pub fn names(&self, url: &Url, label: &str, repositories: &[String]) -> bool {
         self.enroll_address()
             == with_slash(url)
@@ -218,9 +217,7 @@ impl Table {
         self.joined(ENROLL_PATH)
     }
 
-    /// Where a forge token is asked: `runner/forge-token` under the `url`
-    /// (design Decision 2 of
-    /// a-cloud-host-gets-its-github-tokens-from-the-cloud; record 0053).
+    /// Where a forge token is asked: `runner/forge-token` under the `url`.
     pub fn forge_token_address(&self) -> Url {
         self.joined(FORGE_TOKEN_PATH)
     }
@@ -270,8 +267,7 @@ pub fn control_plane_address(text: &str) -> Result<Url, String> {
 /// stands, where there is one: its other keys and partitions kept, that
 /// partition replaced where it names one, and else added after them; or
 /// why it is refused, a `held` whose `url` enrolls elsewhere than `url`
-/// among them, since a host serves one hosted control plane (design
-/// Decision 3 of a-host-enrolls-from-one-command).
+/// among them, since a host serves one hosted control plane.
 pub fn with_partition(
     held: Option<&toml::Table>,
     url: &str,
@@ -364,7 +360,7 @@ fn address(value: Option<&Value>) -> Result<Url, String> {
 
 /// Whether `text` is a label: 1 to [`LABEL_LENGTH`] lowercase letters,
 /// digits and `-`, starting with a letter. A label holds no `/`, so an id
-/// it prefixes splits at its first (design Decision 8).
+/// it prefixes splits at its first.
 pub fn is_label(text: &str) -> bool {
     text.len() <= LABEL_LENGTH
         && text.chars().next().is_some_and(|c| c.is_ascii_lowercase())
@@ -393,7 +389,7 @@ fn is_address(text: &str) -> bool {
 }
 
 /// Refuses each key of `table` that `read` does not hold, named and never
-/// quoted, a credential's key saying where the host's key is (core.4).
+/// quoted, a credential's key saying where the host's key is.
 fn unread(table: &toml::Table, read: &[&str], within: &str) -> Result<(), String> {
     let refused: Vec<String> = table
         .keys()
@@ -444,8 +440,7 @@ mod tests {
     }
 
     /// The whole command that enrolls a partition names its control
-    /// plane, its drive and each of its repositories (design Decision 7
-    /// of a-host-enrolls-from-one-command).
+    /// plane, its drive and each of its repositories.
     #[test]
     fn the_command_that_enrolls_a_partition() {
         let table = read_table(&with_url("https://control.example")).unwrap();

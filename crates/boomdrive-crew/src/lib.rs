@@ -1,16 +1,14 @@
-//! `boomdrive-crew`, crew's implementation of the control-plane interface
-//! (design Decisions 1 and 17 to 19; core.2), and the one crate that names
-//! crew, its branches or its records. It reads crew's records at one tip
-//! of each partition's drive branch, `<label>/main`, and every runner's
-//! branch beside it, and gives this host's requests and role runs as
-//! wants under the lease number 1. It writes the runner's own branch,
-//! `<label>/runner/<host>`, in crew's formats, and pushes no other: at
-//! every write, `repositories.rec` among its files names each repository
-//! of the drive named by the partition's label that the hello names kept,
-//! with its clone's folder, and none of another drive's
-//! (the-runner-names-each-repository-it-keeps, design Decisions 3 and 4;
-//! records 0028 and 0032). After a report whose commit changes a place,
-//! it runs crew's own command, `crew _reported <label>`, beside the pass
+//! `boomdrive-crew`, crew's implementation of the control-plane interface,
+//! and the one crate that names crew, its branches or its records. It reads
+//! crew's records at one tip of each partition's drive branch,
+//! `<label>/main`, and every runner's branch beside it, and gives this
+//! host's requests and role runs as wants under the lease number 1. It
+//! writes the runner's own branch, `<label>/runner/<host>`, in crew's
+//! formats, and pushes no other: at every write, `repositories.rec` among
+//! its files names each repository of the drive named by the partition's
+//! label that the hello names kept, with its clone's folder, and none of
+//! another drive's. After a report whose commit changes a place, it runs
+//! crew's own command, `crew _reported <label>`, beside the pass
 //! ([`reported`]; Boom decision
 //! the-crew-control-plane-runs-crews-command-after-a-report).
 
@@ -22,9 +20,7 @@ pub mod records;
 /// decision the-crew-control-plane-runs-crews-command-after-a-report).
 pub mod reported;
 pub mod roles;
-/// A drive's setup under crew, crew's side of `boomdrive setup` (record
-/// 0009 as amended 2026-11-11; design Decisions 2, 3 and 11 of the change
-/// a-persons-drive-is-set-up-by-one-command).
+/// A drive's setup under crew, crew's side of `boomdrive setup`.
 pub mod setup;
 pub mod write;
 
@@ -41,8 +37,8 @@ use std::path::{Path, PathBuf};
 use weir_bounded::Halt;
 use weir_capture::rec::Record;
 
-/// Where every state repository is reached: GitHub, over https, through
-/// the host's own git credential helper (core.4).
+/// Where every state repository is reached: GitHub, over https, through the
+/// host's own git credential helper (no-credential-in-the-repository).
 pub const GITHUB: &str = "https://github.com/";
 
 /// Where crew's implementation says what it did and could not do, one
@@ -63,9 +59,9 @@ pub struct Crew {
     say: Saying,
     /// The runner's version, as the last hello gave it.
     version: Option<String>,
-    /// Each drive the last hello named, with the repositories it keeps:
-    /// a report writes each partition's `repositories.rec` from the drive
-    /// named by its label (design Decision 3).
+    /// Each drive the last hello named, with the repositories it keeps: a
+    /// report writes each partition's `repositories.rec` from the drive
+    /// named by its label.
     drives: BTreeMap<String, Vec<KeptRepository>>,
     /// Each partition's `<label>/main` as the last pull that could read
     /// it read it, by label.
@@ -73,16 +69,16 @@ pub struct Crew {
     /// The pulls made, counting from 1.
     pulls: u64,
     /// Each launch withdrawn, by label and request, with the pull from
-    /// which it may be claimed again (design Decision 18).
+    /// which it may be claimed again.
     again: BTreeMap<(String, u64), u64>,
     /// The lines the last pull said, so a pull says only what is new.
     said: BTreeSet<String>,
     before_claim: Option<Hook>,
     between_claim_and_check: Option<Hook>,
     /// The halt each call to its state repositories also ends at: the
-    /// runner's, which the runner's stop sets, or one never set (record
-    /// 0042 as amended on 2026-11-12; core.58). Each run of crew's command
-    /// ends at it too.
+    /// runner's, which the runner's stop sets, or one never set
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Each
+    /// run of crew's command ends at it too.
     halt: Halt,
     /// crew's program, run as `crew _reported <label>` after a report whose
     /// commit changed a place; none where none is run.
@@ -96,10 +92,10 @@ pub struct Crew {
 /// configuration file `file`, keeping its caches under `data_dir`, as its
 /// [`parts`], each saying through the say `say_for` makes for its label,
 /// and each given `halt`, the runner's, at which every call to a state
-/// repository ends (record 0042 as amended on 2026-11-12; core.58), and
-/// each running `crew` on the runner's `PATH` after a report whose commit
-/// changed a place, for five minutes at most (design Decision 5 of the
-/// change the-runner-runs-crews-command-after-a-report).
+/// repository ends
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds), and each
+/// running `crew` on the runner's `PATH` after a report whose commit
+/// changed a place, for five minutes at most.
 pub fn open(
     table: &toml::Table,
     file: &Path,
@@ -118,19 +114,18 @@ pub fn open(
 }
 
 /// crew's implementation of `config` as parts, its state repositories
-/// reached on `forge`: one [`Crew`] of one partition for each partition
-/// of the table, in its order, each labelled by its partition and saying
-/// through the say `say_for` makes for that label. A partition is a
-/// drive, and each is pulled, answered and reported on its own, so one
-/// that cannot be read or written hides only its own work (record 0026;
-/// design Decision 7). Each part's crew is given a clone of `halt`, the
-/// runner's, so its listing and every read and write of its state
-/// repository end at the runner's stop, and none begins after it (record
-/// 0042 as amended on 2026-11-12; core.58). Each part's crew runs crew's
-/// command by `program` after a report whose commit changed a place, and
-/// none where `program` is none, as a test of what else a part does gives
-/// it (design Decision 5 of the change
-/// the-runner-runs-crews-command-after-a-report).
+/// reached on `forge`: one [`Crew`] of one partition for each partition of
+/// the table, in its order, each labelled by its partition and saying
+/// through the say `say_for` makes for that label. A partition is a drive,
+/// and each is pulled, answered and reported on its own, so one that cannot
+/// be read or written hides only its own work
+/// (no-drive-delays-another-drives-work). Each part's crew is given a clone
+/// of `halt`, the runner's, so its listing and every read and write of its
+/// state repository end at the runner's stop, and none begins after it
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Each part's
+/// crew runs crew's command by `program` after a report whose commit
+/// changed a place, and none where `program` is none, as a test of what
+/// else a part does gives it.
 pub fn parts(
     config: Config,
     forge: &str,
@@ -161,12 +156,12 @@ pub fn parts(
 }
 
 impl Crew {
-    /// crew's implementation of `config`, its state repositories reached
-    /// on `forge`, a base address ending in `/`. The cache a release
-    /// before shared among every partition of a state repository is
-    /// removed where it is there, and said (design Decision 7). Its halt
-    /// is never set until [`Crew::halted_by`] gives it one, and it runs no
-    /// command of crew's until [`Crew::running`] gives it crew's program.
+    /// crew's implementation of `config`, its state repositories reached on
+    /// `forge`, a base address ending in `/`. The cache a release before
+    /// shared among every partition of a state repository is removed where
+    /// it is there, and said. Its halt is never set until
+    /// [`Crew::halted_by`] gives it one, and it runs no command of crew's
+    /// until [`Crew::running`] gives it crew's program.
     pub fn new(config: Config, forge: &str, data_dir: &Path, mut say: Say) -> Crew {
         for partition in &config.partitions {
             remove_shared_cache(data_dir, &partition.state_repository, &mut say);
@@ -191,8 +186,8 @@ impl Crew {
     }
 
     /// This crew, every call to its state repositories also ended at
-    /// `halt`: the runner's, which the runner's stop sets (record 0042 as
-    /// amended on 2026-11-12; core.58).
+    /// `halt`: the runner's, which the runner's stop sets
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn halted_by(self, halt: Halt) -> Crew {
         Crew { halt, ..self }
     }
@@ -202,9 +197,7 @@ impl Crew {
     /// after the report that follows a failed run, on a thread of each
     /// partition's own, each run ended at its limit or at the crew's halt
     /// (Boom decision
-    /// the-crew-control-plane-runs-crews-command-after-a-report; design
-    /// Decisions 1 to 5 of the change
-    /// the-runner-runs-crews-command-after-a-report).
+    /// the-crew-control-plane-runs-crews-command-after-a-report).
     pub fn running(self, program: Program) -> Crew {
         Crew {
             program: Some(program),
@@ -252,13 +245,13 @@ impl Crew {
     /// The state repository of `partition`, through the partition's own
     /// bare cache, `<data>/control/crew/<owner>/<name>/<label>.git`,
     /// outside `repositories/` so the keeper never takes it for a clone.
-    /// Two partitions of one state repository share no git directory and
-    /// so no weir lock, and one's fetch or push holds no other's pull or
-    /// report (record 0026; design Decision 7). Its listing, and each try
-    /// of weir-branch's fetch, listing and push, is stopped at thirty
-    /// seconds (record 0042 as amended on 2026-11-11), or at the crew's
-    /// halt, which the store is given, whichever comes first (record 0042
-    /// as amended on 2026-11-12).
+    /// Two partitions of one state repository share no git directory and so
+    /// no weir lock, and one's fetch or push holds no other's pull or
+    /// report (no-drive-delays-another-drives-work). Its listing, and each
+    /// try of weir-branch's fetch, listing and push, is stopped at thirty
+    /// seconds, or at the crew's halt, which the store is given, whichever
+    /// comes first
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     fn store(&self, partition: &Partition) -> Store {
         let repository = &partition.state_repository;
         let mut store = Store::new(
@@ -278,10 +271,10 @@ fn caches(data_dir: &Path) -> PathBuf {
     data_dir.join("control/crew")
 }
 
-/// Removes the cache a release before kept for `repository`, shared
-/// among every partition of it, `<data>/control/crew/<owner>/<name>.git`,
-/// where it is there, saying one line naming it. A cache is made again
-/// from the state repository (core.35).
+/// Removes the cache a release before kept for `repository`, shared among
+/// every partition of it, `<data>/control/crew/<owner>/<name>.git`, where
+/// it is there, saying one line naming it. A cache is made again from the
+/// state repository.
 fn remove_shared_cache(data_dir: &Path, repository: &StateRepository, say: &mut Say) {
     let shared = caches(data_dir)
         .join(&repository.owner)
@@ -353,8 +346,7 @@ impl Pulling<'_> {
     }
 
     /// Whether this host's branch answers request `number`, a claim
-    /// counting or not, in `answers.rec` or, a preview, in `previews.rec`
-    /// (design Decision 10).
+    /// counting or not, in `answers.rec` or, a preview, in `previews.rec`.
     fn branch_answers(&self, number: u64, claims: bool) -> bool {
         let Some(own) = self.own.as_ref() else {
             return false;
@@ -420,11 +412,10 @@ impl Pulling<'_> {
     /// carried until it is let go. A drop is current, whatever the plan
     /// holds, while the runner answers the launch it names, since crew
     /// writes a drop as its work leaves the plan. A preview request that
-    /// reads is current by its own rule, [`Pulling::preview_current`]
-    /// (record 0031 as amended on 2026-11-09). A priority request that
-    /// reads and that the runner does not hold is current only while it is
-    /// its launch's newest, since a later one makes it moot (record 0002 as
-    /// amended on 2026-11-16).
+    /// reads is current by its own rule, [`Pulling::preview_current`]. A
+    /// priority request that reads and that the runner does not hold is
+    /// current only while it is its launch's newest, since a later one
+    /// makes it moot.
     fn current(&self, request: &Request) -> bool {
         if let Some(done) = request.preview_done() {
             return self.preview_current(request, done);
@@ -442,13 +433,12 @@ impl Pulling<'_> {
 
     /// Whether a preview request that reads, marked `done` or not, is
     /// given: where the runner holds it; else only while it is crew's
-    /// newest preview request of its `Host`, `Repo` and `Revision`, as
-    /// crew keys its asks, and then a bring-up while its work is in the
-    /// plan, and a done, whatever the plan holds, while the runner holds a
+    /// newest preview request of its `Host`, `Repo` and `Revision`, as crew
+    /// keys its asks, and then a bring-up while its work is in the plan,
+    /// and a done, whatever the plan holds, while the runner holds a
     /// bring-up of those three. So a bring-up and its done, once let go,
     /// are given no more, and a bring-up crew put away before the runner
-    /// answered it is never brought up (record 0031 as amended on
-    /// 2026-11-09; design Decision 2).
+    /// answered it is never brought up.
     fn preview_current(&self, request: &Request, done: bool) -> bool {
         if self.holds(request.number) {
             return true;
@@ -558,9 +548,8 @@ impl Crew {
             };
             // A request is given while its work is in the plan or the
             // runner holds it, a preview request while crew still asks for
-            // it or the runner holds it (record 0031 as amended on
-            // 2026-11-09), and a priority while it is its launch's newest or
-            // the runner holds it (record 0002 as amended on 2026-11-16).
+            // it or the runner holds it, and a priority while it is its
+            // launch's newest or the runner holds it.
             for request in &main.requests {
                 if !pulling.current(request) {
                     continue;
@@ -577,8 +566,7 @@ impl Crew {
                 match (request.host(), request.act()) {
                     (Some(named), _) if named == host => {
                         // Its repository among those the runner keeps, else
-                        // those it drains, else its Repo as written (record
-                        // 0021).
+                        // those it drains, else its Repo as written.
                         let repository = read::resolved(request, hello);
                         let want = read::want(&label, request, repository.as_deref())
                             .unwrap_or_else(|why| read::refused(&label, request, &why));
@@ -615,7 +603,7 @@ impl Crew {
                             // through the clone the runner drains; where
                             // the runner neither keeps nor drains it, it is
                             // given nothing, and no old name is matched to
-                            // a new one (record 0021).
+                            // a new one.
                             Kept::No if answered => {
                                 match read::kept(repo, &hello.draining) {
                                     Kept::Address(address) => {
@@ -643,14 +631,13 @@ impl Crew {
                         kits.push((request, address));
                     }
                     // An act naming no host is the runner's that holds its
-                    // launch, a confirm and a hold among them (core.56,
-                    // core.59).
+                    // launch, a confirm and a hold among them.
                     (None, Some("retry" | "land" | "confirm" | "hold" | "drop" | "priority")) => {
                         acts.push(request)
                     }
                     // A preview is the ask of the one host its Host names:
                     // two runners keeping its repository would each bring
-                    // it up (design Decision 10).
+                    // it up.
                     (None, Some("preview")) => lines.say(format!(
                         "{label}/{}: a preview names no Host, so no runner brings it up: \
                          it is given nothing",
@@ -666,8 +653,7 @@ impl Crew {
             others = pulling.others;
         }
 
-        // A launch naming no host, claimed before it is given (design
-        // Decision 18).
+        // A launch naming no host, claimed before it is given.
         let pulling = Pulling {
             label: &label,
             host: &host,
@@ -867,7 +853,7 @@ impl Crew {
             }
         }
 
-        // Each role of this host's (design Decision 19).
+        // Each role of this host's.
         let mut places: Vec<roles::Placed> = Vec::new();
         for runner in pulling
             .others
@@ -953,18 +939,17 @@ fn placed(places: &BTreeMap<u64, Record>) -> impl Iterator<Item = roles::Placed<
     })
 }
 
-/// The repositories of the drive named by `label` that `hello` names
-/// kept, none where it names no such drive (design Decisions 3 and 4).
+/// The repositories of the drive named by `label` that `hello` names kept,
+/// none where it names no such drive.
 fn kept_of<'a>(hello: &'a Hello, label: &str) -> &'a [KeptRepository] {
     hello.drives.get(label).map_or(&[], Vec::as_slice)
 }
 
 /// The files of a write that claims `claims` and withdraws `withdraws`,
-/// formed from the tip's `old`: its answers with each claim added and
-/// each withdrawn claim removed, `repositories.rec` of `kept`, the
-/// repositories of the partition's drive the hello names, and its other
-/// files as they stand, or made where the branch has none (design
-/// Decision 3).
+/// formed from the tip's `old`: its answers with each claim added and each
+/// withdrawn claim removed, `repositories.rec` of `kept`, the repositories
+/// of the partition's drive the hello names, and its other files as they
+/// stand, or made where the branch has none.
 fn claim_texts(
     host: &str,
     version: &str,
@@ -1008,10 +993,10 @@ fn claim_texts(
 }
 
 /// The runner's report as its branch of partition `label` holds it: each
-/// answer, as the request it answers would be given, its claims left
-/// out; a launch with its place's status; and each preview of
-/// `previews.rec` as the preview its request names, its repository
-/// resolved against `hello` as at a pull (design Decision 10).
+/// answer, as the request it answers would be given, its claims left out; a
+/// launch with its place's status; and each preview of `previews.rec` as
+/// the preview its request names, its repository resolved against `hello`
+/// as at a pull.
 fn read_back(label: &str, host: &str, main: &Main, own: &Runner, hello: &Hello) -> Report {
     let mut report = Report::default();
     for (n, record) in &own.previews {
@@ -1138,13 +1123,12 @@ impl ControlPlane for Crew {
             let at = boomdrive_control::At::now().to_string();
             let store = self.store(partition);
             let main = main.clone();
-            // The drive named by the label, as its latest pull's hello
-            // gave it: a pass always pulls before it reports (design
-            // Decision 3).
+            // The drive named by the label, as its latest pull's hello gave
+            // it: a pass always pulls before it reports.
             let repositories = self.drives.get(label).cloned().unwrap_or_default();
             // Whether the texts of the write's last form, those of the
-            // commit that lands, change a place (design Decision 1 of the
-            // change the-runner-runs-crews-command-after-a-report).
+            // commit that lands, change a place, since only a place's
+            // change can prove a bolt.
             let mut places_changed = false;
             let written = write::write(&store, label, &host, None, |old| {
                 let claims: Vec<Record> = write::answers_at(old)

@@ -1,9 +1,10 @@
-//! The host's key (design Decision 3; core.31, core.32): each partition's
-//! Ed25519 key pair, made on the host from the operating system's
-//! randomness, its private key never leaving it; the stores it is kept in,
-//! the macOS keychain or a user's credential encrypted by `systemd-creds`,
-//! and never a file in the clear; and the contexts it signs, as the
-//! protocol's README gives their bytes.
+//! The host's key (a-hosts-identity-is-a-key-pair-made-on-the-host;
+//! the-hosts-key-is-kept-only-in-the-hosts-credential-store): each
+//! partition's Ed25519 key pair, made on the host from the operating
+//! system's randomness, its private key never leaving it; the stores it
+//! is kept in, the macOS keychain or a user's credential encrypted by
+//! `systemd-creds`, and never a file in the clear; and the contexts it
+//! signs, as the protocol's README gives their bytes.
 
 use crate::protocol::Version;
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
@@ -80,7 +81,8 @@ impl<S: Store + ?Sized> Store for Arc<S> {
 }
 
 /// The host's own store, on macOS the user's login keychain. Nothing
-/// falls back to a file (core.32).
+/// falls back to a file
+/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 #[cfg(target_os = "macos")]
 pub fn store_for_host() -> Result<Box<dyn Store>, String> {
     Ok(Box::new(Keychain::login()))
@@ -88,14 +90,16 @@ pub fn store_for_host() -> Result<Box<dyn Store>, String> {
 
 /// The host's own store, on Linux the user's `systemd-creds` store, 256
 /// or later; or what the host lacks, which is the host's to fix. Nothing
-/// falls back to a file (core.32).
+/// falls back to a file
+/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 #[cfg(target_os = "linux")]
 pub fn store_for_host() -> Result<Box<dyn Store>, String> {
     Ok(Box::new(SystemdCreds::for_user()?))
 }
 
 /// A host with neither store, which is the host's to fix: nothing falls
-/// back to a file (core.32).
+/// back to a file
+/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
 pub fn store_for_host() -> Result<Box<dyn Store>, String> {
     Err(
@@ -114,9 +118,10 @@ pub fn store_for_host() -> Result<Box<dyn Store>, String> {
 /// build's hash, so every new build of the runner would be asked again.
 /// `security` is Apple's, and its partition, `apple-tool:`, is the same at
 /// every build of the runner, so an item it made, or one a person once let
-/// it read, is read with no ask (record 0057). The key's bytes reach it on
-/// standard input and come back on its standard output, never in an
-/// argument.
+/// it read, is read with no ask
+/// (the-hosts-key-is-read-through-macos-own-security). The key's bytes
+/// reach it on standard input and come back on its standard output, never
+/// in an argument.
 #[derive(Clone, Debug)]
 pub struct Keychain {
     program: PathBuf,
@@ -287,9 +292,10 @@ fn item_bytes(printed: &[u8]) -> Result<Zeroizing<Vec<u8>>, String> {
 
 /// The store of a user's credentials encrypted by `systemd-creds`, 256 or
 /// later, which binds each to the host's own key and to its TPM where it
-/// has one (record 0006). The key's bytes reach the program on standard
-/// input and come back on its standard output, never in an argument, and
-/// the program writes the credential itself.
+/// has one (the-hosts-key-is-kept-only-in-the-hosts-credential-store). The
+/// key's bytes reach the program on standard input and come back on its
+/// standard output, never in an argument, and the program writes the
+/// credential itself.
 #[derive(Clone, Debug)]
 pub struct SystemdCreds {
     program: PathBuf,
@@ -579,8 +585,7 @@ pub fn signature(key: &SigningKey, context: &[u8]) -> String {
 
 /// The `Authorization` header's value for one connection attempt of
 /// `version` to the control plane at `origin`, at `time` in Unix seconds
-/// with `nonce`: `BoomdriveHost <key>.<time>.<nonce>.<signature>` (design
-/// Decision 5).
+/// with `nonce`: `BoomdriveHost <key>.<time>.<nonce>.<signature>`.
 pub fn statement(
     key: &SigningKey,
     version: &Version,
@@ -600,12 +605,11 @@ pub fn statement(
     )
 }
 
-/// `version`'s context of a forge token's ask: the control plane's `origin`, the
-/// public key's bytes, `time`'s decimal digits, the nonce's bytes and the
-/// repository's address, `owner/name`, as its UTF-8 bytes, so a statement
-/// made for one repository is never taken for another, nor an ask's for a
-/// connection's (design Decision 2 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud; record 0053).
+/// `version`'s context of a forge token's ask: the control plane's
+/// `origin`, the public key's bytes, `time`'s decimal digits, the nonce's
+/// bytes and the repository's address, `owner/name`, as its UTF-8 bytes,
+/// so a statement made for one repository is never taken for another, nor
+/// an ask's for a connection's.
 pub fn forge_token_context(
     version: &Version,
     origin: &str,
@@ -630,8 +634,7 @@ pub fn forge_token_context(
 /// The `Authorization` header's value for one ask of `repository`'s
 /// forge token of the control plane at `origin`, at `time` in Unix
 /// seconds with `nonce`: `BoomdriveHost <key>.<time>.<nonce>.<signature>`,
-/// signed over [`forge_token_context`] (design Decision 2 of
-/// a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// signed over [`forge_token_context`].
 pub fn forge_token_statement(
     key: &SigningKey,
     version: &Version,

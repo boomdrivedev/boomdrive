@@ -1,9 +1,7 @@
 //! The local layer, `config.local.toml`, read over the managed one at
-//! every keeping pass, on the scratch host (the configuration spec's "How
-//! the local layer was read is said once each way" and "While the local
-//! layer is not taken, nothing is let go"; design Decisions 5 and 7): its
-//! line said once each way, by `run --once` and by a running runner's
-//! loop, and nothing let go while a local file stands that is not taken.
+//! every keeping pass, on the scratch host: its line said once each way,
+//! by `run --once` and by a running runner's loop, and nothing let go
+//! while a local file stands that is not taken.
 
 mod common;
 mod fakes;
@@ -165,9 +163,9 @@ fn stderr(output: &std::process::Output) -> String {
     String::from_utf8_lossy(&output.stderr).into_owned()
 }
 
-/// The configuration spec's "Taken at the start": `run --once` with a
-/// local layer keeping `agentplot/sluice` says one line naming
-/// `config.local.toml` as taken, and keeps both layers' repositories.
+/// Taken at the start: `run --once` with a local layer keeping
+/// `agentplot/sluice` says one line naming `config.local.toml` as taken,
+/// and keeps both layers' repositories.
 #[test]
 fn taken_at_the_start() {
     let scratch = Scratch::new();
@@ -205,11 +203,11 @@ fn folders(file: &Path) -> serde_json::Value {
     workspace["folders"].clone()
 }
 
-/// The configuration spec's "A local file broken while running": while
-/// the local layer is not taken, the managed layer's repository is
-/// fetched, nothing is removed, and each drive's workspace is left as it
-/// is, the workspace of the drive only the local layer names among them;
-/// once mended, the pass after keeps both.
+/// A local file broken while running: while the local layer is not
+/// taken, the managed layer's repository is fetched, nothing is removed,
+/// and each drive's workspace is left as it is, the workspace of the drive
+/// only the local layer names among them; once mended, the pass after
+/// keeps both.
 #[test]
 fn a_local_file_broken_while_running() {
     let scratch = Scratch::new();
@@ -262,9 +260,8 @@ fn a_local_file_broken_while_running() {
     assert_eq!(folders(&work), sluice_folder);
 }
 
-/// The configuration spec's "A repository the local layer drops": the
-/// next pass lets go of it as a repository dropped, and keeps the managed
-/// layer's.
+/// A repository the local layer drops: the next pass lets go of it as a
+/// repository dropped, and keeps the managed layer's.
 #[test]
 fn a_repository_the_local_layer_drops() {
     let scratch = Scratch::new();
