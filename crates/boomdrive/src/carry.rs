@@ -21,7 +21,11 @@
 //! and sends the whole report. Once its control plane has taken a report
 //! holding a place's status, it confirms to Flume, as the runner, each end
 //! that status gives owed to it that Flume still lists owed, so no end
-//! leaves Flume before its control plane holds it. An act on a place the
+//! leaves Flume before its control plane holds it. Each end Flume lists
+//! owed to it on a place no launch it carries holds, such as Flume's fix
+//! of a base place it launched, which takes the base place's recipients,
+//! or the place of a launch its control plane let go, it confirms at
+//! once, since no control plane takes it. An act on a place the
 //! listing read before the pull does not hold reads Flume's status of the
 //! place first, and takes Flume's refusal of it as its answer
 //! (flume-refuses-an-act-on-a-place-it-does-not-hold). A drop Flume
@@ -34,7 +38,8 @@
 //! (a-host-runs-only-the-work-that-planning-or-a-person-asked-for,
 //! flume-takes-a-launch-only-under-a-lease-while-its-stream-has-room). It
 //! reaches its control plane only through `ControlPlane`, and acts on no
-//! place it did not launch. Work under a lease that has lapsed by the
+//! place it did not launch, but for confirming the ends Flume owes it.
+//! Work under a lease that has lapsed by the
 //! pass's clock waits for a live one
 //! (an-expired-offer-is-neither-launched-nor-acted-on). A preview its
 //! control plane asks for is brought up in a repository the runner keeps
@@ -664,14 +669,17 @@ impl Carrier<'_> {
             self.relays.open(terminal, &work.report);
         }
         let sent = work.send(say);
-        // An end Flume owes the runner is confirmed only once its control
-        // plane has taken the status that gives it, in a pass whose share
-        // the file holds after the answer, and never below the least
-        // Flume.
-        if let Some((answer, true)) = &sent {
-            if work.below_least.is_none() {
-                work.confirm(answer, say);
-            }
+        // An end Flume owes the runner on a place a launch it carries
+        // holds is confirmed only once its control plane has taken the
+        // status that gives it, in a pass whose share the file holds after
+        // the answer; one on a place no launch it carries holds is
+        // confirmed at once; and none below the least Flume.
+        if work.below_least.is_none() {
+            let taken = match &sent {
+                Some((answer, true)) => Some(answer),
+                _ => None,
+            };
+            work.confirm(taken, say);
         }
         Passed {
             expires: expires(&work.report, At::now()),
@@ -1848,12 +1856,27 @@ impl Work<'_> {
     /// not be run for, is said in one line and made again at a later pass
     /// whose report is taken, whose carried status and Flume's listing give
     /// the ends pending still. A launch the report no longer holds, let go
-    /// or its lease refused, has nothing confirmed.
-    fn confirm(&self, answer: &Reported, say: &mut dyn FnMut(String)) {
+    /// or its lease refused, has nothing confirmed this way: its place is
+    /// one no launch the runner carries holds.
+    ///
+    /// Then, with or without a report taken, it confirms each end owed to
+    /// the runner on a place no launch it carries holds, since no control
+    /// plane takes those: Flume's fixes of a base place it launched, which
+    /// take the base place's recipients, and the places of launches its
+    /// control plane let go. Each is a place the pass's listing gives with
+    /// an end pending for the runner, at none of the place directories a
+    /// launch of the report file or of the part's share holds, read once
+    /// the answer is taken, and not marked as the runner's for a launch the
+    /// pull offers, one in flight, or one another part owns, whose own
+    /// pass judges it. Its keys are those Flume's listing, read once more
+    /// as above, still gives pending, by one `flume confirm` for the place,
+    /// after the launches', in the listing's order, and what Flume refuses
+    /// or could not be run for is said in one line naming the part.
+    fn confirm(&self, answer: Option<&Reported>, say: &mut dyn FnMut(String)) {
         let mut owed = Vec::new();
         for offer in offers(self.wants) {
             let id = &offer.id;
-            if !answer.statuses_taken.contains(id) {
+            if !answer.is_some_and(|answer| answer.statuses_taken.contains(id)) {
                 continue;
             }
             let Some(launched) = self.report.launches.get(id) else {
@@ -1886,7 +1909,10 @@ impl Work<'_> {
                 continue;
             }
             let named = facts::location(&entry).unwrap_or(place).to_string();
-            owed.push((id, place.to_string(), named, keys));
+            owed.push((Some(id), place.to_string(), named, keys));
+        }
+        for (place, keys) in self.uncarried(say) {
+            owed.push((None, place.clone(), place, keys));
         }
         if owed.is_empty() {
             return;
@@ -1908,16 +1934,68 @@ impl Work<'_> {
             if keys.is_empty() {
                 continue;
             }
+            // A launch's line names its id; a place no launch holds has
+            // none, and its line names the part.
+            let line = |words: String| match id {
+                Some(id) => format!("{id}: {words}"),
+                None => self.carrier.line(&words),
+            };
             match self.carrier.flume.confirm(recipient, &keys) {
                 Ok(Reply::Given(_)) => {}
-                Ok(Reply::Refused(words)) => say(format!(
-                    "{id}: Flume refused to confirm the ends of {named} as {recipient}: {words}"
-                )),
-                Err(Unrun(why)) => say(format!(
-                    "{id}: the ends of {named} could not be confirmed: {why}"
-                )),
+                Ok(Reply::Refused(words)) => say(line(format!(
+                    "Flume refused to confirm the ends of {named} as {recipient}: {words}"
+                ))),
+                Err(Unrun(why)) => say(line(format!(
+                    "the ends of {named} could not be confirmed: {why}"
+                ))),
             }
         }
+    }
+
+    /// Each place the pass's listing gives with an end pending for the
+    /// runner that no launch it carries holds, by its location as Flume
+    /// printed it, with the delivery key of each such end, in the
+    /// listing's order: as [`Work::confirm`] reads it. Where the report
+    /// file cannot be read, none, said in one line.
+    fn uncarried(&self, say: &mut dyn FnMut(String)) -> Vec<(String, Vec<String>)> {
+        let Some(listing) = &self.listing else {
+            return Vec::new();
+        };
+        let owing: Vec<(&Value, Vec<String>)> = facts::places(listing)
+            .iter()
+            .map(|entry| (entry, facts::owed(entry, flume::RECIPIENT)))
+            .filter(|(_, keys)| !keys.is_empty())
+            .collect();
+        if owing.is_empty() {
+            return Vec::new();
+        }
+        let file = match report::read(self.carrier.report.path()) {
+            Ok(file) => file.unwrap_or_default(),
+            Err(why) => {
+                say(self.carrier.line(&format!(
+                    "{why}: no end of a place no launch holds is confirmed this pass"
+                )));
+                return Vec::new();
+            }
+        };
+        let held: Vec<&str> = self
+            .report
+            .launches
+            .values()
+            .chain(file.launches.values())
+            .filter_map(|launched| launched.answer.place_dir.as_deref())
+            .collect();
+        owing
+            .into_iter()
+            .filter(|(entry, _)| !held.iter().any(|place| facts::of_place(entry, place)))
+            .filter(|(entry, _)| match facts::mark(entry).and_then(marked) {
+                Some(id) => {
+                    self.plane.owns(&id) && !self.offered(&id) && !self.carrying.flying(&id)
+                }
+                None => true,
+            })
+            .filter_map(|(entry, keys)| Some((facts::location(entry)?.to_string(), keys)))
+            .collect()
     }
 
     /// Carries sluice's listing of each preview the runner holds up: of
@@ -2436,6 +2514,12 @@ fn branch_of(kind: &str, name: &str) -> String {
 /// The runner's mark on the place it launches for `id`, `boomdrive:<id>`.
 pub fn mark(id: &Id) -> String {
     format!("boomdrive:{id}")
+}
+
+/// The launch whose mark is `marked`, where it is the runner's,
+/// `boomdrive:<id>`: the reverse of [`mark`].
+fn marked(marked: &str) -> Option<Id> {
+    marked.strip_prefix("boomdrive:").map(Id::new)
 }
 
 /// What `flume launch` is given for `offer` in the clone at `container`:

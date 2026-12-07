@@ -328,9 +328,10 @@ fn a_lease_refused() {
 
 /// A lease refused before its end was confirmed: a launch whose report
 /// the control plane refused leaves the report, and once Flume tidies its
-/// place, holding the record for the runner, no confirmation names a key
-/// of that record at the passes after; the record is left on the host as
-/// Flume holds it, owed.
+/// place, holding the record for the runner, the pass after confirms the
+/// record's landing as the runner at once, since no launch the runner
+/// carries holds the place, and nothing else of the place is asked; the
+/// pass after that confirms nothing more.
 #[test]
 fn a_lease_refused_before_its_end_was_confirmed() {
     let bench = Bench::new();
@@ -347,11 +348,15 @@ fn a_lease_refused_before_its_end_was_confirmed() {
     bench.flume.take_calls();
     bench.pass(&mut plane);
     bench.pass(&mut plane);
-    assert_eq!(naming(&bench.flume.calls(), &p), []);
-    assert_eq!(bench.flume.confirms(), [] as [Vec<String>; 0]);
+    let landing = "a/t/submission/1/landed".to_string();
+    assert_eq!(
+        naming(&bench.flume.calls(), &p),
+        [Call::Confirm("boomdrive".into(), vec![landing.clone()])]
+    );
+    assert_eq!(bench.flume.confirms(), [vec![landing]]);
     assert!(
-        bench.flume.entry(&p).is_some(),
-        "the record is left as Flume holds it"
+        bench.flume.entry(&p).is_none(),
+        "the record, owed to no one, is gone"
     );
     assert!(!bench.report().launches.contains_key(&Id::new("a")));
 }

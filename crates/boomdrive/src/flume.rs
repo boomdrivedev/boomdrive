@@ -6,7 +6,10 @@
 //! and one that names none, of a control plane read through the runner,
 //! names the runner alone, so Flume owes it each end of the place, holding
 //! the place's record past its tidy, until the runner confirms each by
-//! `flume confirm` once its control plane has taken it. A launch passes
+//! `flume confirm` once its control plane has taken it. A fix Flume makes
+//! of such a place takes its recipients, the runner's among them, and the
+//! runner, carrying no launch of the fix, confirms its ends at once. A
+//! launch passes
 //! its kind to `--kind` as the control plane gave it and never `--kinds`,
 //! since where a host's kinds come from is its Flume configuration's, and
 //! every other flag only where the launch gives it. Each answer is read by
@@ -215,9 +218,10 @@ pub trait Flume: Sync {
     /// Each end under `keys`, its delivery keys in the order given,
     /// confirmed as `recipient`: `flume confirm --recipient=<recipient> --
     /// <key>…`, by the arguments a confirm act runs, naming no repository.
-    /// The runner confirms as [`RECIPIENT`], only once its control plane
-    /// has taken the status that gave the ends
-    /// (each-recipient-confirms-its-own-ends).
+    /// The runner confirms as [`RECIPIENT`]: the ends of a place a launch
+    /// it carries holds only once its control plane has taken the status
+    /// that gave them (each-recipient-confirms-its-own-ends), and those of
+    /// any other place at once, since no control plane takes them.
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun>;
 }
 
