@@ -13,7 +13,7 @@ mod fakes;
 use boomdrive::config::Address;
 use boomdrive::run::{Notices, Programs, Runner, Stopper};
 use common::Scratch;
-use fakes::{attach_registered, Stub, StubHost};
+use fakes::{attach_registered, attach_with, Stub, StubHost};
 use std::collections::BTreeMap;
 use std::ffi::OsStr;
 use std::fs;
@@ -111,6 +111,31 @@ impl Running {
             }
         }
         panic!("{line:?} not said in time; said: {said:#?}");
+    }
+
+    /// The lines said from the last read until one that `is` holds, it
+    /// the last; panics where none is said in time.
+    fn until_one(&self, is: impl Fn(&str) -> bool) -> Vec<String> {
+        let deadline = Instant::now() + PATIENCE;
+        let mut said = Vec::new();
+        while let Ok(next) = self
+            .lines
+            .recv_timeout(deadline.saturating_duration_since(Instant::now()))
+        {
+            let done = is(&next);
+            said.push(next);
+            if done {
+                return said;
+            }
+        }
+        panic!("the line not said in time; said: {said:#?}");
+    }
+
+    /// Waits until `more` keeping passes after those flume host's stub
+    /// has been given so far have given it their ask, and gives the lines
+    /// said since the last read.
+    fn more_passes(&self, more: usize) -> Vec<String> {
+        self.passes(self.host.given().len() + more)
     }
 
     /// Waits until flume host's stub has been given `asks` asks, one at
@@ -409,4 +434,254 @@ fn nothing_of_the_configuration_or_of_flumes_written() {
     );
     assert_eq!(listing(&scratch.home.join(".config/flume")), flumes);
     assert_eq!(listing(&state), states);
+}
+
+/// The file of the account `account` in the scratch accounts folder.
+fn host_toml(scratch: &Scratch, account: &str) -> PathBuf {
+    accounts(scratch).join(account).join("host.toml")
+}
+
+/// Writes `text` at `file` by one rename, so the running runner never
+/// reads it half written.
+fn rewrite(file: &Path, text: &str) {
+    let next = file.with_extension("next");
+    fs::write(&next, text).expect("the file written");
+    fs::rename(&next, file).expect("the file in place");
+}
+
+/// `account`'s `host.toml` in the scratch accounts folder, as
+/// `attach_registered` writes it, put in place by one rename over
+/// whatever stands there, a file of a person's among it.
+fn mend(
+    scratch: &Scratch,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    registered: &[(&str, &[&str])],
+) {
+    let staging = scratch.root.join("staging");
+    attach_registered(&staging, account, drives, registered);
+    fs::rename(
+        staging.join(account).join("host.toml"),
+        host_toml(scratch, account),
+    )
+    .expect("host.toml in place");
+}
+
+/// Whether `line` says the registered repositories in `file` are not
+/// read.
+fn not_read(line: &str, file: &Path) -> bool {
+    line.starts_with(&format!(
+        "boomdrive: {}: the registered repositories are not read, so nothing is let go: ",
+        file.display()
+    ))
+}
+
+/// The line said once every file reads after one did not.
+const READ_AGAIN: &str = "boomdrive: the registered repositories are read again";
+
+/// The line a pass says when it removes `address`'s clone and view.
+fn removed(address: &str) -> String {
+    format!("{address}: removed: clone and view")
+}
+
+/// The line a pass says when it writes `file` with `folders`.
+fn workspace_written(file: &Path, folders: &str) -> String {
+    format!(
+        "boomdrive: workspace written at {}: {folders}",
+        file.display()
+    )
+}
+
+/// A running runner keeping the registered `agentplot/flume`, its clone
+/// and its view made, for `drv-a`, which the drive `home` names, fetched
+/// each second, with `top` above the configuration; and its origin.
+fn keeping_flume<'a>(scratch: &'a Scratch, top: &str) -> (Running, common::Origin<'a>) {
+    let flume = scratch.origin("agentplot/flume");
+    scratch.configure(&home_drv_a(top, "1s", &[]));
+    attach_registered(
+        &accounts(scratch),
+        "acct-1",
+        &[("drv-a", None)],
+        &[("drv-a", &["agentplot/flume"])],
+    );
+    let running = Running::start(scratch);
+    running.until(&cloned(scratch, "agentplot/flume", &flume.tip("main"))[1]);
+    (running, flume)
+}
+
+/// Removed on the page: `host.toml` gives `drv-a` an empty list, and the
+/// next keeping pass removes the clone and the clean view of
+/// `agentplot/flume`, and names them.
+#[test]
+fn removed_on_the_page() {
+    let scratch = Scratch::new();
+    let (running, _origin) = keeping_flume(&scratch, "");
+
+    attach_registered(
+        &accounts(&scratch),
+        "acct-1",
+        &[("drv-a", None)],
+        &[("drv-a", &[])],
+    );
+    running.until(&removed("agentplot/flume"));
+    running.stop();
+
+    assert!(!scratch.container("agentplot/flume").exists());
+    assert!(!view(&scratch, "agentplot/flume").exists());
+}
+
+/// Removed while it holds work: the view holds an uncommitted change when
+/// its registration ends, so the next keeping pass leaves its clone and
+/// its view, names what holds them, and fetches it no more.
+#[test]
+fn removed_while_it_holds_work() {
+    let scratch = Scratch::new();
+    let (running, origin) = keeping_flume(&scratch, "");
+    let held = view(&scratch, "agentplot/flume");
+    fs::write(held.join("README"), "mine\n").expect("a change in the view");
+
+    attach_registered(
+        &accounts(&scratch),
+        "acct-1",
+        &[("drv-a", None)],
+        &[("drv-a", &[])],
+    );
+    running.until("agentplot/flume: left: held by the view's changes in 1 file");
+    let bare = scratch.clone_of("agentplot/flume");
+    let before = scratch.git(&bare, &["rev-parse", "refs/remotes/origin/main"]);
+    let later = origin.commit("main", "later", "after it was let go\n");
+    running.more_passes(2);
+    running.stop();
+
+    assert_eq!(
+        scratch.git(&bare, &["rev-parse", "refs/remotes/origin/main"]),
+        before,
+        "a clone let go is fetched no more"
+    );
+    assert_ne!(before, later);
+    assert_eq!(
+        fs::read_to_string(held.join("README")).expect("the change"),
+        "mine\n"
+    );
+}
+
+/// A drive of its own that leaves: `drv-b` leaves the account's
+/// `host.toml`, and the next keeping pass removes the clone and the clean
+/// view of `example/openmob`, and the workspace of the drive `fubar`.
+#[test]
+fn a_drive_of_its_own_that_leaves() {
+    let scratch = Scratch::new();
+    scratch.origin("example/openmob");
+    scratch.configure(&home_drv_a("code_workspaces = true\n", "1s", &[]));
+    attach_registered(
+        &accounts(&scratch),
+        "acct-1",
+        &[("drv-a", None), ("drv-b", Some("Fubar"))],
+        &[("drv-b", &["example/openmob"])],
+    );
+    let fubar = workspace(&scratch, "fubar");
+
+    let running = Running::start(&scratch);
+    running.until(&workspace_written(&fubar, "example/openmob"));
+    attach_registered(&accounts(&scratch), "acct-1", &[("drv-a", None)], &[]);
+    let taken = format!(
+        "boomdrive: workspace removed at {}: its drive fubar has left the configuration",
+        fubar.display()
+    );
+    let said = running.until(&taken);
+    running.stop();
+
+    assert!(said.contains(&removed("example/openmob")), "{said:#?}");
+    assert!(!scratch.container("example/openmob").exists());
+    assert!(!view(&scratch, "example/openmob").exists());
+    assert!(!fubar.exists());
+}
+
+/// A `host.toml` broken while running: the next passes remove neither
+/// `agentplot/flume`'s clone nor its view and leave every workspace as it
+/// is; once the file reads again with no registration of it, the pass
+/// after lets it go.
+#[test]
+fn a_host_toml_broken_while_running() {
+    let scratch = Scratch::new();
+    let (running, _origin) = keeping_flume(&scratch, "code_workspaces = true\n");
+    let home = workspace(&scratch, "home");
+    running.until(&workspace_written(&home, "agentplot/flume"));
+
+    let file = host_toml(&scratch, "acct-1");
+    rewrite(&file, "not = [toml");
+    running.until_one(|line| not_read(line, &file));
+    let said = running.more_passes(2);
+
+    assert!(scratch.clone_of("agentplot/flume").exists(), "{said:#?}");
+    assert!(view(&scratch, "agentplot/flume").exists());
+    assert_eq!(folders(&home), ["agentplot/flume"]);
+    assert!(
+        !said
+            .iter()
+            .any(|line| line.starts_with("boomdrive: workspace")),
+        "{said:#?}"
+    );
+
+    mend(&scratch, "acct-1", &[("drv-a", None)], &[("drv-a", &[])]);
+    running.until(READ_AGAIN);
+    let said = running.until(&workspace_written(&home, "no folders"));
+    running.stop();
+
+    assert!(said.contains(&removed("agentplot/flume")), "{said:#?}");
+    assert!(!scratch.container("agentplot/flume").exists());
+    assert_eq!(folders(&home), [] as [String; 0]);
+}
+
+/// A value that is not a list: `host.toml` gives `drv-a` the string
+/// `"agentplot/flume"`, and a keeping pass lets go of no repository.
+#[test]
+fn a_value_that_is_not_a_list() {
+    let scratch = Scratch::new();
+    let (running, _origin) = keeping_flume(&scratch, "");
+
+    let table: toml::Table =
+        toml::from_str("registered_repositories = { drv-a = \"agentplot/flume\" }").expect("TOML");
+    let staging = scratch.root.join("staging");
+    attach_with(&staging, "acct-1", &[("drv-a", None)], table);
+    let file = host_toml(&scratch, "acct-1");
+    fs::rename(staging.join("acct-1/host.toml"), &file).expect("host.toml in place");
+    running.until_one(|line| not_read(line, &file));
+    let said = running.more_passes(2);
+    running.stop();
+
+    assert!(
+        !said.iter().any(|line| line.contains("removed")),
+        "{said:#?}"
+    );
+    assert!(scratch.clone_of("agentplot/flume").exists());
+    assert!(view(&scratch, "agentplot/flume").exists());
+}
+
+/// A fault said once by the runner: `acct-1/host.toml` is `not = [toml`
+/// for three keeping passes, then mended, and the runner says one line
+/// naming it as not read, then one line saying the registered
+/// repositories are read again.
+#[test]
+fn a_fault_said_once_by_the_runner() {
+    let scratch = Scratch::new();
+    scratch.configure(&home_drv_a("", "1s", &[]));
+    let file = host_toml(&scratch, "acct-1");
+    fs::create_dir_all(file.parent().expect("its folder")).expect("the account's folder");
+    fs::write(&file, "not = [toml").expect("a broken host.toml");
+
+    let running = Running::start(&scratch);
+    let mut said = running.passes(3);
+    mend(&scratch, "acct-1", &[("drv-a", None)], &[("drv-a", &[])]);
+    said.extend(running.until(READ_AGAIN));
+    said.extend(running.more_passes(2));
+    said.extend(running.stop());
+
+    let of_the_layer: Vec<&String> = said
+        .iter()
+        .filter(|line| line.contains("registered repositories"))
+        .collect();
+    assert_eq!(of_the_layer.len(), 2, "{said:#?}");
+    assert!(not_read(of_the_layer[0], &file), "{said:#?}");
+    assert_eq!(of_the_layer[1], READ_AGAIN);
 }
