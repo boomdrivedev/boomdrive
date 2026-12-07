@@ -366,15 +366,49 @@ pub fn not_an_address_line(entry: &NotAddress) -> String {
     )
 }
 
+/// The line said of the configured drive `drive` taking the cloud drive
+/// `id`.
+pub fn takes_line(drive: &str, id: &str) -> String {
+    format!(
+        "boomdrive: the drive {drive} takes the cloud drive {id}, which registers its repositories"
+    )
+}
+
+/// The line said of the configured drive `drive` once it takes the cloud
+/// drive `id` no more, and takes none and ties for none.
+pub fn takes_no_more_line(drive: &str, id: &str) -> String {
+    format!("boomdrive: the drive {drive} takes the cloud drive {id} no more")
+}
+
+/// The line said of the configured drive `drive` while the cloud drives
+/// `ids` tie for it.
+pub fn tied_line(drive: &str, ids: &[String]) -> String {
+    format!(
+        "boomdrive: the cloud drives {} register as many of the drive {drive}'s repositories, so \
+         it takes none and flume host is given nothing: name one as its cloud_id",
+        ids.join(", ")
+    )
+}
+
 /// What the runner last said of the registered layer, kept across a run's
 /// keeping passes, so each line is said once each way: each drive of the
 /// attachments' own under a name not last said for its id, each file that
 /// does not read where its why is not the last said of it, the read-again
-/// line once every file reads after one did not, and each entry that is
-/// no address once while it stands.
+/// line once every file reads after one did not, each entry that is no
+/// address once while it stands, and what each configured drive takes or
+/// ties for where it is not what was last said of it.
 #[derive(Debug, Default)]
 pub struct Lines {
     said: Mutex<Said>,
+}
+
+/// What was last said of what a configured drive takes.
+#[derive(Debug, PartialEq, Eq)]
+enum Take {
+    /// It takes the cloud drive of this id.
+    Taken(String),
+    /// These cloud drives tie for it, in order.
+    Tied(Vec<String>),
 }
 
 #[derive(Debug, Default)]
@@ -386,6 +420,9 @@ struct Said {
     unread: BTreeMap<PathBuf, String>,
     /// Each entry that is no address said while it stands.
     not_addresses: BTreeSet<(PathBuf, String, String)>,
+    /// Each configured drive, by its name, with what was last said of
+    /// what it takes.
+    takes: BTreeMap<String, Take>,
 }
 
 impl Lines {
@@ -393,9 +430,12 @@ impl Lines {
     /// `config`, holds the registered layer `registered` read over it:
     /// first each file that does not read, or the read-again line, then
     /// each entry that is no address, then each drive of the attachments'
-    /// own. A drive no longer kept is forgotten, so it is said again once
-    /// it is, but not while a file does not read, since that file may name
-    /// it.
+    /// own, then what each configured drive takes or ties for. A drive no
+    /// longer kept is forgotten, so it is said again once it is, but not
+    /// while a file does not read, since that file may name it. While the
+    /// layer is not read, nothing is said of what a drive takes and nothing
+    /// of it is forgotten, since a file that does not read may hold the
+    /// registration a drive takes its cloud drive from.
     pub fn pass(&self, config: &Config, registered: &Registered, say: &mut dyn FnMut(String)) {
         let mut said = self.said.lock().unwrap_or_else(PoisonError::into_inner);
         let was_unread = !said.unread.is_empty();
@@ -439,6 +479,35 @@ impl Lines {
                     .any(|drive| drive.cloud_id.as_ref() == Some(id))
             });
         }
+        if let RegisteredLayer::NotRead { .. } = config.registered {
+            return;
+        }
+        for drive in config.configured_drives() {
+            let now = match (&drive.registered_cloud_id, drive.tied.as_slice()) {
+                (Some(id), _) => Take::Taken(id.clone()),
+                (None, []) => continue,
+                (None, tied) => Take::Tied(tied.to_vec()),
+            };
+            if said.takes.get(&drive.name) != Some(&now) {
+                say(match &now {
+                    Take::Taken(id) => takes_line(&drive.name, id),
+                    Take::Tied(ids) => tied_line(&drive.name, ids),
+                });
+                said.takes.insert(drive.name.clone(), now);
+            }
+        }
+        said.takes.retain(|name, take| {
+            let stands = config.configured_drives().any(|drive| {
+                drive.name == *name
+                    && (drive.registered_cloud_id.is_some() || !drive.tied.is_empty())
+            });
+            if !stands {
+                if let Take::Taken(id) = take {
+                    say(takes_no_more_line(name, id));
+                }
+            }
+            stands
+        });
     }
 }
 
@@ -1616,6 +1685,167 @@ mod tests {
                 vec![],
                 vec![],
                 vec![line.to_string()]
+            ]
+        );
+    }
+
+    /// The lines `lines` says of each keeping pass over the registered
+    /// layers `passes`, read over the configuration `text`, that name the
+    /// drive `drive`.
+    fn said_of(lines: &Lines, text: &str, drive: &str, passes: &[Registered]) -> Vec<Vec<String>> {
+        let named = format!("drive {drive}");
+        passes
+            .iter()
+            .map(|registered| {
+                let config = over(config(text), registered);
+                let mut said = Vec::new();
+                lines.pass(&config, registered, &mut |line| {
+                    if line.contains(&named) {
+                        said.push(line);
+                    }
+                });
+                said
+            })
+            .collect()
+    }
+
+    /// The configuration of `home`, naming no `cloud_id` and keeping
+    /// `agentplot/flume`, `example/crew` and `example/openmob`.
+    const HOMES: &str = "[accounts.own.drives.home]\n\
+                         repositories = [\"agentplot/flume\", \"example/crew\", \"example/openmob\"]\n";
+
+    /// A take said once: three passes read `home` as taking `drv-a`, and
+    /// only the first says so.
+    #[test]
+    fn a_take_said_once() {
+        let taking = layer(&[("drv-a", None, &["agentplot/flume"])], &[], &[]);
+        assert_eq!(
+            said_of(
+                &Lines::default(),
+                HOMES,
+                "home",
+                &[taking.clone(), taking.clone(), taking]
+            ),
+            [
+                vec![
+                    "boomdrive: the drive home takes the cloud drive drv-a, which registers its \
+                     repositories"
+                        .to_string()
+                ],
+                vec![],
+                vec![]
+            ]
+        );
+    }
+
+    /// A take that ends: once `drv-a` registers none of `home`'s
+    /// repositories, the next pass says it takes `drv-a` no more, and the
+    /// pass after says nothing of it.
+    #[test]
+    fn a_take_that_ends() {
+        let taking = layer(&[("drv-a", None, &["agentplot/flume"])], &[], &[]);
+        let ended = layer(&[("drv-a", None, &["example/other"])], &[], &[]);
+        assert_eq!(
+            said_of(
+                &Lines::default(),
+                HOMES,
+                "home",
+                &[taking, ended.clone(), ended]
+            ),
+            [
+                vec![takes_line("home", "drv-a")],
+                vec!["boomdrive: the drive home takes the cloud drive drv-a no more".to_string()],
+                vec![]
+            ]
+        );
+    }
+
+    /// Nothing of a take said while a file does not read: `home` took
+    /// `drv-a`, which only `acct-1/host.toml` names; while that file does
+    /// not read for two passes, nothing is said of what `home` takes, nor
+    /// at the pass after it is mended.
+    #[test]
+    fn nothing_of_a_take_said_while_a_file_does_not_read() {
+        let file = "/h/.config/flume/accounts/acct-1/host.toml";
+        let taking = layer(&[("drv-a", None, &["agentplot/flume"])], &[], &[]);
+        let broken = layer(&[], &[(file, "is not TOML")], &[]);
+        assert_eq!(
+            said_of(
+                &Lines::default(),
+                HOMES,
+                "home",
+                &[taking.clone(), broken.clone(), broken, taking]
+            ),
+            [vec![takes_line("home", "drv-a")], vec![], vec![], vec![]]
+        );
+    }
+
+    /// A tie said once: three passes read `home` tied between `drv-a` and
+    /// `drv-b`, and only the first says so.
+    #[test]
+    fn a_tie_said_once() {
+        let tied = layer(
+            &[
+                ("drv-a", None, &["agentplot/flume"]),
+                ("drv-b", None, &["example/crew"]),
+            ],
+            &[],
+            &[],
+        );
+        assert_eq!(
+            said_of(
+                &Lines::default(),
+                HOMES,
+                "home",
+                &[tied.clone(), tied.clone(), tied]
+            ),
+            [
+                vec![
+                    "boomdrive: the cloud drives drv-a, drv-b register as many of the drive \
+                     home's repositories, so it takes none and flume host is given nothing: name \
+                     one as its cloud_id"
+                        .to_string()
+                ],
+                vec![],
+                vec![]
+            ]
+        );
+    }
+
+    /// A third drive ties: once `drv-c` registers as many of `home`'s
+    /// repositories as `drv-a` and `drv-b`, the next pass says the tie
+    /// again, naming the three.
+    #[test]
+    fn a_third_drive_ties() {
+        let two = layer(
+            &[
+                ("drv-a", None, &["agentplot/flume"]),
+                ("drv-b", None, &["example/crew"]),
+            ],
+            &[],
+            &[],
+        );
+        let three = layer(
+            &[
+                ("drv-a", None, &["agentplot/flume"]),
+                ("drv-b", None, &["example/crew"]),
+                ("drv-c", None, &["example/openmob"]),
+            ],
+            &[],
+            &[],
+        );
+        let ids = |ids: &[&str]| -> Vec<String> { ids.iter().map(|id| id.to_string()).collect() };
+        assert_eq!(
+            said_of(
+                &Lines::default(),
+                HOMES,
+                "home",
+                &[two, three.clone(), three]
+            ),
+            [
+                vec![tied_line("home", &ids(&["drv-a", "drv-b"]))],
+                vec![tied_line("home", &ids(&["drv-a", "drv-b", "drv-c"]))],
+                vec![]
             ]
         );
     }
