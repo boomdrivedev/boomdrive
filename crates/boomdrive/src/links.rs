@@ -32,16 +32,6 @@ pub fn matches(name: &str, drive: &str) -> bool {
     reading(name) == drive
 }
 
-/// The configured drive that keeps a repository: its name, and its
-/// `cloud_id` where either layer sets one.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct ConfiguredDrive {
-    /// The drive's name, its key in the configuration.
-    pub name: String,
-    /// Its `cloud_id`, none where neither layer sets one.
-    pub cloud_id: Option<String>,
-}
-
 /// The file's form: each drive by its name, with the id of the drive in
 /// the cloud it is linked to.
 #[derive(Debug, Default, Deserialize, Serialize)]

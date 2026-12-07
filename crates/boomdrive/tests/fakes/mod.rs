@@ -12,11 +12,13 @@
 #![allow(dead_code)]
 
 use boomdrive::attached::{Attachments, Unattached};
-use boomdrive::carry::{Carrier, Clones, Elsewhere, Keeping, Least, Passed, Reach};
+use boomdrive::carry::{
+    Carrier, Clones, ConfiguredDrive, Elsewhere, Keeping, Least, Passed, Reach,
+};
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
-use boomdrive::links::{ConfiguredDrive, Links};
+use boomdrive::links::Links;
 use boomdrive::locks::Locks;
 use boomdrive::report::{self, ReportFile};
 use boomdrive::run::{Event, Notices};
@@ -1142,7 +1144,6 @@ impl Bench {
             least: &self.least,
             attachments: &self.attachments,
             unattached: &self.unattached,
-            links: &self.links,
             elsewhere: &self.elsewhere,
             pause: self.pause(),
         }

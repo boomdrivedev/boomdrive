@@ -544,8 +544,6 @@ struct Host<'a> {
     flume_socket: &'a Where,
     /// Where the host's attachments are.
     attachments: &'a Attachments,
-    /// The links of the runner's drives, shared by every part.
-    links: &'a Links,
     /// The runner's subscription to flume host, which each pass reads
     /// Flume's status from; none for `run --once`, whose passes ask flume
     /// host once for each read.
@@ -849,7 +847,6 @@ impl Runner {
             ticker: &self.ticker,
             flume_socket: &self.flume_socket,
             attachments: &self.attachments,
-            links: &self.links,
             subscription: None,
         })
     }
@@ -1370,7 +1367,6 @@ impl Host<'_> {
             least,
             attachments: self.attachments,
             unattached,
-            links: self.links,
             elsewhere,
             pause: &pause,
         };
