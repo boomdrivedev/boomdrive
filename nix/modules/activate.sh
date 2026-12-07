@@ -72,16 +72,18 @@
 # code signing, written in a folder only it reads, which goes whatever
 # happens, and imported, the key non-extractable and usable by
 # /usr/bin/codesign alone. Where the keychain holds two or more, it signs
-# nothing and fails, naming each. It keeps <folder>/boomdrive a copy of
-# <program> signed with the identity under the identifier boomdrive, and
-# <folder>/boomdrive.source naming <program>. Where the copy is not there,
-# the source names another program, or the copy is not signed with the
-# identity, it copies <program> to boomdrive.new, signs that with no
-# timestamp, removes boomdrive.source, renames the copy over boomdrive, then
-# writes the source by a rename, so the source never names a program the
-# copy was not made from; otherwise it changes nothing and says nothing. A
-# copy it cannot make, sign or put in place leaves boomdrive as it was and
-# no other file, and fails. Each line of what it made goes to standard
+# nothing and fails, naming each. It names the copy, its source and its
+# identifier after <program>'s base name, flume for Flume's `bin/flume`:
+# it keeps <folder>/<name> a copy of <program> signed with the identity
+# under the identifier <name>, and <folder>/<name>.source naming
+# <program>. Where the copy is not there, the source names another
+# program, or the copy is not signed with the identity, it copies
+# <program> to <name>.new, signs that with no timestamp, removes
+# <name>.source, renames the copy over <name>, then writes the source by a
+# rename, so the source never names a program the copy was not made from;
+# otherwise it changes nothing and says nothing. A copy it cannot make,
+# sign or put in place leaves <name> as it was and no other file, and
+# fails. Each line of what it made goes to standard
 # output, and a refusal to standard error.
 set -eu
 
@@ -433,10 +435,11 @@ sign() {
   fi
   sha=$shas
 
-  # The copy: made only where none is there, it was made from another
-  # program, or it is not signed with the identity.
-  copy=$folder/boomdrive
-  source=$folder/boomdrive.source
+  # The copy, named after the program: made only where none is there, it
+  # was made from another program, or it is not signed with the identity.
+  name=$(basename "$program")
+  copy=$folder/$name
+  source=$folder/$name.source
   if [ -e "$copy" ] && [ "$(cat "$source" 2>/dev/null)" = "$program" ] &&
     codesign --verify -R "=certificate leaf = H\"$sha\"" "$copy" >/dev/null 2>&1; then
     return
@@ -445,7 +448,7 @@ sign() {
   # fails.
   if ! words=$({ cp "$program" "$copy.new" && chmod 0755 "$copy.new"; } 2>&1) ||
     ! words=$(codesign --force --sign "$sha" --keychain "$keychain" \
-      --identifier boomdrive --timestamp=none "$copy.new" 2>&1); then
+      --identifier "$name" --timestamp=none "$copy.new" 2>&1); then
     rm -f "$copy.new"
     echo "boomdrive: could not sign $program into $folder: $(oneline "$words")" >&2
     exit 1

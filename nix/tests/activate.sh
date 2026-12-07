@@ -32,7 +32,6 @@ fresh() {
   target=$home/.config/millpond/config.toml
   aside=$target.before-nix
   calls=$dir/calls
-  program=$dir/store/boomdrive/bin/boomdrive
   mkdir -p "$home" "$dir/store" "$dir/bin"
   echo 'inbox = []' >"$file"
   echo alice >"$dir/user"
@@ -644,10 +643,11 @@ freshSign() {
   fresh
   keychain=$dir/keychain
   folder="$dir/Application Support/Boomdrive"
-  copy=$folder/boomdrive
-  source=$folder/boomdrive.source
+  program=$dir/store/flume/bin/flume
+  copy=$folder/flume
+  source=$folder/flume.source
   mkdir -p "$(dirname "$folder")" "$(dirname "$program")"
-  echo "the runner" >"$program"
+  echo "the flume" >"$program"
   : >"$dir/identities"
   echo "$made" >"$dir/made"
   command -v mv >"$dir/system-mv"
@@ -787,7 +787,7 @@ first() {
 # The copy holds the program's bytes, then a signature of the identity
 # `$1`, and runs.
 signedBy() {
-  holds "$copy" "the runner
+  holds "$copy" "the flume
 signed $1" && moded "$copy" 0755
 }
 # No file under the case's folder reads the key or the certificate openssl
@@ -857,10 +857,10 @@ expect "$named" "sign wrote $(ls -A "$folder")" empty "$folder"
 # with the identity `$1`, and the keychain holding $held.
 older=
 signedBefore() {
-  older=$dir/store/older/bin/boomdrive
+  older=$dir/store/older/bin/flume
   identity 1 "$held" "Boomdrive runner"
   mkdir -m 0755 "$folder"
-  printf 'the older runner\nsigned %s\n' "$1" >"$copy"
+  printf 'the older flume\nsigned %s\n' "$1" >"$copy"
   chmod 0755 "$copy"
   echo "$older" >"$source"
 }
@@ -878,15 +878,15 @@ freshSign
 signedBefore "$held"
 run sign "$keychain" "$folder" "$program"
 expect "$named" "sign exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "sign signed by $(calledOf 'codesign --force'), not the identity's SHA-1 with the identifier boomdrive, no timestamp and the keychain, on boomdrive.new" \
-  [ "$(calledOf 'codesign --force')" = "codesign --force --sign $held --keychain $keychain --identifier boomdrive --timestamp=none $copy.new" ]
-expect "$named" "sign moved by $(calledOf mv), not the copy onto boomdrive, then its source onto boomdrive.source, each by mv -f" \
+expect "$named" "sign signed by $(calledOf 'codesign --force'), not the identity's SHA-1 with the identifier flume, no timestamp and the keychain, on flume.new" \
+  [ "$(calledOf 'codesign --force')" = "codesign --force --sign $held --keychain $keychain --identifier flume --timestamp=none $copy.new" ]
+expect "$named" "sign moved by $(calledOf mv), not the copy onto flume, then its source onto flume.source, each by mv -f" \
   [ "$(calledOf mv)" = "mv -f $copy.new $copy
 mv -f $source.new $source" ]
 expect "$named" "the copy is not the program signed with $held" signedBy "$held"
-expect "$named" "boomdrive.source holds $(cat "$source"), not $program" holds "$source" "$program"
-expect "$named" "the folder holds $(inFolder), not boomdrive and boomdrive.source alone" \
-  only boomdrive boomdrive.source
+expect "$named" "flume.source holds $(cat "$source"), not $program" holds "$source" "$program"
+expect "$named" "the folder holds $(inFolder), not flume and flume.source alone" \
+  only flume flume.source
 expect "$named" "sign says \"$out\", not one line naming the program" \
   [ "$out" = "boomdrive: signed $copy, made from $program, with Boomdrive runner, $held" ]
 expect "$named" "sign says \"$err\" on standard error" [ -z "$err" ]
@@ -920,9 +920,9 @@ echo "$program" >"$source"
 run sign "$keychain" "$folder" "$program"
 expect "$named" "sign exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "sign signed by $(calledOf 'codesign --force'), not the identity $held" \
-  [ "$(calledOf 'codesign --force')" = "codesign --force --sign $held --keychain $keychain --identifier boomdrive --timestamp=none $copy.new" ]
+  [ "$(calledOf 'codesign --force')" = "codesign --force --sign $held --keychain $keychain --identifier flume --timestamp=none $copy.new" ]
 expect "$named" "the copy is not the program signed with $held" signedBy "$held"
-expect "$named" "boomdrive.source holds $(cat "$source"), not $program" holds "$source" "$program"
+expect "$named" "flume.source holds $(cat "$source"), not $program" holds "$source" "$program"
 expect "$named" "sign says \"$out\", not one line naming the program" \
   [ "$out" = "boomdrive: signed $copy, made from $program, with Boomdrive runner, $held" ]
 
@@ -939,9 +939,9 @@ expect "$named" "sign exits $status, not 1" [ "$status" -eq 1 ]
 expect "$named" "sign says \"$err\", not one line with codesign's words" \
   [ "$err" = "boomdrive: could not sign $program into $folder: $copy.new: errSecInternalComponent" ]
 expect "$named" "sign says \"$out\"" [ -z "$out" ]
-expect "$named" "the folder holds $(inFolder), not boomdrive and boomdrive.source alone" \
-  only boomdrive boomdrive.source
-expect "$named" "sign changed boomdrive or boomdrive.source" [ "$(
+expect "$named" "the folder holds $(inFolder), not flume and flume.source alone" \
+  only flume flume.source
+expect "$named" "sign changed flume or flume.source" [ "$(
   ls -lai "$folder"
   cat "$copy" "$source"
 )" = "$before" ]
@@ -955,7 +955,7 @@ expect "$named" "sign exits $status, not 1" [ "$status" -eq 1 ]
 expect "$named" "sign says \"$err\", not one line with the rename's words" \
   [ "$err" = "boomdrive: could not sign $program into $folder: mv: rename $copy.new to $copy: Operation not permitted" ]
 expect "$named" "sign says \"$out\"" [ -z "$out" ]
-expect "$named" "sign changed boomdrive" holds "$copy" "the older runner
+expect "$named" "sign changed flume" holds "$copy" "the older flume
 signed $held"
-expect "$named" "sign left boomdrive.source, holding $(cat "$source" 2>/dev/null)" missing "$source"
-expect "$named" "the folder holds $(inFolder), not boomdrive alone" only boomdrive
+expect "$named" "sign left flume.source, holding $(cat "$source" 2>/dev/null)" missing "$source"
+expect "$named" "the folder holds $(inFolder), not flume alone" only flume

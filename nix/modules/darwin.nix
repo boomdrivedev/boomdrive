@@ -37,6 +37,16 @@
 # `services.boomdrive.claude-code.cleanupPeriodDays` days, and otherwise
 # it removes the set's own
 # (the-set-keeps-claude-codes-transcripts-a-year-wherever-it-installs-flume).
+# Wherever Flume's module declares its agent `flume-host`, Flume on with a
+# package, with the set's switch or without, each activation runs, as root
+# and before nix-darwin loads its agents, activate.sh's `sign`, which
+# keeps a copy of the package's flume at
+# `/Library/Application Support/Boomdrive/flume` signed with the host's
+# own code-signing identity, `Boomdrive runner`, so a person's grant of
+# macOS privacy access to `flume host` holds for every later build, and
+# the agent runs that copy where it is of the agent's own package, and the
+# package's own flume where it is not; every other key of the agent is
+# Flume's module's (on-macos-flume-hosts-service-runs-a-signed-copy).
 # With the set's switch and sluice, caches.nix keeps the host's check
 # caches under the primary user's home, and the module declares their two
 # compiler cache servers as user agents of that login
@@ -89,6 +99,29 @@ let
     ]
     ++ map toString cfg.herdr.plugins
   );
+
+  # Flume's agent, which Flume's module declares where Flume is on with a
+  # package, and its copy signed with the host's own identity, in a folder
+  # only root writes, made before the agents load
+  # (on-macos-flume-hosts-service-runs-a-signed-copy).
+  flume = config.services.flume;
+  hosting = flume.enable && flume.package != null;
+  program = lib.getExe' flume.package "flume";
+  signedFolder = "/Library/Application Support/Boomdrive";
+  signing = lib.escapeShellArgs [
+    "sign"
+    "/Library/Keychains/System.keychain"
+    signedFolder
+    program
+  ];
+  # The agent's line: once the store's volume is mounted, the signed copy
+  # where its source names this package's flume, and the package's own
+  # flume otherwise, each holding the job's process by exec.
+  agentLine =
+    "/bin/wait4path /nix/store && "
+    + "if [ \"$(/bin/cat ${lib.escapeShellArg "${signedFolder}/flume.source"} 2>/dev/null)\" = ${lib.escapeShellArg program} ]; "
+    + "then exec ${lib.escapeShellArg "${signedFolder}/flume"} host; "
+    + "else exec ${lib.escapeShellArg program} host; fi";
 
   user = config.system.primaryUser;
   home = if user == null then null else config.users.users.${user}.home or null;
@@ -156,6 +189,23 @@ in
 
     # The set's switch runs the set's steps as the primary user.
     (lib.mkIf cfg.enable { system.requiresPrimaryUser = [ "services.boomdrive.enable" ]; })
+
+    # Flume's agent runs its signed copy, its line given over Flume's
+    # module's own, wherever that module declares it. The copy is signed as
+    # root before nix-darwin loads its agents, so a new build's agent
+    # starts from it, with the operating system's own security, codesign
+    # and openssl; a copy that cannot be signed says why and stops nothing,
+    # the agent running the package's own flume.
+    (lib.mkIf hosting {
+      launchd.user.agents.flume-host.serviceConfig.ProgramArguments = lib.mkForce [
+        "/bin/sh"
+        "-c"
+        agentLine
+      ];
+      system.activationScripts.extraActivation.text = ''
+        /usr/bin/env PATH=/usr/bin:/bin:/usr/sbin:/sbin /bin/sh ${./activate.sh} ${signing} || true
+      '';
+    })
 
     # The set's user's steps, wherever each one's tool is on, with the set's
     # switch or without. Each runs as the primary user under their own
