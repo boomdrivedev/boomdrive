@@ -303,6 +303,7 @@ fn kind(value: &toml::Value) -> &'static str {
 mod tests {
     use super::*;
     use crate::attached::{attach_registered, attach_with};
+    use proptest::prelude::*;
     use std::fs;
 
     /// The address `text` writes.
@@ -792,6 +793,173 @@ mod tests {
         };
         assert_eq!(files.len(), 1);
         assert_eq!(files[0].0, dir.path().join("acct-1").join("host.toml"));
+    }
+
+    /// The name of the drive of the attachments' own that keeps
+    /// `repository`, over the configuration `text` and the accounts folder
+    /// `folder`.
+    fn drive_named(text: &str, folder: &Path, repository: &str) -> String {
+        let config = over_folder(config(text), folder);
+        config
+            .drive_of(&address(repository))
+            .expect("a drive keeps it")
+            .name
+            .clone()
+    }
+
+    /// A name with a space is read as a link reads it.
+    #[test]
+    fn a_name_with_a_space() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-b", Some("Fubar Drive"))],
+            &[("drv-b", &["example/openmob"])],
+        );
+        assert_eq!(
+            drive_named("accounts = {}\n", dir.path(), "example/openmob"),
+            "fubar-drive"
+        );
+    }
+
+    /// A name a configured drive has: the drive is named from its id.
+    #[test]
+    fn a_name_a_configured_drive_has() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = "7c9e6679-7425-40de-944b-e07fc1f90ae7";
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-a", None), (id, Some("Home"))],
+            &[(id, &["example/crew"])],
+        );
+        assert_eq!(
+            drive_named(
+                "[accounts.own.drives.home]\n\
+                 repositories = []\n\
+                 cloud_id = \"drv-a\"\n",
+                dir.path(),
+                "example/crew"
+            ),
+            "drive-7c9e6679"
+        );
+    }
+
+    /// No name: the drive is named from its id.
+    #[test]
+    fn no_name() {
+        let dir = tempfile::tempdir().unwrap();
+        let id = "16fd2706-8baf-433b-82eb-8c7fada847da";
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[(id, None)],
+            &[(id, &["example/crew"])],
+        );
+        assert_eq!(
+            drive_named("accounts = {}\n", dir.path(), "example/crew"),
+            "drive-16fd2706"
+        );
+    }
+
+    /// One name for two drives: the drive of the smaller id has it, and
+    /// the other is named from its id.
+    #[test]
+    fn one_name_for_two_drives() {
+        let dir = tempfile::tempdir().unwrap();
+        attach_registered(
+            dir.path(),
+            "acct-1",
+            &[("drv-b", Some("Garden")), ("drv-c", Some("Garden"))],
+            &[
+                ("drv-b", &["example/openmob"]),
+                ("drv-c", &["example/crew"]),
+            ],
+        );
+        let config = over_folder(config("accounts = {}\n"), dir.path());
+        assert_eq!(
+            kept(&config),
+            [
+                keeps("garden", &["example/openmob"]),
+                keeps("drive-drvc", &["example/crew"])
+            ]
+        );
+    }
+
+    /// A drive's name of the configuration's form.
+    fn a_drive_name() -> impl Strategy<Value = String> {
+        "[a-z][a-z0-9-]{0,31}"
+    }
+
+    /// A drive's id in the cloud: a UUID, an id of the tests' form, or
+    /// any text that is not empty.
+    fn an_id() -> impl Strategy<Value = String> {
+        prop_oneof![
+            "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+            "drv-[a-z0-9]{0,3}",
+            ".{1,12}",
+        ]
+    }
+
+    /// A drive's name in `host.toml`, if any: one near another drive's or
+    /// a name made from an id, or any text.
+    fn a_host_toml_name() -> impl Strategy<Value = Option<String>> {
+        prop_oneof![
+            Just(None),
+            "(Home|home|HOME|Garden|garden|Fubar Drive|fubar_drive|drive-drv|drive-drva|drive-drva-2)"
+                .prop_map(Some),
+            "[A-Za-z0-9 _-]{0,36}".prop_map(Some),
+            ".{0,12}".prop_map(Some),
+        ]
+    }
+
+    proptest! {
+        /// Every drive of the attachments' own is named in the
+        /// configuration's form, and its name is given to no other drive,
+        /// of the configuration or of the attachments' own
+        /// (a-rule-over-every-input-is-one-property-test).
+        #[test]
+        fn every_drive_of_its_own_is_named_once_and_in_form(
+            configured in proptest::collection::btree_set(a_drive_name(), 0..6),
+            attached in proptest::collection::btree_map(an_id(), a_host_toml_name(), 1..8),
+        ) {
+            let mut config = config("accounts = {}\n");
+            config.accounts = vec![config::Account {
+                name: "own".to_string(),
+                control_plane: None,
+                drives: configured
+                    .iter()
+                    .map(|name| Drive {
+                        name: name.clone(),
+                        repositories: vec![],
+                        cloud_id: None,
+                        registered: vec![],
+                    })
+                    .collect(),
+            }];
+            let registered = Registered {
+                drives: attached
+                    .iter()
+                    .enumerate()
+                    .map(|(at, (id, name))| RegisteredDrive {
+                        id: id.clone(),
+                        names: name.iter().cloned().collect(),
+                        repositories: vec![address(&format!("example/r{at}"))],
+                    })
+                    .collect(),
+                ..Registered::default()
+            };
+            let config = over(config, &registered, &BTreeMap::new());
+            prop_assert_eq!(config.attached_drives.len(), attached.len());
+            let mut names = std::collections::BTreeSet::new();
+            for drive in config.drives() {
+                prop_assert!(names.insert(drive.name.clone()), "{} named once", drive.name);
+            }
+            for drive in &config.attached_drives {
+                prop_assert!(config::in_form(&drive.name), "{} in form", drive.name);
+            }
+        }
     }
 
     /// Every file under `folder`, by its path, with its bytes.
