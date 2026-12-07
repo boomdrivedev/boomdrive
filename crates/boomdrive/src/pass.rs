@@ -45,7 +45,7 @@ use crate::git::Git;
 use crate::lacks;
 use crate::locks::Locks;
 use crate::report;
-use crate::status::{self, counted, Left, Status};
+use crate::status::{self, counted, Left, NotCloned, Status};
 use crate::view::{self, OldAct, ViewAct};
 use boomdrive_control::Id;
 use std::collections::BTreeSet;
@@ -410,8 +410,9 @@ fn find(git: &Git, data: &Path, say: &mut dyn FnMut(String)) -> Option<Vec<Found
 /// drive `config` names it under, and the drive it records once kept
 /// joins `standing`. The runner's status in `data` is read before the
 /// repository is kept, its entry set to the view it leaves or removed
-/// after, and written where it differs, its entries in `config`'s order
-/// of kept repositories.
+/// after, its entry of a clone not made set where the clone could not be
+/// made and removed where it stands, and written where it differs, its
+/// entries in `config`'s order of kept repositories.
 #[allow(clippy::too_many_arguments)]
 fn keep_configured(
     git: &Git,
@@ -431,6 +432,7 @@ fn keep_configured(
     let asked = forge.credential(config.forge.as_ref(), address);
     let read = read_status(data, say);
     let before = read.left.iter().find(|left| is_of(left, address)).cloned();
+    let mut cloned = Cloned::AsItWas;
     let (kept, entry) = keep(
         git,
         forge,
@@ -442,9 +444,11 @@ fn keep_configured(
         &view,
         before.as_ref(),
         standing,
+        &mut cloned,
         say,
     );
     let after = with_entry(config, read, address, entry);
+    let after = with_not_cloned(config, after, address, cloned);
     kept.and(write_status(data, &after, say))
 }
 
@@ -469,7 +473,50 @@ fn read_status(data: &Path, say: &mut dyn FnMut(String)) -> Status {
 /// Whether `left` is the entry of `address`, compared as GitHub compares
 /// addresses.
 fn is_of(left: &Left, address: &Address) -> bool {
-    Address::parse(&left.address).is_ok_and(|of| of == *address)
+    names(&left.address, address)
+}
+
+/// Whether `written`, an entry's address, is `address`, compared as
+/// GitHub compares addresses.
+fn names(written: &str, address: &Address) -> bool {
+    Address::parse(written).is_ok_and(|of| of == *address)
+}
+
+/// What a keep found of a repository's clone, for the status's entry of a
+/// clone not made.
+#[derive(Clone, Debug, PartialEq, Eq)]
+enum Cloned {
+    /// The clone stands: made or fetched.
+    Stands,
+    /// The clone could not be made, for the words its line gives.
+    NotMade(String),
+    /// Neither is known: a fetch failed, or the folder is no clone the
+    /// runner made. The entry is left as it was.
+    AsItWas,
+}
+
+/// `read` with the entry of a clone not made of `address` set where
+/// `cloned` says it could not be made, removed where it stands, and left
+/// otherwise, its entries in `config`'s order of kept repositories.
+fn with_not_cloned(config: &Config, mut read: Status, address: &Address, cloned: Cloned) -> Status {
+    let entry = match cloned {
+        Cloned::AsItWas => return read,
+        Cloned::Stands => None,
+        Cloned::NotMade(why) => Some(NotCloned {
+            address: address.to_string(),
+            why,
+        }),
+    };
+    read.not_cloned
+        .retain(|not_cloned| !names(&not_cloned.address, address));
+    read.not_cloned.extend(entry);
+    read.not_cloned.sort_by_key(|not_cloned| {
+        config
+            .repositories()
+            .position(|kept| names(&not_cloned.address, kept))
+            .unwrap_or(usize::MAX)
+    });
+    read
 }
 
 /// `read` with the entry of `address` set to `entry`, or removed where
@@ -487,15 +534,20 @@ fn with_entry(config: &Config, mut read: Status, address: &Address, entry: Optio
     read
 }
 
-/// Removes from the runner's status in `data` the entry of each
-/// repository `config` no longer keeps, whether or not its view is
-/// removed, and writes it where it differs: at the end of a pass that was
-/// not stopped and whose configuration's local layer was taken, as the
-/// workspaces are kept.
+/// Removes from the runner's status in `data` the entries of each
+/// repository `config` no longer keeps, its view's whether or not its view
+/// is removed, and its clone's not made, and writes it where it differs:
+/// at the end of a pass that was not stopped and whose configuration's
+/// layers were read, as the workspaces are kept.
 fn forget_dropped(data: &Path, config: &Config, say: &mut dyn FnMut(String)) -> Outcome {
     let mut read = read_status(data, say);
     read.left
         .retain(|left| config.repositories().any(|kept| is_of(left, kept)));
+    read.not_cloned.retain(|not_cloned| {
+        config
+            .repositories()
+            .any(|kept| names(&not_cloned.address, kept))
+    });
     write_status(data, &read, say)
 }
 
@@ -751,7 +803,9 @@ fn take_workspace(file: &Path, drive: &str, say: &mut dyn FnMut(String)) -> Outc
 /// repository's entry in the runner's status once kept: `before`, its
 /// entry before, where the fetch or a read failed; none where it has no
 /// clone, origin names no default branch, or no view is kept at `view`;
-/// and else the view's own, as [`keep_view`] gives it.
+/// and else the view's own, as [`keep_view`] gives it. `cloned` is set
+/// to what it found of the clone: standing once made or fetched, not made
+/// with its line's words, and else left.
 #[allow(clippy::too_many_arguments)]
 fn keep(
     git: &Git,
@@ -764,6 +818,7 @@ fn keep(
     view: &Path,
     before: Option<&Left>,
     standing: &mut BTreeSet<String>,
+    cloned: &mut Cloned,
     say: &mut dyn FnMut(String),
 ) -> (Outcome, Option<Left>) {
     let mut so_far = Outcome::Kept;
@@ -787,6 +842,7 @@ fn keep(
                 ));
                 return (Outcome::Failed, before.cloned());
             }
+            *cloned = Cloned::Stands;
             found.container.clone()
         }
         None => {
@@ -800,6 +856,7 @@ fn keep(
             }
             match clone::make(git, data, address, &asked.credential) {
                 Ok(container) => {
+                    *cloned = Cloned::Stands;
                     say(format!("{address}: cloned from {}", clone::url(address)));
                     so_far = record_drive(git, address, &clone::bare(&container), drive, say);
                     if so_far == Outcome::Kept {
@@ -809,10 +866,9 @@ fn keep(
                 }
                 Err(failure) => {
                     forge.drop(address);
-                    say(format!(
-                        "{address}: not cloned: {failure}{}",
-                        no_token(asked)
-                    ));
+                    let why = format!("{failure}{}", no_token(asked));
+                    say(format!("{address}: not cloned: {why}"));
+                    *cloned = Cloned::NotMade(why);
                     return (Outcome::Failed, None);
                 }
             }
