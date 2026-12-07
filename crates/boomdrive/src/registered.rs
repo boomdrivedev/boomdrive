@@ -23,8 +23,9 @@
 use crate::attached::{self, Attachments};
 use crate::config::{self, Address, Config, Drive, RegisteredLayer};
 use crate::links;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, PoisonError};
 
 /// The table of `host.toml` that holds each drive's registered
 /// repositories, by the drive's id.
@@ -278,6 +279,114 @@ fn name(config: &Config, drive: &RegisteredDrive) -> String {
         next += 1;
     }
     name
+}
+
+/// The line said of each file whose registered repositories do not read,
+/// and why.
+pub fn not_read_line(file: &Path, why: &str) -> String {
+    format!(
+        "boomdrive: {}: the registered repositories are not read, so nothing is let go: {why}",
+        file.display()
+    )
+}
+
+/// The line said once every file reads after one did not.
+pub const READ_AGAIN: &str = "boomdrive: the registered repositories are read again";
+
+/// The line said of the cloud drive `id` kept as the drive `drive` of the
+/// attachments' own.
+pub fn kept_as_line(id: &str, drive: &str) -> String {
+    format!(
+        "boomdrive: the cloud drive {id} is kept as the drive {drive}, for the repositories \
+         registered to it"
+    )
+}
+
+/// The line said of an entry that is no repository's address.
+pub fn not_an_address_line(entry: &NotAddress) -> String {
+    format!(
+        "boomdrive: {}: the cloud drive {} registers {}, which is no repository's address, so \
+         it is passed over",
+        entry.file.display(),
+        entry.drive,
+        entry.entry
+    )
+}
+
+/// What the runner last said of the registered layer, kept across a run's
+/// keeping passes, so each line is said once each way: each drive of the
+/// attachments' own under a name not last said for its id, each file that
+/// does not read where its why is not the last said of it, the read-again
+/// line once every file reads after one did not, and each entry that is
+/// no address once while it stands.
+#[derive(Debug, Default)]
+pub struct Lines {
+    said: Mutex<Said>,
+}
+
+#[derive(Debug, Default)]
+struct Said {
+    /// Each cloud drive kept as a drive of the attachments' own, by its
+    /// id, with the name last said of it.
+    names: BTreeMap<String, String>,
+    /// Each file that did not read, with the why last said of it.
+    unread: BTreeMap<PathBuf, String>,
+    /// Each entry that is no address said while it stands.
+    not_addresses: BTreeSet<(PathBuf, String, String)>,
+}
+
+impl Lines {
+    /// Says, by `say`, the lines of a keeping pass whose configuration,
+    /// `config`, holds the registered layer `registered` read over it:
+    /// first each file that does not read, or the read-again line, then
+    /// each entry that is no address, then each drive of the attachments'
+    /// own. A drive no longer kept is forgotten, so it is said again once
+    /// it is, but not while a file does not read, since that file may name
+    /// it.
+    pub fn pass(&self, config: &Config, registered: &Registered, say: &mut dyn FnMut(String)) {
+        let mut said = self.said.lock().unwrap_or_else(PoisonError::into_inner);
+        let was_unread = !said.unread.is_empty();
+        for (file, why) in &registered.unread {
+            if said.unread.get(file) != Some(why) {
+                say(not_read_line(file, why));
+                said.unread.insert(file.clone(), why.clone());
+            }
+        }
+        said.unread
+            .retain(|file, _| registered.unread.iter().any(|(unread, _)| unread == file));
+        if was_unread && registered.unread.is_empty() {
+            say(READ_AGAIN.to_string());
+        }
+        let standing: BTreeSet<(PathBuf, String, String)> = registered
+            .not_addresses
+            .iter()
+            .map(|entry| (entry.file.clone(), entry.drive.clone(), entry.entry.clone()))
+            .collect();
+        for entry in &registered.not_addresses {
+            let key = (entry.file.clone(), entry.drive.clone(), entry.entry.clone());
+            if said.not_addresses.insert(key) {
+                say(not_an_address_line(entry));
+            }
+        }
+        said.not_addresses.retain(|key| standing.contains(key));
+        for drive in &config.attached_drives {
+            let Some(id) = &drive.cloud_id else {
+                continue;
+            };
+            if said.names.get(id) != Some(&drive.name) {
+                say(kept_as_line(id, &drive.name));
+                said.names.insert(id.clone(), drive.name.clone());
+            }
+        }
+        if registered.unread.is_empty() {
+            said.names.retain(|id, _| {
+                config
+                    .attached_drives
+                    .iter()
+                    .any(|drive| drive.cloud_id.as_ref() == Some(id))
+            });
+        }
+    }
 }
 
 /// Each string of `value` where it is an array of strings alone.
@@ -960,6 +1069,177 @@ mod tests {
                 prop_assert!(config::in_form(&drive.name), "{} in form", drive.name);
             }
         }
+    }
+
+    /// The registered layer of the drives `drives`, each an id with its
+    /// name and its repositories, each file of `unread` not read with its
+    /// why, and each entry of `not_addresses`, a file, a drive and the
+    /// entry.
+    fn layer(
+        drives: &[(&str, Option<&str>, &[&str])],
+        unread: &[(&str, &str)],
+        not_addresses: &[(&str, &str, &str)],
+    ) -> Registered {
+        Registered {
+            drives: drives
+                .iter()
+                .map(|(id, name, repositories)| RegisteredDrive {
+                    id: id.to_string(),
+                    names: name.iter().map(|name| name.to_string()).collect(),
+                    repositories: repositories.iter().map(|text| address(text)).collect(),
+                })
+                .collect(),
+            unread: unread
+                .iter()
+                .map(|(file, why)| (PathBuf::from(file), why.to_string()))
+                .collect(),
+            not_addresses: not_addresses
+                .iter()
+                .map(|(file, drive, entry)| NotAddress {
+                    file: PathBuf::from(file),
+                    drive: drive.to_string(),
+                    entry: entry.to_string(),
+                })
+                .collect(),
+        }
+    }
+
+    /// The lines `lines` says of each keeping pass over the registered
+    /// layers `passes`, read over a configuration that names no drive.
+    fn said(lines: &Lines, passes: &[Registered]) -> Vec<Vec<String>> {
+        passes
+            .iter()
+            .map(|registered| {
+                let config = over(config("accounts = {}\n"), registered, &BTreeMap::new());
+                let mut said = Vec::new();
+                lines.pass(&config, registered, &mut |line| said.push(line));
+                said
+            })
+            .collect()
+    }
+
+    /// Said once: three passes keep `drv-b` as `fubar`, and only the first
+    /// says so.
+    #[test]
+    fn said_once() {
+        let fubar = layer(&[("drv-b", Some("Fubar"), &["example/openmob"])], &[], &[]);
+        assert_eq!(
+            said(&Lines::default(), &[fubar.clone(), fubar.clone(), fubar]),
+            [
+                vec![
+                    "boomdrive: the cloud drive drv-b is kept as the drive fubar, for the \
+                     repositories registered to it"
+                        .to_string()
+                ],
+                vec![],
+                vec![]
+            ]
+        );
+    }
+
+    /// A rename in the cloud: the next pass names the drive `garden`, and
+    /// keeps its repositories there.
+    #[test]
+    fn a_rename_in_the_cloud() {
+        let fubar = layer(&[("drv-b", Some("Fubar"), &["example/openmob"])], &[], &[]);
+        let garden = layer(&[("drv-b", Some("Garden"), &["example/openmob"])], &[], &[]);
+        let config = over(config("accounts = {}\n"), &garden, &BTreeMap::new());
+        assert_eq!(kept(&config), [keeps("garden", &["example/openmob"])]);
+        assert_eq!(
+            said(&Lines::default(), &[fubar, garden.clone(), garden]),
+            [
+                vec![kept_as_line("drv-b", "fubar")],
+                vec![kept_as_line("drv-b", "garden")],
+                vec![]
+            ]
+        );
+    }
+
+    /// A fault said once: three passes with `acct-1/host.toml` not read say
+    /// one line naming it, and the pass once it is mended says the
+    /// registered repositories are read again; a why that differs is said
+    /// again.
+    #[test]
+    fn a_fault_said_once() {
+        let file = "/h/.config/flume/accounts/acct-1/host.toml";
+        let broken = layer(&[], &[(file, "is not TOML")], &[]);
+        let other = layer(&[], &[(file, "`host_id` is missing")], &[]);
+        let mended = layer(&[], &[], &[]);
+        assert_eq!(
+            said(
+                &Lines::default(),
+                &[
+                    broken.clone(),
+                    broken.clone(),
+                    broken,
+                    mended.clone(),
+                    mended
+                ]
+            ),
+            [
+                vec![
+                    "boomdrive: /h/.config/flume/accounts/acct-1/host.toml: the registered \
+                     repositories are not read, so nothing is let go: is not TOML"
+                        .to_string()
+                ],
+                vec![],
+                vec![],
+                vec![READ_AGAIN.to_string()],
+                vec![]
+            ]
+        );
+        let lines = Lines::default();
+        let broken = layer(&[], &[(file, "is not TOML")], &[]);
+        assert_eq!(
+            said(&lines, &[broken, other]),
+            [
+                vec![not_read_line(Path::new(file), "is not TOML")],
+                vec![not_read_line(Path::new(file), "`host_id` is missing")]
+            ]
+        );
+    }
+
+    /// A name of dots: two passes registering `agentplot/..` and
+    /// `agentplot/flume` keep `agentplot/flume`, and say once that `drv-a`
+    /// registers `agentplot/..`; it is said again once it stands again.
+    #[test]
+    fn a_name_of_dots() {
+        let file = "/h/.config/flume/accounts/acct-1/host.toml";
+        let dots = layer(
+            &[("drv-a", None, &["agentplot/flume"])],
+            &[],
+            &[(file, "drv-a", "agentplot/..")],
+        );
+        let gone = layer(&[("drv-a", None, &["agentplot/flume"])], &[], &[]);
+        let config = over(
+            config(
+                "[accounts.own.drives.home]\n\
+                 repositories = []\n\
+                 cloud_id = \"drv-a\"\n",
+            ),
+            &dots,
+            &BTreeMap::new(),
+        );
+        assert_eq!(kept(&config), [keeps("home", &["agentplot/flume"])]);
+        let line = "boomdrive: /h/.config/flume/accounts/acct-1/host.toml: the cloud drive drv-a \
+                    registers agentplot/.., which is no repository's address, so it is passed \
+                    over";
+        let lines = Lines::default();
+        let mut each = Vec::new();
+        for registered in [&dots, &dots, &gone, &dots] {
+            let mut said = Vec::new();
+            lines.pass(&config, registered, &mut |line| said.push(line));
+            each.push(said);
+        }
+        assert_eq!(
+            each,
+            [
+                vec![line.to_string()],
+                vec![],
+                vec![],
+                vec![line.to_string()]
+            ]
+        );
     }
 
     /// Every file under `folder`, by its path, with its bytes.
