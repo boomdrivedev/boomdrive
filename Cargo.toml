@@ -43,13 +43,13 @@ serde_json = { version = "1", features = ["raw_value"] }
 # reads the drives each account's host.toml names, the one reader of the
 # file each tool of the host reads it through
 # (a-hosts-attachment-lies-in-flumes-configuration-folder). The revision
-# is 4ab932d, the one flume v0.41.0 takes, so the runner reads host.toml
-# in the form the set's flume writes.
-weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
-weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
-weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
-weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
-weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
+# is 5d17713, the one the set's flume, v0.46.0, takes, so the runner reads
+# host.toml in the form that flume writes.
+weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "5d17713630232d7aefcdd00932e30d07d336a4c1" }
+weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "5d17713630232d7aefcdd00932e30d07d336a4c1" }
+weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "5d17713630232d7aefcdd00932e30d07d336a4c1" }
+weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "5d17713630232d7aefcdd00932e30d07d336a4c1" }
+weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "5d17713630232d7aefcdd00932e30d07d336a4c1" }
 # The digest an inbox item's brief is carried by.
 sha2 = "0.10"
 sha1 = "0.11"
