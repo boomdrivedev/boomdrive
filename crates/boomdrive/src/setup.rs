@@ -1,22 +1,19 @@
-//! `boomdrive setup` (record 0009 as amended 2026-11-09 and 2026-11-11;
-//! core.16; the design of the change a-persons-drive-is-set-up-by-one-command):
-//! one drive of one account set up on a Mac Nix does not manage, by one
-//! command an agent can run, each question a flag, which changes nothing
-//! run again with the same answers. Its answers come from its flags, then
-//! the host as setup left it, then a terminal, then setup's own (design
-//! Decisions 1 to 3). It refuses a host Nix manages before anything runs
-//! (Decision 7), and needs GitHub's sign-in and names the others (Decision
-//! 10). It sets up the drive through the implementation that sets one up,
-//! reached through `planes` alone (core.2; Decision 11), then writes the
-//! runner's managed layer by the keys Nix's module writes (Decision 6),
+//! `boomdrive setup`: one drive of one account set up on a Mac Nix does
+//! not manage, by one command an agent can run, each question a flag,
+//! which changes nothing run again with the same answers. Its answers come
+//! from its flags, then the host as setup left it, then a terminal, then
+//! setup's own. It refuses a host Nix manages before anything runs, and
+//! needs GitHub's sign-in and names the others. It sets up the drive
+//! through the implementation that sets one up, reached through `planes`
+//! alone, so no other file names that implementation's tool. It then
+//! writes the runner's managed layer by the keys Nix's module writes,
 //! links the set's herdr plugins from the person's profile with herdr's
-//! own command (Decision 8; core.29), and loads sluice's daemon, then the
-//! runner, each as a launchd agent of the login, as nix-darwin's (Decision
-//! 9; design Decision 2 of the change
-//! a-runner-host-keeps-sluices-daemon-running). It answers in one
-//! JSON object with `--json`, and exits 0 answered, 1 refused by a tool or
-//! on a host Nix manages, and 2 for a usage error or a host to fix
-//! (core.39).
+//! own command, and loads sluice's daemon, then the runner, each as a
+//! launchd agent of the login, as nix-darwin's, so the service manager
+//! keeps sluice's host (the-service-manager-starts-each-resident). It
+//! answers in one JSON object with `--json`, and exits 0 answered, 1
+//! refused by a tool or on a host Nix manages, and 2 for a usage error or
+//! a host to fix.
 
 use crate::clone;
 use crate::config::{self, Account, Address, Drive, Env};
@@ -28,16 +25,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode, Output, Stdio};
 
 /// The first line of the runner's file setup writes, by which setup knows
-/// its own file (design Decision 6).
+/// its own file.
 pub const FIRST_LINE: &str = "# Written by boomdrive setup; a change goes through boomdrive setup.";
 
-/// The agent's label, under the project's own public address (design
-/// Decision 9).
+/// The agent's label, under the project's own public address.
 pub const LABEL: &str = "io.github.agentplot.boomdrive";
 
 /// sluice's daemon's agent's label, under the runner's agent's address,
-/// so one setup's agents are named alike (design Decision 2 of the change
-/// a-runner-host-keeps-sluices-daemon-running).
+/// so one setup's agents are named alike.
 pub const SLUICE_LABEL: &str = "io.github.agentplot.sluice";
 
 /// Where a person's own runner file is moved, beside it, once.
@@ -110,7 +105,7 @@ impl Missing {
 
 /// Sets up a drive, answering in words or, with `json`, as one JSON
 /// object, and exiting 0 answered, 1 refused by a tool or on a host Nix
-/// manages, and 2 for a usage error or a host to fix (core.39).
+/// manages, and 2 for a usage error or a host to fix.
 pub fn main(flags: &Flags, json: bool) -> ExitCode {
     let mut say = |line: &str| {
         if !json {
@@ -150,7 +145,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     let found = finder(std::env::var_os("PATH"));
     let find: Find<'_> = &found;
 
-    // The host's checks, before any program runs (design Decision 7).
+    // The host's checks, before any program runs.
     check_host(&Host {
         system: std::env::consts::OS,
         home: &home,
@@ -171,7 +166,8 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
             .cloned()
     });
     // The tables of the other control planes the file's accounts name,
-    // written again as they stand (record 0054).
+    // written again as they stand, since each account keeps the control
+    // plane it names.
     let others: Vec<(String, toml::Table)> = own
         .as_ref()
         .and_then(|own| own.control_plane.as_ref())
@@ -186,8 +182,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         .unwrap_or_default();
     let accounts = own.map(|own| own.accounts).unwrap_or_default();
 
-    // The answers: the flags, the host, then a terminal (design Decisions 1
-    // and 2).
+    // The answers: the flags, the host, then a terminal.
     let held_state = |drive: &str| {
         (setup.held)(table.as_ref(), &home, drive)
             .state_repository()
@@ -207,8 +202,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         .collect();
 
     // The implementation's answers settled and its programs found, then
-    // GitHub's sign-in, before anything is made or written (design
-    // Decisions 10 and 11).
+    // GitHub's sign-in, before anything is made or written.
     let held = (setup.held)(table.as_ref(), &home, &answers.drive);
     let asked = Asked {
         state_repository: answers.state_repository.clone(),
@@ -230,8 +224,8 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     let mut missing = sign_ins(find);
 
     // The drive set up by its implementation, its views under the
-    // runner's own repository root, which setup writes no key of (design
-    // Risk 7).
+    // runner's default repository root, since setup writes no
+    // `repository_root`.
     let root = config::parse("accounts = {}\n", &managed, &home)
         .map_err(host)?
         .repository_root;
@@ -265,7 +259,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         say(line);
     }
 
-    // The runner's file (design Decision 6).
+    // The runner's file.
     let accounts = with_drive(accounts, &answers, entry.word);
     let text = runner_file(&accounts, entry.word, &done.table, &others);
     let config = write_runner_file(&managed, &text)?;
@@ -282,7 +276,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         config["outcome"].as_str().unwrap_or_default()
     ));
 
-    // herdr's plugins (design Decision 8).
+    // herdr's plugins.
     let herdr = find("herdr").ok_or_else(|| host("`herdr` is not on setup's PATH".to_string()))?;
     let (plugins, plugins_missing) = plugins(&home, &herdr);
     for plugin in &plugins {
@@ -294,11 +288,9 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     }
     missing.extend(plugins_missing);
 
-    // The agents (design Decision 9): sluice's daemon's first, so the
-    // runner starts with sluice's host kept, as the service manager starts
-    // each resident where Boomdrive runs
-    // (the-service-manager-starts-each-resident; design Decision 2 of the
-    // change a-runner-host-keeps-sluices-daemon-running).
+    // The agents: sluice's daemon's first, so the runner starts with
+    // sluice's host kept, as the service manager starts each resident
+    // where Boomdrive runs (the-service-manager-starts-each-resident).
     let launchctl =
         find("launchctl").ok_or_else(|| host("`launchctl` is not on setup's PATH".to_string()))?;
     let sluice_daemon = load_sluice_agent(&home, &launchctl)?;
@@ -380,19 +372,19 @@ fn ask_terminal(question: &str) -> Result<String, String> {
 }
 
 /// The account, the drive, the state repository and the drive's
-/// repositories (design Decision 1): each from its flag, else from
-/// `written`, the accounts of the runner's file setup wrote, where it names
-/// the drive or names one drive alone, else, for the state repository,
-/// none where `held` gives the one the host holds for the drive, else from
-/// `ask`, a terminal's questions, asked in that order, the repositories one
-/// a line until an empty one. `--add-repository` adds each after the
-/// drive's own, one it holds changing nothing, and `--remove-repository`
-/// removes each, one it does not hold changing nothing. Refused as a usage
-/// error: an answer missing with no terminal, naming each missing flag;
-/// two drives in `written` and no drive named with no terminal, naming
-/// them; the whole list beside a change to it; a name or an address out of
-/// form; a drive `written` keeps under another account; a drive left with
-/// no repository; and a repository `written` keeps in another drive.
+/// repositories: each from its flag, else from `written`, the accounts of
+/// the runner's file setup wrote, where it names the drive or names one
+/// drive alone, else, for the state repository, none where `held` gives
+/// the one the host holds for the drive, else from `ask`, a terminal's
+/// questions, asked in that order, the repositories one a line until an
+/// empty one. `--add-repository` adds each after the drive's own, one it
+/// holds changing nothing, and `--remove-repository` removes each, one it
+/// does not hold changing nothing. Refused as a usage error: an answer
+/// missing with no terminal, naming each missing flag; two drives in
+/// `written` and no drive named with no terminal, naming them; the whole
+/// list beside a change to it; a name or an address out of form; a drive
+/// `written` keeps under another account; a drive left with no
+/// repository; and a repository `written` keeps in another drive.
 pub fn answers(
     flags: &Flags,
     written: &[Account],
@@ -610,12 +602,12 @@ fn by_owner(mut repositories: Vec<Address>) -> Vec<Address> {
     repositories
 }
 
-/// Refuses, before any program runs (design Decision 7): a system other
-/// than macOS, as the host's to fix; a runner's managed file that is a
-/// link, as Nix's, writing nothing; `gh`, `herdr` or `launchctl` not on
-/// setup's `PATH`, each with where it comes from; and a file at the managed
-/// path setup did not write beside a `config.toml.before-setup` already
-/// there, naming both.
+/// Refuses, before any program runs: a system other than macOS, as the
+/// host's to fix; a runner's managed file that is a link, as Nix's,
+/// writing nothing; `gh`, `herdr` or `launchctl` not on setup's `PATH`,
+/// each with where it comes from; and a file at the managed path setup did
+/// not write beside a `config.toml.before-setup` already there, naming
+/// both.
 pub fn check_host(host_of: &Host<'_>) -> Result<(), Refusal> {
     if host_of.system != "macos" {
         return Err(host(format!(
@@ -684,11 +676,11 @@ fn own_file(managed: &Path, home: &Path) -> Result<Option<config::Config>, Refus
     config::read(managed, home).map(Some).map_err(host)
 }
 
-/// The sign-ins crew's agents need, read after GitHub's (design Decision
-/// 10): Claude Code's, `loggedIn` in `claude auth status --json`, and
-/// Pending You's, the line of `pendingyou status` holding `Sign-in:`
-/// beginning `ok` once trimmed. Each missing, or whose program is not
-/// found, is named with how the person signs in.
+/// The sign-ins crew's agents need, read after GitHub's: Claude Code's,
+/// `loggedIn` in `claude auth status --json`, and Pending You's, the line
+/// of `pendingyou status` holding `Sign-in:` beginning `ok` once trimmed.
+/// Each missing, or whose program is not found, is named with how the
+/// person signs in.
 pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
     let mut missing = Vec::new();
     let claude =
@@ -720,9 +712,9 @@ pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
 }
 
 /// `written` with the drive of `answers` set: its repositories replaced
-/// where its account names it, its `cloud_id` kept, and else the drive, and its account where
-/// none is, added; its account served by the control plane `word`, whose
-/// setup sets it up (record 0054).
+/// where its account names it, its `cloud_id` kept, and else the drive,
+/// and its account where none is, added; its account served by the
+/// control plane `word`, whose setup sets it up.
 fn with_drive(mut written: Vec<Account>, answers: &Answers, word: &str) -> Vec<Account> {
     let drive = Drive {
         name: answers.drive.clone(),
@@ -753,16 +745,15 @@ fn with_drive(mut written: Vec<Account>, answers: &Answers, word: &str) -> Vec<A
     written
 }
 
-/// The runner's managed layer as setup writes it (design Decision 6): its
-/// first line setup's, then `accounts`, each account's drives and each
-/// drive's `cloud_id` where it names one and its repositories, owner by
-/// owner, each account's `control_plane`
-/// where it names one, and `[control_plane]`, holding the table `table` of
-/// the control plane `word` and each of `others` as it stood, laid out as
-/// Nix's module lays out the
-/// same keys (`nix/modules/toml.nix`): top-level keys before tables, each
-/// sorted by name, a table holding only tables named by theirs, and TOML's
-/// basic strings.
+/// The runner's managed layer as setup writes it: its first line setup's,
+/// then `accounts`, each account's drives and each drive's `cloud_id`
+/// where it names one and its repositories, owner by owner, each
+/// account's `control_plane` where it names one, and `[control_plane]`,
+/// holding the table `table` of the control plane `word` and each of
+/// `others` as it stood, laid out as Nix's module lays out the same keys
+/// (`nix/modules/toml.nix`): top-level keys before tables, each sorted by
+/// name, a table holding only tables named by theirs, and TOML's basic
+/// strings.
 pub fn runner_file(
     accounts: &[Account],
     word: &str,
@@ -917,9 +908,9 @@ fn basic(text: &str) -> String {
 
 /// Writes `text` as the runner's file `managed`, whole, by a file renamed
 /// into place, and only where its bytes differ; a person's own file there
-/// moved to `config.toml.before-setup` first (design Decision 6). Gives
-/// the file, its outcome, `written` or `unchanged`, and where a person's
-/// file was moved, or null.
+/// moved to `config.toml.before-setup` first. Gives the file, its
+/// outcome, `written` or `unchanged`, and where a person's file was moved,
+/// or null.
 pub(crate) fn write_runner_file(managed: &Path, text: &str) -> Result<Value, Refusal> {
     let unwritten = |e: std::io::Error| host(format!("{}: {e}", managed.display()));
     let folder = managed.parent().expect("the file's folder");
@@ -953,15 +944,14 @@ fn write_if_changed(file: &Path, bytes: &[u8]) -> std::io::Result<bool> {
     Ok(true)
 }
 
-/// Links the set's herdr plugins from the person's profile (design
-/// Decision 8; core.29): each folder under `share/herdr/plugins` of
-/// `~/.nix-profile`, else `~/.local/state/nix/profile`, by its path
-/// through the profile, with `herdr plugin link`, but one whose resolved
-/// path is the resolved `plugin_root` of a plugin `herdr plugin list
-/// --json` gives. herdr runs with no `HERDR_` variable and standard input
-/// closed. Gives each folder's outcome, `linked`, `there` or `refused`
-/// with herdr's words; and, where no profile holds the folder, the
-/// plugins as missing.
+/// Links the set's herdr plugins from the person's profile: each folder
+/// under `share/herdr/plugins` of `~/.nix-profile`, else
+/// `~/.local/state/nix/profile`, by its path through the profile, with
+/// `herdr plugin link`, but one whose resolved path is the resolved
+/// `plugin_root` of a plugin `herdr plugin list --json` gives. herdr runs
+/// with no `HERDR_` variable and standard input closed. Gives each
+/// folder's outcome, `linked`, `there` or `refused` with herdr's words;
+/// and, where no profile holds the folder, the plugins as missing.
 pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
     let profiles = [
         home.join(".nix-profile"),
@@ -1074,10 +1064,9 @@ fn herdr_run<S: AsRef<std::ffi::OsStr>>(herdr: &Path, args: &[S]) -> Result<Outp
 }
 
 /// The agent's plist for the home `home`, running the runner with the
-/// file `config_file` (design Decision 9): nix-darwin's agent's keys, its
-/// program waiting on `/bin/wait4path /nix/store` and then running
-/// `boomdrive` by name, which the fixed `PATH` finds in the person's
-/// profile.
+/// file `config_file`: nix-darwin's agent's keys, its program waiting on
+/// `/bin/wait4path /nix/store` and then running `boomdrive` by name, which
+/// the fixed `PATH` finds in the person's profile.
 pub fn agent(home: &Path, config_file: &Path) -> String {
     let command = format!(
         "/bin/wait4path /nix/store && exec boomdrive run --config {}",
@@ -1101,8 +1090,7 @@ pub fn agent(home: &Path, config_file: &Path) -> String {
 /// which the runner's agent's `PATH` finds in the person's profile. A stop
 /// ends its process group, so the daemon's runs end with it
 /// (`sluices-runs-end-with-its-host-process`), and it is given 75 seconds
-/// to finish its rounds (design Decision 2 of the change
-/// a-runner-host-keeps-sluices-daemon-running).
+/// to finish its rounds.
 pub fn sluice_agent(home: &Path) -> String {
     launch_agent(
         home,
@@ -1225,15 +1213,14 @@ fn xml(text: &str) -> String {
 }
 
 /// Writes the agent's plist to `~/Library/LaunchAgents` only where its
-/// bytes differ, then loads it into the login's domain (design Decision
-/// 9): bootstrapped where `launchctl print` finds no agent, booted out
-/// first where the plist changed and one is loaded, and neither where it
-/// is loaded and unchanged, but that, where `restart` asks, a loaded and
-/// unchanged agent is restarted by `launchctl kickstart -k`, so it reads a
-/// file changed under it (design Decision 5 of
-/// a-host-enrolls-from-one-command). A refusal of `launchctl`'s is the
-/// tool's, with its words. Gives the plist, whether it was written, and
-/// the agent's outcome, `loaded`, `reloaded`, `restarted` or `running`.
+/// bytes differ, then loads it into the login's domain: bootstrapped
+/// where `launchctl print` finds no agent, booted out first where the
+/// plist changed and one is loaded, and neither where it is loaded and
+/// unchanged, but that, where `restart` asks, a loaded and unchanged agent
+/// is restarted by `launchctl kickstart -k`, so it reads a file enroll
+/// changed under it. A refusal of `launchctl`'s is the tool's, with its
+/// words. Gives the plist, whether it was written, and the agent's
+/// outcome, `loaded`, `reloaded`, `restarted` or `running`.
 pub(crate) fn load_agent(
     home: &Path,
     config_file: &Path,
@@ -1245,8 +1232,7 @@ pub(crate) fn load_agent(
 
 /// Writes sluice's daemon's agent's plist and loads it as
 /// [`load_agent`] loads the runner's, never restarting it: a newer
-/// sluice's command has the daemon start afresh as that sluice (design
-/// Decision 2 of the change a-runner-host-keeps-sluices-daemon-running).
+/// sluice's command has the daemon start afresh as that sluice.
 pub(crate) fn load_sluice_agent(home: &Path, launchctl: &Path) -> Result<Value, Refusal> {
     load(home, SLUICE_LABEL, &sluice_agent(home), launchctl, false)
 }
@@ -1362,7 +1348,7 @@ fn exit_of(output: &Output) -> String {
     }
 }
 
-/// `answers`' tests, named by it (task 4.1).
+/// `answers`' tests, named by it.
 #[cfg(test)]
 mod answers {
     use super::*;
@@ -1409,7 +1395,8 @@ mod answers {
             .collect()
     }
 
-    /// The setup spec's "An answer missing with no terminal".
+    /// An answer missing with no terminal is refused, naming each missing
+    /// flag.
     #[test]
     fn an_answer_missing_with_no_terminal_names_each_flag() {
         let flags = Flags {
@@ -1435,7 +1422,7 @@ mod answers {
         );
     }
 
-    /// The setup spec's "Asked on a terminal".
+    /// Asked on a terminal: each missing answer, in order.
     #[test]
     fn a_terminal_is_asked_in_order() {
         let flags = Flags {
@@ -1465,7 +1452,7 @@ mod answers {
         assert_eq!(asked, ["Drive", "State", "Repository", "Repository"]);
     }
 
-    /// The setup spec's "The whole list beside a change to it".
+    /// The whole list beside a change to it is refused, naming the flags.
     #[test]
     fn the_whole_list_beside_a_change_to_it() {
         for (add, remove) in [(true, false), (false, true)] {
@@ -1498,8 +1485,8 @@ mod answers {
         }
     }
 
-    /// The setup spec's "Two drives and no drive named", and the drive
-    /// named taking its account and repositories from the file.
+    /// Two drives and no drive named is refused, naming them, and the drive
+    /// named takes its account and repositories from the file.
     #[test]
     fn two_drives_and_no_drive_named() {
         let file = written(&[("home", &["agentplot/flume"]), ("work", &["example/app"])]);
@@ -1518,8 +1505,8 @@ mod answers {
         assert_eq!(kept(&got), ["example/app"]);
     }
 
-    /// The setup spec's "The last repository removed", and one removed
-    /// beside another.
+    /// The last repository removed is refused, and one removed beside
+    /// another leaves the other.
     #[test]
     fn the_last_repository_removed() {
         let file = written(&[("home", &["agentplot/flume"])]);
@@ -1545,7 +1532,7 @@ mod answers {
         assert_eq!(kept(&got), ["agentplot/flume"]);
     }
 
-    /// The setup spec's "A repository added twice", and one added after
+    /// A repository added twice changes nothing, and one added comes after
     /// the drive's own, owner by owner.
     #[test]
     fn a_repository_added_twice() {
@@ -1647,7 +1634,7 @@ mod answers {
     }
 }
 
-/// `check_host`'s tests, named by it (task 5.1).
+/// `check_host`'s tests, named by it.
 #[cfg(test)]
 mod check_host {
     use super::*;
@@ -1691,7 +1678,8 @@ mod check_host {
         }
     }
 
-    /// The setup spec's "On Linux".
+    /// On Linux, setup is refused as the host's to fix, naming
+    /// `services.boomdrive`.
     #[test]
     fn on_linux_setup_is_refused() {
         let home = Home::new();
@@ -1735,8 +1723,8 @@ mod check_host {
         }
     }
 
-    /// The setup spec's "Both files there", as the host's to fix; and a
-    /// person's file alone, or setup's beside an aside, passed.
+    /// Both files there are refused as the host's to fix, naming both; and
+    /// a person's file alone, or setup's beside an aside, passed.
     #[test]
     fn both_files_there_are_named() {
         let home = Home::new();
@@ -1758,9 +1746,9 @@ mod check_host {
     }
 }
 
-/// The setup spec's "The agent": nix-darwin's agent's keys under setup's
-/// label, for the home `/h`, and the runner's file quoted for the shell
-/// where it holds what the shell reads (task 6.3).
+/// The agent: nix-darwin's agent's keys under setup's label, for the home
+/// `/h`, and the runner's file quoted for the shell where it holds what
+/// the shell reads.
 #[cfg(test)]
 #[test]
 fn the_agent_is_nix_darwins_under_setups_label() {
@@ -1817,9 +1805,8 @@ fn the_agent_is_nix_darwins_under_setups_label() {
     assert_eq!(shell_quoted("it's"), r#"'it'\''s'"#);
 }
 
-/// The setup spec's "The daemon's agent": sluice's nix-darwin agent's
-/// keys under setup's label, for the home `/h` (design Decision 2 of the
-/// change a-runner-host-keeps-sluices-daemon-running).
+/// The daemon's agent: sluice's nix-darwin agent's keys under setup's
+/// label, for the home `/h`.
 #[cfg(test)]
 #[test]
 fn sluices_daemons_agent_is_sluices_own_under_setups_label() {

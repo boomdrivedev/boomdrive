@@ -1,13 +1,12 @@
 //! Offers taken, left or refused for their repository and clone, and
-//! launched into one `flume launch` whose answer is Flume's (design
-//! Decisions 5 to 7 and 9; the work-into-flume spec's hello, repository,
-//! launch and answer requirements; the control-plane-interface spec's
-//! "A pull that cannot be read", "An offer's lease kept with its answer"
-//! and "A report not sent"; the clones spec's "A clone's keep and a
-//! launch into it take turns on the clone's lock" and "A launch finds its
-//! clone again under the lock"; Task notes 4.1). A repository the
-//! configuration drops while a place the runner launched there has not
-//! ended is drained, and nothing more is launched there (record 0021).
+//! launched into one `flume launch` whose answer is Flume's. The hello
+//! names the repositories kept, their drives, statuses and tools. A pull
+//! that cannot be read launches nothing, a report not sent is sent at the
+//! next pass, and an offer's lease is kept with its answer. A clone's
+//! keep and a launch into it take turns on the clone's lock, and a launch
+//! finds its clone again under the lock. A repository the configuration
+//! drops while a place the runner launched there has not ended is
+//! drained, and nothing more is launched there.
 
 mod fakes;
 
@@ -42,7 +41,8 @@ fn argv(words: &[&str]) -> Vec<String> {
     words.iter().map(|word| word.to_string()).collect()
 }
 
-/// The work-into-flume spec's "Repositories kept".
+/// Repositories kept: the hello names each repository whose clone is
+/// made, and not one whose clone is not yet made.
 #[test]
 fn repositories_kept() {
     let bench = Bench::new();
@@ -52,11 +52,10 @@ fn repositories_kept() {
     assert_eq!(plane.hellos()[0].repositories, [KEPT]);
 }
 
-/// With carry.rs's `each_drive_names_its_repositories_whose_clones_are_made`,
-/// the work-into-flume spec's "Each drive's repositories with their
-/// folders": the hello names each drive with each repository whose clone
-/// is made, at its container, and no drive names a repository not yet
-/// made or dropped (design Decision 2).
+/// Each drive's repositories with their folders, with carry.rs's
+/// `each_drive_names_its_repositories_whose_clones_are_made`: the hello
+/// names each drive with each repository whose clone is made, at its
+/// container, and no drive names a repository not yet made or dropped.
 #[test]
 fn each_drives_repositories_with_their_folders() {
     let bench = Bench::new();
@@ -91,12 +90,11 @@ fn each_drives_repositories_with_their_folders() {
     );
 }
 
-/// The work-into-flume spec's "Each kept repository's status, as Flume
-/// gave it": each status the pass reads names the folder of each clone
-/// made, once each and in order; the hello names `example/crew`'s status
-/// as Flume printed its item, and `example/app`'s, which Flume's status
-/// does not name, missing, with words saying so (design Decision 2 of
-/// protocol-version-7-carries-the-binding; core.11).
+/// Each kept repository's status, as Flume gave it: each status the pass
+/// reads names the folder of each clone made, once each and in order; the
+/// hello names `agentplot/flume`'s status as Flume printed its item, and
+/// `example/app`'s, which Flume's status does not name, missing, with
+/// words saying so.
 #[test]
 fn each_kept_repositorys_status_as_flume_gave_it() {
     let bench = Bench::new();
@@ -145,9 +143,9 @@ fn each_kept_repositorys_status_as_flume_gave_it() {
     );
 }
 
-/// The work-into-flume spec's "A status Flume refused gives no
-/// repository's status": where Flume refuses its status, each kept
-/// repository's status is missing, with Flume's words.
+/// A status Flume refused gives no repository's status: where Flume
+/// refuses its status, each kept repository's status is missing, with
+/// Flume's words.
 #[test]
 fn a_status_flume_refused_gives_no_repositorys_status() {
     let bench = Bench::new();
@@ -165,7 +163,8 @@ fn a_status_flume_refused_gives_no_repositorys_status() {
     );
 }
 
-/// The work-into-flume spec's "A tool missing".
+/// A tool missing: the hello names the missing tool's version as missing,
+/// beside each other tool's as printed, and the offer is still launched.
 #[test]
 fn a_tool_missing() {
     let bench = Bench::new();
@@ -182,7 +181,9 @@ fn a_tool_missing() {
     assert_eq!(outcome(&bench, "home/1"), Some(Outcome::Launched));
 }
 
-/// The work-into-flume spec's "Streams as Flume printed them".
+/// Streams as Flume printed them: the hello's capacity holds the host's
+/// running, bound, room and streams as Flume printed them, and nothing of
+/// its pools.
 #[test]
 fn streams_as_flume_printed_them() {
     let bench = Bench::new();
@@ -205,7 +206,9 @@ fn streams_as_flume_printed_them() {
     assert!(!text.contains("pool-a"), "{text}");
 }
 
-/// The work-into-flume spec's "A repository not kept".
+/// A repository not kept: an offer for a repository the configuration
+/// does not keep is refused, with words naming it, and nothing is
+/// launched.
 #[test]
 fn a_repository_not_kept() {
     let bench = Bench::new();
@@ -226,7 +229,9 @@ fn a_repository_not_kept() {
     );
 }
 
-/// The work-into-flume spec's "A clone not yet made".
+/// A clone not yet made: an offer into a repository whose clone is not
+/// yet made is left unanswered, and launched into the clone's container
+/// at the pass after the clone is made.
 #[test]
 fn a_clone_not_yet_made() {
     let bench = Bench::new();
@@ -247,8 +252,10 @@ fn a_clone_not_yet_made() {
     assert_eq!(launches[0].container_dir, container);
 }
 
-/// The work-into-flume spec's "A unit's launch", over Flume's own command
-/// line.
+/// A unit's launch, over Flume's own command line: the launch passes each
+/// field of the offer as its flag, names the runner a recipient after the
+/// offer's own, gives the brief in a file, and marks the place with the
+/// offer's id.
 #[test]
 fn a_units_launch() {
     let bench = Bench::new();
@@ -310,8 +317,8 @@ fn a_units_launch() {
     );
 }
 
-/// The work-into-flume spec's "A launch naming no stream, priority or
-/// intent".
+/// A launch naming no stream, priority or intent passes none of their
+/// flags to Flume.
 #[test]
 fn a_launch_naming_no_stream_priority_or_intent() {
     let bench = Bench::new();
@@ -365,9 +372,9 @@ fn drives(bench: &Bench) -> Vec<(String, String)> {
     drives
 }
 
-/// The work-into-flume spec's "A drive whose cloud drive is attached",
-/// over Flume's own command line: the launch names `--drive drv-a` after
-/// its name, and nothing is said of the drive.
+/// A drive whose cloud drive is attached, over Flume's own command line:
+/// the launch names `--drive drv-a` after its name, and nothing is said
+/// of the drive.
 #[test]
 fn a_drive_whose_cloud_drive_is_attached() {
     let bench = Bench::new();
@@ -390,7 +397,9 @@ fn a_drive_whose_cloud_drive_is_attached() {
     );
 }
 
-/// The work-into-flume spec's "Each drive to its own cloud drive".
+/// Each drive to its own cloud drive: where two drives each name a cloud
+/// drive that an attachment names, each drive's launch names its own,
+/// and nothing is said of either.
 #[test]
 fn each_drive_to_its_own_cloud_drive() {
     let bench = Bench::new();
@@ -419,9 +428,8 @@ fn each_drive_to_its_own_cloud_drive() {
     );
 }
 
-/// The work-into-flume spec's "A drive that names no cloud drive on an
-/// attached host", and its "A drive with no cloud id says nothing": the
-/// launch names `local`, and nothing is said of the drive.
+/// A drive that names no cloud drive on an attached host says nothing:
+/// the launch names `local`, and nothing is said of the drive.
 #[test]
 fn a_drive_that_names_no_cloud_drive_on_an_attached_host() {
     let bench = Bench::new();
@@ -438,8 +446,8 @@ fn a_drive_that_names_no_cloud_drive_on_an_attached_host() {
     );
 }
 
-/// The work-into-flume spec's "An attachment made while the runner runs":
-/// the attachments are read at each launch's turn.
+/// An attachment made while the runner runs: the attachments are read at
+/// each launch's turn.
 #[test]
 fn an_attachment_made_while_the_runner_runs() {
     let bench = Bench::new();
@@ -461,9 +469,9 @@ fn an_attachment_made_while_the_runner_runs() {
     );
 }
 
-/// The work-into-flume spec's "A cloud id written while the runner runs":
-/// the drive's `cloud_id`, set between two passes as a configuration read
-/// at the later pass names it, is taken at that pass's launch.
+/// A cloud id written while the runner runs: the drive's `cloud_id`, set
+/// between two passes as a configuration read at the later pass names it,
+/// is taken at that pass's launch.
 #[test]
 fn a_cloud_id_set_between_two_passes() {
     let bench = Bench::new();
@@ -506,11 +514,9 @@ fn linked(drive: &str, id: &str, name: &str) -> String {
     )
 }
 
-/// The work-into-flume spec's "A linked drive's launch": the drive is
-/// linked at the offer's turn, the line said, and the launch names the
-/// linked drive (the change
-/// the-runner-links-drives-and-gives-flume-their-repositories, design
-/// Decision 2).
+/// A linked drive's launch: the drive, whose name matches the name of
+/// exactly one attached cloud drive, is linked to it at the offer's turn,
+/// the line said, and the launch names the linked drive.
 #[test]
 fn a_linked_drives_launch() {
     let bench = afterthought();
@@ -532,8 +538,8 @@ fn a_linked_drives_launch() {
     );
 }
 
-/// The work-into-flume spec's "A cloud id wins over a link": a `cloud_id`
-/// set at a later pass is taken over the link, which stays.
+/// A cloud id wins over a link: a `cloud_id` set at a later pass is taken
+/// over the link, which stays.
 #[test]
 fn a_cloud_id_wins_over_a_link() {
     let bench = afterthought();
@@ -559,9 +565,9 @@ fn a_cloud_id_wins_over_a_link() {
     );
 }
 
-/// The work-into-flume spec's "A linked drive whose attachment is gone":
-/// the launch names `local`, the unattached line names the drive and its
-/// link's id, and the link is kept.
+/// A linked drive whose attachment is gone: the launch names `local`, the
+/// unattached line names the drive and its link's id, and the link is
+/// kept.
 #[test]
 fn a_linked_drive_whose_attachment_is_gone() {
     let bench = afterthought();
@@ -593,8 +599,9 @@ fn a_linked_drive_whose_attachment_is_gone() {
     );
 }
 
-/// The work-into-flume spec's "An attachment made while the runner runs
-/// links at the next launch".
+/// An attachment made while the runner runs links at the next launch: the
+/// first launch names `local` and says nothing of the drive, and the
+/// second names the linked drive and says the link's line once.
 #[test]
 fn an_attachment_made_while_the_runner_runs_links_at_the_next_launch() {
     let bench = afterthought();
@@ -627,9 +634,9 @@ fn an_attachment_made_while_the_runner_runs_links_at_the_next_launch() {
     );
 }
 
-/// The work-into-flume spec's "Said once while it stands": two launches
-/// in turn of a drive whose `cloud_id` no attachment names each name
-/// `local`, and only the first says the line.
+/// Said once while it stands: two launches in turn of a drive whose
+/// `cloud_id` no attachment names each name `local`, and only the first
+/// says the line.
 #[test]
 fn said_once_while_it_stands() {
     let bench = Bench::new();
@@ -660,10 +667,9 @@ fn said_once_while_it_stands() {
     );
 }
 
-/// The work-into-flume spec's "The runner is one more recipient": the
-/// pass's launch of an offer naming `home/planner` names the runner after
-/// it, and its launch of an offer naming no recipient names none, so
-/// Flume's default is its recipient (core.15, core.54).
+/// The runner is one more recipient: the pass's launch of an offer naming
+/// `home/planner` names the runner after it, and its launch of an offer
+/// naming no recipient names none, so Flume's default is its recipient.
 #[test]
 fn the_runner_is_one_more_recipient() {
     let bench = Bench::new();
@@ -701,7 +707,7 @@ fn the_runner_is_one_more_recipient() {
 }
 
 /// The words said, once, of a Flume that says `flume 0.38.3` for
-/// `--version`, naming the least, `flume::LEAST` (design Decision 7).
+/// `--version`, naming the least, `flume::LEAST`.
 fn below_the_least() -> String {
     let (major, minor, patch) = boomdrive::flume::LEAST;
     format!(
@@ -717,9 +723,8 @@ fn the_least() -> String {
     format!("flume {major}.{minor}.{patch}")
 }
 
-/// The work-into-flume spec's "A Flume older than the least": an offer
-/// pulled with room for it is not launched, and has no answer in the
-/// report (core.38).
+/// A Flume older than the least: an offer pulled with room for it is not
+/// launched, and has no answer in the report.
 #[test]
 fn a_flume_older_than_the_least() {
     let bench = Bench::new();
@@ -732,8 +737,8 @@ fn a_flume_older_than_the_least() {
     assert_eq!(lines, [below_the_least()]);
 }
 
-/// The work-into-flume spec's "A Flume at the least": the same offer,
-/// pulled again once `flume --version` prints the least, is launched.
+/// A Flume at the least: the same offer, pulled again once
+/// `flume --version` prints the least, is launched.
 #[test]
 fn a_flume_at_the_least() {
     let bench = Bench::new();
@@ -749,9 +754,8 @@ fn a_flume_at_the_least() {
     assert_eq!(lines, [format!("a: launched at {}", place_of("a"))]);
 }
 
-/// The work-into-flume spec's "Said once while it lasts": two passes in
-/// turn read `flume 0.38.3`, an offer pulled at each, and only the first
-/// says so (Task notes 6.1).
+/// Said once while it lasts: two passes in turn read `flume 0.38.3`, an
+/// offer pulled at each, and only the first says so.
 #[test]
 fn said_once_while_it_lasts() {
     let bench = Bench::new();
@@ -768,7 +772,8 @@ fn said_once_while_it_lasts() {
     assert_eq!(bench.flume.launches(), []);
 }
 
-/// The work-into-flume spec's "A kind named by its identity".
+/// A kind named by its identity: the launch passes the identity whole to
+/// `--kind`, each agent setting to `--agent`, and no `--kinds`.
 #[test]
 fn a_kind_named_by_its_identity() {
     let bench = Bench::new();
@@ -793,7 +798,9 @@ fn a_kind_named_by_its_identity() {
     assert!(!call.iter().any(|arg| arg == "--kinds"), "{call:?}");
 }
 
-/// The work-into-flume spec's "A launch's environment and brief".
+/// A launch's environment and brief: every call of Flume runs with
+/// `FLUME_RECIPIENT` unset, the launch reads the whole brief from its
+/// file, and no brief file is left after.
 #[test]
 fn a_launchs_environment_and_brief() {
     let bench = Bench::new();
@@ -823,8 +830,9 @@ fn a_launchs_environment_and_brief() {
     assert_eq!(left, [] as [std::path::PathBuf; 0]);
 }
 
-/// The work-into-flume spec's "Flume refuses", over Flume 0.4.1's own
-/// refusal of a stream it does not declare.
+/// Flume refuses, over Flume 0.4.1's own refusal of a stream it does not
+/// declare: the offer is answered refused, with Flume's reason and no
+/// place.
 #[test]
 fn flume_refuses() {
     let bench = Bench::new();
@@ -845,7 +853,9 @@ fn flume_refuses() {
     assert_eq!(lines, [format!("home/15: refused by Flume: {reason}")]);
 }
 
-/// The work-into-flume spec's "Flume is not there".
+/// Flume is not there: the pass still reports, the offer is left
+/// unanswered, the hello's capacity is missing and one line says why;
+/// once Flume is there, the next pass launches the offer.
 #[test]
 fn flume_is_not_there() {
     let bench = Bench::new();
@@ -888,7 +898,8 @@ fn a_launch_flume_could_not_run() {
         .is_none());
 }
 
-/// The control-plane-interface spec's "A pull that cannot be read".
+/// A pull that cannot be read: the pass reports nothing, says one line,
+/// and asks Flume for nothing but its status.
 #[test]
 fn a_pull_that_cannot_be_read() {
     let bench = Bench::new();
@@ -904,8 +915,9 @@ fn a_pull_that_cannot_be_read() {
     assert_eq!(plane.reports(), [] as [Report; 0]);
 }
 
-/// The control-plane-interface spec's "An offer's lease kept with its
-/// answer".
+/// An offer's lease kept with its answer: the report file and each report
+/// hold the offer's lease number with its answer, and the next hello
+/// names it.
 #[test]
 fn an_offers_lease_kept_with_its_answer() {
     let bench = Bench::new();
@@ -923,7 +935,9 @@ fn an_offers_lease_kept_with_its_answer() {
     assert_eq!(plane.reports()[1].launches[&id("a")].lease.number, 3);
 }
 
-/// The control-plane-interface spec's "A report not sent".
+/// A report not sent: the answer is kept in the report file, one line
+/// says the report is sent at the next pass, and the next pass sends the
+/// same answer with no second launch.
 #[test]
 fn a_report_not_sent() {
     let bench = Bench::new();
@@ -970,11 +984,11 @@ fn keeping(
     keeper
 }
 
-/// The clones spec's "A launch waits for its own repository's fetch
-/// alone": the keeper holds `agentplot/flume`'s lock for its fetch, and a
-/// pass offers a launch into `agentplot/flume`, then one into
-/// `agentplot/sluice`. The launch into `agentplot/sluice` is made at once,
-/// and the one into `agentplot/flume` once the fetch is done.
+/// A launch waits for its own repository's fetch alone: the keeper holds
+/// `agentplot/flume`'s lock for its fetch, and a pass offers a launch
+/// into `agentplot/flume`, then one into `agentplot/sluice`. The launch
+/// into `agentplot/sluice` is made at once, and the one into
+/// `agentplot/flume` once the fetch is done.
 #[test]
 fn a_launch_waits_for_its_own_repositorys_fetch_alone() {
     let bench = Bench::new();
@@ -1002,10 +1016,9 @@ fn a_launch_waits_for_its_own_repositorys_fetch_alone() {
     assert_eq!(outcome(&bench, "home/2"), Some(Outcome::Launched));
 }
 
-/// The clones spec's "Two parts launch into one clone at once": while
-/// `home`'s launch into `agentplot/flume` runs, holding the clone's lock,
-/// `work`'s pass offers a launch into it, which is made without waiting
-/// for `home`'s to end.
+/// Two parts launch into one clone at once: while `home`'s launch into
+/// `agentplot/flume` runs, holding the clone's lock, `work`'s pass offers
+/// a launch into it, which is made without waiting for `home`'s to end.
 #[test]
 fn two_parts_launch_into_one_clone_at_once() {
     let home = Bench::new();
@@ -1057,10 +1070,10 @@ fn two_parts_launch_into_one_clone_at_once() {
     );
 }
 
-/// The clones spec's "A clone let go before the launch": a pass finds
-/// `agentplot/flume`'s clone made, and the keeper removes it, as dropped,
-/// before the pass takes its lock. The offer is left unanswered, and no
-/// `flume launch` is run for it.
+/// A clone let go before the launch: a pass finds `agentplot/flume`'s
+/// clone made, and the keeper removes it, as dropped, before the pass
+/// takes its lock. The offer is left unanswered, and no `flume launch` is
+/// run for it.
 #[test]
 fn a_clone_let_go_before_the_launch() {
     let bench = Bench::new();
@@ -1103,8 +1116,10 @@ fn draining() -> (Bench, Fake) {
     (bench, plane)
 }
 
-/// The work-into-flume spec's "A launch's repository kept with its
-/// answer".
+/// A launch's repository kept with its answer: the report keeps with each
+/// answer the repository its offer named, as named. An answer of before
+/// that names none takes it at the next pull of its offer, which launches
+/// nothing again, and no later pull changes it.
 #[test]
 fn a_launchs_repository_kept_with_its_answer() {
     let bench = Bench::new();
@@ -1163,7 +1178,9 @@ fn a_launchs_repository_kept_with_its_answer() {
     );
 }
 
-/// The work-into-flume spec's "A repository draining in the hello".
+/// A repository draining in the hello: once the configuration drops a
+/// repository where a launched place has not ended, the next hello names
+/// it draining and no longer kept.
 #[test]
 fn a_repository_draining_in_the_hello() {
     let (bench, mut plane) = draining();
@@ -1174,9 +1191,9 @@ fn a_repository_draining_in_the_hello() {
     assert_eq!(hello.repositories, [KEPT]);
 }
 
-/// The work-into-flume spec's "A mark in a repository not kept", in a
-/// repository with no clone and in one whose clone stands dropped with
-/// nothing launched there.
+/// A mark in a repository not kept, in a repository with no clone and in
+/// one whose clone stands dropped with nothing launched there: the offer
+/// is refused, though Flume holds a place under its mark.
 #[test]
 fn a_mark_in_a_repository_not_kept() {
     let bench = Bench::new();
@@ -1214,12 +1231,11 @@ fn a_mark_in_a_repository_not_kept() {
     assert_eq!(plane.hellos()[0].draining, [] as [String; 0]);
 }
 
-/// The work-into-flume spec's "A repository drained": a new offer there is
-/// refused, but one whose place Flume's listing holds under its mark is
-/// answered launched at it, and an inbox there is answered as one in a
-/// repository not kept. A branch command there is refused naming sluice,
-/// as every command is (core.52), and nothing of the repository is read
-/// for it.
+/// A repository drained: a new offer there is refused, but one whose
+/// place Flume's listing holds under its mark is answered launched at it,
+/// and an inbox there is answered as one in a repository not kept. A
+/// branch command there is refused naming sluice, as every command is,
+/// and nothing of the repository is read for it.
 #[test]
 fn a_repository_drained() {
     let (bench, mut plane) = draining();

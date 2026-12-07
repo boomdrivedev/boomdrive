@@ -4,10 +4,8 @@
 //! again at every pass, a file broken while running, no settle and no
 //! tick where no inbox is named, each inbox ticked after each pass, and a
 //! refused tick said once, and the local layer's fault, pinned keys and
-//! removal each said once (the running spec, the clones spec's landings
-//! and the configuration spec's reading while running and its local
-//! layer; design 10; record 0033; core.13, core.17). The keeper, Flume and millpond are held in memory, so
-//! no test starts a process, git or a socket
+//! removal each said once. The keeper, Flume and millpond are held in
+//! memory, so no test starts a process, git or a socket
 //! (logic-is-tested-as-units-and-few-tests-run-the-binary). `loop.rs`
 //! keeps the landing told during a keeping pass, which the host's own
 //! keeping pass hears between two repositories.
@@ -32,10 +30,9 @@ fn stopped(running: Running) -> Vec<String> {
     running.stop().into_iter().map(|(_, line)| line).collect()
 }
 
-/// The clones spec's "Told between passes": told of a landing on
-/// `agentplot/flume` while it waits, the runner keeps that repository at
-/// once and alone, and its timer stays where it was: no keeping pass but
-/// the first.
+/// Told between passes: told of a landing on `agentplot/flume` while it
+/// waits, the runner keeps that repository at once and alone, and its
+/// timer stays where it was: no keeping pass but the first.
 #[test]
 fn told_between_passes() {
     let running = Running::keeping(
@@ -77,8 +74,8 @@ fn a_failure_does_not_stop_it() {
     assert_eq!(stopped(running), ["boomdrive: stopped"]);
 }
 
-/// The configuration spec's "A repository added while running": the
-/// next pass keeps the repositories the file names then.
+/// A repository added while running: the next pass keeps the
+/// repositories the file names then.
 #[test]
 fn a_repository_added_while_running() {
     let running = Running::keeping(Clock::paused(), &every("1s", &["agentplot/flume"]));
@@ -102,11 +99,9 @@ fn a_repository_added_while_running() {
     running.stop();
 }
 
-/// The configuration spec's "A file broken while running": each pass
-/// names the file and keeps nothing, ticking all the same the inboxes of
-/// the last reading (the running spec's "A pass on a broken configuration
-/// ticks"), and runs no Flume; once the file reads again, the passes keep
-/// as before.
+/// A file broken while running: each pass names the file and keeps
+/// nothing, ticking all the same the inboxes of the last reading, and
+/// runs no Flume; once the file reads again, the passes keep as before.
 #[test]
 fn a_file_broken_while_running() {
     let valid = format!(
@@ -154,12 +149,12 @@ fn a_file_broken_while_running() {
     assert_eq!(stopped(running), ["boomdrive: stopped"]);
 }
 
-/// The running spec's "No pass runs a settle": naming no control plane
-/// and no inbox, and keeping each second, the runner makes three keeping
-/// passes and asks Flume and millpond nothing, since `flume host` keeps
-/// the host's watch and a runner that carries no part reads no status
-/// (core.13). It holds no subscription to flume host, which only a part
-/// it carries reads.
+/// No pass runs a settle: naming no control plane and no inbox, and
+/// keeping each second, the runner makes three keeping passes and asks
+/// Flume and millpond nothing, since `flume host` keeps the host's watch
+/// (flume-host-keeps-the-watch-over-the-host) and a runner that carries
+/// no part reads no status. It holds no subscription to flume host, which
+/// only a part it carries reads.
 #[test]
 fn no_pass_runs_a_settle() {
     let running = Running::keeping(Clock::paused(), &every("1s", &["agentplot/flume"]));
@@ -182,10 +177,9 @@ fn no_pass_runs_a_settle() {
     assert_eq!(stopped(running), ["boomdrive: stopped"]);
 }
 
-/// The running spec's "Each pass ticks each inbox": the configuration
-/// names the inboxes `home` and `work`, and each keeping pass ends with
-/// one tick of each, in that order, before the next pass; an answered
-/// tick says nothing (record 0033; core.13).
+/// Each pass ticks each inbox: the configuration names the inboxes `home`
+/// and `work`, and each keeping pass ends with one tick of each, in that
+/// order, before the next pass; an answered tick says nothing.
 #[test]
 fn each_pass_ticks_each_inbox() {
     let running = Running::keeping(
@@ -203,9 +197,9 @@ fn each_pass_ticks_each_inbox() {
     assert_eq!(stopped(running), ["boomdrive: stopped"]);
 }
 
-/// The running spec's "A refused tick said once until millpond ticks
-/// again": millpond refuses `home`'s ticks, and one line says so however
-/// many passes follow; no pass stops for it.
+/// A refused tick said once until millpond ticks again: millpond refuses
+/// `home`'s ticks, and one line says so however many passes follow; no
+/// pass stops for it.
 #[test]
 fn a_refused_tick_is_said_once() {
     let running = Running::keeping(
@@ -246,10 +240,9 @@ fn taken(running: &Running) -> String {
     format!("boomdrive: {}: taken", running.local_file().display())
 }
 
-/// The configuration spec's "A fault said once": a local layer that is
-/// not TOML for three passes is named once, the managed layer's
-/// repositories kept alone, and once mended is said taken once, both
-/// layers' repositories kept.
+/// A fault said once: a local layer that is not TOML for three passes is
+/// named once, the managed layer's repositories kept alone, and once
+/// mended is said taken once, both layers' repositories kept.
 #[test]
 fn a_fault_said_once() {
     let managed = every("1s", &["agentplot/flume"]);
@@ -334,9 +327,9 @@ fn pinned_accounts_passed_over_said_once() {
     assert_eq!(stopped(running), ["boomdrive: stopped"]);
 }
 
-/// The configuration spec's "A local file removed": the gone line is said
-/// once, and the passes after keep the managed layer's repositories
-/// alone, so the next lets go of what only the local layer named.
+/// A local file removed: the gone line is said once, and the passes after
+/// keep the managed layer's repositories alone, so the next lets go of
+/// what only the local layer named.
 #[test]
 fn a_local_file_removed() {
     let running = Running::layered(

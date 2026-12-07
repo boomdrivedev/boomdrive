@@ -1,16 +1,15 @@
-//! `boomdrive run` carrying a control plane's work end to end (design
-//! Decisions 4, 5 and 13): `--once` over crew's implementation and a
-//! scratch state repository, a control plane that cannot be read or could
-//! not be opened, a hosted control plane named and one beside crew's, and
-//! a stop with a part's read in flight, each run as the binary; and the
-//! runner's one subscription to a stub flume host, the contract with
-//! Flume's resident: the passes read the subscription, a change heard
-//! wakes the parts, and flume host stopping and coming back is said once
-//! each way. The binary runs under the scratch host with stub `flume`,
-//! `sluice`, `systemd-creds` and `crew` first on its `PATH`. The loop's logic, its
-//! parts' timers, wakes and reach, is proven on a paused clock with no
-//! process in `parts.rs` (logic-is-tested-as-units-and-few-tests-run-the-
-//! binary).
+//! `boomdrive run` carrying a control plane's work end to end: `--once`
+//! over crew's implementation and a scratch state repository, a control
+//! plane that cannot be read or could not be opened, a hosted control
+//! plane named and one beside crew's, and a stop with a part's read in
+//! flight, each run as the binary; and the runner's one subscription to a
+//! stub flume host, the contract with Flume's resident: the passes read
+//! the subscription, a change heard wakes the parts, and flume host
+//! stopping and coming back is said once each way. The binary runs under
+//! the scratch host with stub `flume`, `sluice`, `systemd-creds` and
+//! `crew` first on its `PATH`. The loop's logic, its parts' timers, wakes
+//! and reach, is proven on a paused clock with no process in `parts.rs`
+//! (logic-is-tested-as-units-and-few-tests-run-the-binary).
 
 mod common;
 mod fakes;
@@ -134,7 +133,7 @@ fn stderr(output: &Output) -> String {
 }
 
 /// How many settles the stub `flume` was asked, which the runner never
-/// asks (core.13).
+/// asks (flume-host-keeps-the-watch-over-the-host).
 fn settles(tools: &Tools) -> usize {
     tools
         .flume_commands()
@@ -165,13 +164,13 @@ fn state_repository(scratch: &Scratch) -> Origin<'_> {
     state
 }
 
-/// The running spec's "One control pass": crew's implementation over a
-/// scratch state repository holding a launch for this host, and a stub
-/// `flume` that launches it. The runner keeps its repositories, launches
-/// once, writes its branch, asks Flume for no settle, and exits 0; and
-/// the crew-control-plane spec's "The runner runs crew's command after its
-/// report": the stub `crew` is asked `_reported home` once the report is
-/// written.
+/// One control pass: crew's implementation over a scratch state
+/// repository holding a launch for this host, and a stub `flume` that
+/// launches it. The runner keeps its repositories, launches once, writes
+/// its branch, asks Flume for no settle, and exits 0; and it runs crew's
+/// command after its report
+/// (the-crew-control-plane-runs-crews-command-after-a-report): the stub
+/// `crew` is asked `_reported home` once the report is written.
 #[test]
 fn one_control_pass() {
     let scratch = Scratch::new();
@@ -209,9 +208,7 @@ fn one_control_pass() {
 /// With crew's implementation, `boomdrive run --once` writes
 /// `home/runner/host-a`'s `repositories.rec`, naming the drive `home`'s
 /// repository at its container in the runner's data directory, and
-/// nothing of the drive `work`'s (the crew-control-plane spec's "A drive's
-/// repositories and their folders"; design Decisions 1 to 3 of
-/// the-runner-names-each-repository-it-keeps).
+/// nothing of the drive `work`'s.
 #[test]
 fn the_runners_branch_names_each_repository_of_its_drive() {
     let scratch = Scratch::new();
@@ -256,13 +253,12 @@ fn carrying_two() -> String {
     )
 }
 
-/// The running spec's "A control plane that cannot be read": no
-/// partition's state repository can be read. The runner keeps its
-/// repositories, names each part as unread, launches and acts on nothing,
-/// and exits 1. Each part's pass reads Flume's status, of the stub flume
-/// host, and each tool's version for the hello it hands the pull, before
-/// the pull is read (design Decision 5, step 2): no Flume command but
-/// `--version` runs.
+/// A control plane that cannot be read: no partition's state repository
+/// can be read. The runner keeps its repositories, names each part as
+/// unread, launches and acts on nothing, and exits 1. Each part's pass
+/// reads Flume's status, of the stub flume host, and each tool's version
+/// for the hello it hands the pull, before the pull is read: no Flume
+/// command but `--version` runs.
 #[test]
 fn a_control_plane_that_cannot_be_read() {
     let scratch = Scratch::new();
@@ -292,13 +288,13 @@ fn a_control_plane_that_cannot_be_read() {
     }
 }
 
-/// The running spec's "Stopped with a part's read in flight": `boomdrive
-/// run` carries crew's partition `home`, whose state repository takes the
-/// connection and never answers, and is sent SIGTERM once `home`'s read of
-/// `home/main` has taken it. The read is ended at the stop, well before
-/// its limit, `home` is named unread with the halted words, no settle
-/// runs, and nothing the read started outlives the runner (record 0042 as
-/// amended on 2026-11-12; core.58).
+/// Stopped with a part's read in flight: `boomdrive run` carries crew's
+/// partition `home`, whose state repository takes the connection and
+/// never answers, and is sent SIGTERM once `home`'s read of `home/main`
+/// has taken it. The read is ended at the stop, well before its limit,
+/// `home` is named unread with the halted words, no settle runs, and
+/// nothing the read started outlives the runner
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn stopped_with_a_read_in_flight() {
     /// The runner's binary, killed where the test ends before it exits.
@@ -368,14 +364,14 @@ fn stopped_with_a_read_in_flight() {
     );
 }
 
-/// The control-plane-interface spec's "The hosted control plane named",
-/// and design Decision 14's `run --once` under a hosted control plane
-/// that cannot be reached: the runner opens the hosted implementation
-/// with its table, names no word as one this binary does not carry, keeps
-/// its repositories and says the control plane unread once. Its control
-/// pass did not pull, so `--once` exits 1. The partition's key is read
-/// from no store: the scratch host's `HOME` holds no keychain, and the
-/// stub `systemd-creds` keeps no credential, so nothing is dialed.
+/// The hosted control plane named, and `run --once` under a hosted
+/// control plane that cannot be reached: the runner opens the hosted
+/// implementation with its table, names no word as one this binary does
+/// not carry, keeps its repositories and says the control plane unread
+/// once. Its control pass did not pull, so `--once` exits 1. The
+/// partition's key is read from no store: the scratch host's `HOME` holds
+/// no keychain, and the stub `systemd-creds` keeps no credential, so
+/// nothing is dialed.
 #[test]
 fn the_hosted_control_plane_named() {
     let scratch = Scratch::new();
@@ -404,12 +400,12 @@ fn the_hosted_control_plane_named() {
     assert!(!tools.creds.kept_or_read(), "{:?}", tools.creds.calls());
 }
 
-/// The running spec's "crew and a cloud side by side": the account `own`
-/// names crew, whose partition `home` reads and writes its state
-/// repository, and the account `cloud` names the hosted control plane at a
-/// loopback port with nothing on it. One runner carries both parts: crew's
-/// `home` reports, its runner branch written, and the hosted `cloud` is
-/// said unread once, neither waiting on the other (record 0054; core.49).
+/// crew and a cloud side by side: the account `own` names crew, whose
+/// partition `home` reads and writes its state repository, and the
+/// account `cloud` names the hosted control plane at a loopback port with
+/// nothing on it. One runner carries both parts: crew's `home` reports,
+/// its runner branch written, and the hosted `cloud` is said unread once,
+/// neither waiting on the other (no-drive-delays-another-drives-work).
 #[test]
 fn crew_and_a_cloud_side_by_side() {
     let scratch = Scratch::new();
@@ -445,11 +441,11 @@ fn crew_and_a_cloud_side_by_side() {
     );
 }
 
-/// The running spec's "A control plane that could not be opened": the
-/// account `own` names the hosted control plane, whose table names no
-/// `url`; the runner says its implementation's refusal, runs no control
-/// pass and keeps its repositories. Its control pass did not pull, so
-/// `--once` exits 1. It runs no `flume` command.
+/// A control plane that could not be opened: the account `own` names the
+/// hosted control plane, whose table names no `url`; the runner says its
+/// implementation's refusal, runs no control pass and keeps its
+/// repositories. Its control pass did not pull, so `--once` exits 1. It
+/// runs no `flume` command.
 #[test]
 fn a_control_plane_that_could_not_be_opened() {
     let scratch = Scratch::new();
@@ -677,11 +673,11 @@ impl Running {
     }
 }
 
-/// The running spec's "A control pass runs no settle" and "Passes read
-/// the subscription": with `poll_interval` a second, three control passes
-/// read Flume's status from the runner's one subscription to the stub
-/// flume host, which names the kept clone's folder, and the stub `flume`
-/// is asked no status and no settle.
+/// A control pass runs no settle, and passes read the subscription: with
+/// `poll_interval` a second, three control passes read Flume's status from
+/// the runner's one subscription to the stub flume host, which names the
+/// kept clone's folder, and the stub `flume` is asked no status and no
+/// settle.
 #[test]
 fn passes_read_the_subscription() {
     let scratch = Scratch::new();
@@ -714,10 +710,9 @@ fn passes_read_the_subscription() {
     );
 }
 
-/// The running spec's "A change heard wakes the parts": with
-/// `poll_interval` an hour, once `home`'s first control pass has ended, a
-/// change of the stub flume host's document makes a control pass within
-/// seconds.
+/// A change heard wakes the parts: with `poll_interval` an hour, once
+/// `home`'s first control pass has ended, a change of the stub flume
+/// host's document makes a control pass within seconds.
 #[test]
 fn a_change_heard_wakes_the_parts() {
     let scratch = Scratch::new();
@@ -743,10 +738,10 @@ fn a_change_heard_wakes_the_parts() {
     running.stop();
 }
 
-/// The running spec's "flume host stops and comes back": with the stub
-/// flume host stopped, the runner says once that flume host does not
-/// answer, and `home`'s pass says its status could not be read; started
-/// again, the runner says once that it answers again.
+/// flume host stops and comes back: with the stub flume host stopped, the
+/// runner says once that flume host does not answer, and `home`'s pass
+/// says its status could not be read; started again, the runner says once
+/// that it answers again.
 #[test]
 fn flume_host_stops_and_comes_back() {
     let scratch = Scratch::new();

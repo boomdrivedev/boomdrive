@@ -1,12 +1,12 @@
 //! The commands the control plane sends, each under a lease of its own:
 //! this binary carries no tool's command, so every one is refused, naming
 //! its tool, a branch command's being sluice, and runs nothing, whatever
-//! its repository and whether or not its clone is made (core.16, core.52;
-//! design Decision 4; the commands spec; Task notes 1.1). A command the
-//! report holds is answered from it, one an earlier release carried out
-//! among them (core.10, core.36; design Decision 5; Task notes 1.2). It
-//! runs over a stub `sluice`, which no command runs, and a scratch forge
-//! where a scenario needs a clone made.
+//! its repository and whether or not its clone is made
+//! (the-cloud-moves-branches-only-through-flumes-acts-on-a-place). A
+//! command the report holds is answered from it, one an earlier release
+//! carried out among them, so none is carried out twice. It runs over a
+//! stub `sluice`, which no command runs, and a scratch forge where a
+//! scenario needs a clone made.
 
 mod common;
 mod fakes;
@@ -90,7 +90,8 @@ fn ran_nothing(bench: &Bench) {
     );
 }
 
-/// The commands spec's "A branch command".
+/// A branch command is refused, naming sluice, said in one line and
+/// reported, and runs no tool.
 #[test]
 fn a_branch_command() {
     let scratch = Scratch::new();
@@ -109,9 +110,9 @@ fn a_branch_command() {
     assert_eq!(sent.commands[&Id::new(ID)], commanded);
 }
 
-/// The commands spec's "A clone not yet made": refused, naming sluice,
-/// rather than left untaken; and so is one in a repository the
-/// configuration does not keep.
+/// A clone not yet made: refused, naming sluice, rather than left
+/// untaken; and so is one in a repository the configuration does not
+/// keep.
 #[test]
 fn a_clone_not_yet_made() {
     let bench = Bench::new();
@@ -135,7 +136,8 @@ fn a_clone_not_yet_made() {
     ran_nothing(&unkept);
 }
 
-/// The commands spec's "A boom command".
+/// A boom command is refused, naming boom, said in one line, and runs no
+/// tool.
 #[test]
 fn a_boom_command() {
     let bench = Bench::new();
@@ -162,10 +164,9 @@ fn a_boom_command() {
     ran_nothing(&bench);
 }
 
-/// The commands spec's "A command given twice": the runner restarts
-/// between the passes, and its control plane, a new one, gives it no
-/// report; then its report file is lost, and the control plane's report
-/// answers it.
+/// A command given twice: the runner restarts between the passes, and its
+/// control plane, a new one, gives it no report; then its report file is
+/// lost, and the control plane's report answers it.
 #[test]
 fn a_command_given_twice() {
     let scratch = Scratch::new();
@@ -193,9 +194,10 @@ fn a_command_given_twice() {
     ran_nothing(&bench);
 }
 
-/// The commands spec's "A branch command an earlier release carried out":
-/// the report file holds `branch/1` as an earlier release answered it,
-/// with sluice's text and the origin commit `C`.
+/// A branch command an earlier release carried out: the report file
+/// holds `branch/1` as an earlier release answered it, with sluice's text
+/// and the origin commit `C`, and the pass answers it from there, saying
+/// nothing and running no tool.
 #[test]
 fn a_branch_command_an_earlier_release_carried_out() {
     let scratch = Scratch::new();

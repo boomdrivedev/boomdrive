@@ -1,17 +1,17 @@
-//! A fake of GitHub's API (design Decision 9), held in memory behind the
-//! forge's `GitHubApi` seam, or, for the contract tests of `Https`, on the
-//! loopback address: a listener on `127.0.0.1` of the test's own,
-//! answering one HTTP/1.1 request for each connection on a thread of its
-//! own. Either way it answers each call alike. It finds the App's
-//! installation on the repositories it was told of, mints a fresh token
-//! each time it is asked for one, gives an answer it was told to in place
-//! of either, or holds every connection silent. It verifies each JWT
-//! against the public halves of the tests' keys, and keeps each request.
-//! No test reaches the network.
+//! A fake of GitHub's API, held in memory behind the forge's `GitHubApi`
+//! seam, or, for the contract tests of `Https`, on the loopback address:
+//! a listener on `127.0.0.1` of the test's own, answering one HTTP/1.1
+//! request for each connection on a thread of its own. Either way it
+//! answers each call alike. It finds the App's installation on the
+//! repositories it was told of, mints a fresh token each time it is asked
+//! for one, gives an answer it was told to in place of either, or holds
+//! every connection silent. It verifies each JWT against the public
+//! halves of the tests' keys, and keeps each request. No test reaches the
+//! network.
 //!
 //! The tests' keys are made by `rsa` once for each test binary and
 //! written at mode 0600 into the scratch home, since no key is committed
-//! (core.4).
+//! (no-credential-in-the-repository).
 
 #![allow(dead_code)]
 

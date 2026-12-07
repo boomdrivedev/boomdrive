@@ -1,8 +1,6 @@
 //! Every place in a kept repository that a part did not launch goes to
 //! that part with no lease, as Flume's listing gives it, and is kept in
-//! no file (record 0054; the work-into-flume spec's "Every place in a kept
-//! repository that a part did not launch is reported to it, with no
-//! lease").
+//! no file.
 
 mod fakes;
 
@@ -34,10 +32,10 @@ fn bench() -> (Bench, String) {
     (bench, container.to_string_lossy().into_owned())
 }
 
-/// The work-into-flume spec's "A place started by hand": the place with
-/// no mark in [`KEPT`]'s clone goes in the report with [`KEPT`] and its
-/// entry as Flume printed it, beside the part's own launch, and the
-/// report file holds no unleased place (core.35).
+/// A place started by hand: the place with no mark in [`KEPT`]'s clone
+/// goes in the report with [`KEPT`] and its entry as Flume printed it,
+/// beside the part's own launch, and the report file holds no unleased
+/// place.
 #[test]
 fn a_place_started_by_hand() {
     let (bench, container) = bench();
@@ -57,9 +55,9 @@ fn a_place_started_by_hand() {
     assert!(bench.report().unleased.is_empty(), "the file holds none");
 }
 
-/// The work-into-flume spec's "Another part's launch": the place under
-/// the mark of `home/1`, which the part `work` did not launch, goes to
-/// `work` with no lease, and not to `home`, whose share holds `home/1`.
+/// Another part's launch: the place under the mark of `home/1`, which the
+/// part `work` did not launch, goes to `work` with no lease, and not to
+/// `home`, whose share holds `home/1`.
 #[test]
 fn another_parts_launch() {
     let (bench, _) = bench();
@@ -78,8 +76,8 @@ fn another_parts_launch() {
     assert_eq!(work_sent.unleased[&launched].repository, KEPT);
 }
 
-/// The work-into-flume spec's "A place in no kept repository": a place
-/// whose clone the runner neither keeps nor drains goes to no part.
+/// A place in no kept repository: a place whose clone the runner neither
+/// keeps nor drains goes to no part.
 #[test]
 fn a_place_in_no_kept_repository() {
     let (bench, _) = bench();
@@ -92,8 +90,8 @@ fn a_place_in_no_kept_repository() {
     assert!(sent.unleased.is_empty(), "{sent:?}");
 }
 
-/// The work-into-flume spec's "Carried again as it stood": a place whose
-/// entry is the same at two passes keeps the first pass's time.
+/// Carried again as it stood: a place whose entry is the same at two
+/// passes keeps the first pass's time.
 #[test]
 fn carried_again_as_it_stood() {
     let (bench, container) = bench();

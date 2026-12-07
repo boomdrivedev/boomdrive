@@ -1,7 +1,6 @@
 //! Each kept repository's clone, made whole or not at all in the
 //! runner's data directory, fetched over https, its HEAD on origin's
-//! default branch and no branch of its own moved (the clones spec;
-//! design 3 to 6; core.14).
+//! default branch and no branch of its own moved.
 
 mod common;
 mod fakes;
@@ -217,7 +216,7 @@ fn a_folder_already_there() {
 /// A bare repository that records its address under another name than
 /// the runner's, `other.address`, is a folder the runner did not make: it
 /// is left as it is and named, and no clone or view is made over it
-/// (record 0035; core.14).
+/// (no-name-from-before-the-rename-survives-in-the-runner-or-the-set).
 #[test]
 fn a_clone_recording_its_address_under_another_name() {
     let scratch = Scratch::new();
@@ -306,8 +305,8 @@ fn a_clone_is_found_by_its_record_without_case() {
     let (outcome, lines) = scratch.pass(&keeping(&["AgentPlot/Flume"]));
 
     assert_eq!(outcome, Outcome::Kept);
-    // A view's path is the address as written (design 7), so where the
-    // file system tells case apart, the view follows the new spelling.
+    // A view's path is the address as written, so where the file system
+    // tells case apart, the view follows the new spelling.
     assert!(
         lines
             .iter()
@@ -444,13 +443,13 @@ fn one_fetch_fails() {
     );
 }
 
-/// The words of a fetch stopped at a 500 ms limit (record 0042).
+/// The words of a fetch stopped at a 500 ms limit
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 const STOPPED: &str =
     "git fetch with origin was still going after 500ms, the most a try may take, and was stopped";
 
-/// The clones spec's "A fetch whose origin never answers": the fetch is
-/// stopped at its limit and named, and the pass keeps the other
-/// repository.
+/// A fetch whose origin never answers is stopped at its limit and named,
+/// and the pass keeps the other repository.
 #[test]
 fn a_fetch_whose_origin_never_answers() {
     let scratch = Scratch::new();
@@ -483,9 +482,9 @@ fn a_fetch_whose_origin_never_answers() {
     );
 }
 
-/// The clones spec's "A clone whose origin never answers": the new
-/// clone's fetch is stopped at its limit and named, nothing of it is left,
-/// and the pass keeps the other repository.
+/// A clone whose origin never answers: the new clone's fetch is stopped
+/// at its limit and named, nothing of it is left, and the pass keeps the
+/// other repository.
 #[test]
 fn a_clone_whose_origin_never_answers() {
     let scratch = Scratch::new();
@@ -670,8 +669,8 @@ fn with_the_app(config: &str, key_file: &str) -> String {
     format!("{config}\n[forge]\napp_id = 1\nkey_file = {key_file:?}\n")
 }
 
-/// The clones spec's "A repository the App is not installed on": it is
-/// fetched with no credential, and no token is bought.
+/// A repository the App is not installed on is fetched with no
+/// credential, and no token is bought.
 #[test]
 fn a_repository_the_app_is_not_installed_on_is_fetched() {
     let scratch = Scratch::new();
@@ -702,7 +701,9 @@ fn a_repository_the_app_is_not_installed_on_is_fetched() {
     assert_eq!(github.calls(), ["GET /repos/agentplot/flume/installation"]);
 }
 
-/// The clones spec's "A mint refused is named after git's words".
+/// A mint refused is named after git's words: where the App's key cannot
+/// be read, the failed fetch's line gives git's words, then the mint's,
+/// and GitHub is asked nothing.
 #[test]
 fn a_mint_refused_is_named_after_gits_words() {
     let scratch = Scratch::new();
@@ -733,7 +734,7 @@ fn a_mint_refused_is_named_after_gits_words() {
     assert!(github.requests().is_empty());
 }
 
-/// The forge-tokens spec's "A token kept across passes".
+/// A token kept across passes: two passes that fetch buy one token.
 #[test]
 fn two_passes_buy_one_token() {
     let scratch = Scratch::new();
@@ -763,8 +764,8 @@ fn two_passes_buy_one_token() {
     );
 }
 
-/// The forge-tokens spec's "A failed fetch drops its token": the pass
-/// after a failed fetch buys a token again.
+/// A failed fetch drops its token: the pass after a failed fetch buys a
+/// token again.
 #[test]
 fn a_failed_fetch_drops_its_token() {
     let scratch = Scratch::new();
@@ -808,8 +809,9 @@ fn on_a_cloud_host(url: &str) -> String {
     )
 }
 
-/// A forge asking `tokens`, as a cloud host's runner makes it (design
-/// Decision 8 of a-cloud-host-gets-its-github-tokens-from-the-cloud).
+/// A forge asking `tokens`, as a cloud host's runner makes it: it asks
+/// the control plane for each token in place of minting one from the
+/// App's key.
 fn asking(tokens: &boomdrive_control::fake::Tokens) -> Forge {
     Forge::asking(Box::new(tokens.clone()))
 }
@@ -825,8 +827,8 @@ fn the_cloud_gives_flume(tokens: &boomdrive_control::fake::Tokens) {
     );
 }
 
-/// The clones spec's "A cloud host's fetch given the control plane's
-/// token": `agentplot/flume`, whose origin needs no credential, is cloned,
+/// A cloud host's fetch given the control plane's token:
+/// `agentplot/flume`, whose origin needs no credential, is cloned,
 /// fetched and its view moved, through the control plane's token, which
 /// the control plane was asked for.
 #[test]
@@ -847,9 +849,9 @@ fn a_cloud_hosts_fetch_is_given_the_control_planes_token() {
     assert_eq!(tokens.asks("agentplot/flume"), 1);
 }
 
-/// The clones spec's "A repository the App's installation does not cover":
-/// the control plane says so, and `agentplot/flume` is cloned, fetched and
-/// its view moved with no credential, and no line names a forge token.
+/// A repository the App's installation does not cover: the control plane
+/// says so, and `agentplot/flume` is cloned, fetched and its view moved
+/// with no credential, and no line names a forge token.
 #[test]
 fn a_repository_the_apps_installation_does_not_cover_on_a_cloud_host() {
     let scratch = Scratch::new();
@@ -888,8 +890,8 @@ fn a_repository_the_apps_installation_does_not_cover_on_a_cloud_host() {
     assert_eq!(tokens.asks("agentplot/flume"), 1);
 }
 
-/// The forge-tokens spec's "A cloud host's failed fetch drops its token":
-/// the pass after a failed fetch asks the control plane again.
+/// A cloud host's failed fetch drops its token: the pass after a failed
+/// fetch asks the control plane again.
 #[test]
 fn a_cloud_hosts_failed_fetch_drops_its_token() {
     let scratch = Scratch::new();
@@ -917,14 +919,14 @@ fn a_cloud_hosts_failed_fetch_drops_its_token() {
     assert_eq!(tokens.asks("agentplot/flume"), 2);
 }
 
-/// The clones spec's "The running runner asks its control plane": `boomdrive
-/// run --once` on the scratch host, its stub Flume, sluice and
-/// `systemd-creds` first on its `PATH`, so no real store is reached (Task
-/// notes 4.3), the hosted control plane at a loopback port with nothing on
-/// it, its partition `home` served `agentplot/flume` with no key of `home`
-/// in the host's store, and the fetch of `agentplot/flume` failing: its line
-/// gives git's words, then `; no forge token: ` and words naming `boomdrive
-/// enroll --control-plane <url> --drive home --repository <each>`.
+/// The running runner asks its control plane: `boomdrive run --once` on
+/// the scratch host, its stub Flume, sluice and `systemd-creds` first on
+/// its `PATH`, so no real store is reached, the hosted control plane at a
+/// loopback port with nothing on it, its partition `home` served
+/// `agentplot/flume` with no key of `home` in the host's store, and the
+/// fetch of `agentplot/flume` failing: its line gives git's words, then
+/// `; no forge token: ` and words naming
+/// `boomdrive enroll --control-plane <url> --drive home --repository <each>`.
 #[test]
 fn the_running_runner_asks_its_control_plane() {
     let scratch = Scratch::new();

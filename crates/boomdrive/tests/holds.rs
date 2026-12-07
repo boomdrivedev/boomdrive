@@ -1,9 +1,7 @@
 //! A control plane's hold of the move its launch's place waits on it for,
 //! carried out as Flume's hold of that waiting move with exactly the words
-//! and the bound it names, its answer Flume's (core.59; the work-into-flume
-//! spec's "A hold is Flume's hold of the move its launch's place waits on",
-//! "Flume's answer is the hold's" and "A hold with no words is refused";
-//! design Decisions 2 to 4).
+//! and the bound it names, its answer Flume's
+//! (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
 
 mod fakes;
 
@@ -44,7 +42,8 @@ fn pull(bench: &Bench, plane: &mut Fake, id: &str, what: ActSort) -> Vec<String>
     lines
 }
 
-/// The work-into-flume spec's "A hold".
+/// A hold is Flume's hold of the place's waiting move, with exactly the
+/// words and bound given, and is answered done.
 #[test]
 fn a_hold_is_flumes_hold_of_the_waiting_move() {
     let (bench, mut plane) = launched();
@@ -67,11 +66,11 @@ fn a_hold_is_flumes_hold_of_the_waiting_move() {
         lines.contains(&format!("a/hold: hold for 28800s of a at {p}: done")),
         "{lines:?}"
     );
-    // The words stay out of the lines, as a retry's do (core.11).
+    // The words stay out of the lines, as a retry's do.
     assert!(lines.iter().all(|line| !line.contains(WORDS)), "{lines:?}");
 }
 
-/// The work-into-flume spec's "A hold Flume refuses".
+/// A hold Flume refuses is answered with Flume's refusal and words.
 #[test]
 fn flumes_refusal_is_the_holds_answer() {
     let (bench, mut plane) = launched();
@@ -96,7 +95,7 @@ fn flumes_refusal_is_the_holds_answer() {
     assert_eq!(acted.words, Some(words));
 }
 
-/// The work-into-flume spec's "A hold with no words".
+/// A hold with no words is refused, and Flume is asked nothing.
 #[test]
 fn a_hold_with_no_words_is_refused() {
     let (bench, mut plane) = launched();

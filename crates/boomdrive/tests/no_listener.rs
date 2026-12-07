@@ -1,7 +1,7 @@
-//! No connection comes in to the runner (the running spec's "No listener
-//! in the code"; design 10; core.3): no crate's sources name a listening
-//! socket, the control plane's implementations' among them, and the
-//! workspace's lock names no HTTP or WebSocket server.
+//! No connection comes in to the runner
+//! (no-connection-comes-in-to-a-host): no crate's sources name a
+//! listening socket, the control plane's implementations' among them, and
+//! the workspace's lock names no HTTP or WebSocket server.
 
 use std::path::{Path, PathBuf};
 

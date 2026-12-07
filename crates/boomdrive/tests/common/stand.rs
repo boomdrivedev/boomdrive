@@ -1,8 +1,8 @@
 //! The stand-ins of a Mac's programs that `boomdrive setup` runs: `gh`,
 //! `crew`, `herdr`, `launchctl`, `hostname`, `claude` and `pendingyou`,
 //! each a `sh` script in the scratch `stand` folder, which notes each
-//! call's arguments and answers what the test has put beside it (the
-//! setup spec). setup's tests write them. No test runs the host's own,
+//! call's arguments and answers what the test has put beside it.
+//! setup's tests write them. No test runs the host's own,
 //! and nothing reaches the network.
 
 use super::Scratch;

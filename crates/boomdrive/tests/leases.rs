@@ -1,14 +1,12 @@
 //! Every report names each lease the runner holds with its work, and so
-//! renews it; the control pass is due before a lease not yet lapsed
-//! lapses, and only after a pass that reported; work under a lapsed lease
-//! waits for a live one; and a launch whose report is refused, its lease
-//! no longer the runner's, is let go, its place left as Flume holds it
-//! (design Decisions 11 and 13; core.10, core.22, core.24; the
-//! work-into-flume spec's "A lease is renewed by every report and let go
-//! once refused" and "Work under a lapsed lease waits for a live one";
-//! the running spec's "boomdrive run makes control passes on a timer of
-//! their own"; the control-plane-interface spec's "A launch let go"; Task
-//! notes 1.1 and 1.3). The timing function's own tests are in `carry.rs`.
+//! renews it (each-leased-event-names-its-lease-and-each-act-runs-once);
+//! the control pass, on a timer of its own, is due before a lease not yet
+//! lapsed lapses, and only after a pass that reported; work under a
+//! lapsed lease waits for a live one
+//! (an-expired-offer-is-neither-launched-nor-acted-on); and a launch whose
+//! report is refused, its lease no longer the runner's, or that the
+//! control plane lets go, is let go, its place left as Flume holds it. The
+//! timing function's own tests are in `carry.rs`.
 
 mod fakes;
 
@@ -136,9 +134,9 @@ fn a_lease_given_anew() {
     assert_eq!(bench.flume.launches().len(), 2, "a is not launched again");
 }
 
-/// The work-into-flume spec's "Renewed before it lapses", from a pass's
-/// own expiry: a lease expiring 40 seconds after the pass ended has the
-/// next pass due no later than 20 seconds after it.
+/// Renewed before it lapses, from a pass's own expiry: a lease expiring
+/// 40 seconds after the pass ended has the next pass due no later than 20
+/// seconds after it.
 #[test]
 fn renewed_before_it_lapses() {
     let bench = Bench::new();
@@ -150,10 +148,10 @@ fn renewed_before_it_lapses() {
     assert!(passed.next_due(began, ended, MINUTE) <= ended + Duration::from_secs(20));
 }
 
-/// The running spec's "A lapsed lease": the runner holds a lease that
-/// lapsed before the pass, and the control plane cannot be reached, so
-/// the next pass is `poll_interval` after this one began, and none comes
-/// between. A pass that reported is hastened by no lapsed lease either.
+/// A lapsed lease: the runner holds a lease that lapsed before the pass,
+/// and the control plane cannot be reached, so the next pass is
+/// `poll_interval` after this one began, and none comes between. A pass
+/// that reported is hastened by no lapsed lease either.
 #[test]
 fn a_lapsed_lease() {
     let bench = Bench::new();
@@ -177,9 +175,9 @@ fn a_lapsed_lease() {
     assert_eq!(passed.next_due(began, ended, MINUTE), began + MINUTE);
 }
 
-/// The running spec's "A pass that did not report": the runner holds a
-/// lease expiring 40 seconds after the pass, and the pass's report was
-/// not sent, so the next pass is `poll_interval` after this one began.
+/// A pass that did not report: the runner holds a lease expiring 40
+/// seconds after the pass, and the pass's report was not sent, so the next
+/// pass is `poll_interval` after this one began.
 #[test]
 fn a_pass_that_did_not_report() {
     let bench = Bench::new();
@@ -193,11 +191,11 @@ fn a_pass_that_did_not_report() {
     assert_eq!(passed.next_due(began, ended, MINUTE), began + MINUTE);
 }
 
-/// The work-into-flume spec's "An offer whose lease lapsed": offers
-/// under a lease that expired a minute before the pass are neither
-/// launched, held nor refused, one in a repository the host does not
-/// keep and one waiting on another among them; once a pull offers one
-/// under a live lease, it is launched.
+/// An offer whose lease lapsed: offers under a lease that expired a
+/// minute before the pass are neither launched, held nor refused, one in a
+/// repository the host does not keep and one waiting on another among
+/// them; once a pull offers one under a live lease, it is launched
+/// (an-expired-offer-is-neither-launched-nor-acted-on).
 #[test]
 fn an_offer_whose_lease_lapsed() {
     let bench = Bench::new();
@@ -224,11 +222,11 @@ fn an_offer_whose_lease_lapsed() {
     assert_eq!(launched.answer.outcome, Outcome::Launched);
 }
 
-/// The work-into-flume spec's "An act on a lapsed launch": the runner
-/// holds launch `a` at its place under a lease that has expired, and a
-/// retry of `a` runs no Flume command naming the place, and has no answer
-/// in the report, while `a`'s own answer stands; once a pull gives `a`
-/// under a live lease, the retry is carried out.
+/// An act on a lapsed launch: the runner holds launch `a` at its place
+/// under a lease that has expired, and a retry of `a` runs no Flume
+/// command naming the place, and has no answer in the report, while `a`'s
+/// own answer stands; once a pull gives `a` under a live lease, the retry
+/// is carried out.
 #[test]
 fn an_act_on_a_lapsed_launch() {
     let bench = Bench::new();
@@ -266,10 +264,10 @@ fn an_act_on_a_lapsed_launch() {
     assert_eq!(acted.outcome, Outcome::Done);
 }
 
-/// The work-into-flume spec's "A command whose lease lapsed": a branch
-/// command under a lease that has expired has no answer in the report and
-/// the pass says nothing; once a pull gives it under a live lease, it is
-/// refused, naming sluice, and no `sluice` command is run.
+/// A command whose lease lapsed: a branch command under a lease that has
+/// expired has no answer in the report and the pass says nothing; once a
+/// pull gives it under a live lease, it is refused, naming sluice, and no
+/// `sluice` command is run.
 #[test]
 fn a_command_whose_lease_lapsed() {
     let bench = Bench::new();
@@ -292,7 +290,10 @@ fn a_command_whose_lease_lapsed() {
     assert_eq!(bench.sluice.calls(), Vec::<Vec<String>>::new());
 }
 
-/// The work-into-flume spec's "A lease refused".
+/// A lease refused: a launch whose report the control plane refuses is
+/// let go, said in one line, and its place is left on the host as Flume
+/// holds it; an act on it after is refused as on no launch of this
+/// runner's, and no report names it.
 #[test]
 fn a_lease_refused() {
     let bench = Bench::new();
@@ -325,12 +326,11 @@ fn a_lease_refused() {
     assert!(!last.launches.contains_key(&Id::new("a")));
 }
 
-/// The work-into-flume spec's "A lease refused before its end was
-/// confirmed": a launch whose report the control plane refused leaves the
-/// report, and once Flume tidies its place, holding the record for the
-/// runner, no confirmation names a key of that record at the passes
-/// after; the record is left on the host as Flume holds it, owed (core.10;
-/// design Decision 3).
+/// A lease refused before its end was confirmed: a launch whose report
+/// the control plane refused leaves the report, and once Flume tidies its
+/// place, holding the record for the runner, no confirmation names a key
+/// of that record at the passes after; the record is left on the host as
+/// Flume holds it, owed.
 #[test]
 fn a_lease_refused_before_its_end_was_confirmed() {
     let bench = Bench::new();
@@ -356,7 +356,8 @@ fn a_lease_refused_before_its_end_was_confirmed() {
     assert!(!bench.report().launches.contains_key(&Id::new("a")));
 }
 
-/// The control-plane-interface spec's "A launch let go".
+/// A launch let go by the control plane is said in one line and leaves
+/// the report, and the next report names only the launches still held.
 #[test]
 fn a_launch_let_go() {
     let bench = Bench::new();

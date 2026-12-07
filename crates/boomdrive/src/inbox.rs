@@ -1,11 +1,10 @@
-//! An inbox the control plane names (design Decision 14; c-inbox.a):
-//! weir's `inbox/` at the root of a tip of a branch of a repository the
-//! runner keeps, read from the clone through git, which fetches nothing,
-//! and checked whole by weir-signals. It is carried as references: each
-//! record file by its path with its text as the tip holds it, and each
-//! item's brief by its digest, since the copy of an item names its record
-//! and not its brief. An inbox holds no raw material, and nothing a
-//! capture's pointer names is read (core.11).
+//! An inbox the control plane names: weir's `inbox/` at the root of a tip
+//! of a branch of a repository the runner keeps, read from the clone
+//! through git, which fetches nothing, and checked whole by weir-signals.
+//! It is carried as references: each record file by its path with its text
+//! as the tip holds it, and each item's brief by its digest, since the
+//! copy of an item names its record and not its brief. An inbox holds no
+//! raw material, and nothing a capture's pointer names is read.
 
 use crate::git::{At, Git, Words};
 use boomdrive_control::InboxFile;

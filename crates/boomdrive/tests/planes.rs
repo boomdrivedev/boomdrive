@@ -1,12 +1,10 @@
-//! The configuration chooses the implementations (design Decisions 1 and
-//! 4; record 0054; the control-plane-interface spec's "The configuration
-//! chooses the implementation"): `planes.rs` opens each one an account
-//! names, handing each the table of its name and the `poll_interval`,
-//! refuses a label two of them give, and enrolls a partition of the one
-//! that enrolls. The hosted implementation is opened
+//! The configuration chooses the implementations: `planes.rs` opens each
+//! one an account names, handing each the table of its name and the
+//! `poll_interval`, refuses a label two of them give, and enrolls a
+//! partition of the one that enrolls. The hosted implementation is opened
 //! here only with a table it refuses, before it looks for the host's
-//! credential store; `control.rs` opens it in the binary, under a
-//! scratch host (design Decision 14).
+//! credential store; `control.rs` opens it in the binary, under a scratch
+//! host.
 
 use boomdrive::config;
 use boomdrive::planes::{self, PLANES};
@@ -15,7 +13,8 @@ use std::path::Path;
 
 const FILE: &str = "/c/config.toml";
 
-/// Design Decision 4's example.
+/// A configuration whose one account names crew's control plane, with one
+/// partition.
 const EXAMPLE: &str = r#"accounts.own.drives.home.repositories = ["example/crew", "agentplot/flume"]
 accounts.own.control_plane = "crew"
 
@@ -45,9 +44,8 @@ fn open(text: &str) -> Result<Vec<Part>, String> {
     )
 }
 
-/// The configuration spec's "crew named": the example of Decision 4
-/// opens crew's implementation with its table, a part for its one
-/// partition.
+/// crew named: [`EXAMPLE`] opens crew's implementation with its table, a
+/// part for its one partition.
 #[test]
 fn crew_named() {
     let parts = open(EXAMPLE).expect("opened");
@@ -56,8 +54,7 @@ fn crew_named() {
 }
 
 /// Each part an implementation opens is handed a say made for its own
-/// label, in its table's order (the control-plane-interface spec's "The
-/// configuration chooses the implementation").
+/// label, in its table's order.
 #[test]
 fn each_part_is_handed_its_own_say() {
     let text = format!(
@@ -109,7 +106,7 @@ fn the_table_is_the_implementations() {
 
 /// The hosted table is the hosted implementation's own to refuse: a
 /// token in it is named as a key it does not read, its value in no
-/// output (the hosted-control-plane spec's "A token in the table").
+/// output.
 #[test]
 fn the_hosted_table_is_the_hosted_implementations() {
     let refusal = open(
@@ -124,10 +121,9 @@ fn the_hosted_table_is_the_hosted_implementations() {
     assert!(!refusal.contains("n0t-a-r34l-t0k3n"), "{refusal}");
 }
 
-/// The running spec's "One label in two planes": crew's partition and
-/// the hosted partition of one label are refused at the opening, naming
-/// both implementations, before the hosted one looks for the host's store
-/// (record 0054).
+/// One label in two planes: crew's partition and the hosted partition of
+/// one label are refused at the opening, naming both implementations,
+/// before the hosted one looks for the host's store.
 #[test]
 fn one_label_in_two_planes() {
     let text = format!(
@@ -156,9 +152,9 @@ fn the_list() {
     assert_eq!(words, [("crew", false), ("hosted", true)]);
 }
 
-/// The hosted-control-plane spec's "crew's control plane": where every
-/// account names crew, nothing enrolls, and it is refused as the host's to
-/// fix before the token is asked for, naming `hosted`, which enrolls.
+/// crew's control plane: where every account names crew, nothing enrolls,
+/// and it is refused as the host's to fix before the token is asked for,
+/// naming `hosted`, which enrolls.
 #[test]
 fn crews_control_plane_enrolls_nothing() {
     let config = config::parse(EXAMPLE, Path::new(FILE), Path::new("/h")).expect("a configuration");
@@ -179,8 +175,7 @@ fn crews_control_plane_enrolls_nothing() {
 
 /// Each implementation lists `partitions` as the one key of its table the
 /// runner's local layer may set, and reads its own table, a partition
-/// with no `label` refused, opening nothing (design Decision 2; record
-/// 0009 as amended 2026-11-07).
+/// with no `label` refused, opening nothing.
 #[test]
 fn each_implementation_lists_partitions_for_the_local_layer() {
     for entry in &PLANES {

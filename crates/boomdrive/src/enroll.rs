@@ -1,18 +1,17 @@
-//! `boomdrive enroll` (the change a-host-enrolls-from-one-command; record
-//! 0006; core.31, core.39): one whole command, which the control plane's
-//! page gives, enrolls the partition of a drive at a control plane, the
-//! drive's name its label and its account's, with the one-time token read
-//! from standard input, never from an argument or the environment, and
-//! never shown. It reads the configuration as `run` reads it, its local
-//! layer over its managed one, and takes one of three ways (design
-//! Decision 3): a file that names the enrollment already is left as it is;
-//! a file that is missing, or the runner's own, is written on macOS once
-//! the control plane enrolls the partition, and setup's agent loaded or
-//! restarted; and any other file is changed in nothing, its keys to add
-//! named. Every refusal of the host comes before the token is read (design
-//! Decision 4). It reaches the implementation's enrollment through
-//! [`planes::enrolling_entry`] alone (core.2), takes no lock, and writes
-//! nothing in the data directory (core.35).
+//! `boomdrive enroll`: one whole command, which the control plane's page
+//! gives, enrolls the partition of a drive at a control plane, the drive's
+//! name its label and its account's, with the one-time token read from
+//! standard input, never from an argument or the environment, and never
+//! shown. It reads the configuration as `run` reads it, its local layer
+//! over its managed one, and takes one of three ways: a file that names
+//! the enrollment already is left as it is; a file that is missing, or the
+//! runner's own, is written on macOS once the control plane enrolls the
+//! partition, and setup's agent loaded or restarted; and any other file is
+//! changed in nothing, its keys to add named. Every refusal of the host
+//! comes before the token is read, so a refused host leaves the token
+//! good. It reaches the implementation's enrollment through
+//! [`planes::enrolling_entry`] alone, takes no lock, and writes nothing in
+//! the data directory.
 
 use crate::config::{self, Account, Address, Config, Drive, Env};
 use crate::planes::{self, Enrolled, Enrolling, Entry, Refusal, Token};
@@ -42,7 +41,7 @@ pub struct Host<'a> {
 
 /// A partition enrolled: its label, the control plane's id for the host,
 /// the runner's file and its outcome, and setup's agent and its outcome,
-/// where enroll wrote the file (design Decision 6).
+/// where enroll wrote the file.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Answer {
     pub partition: String,
@@ -52,8 +51,7 @@ pub struct Answer {
 }
 
 impl Answer {
-    /// The answer as `--json` prints it, which only gains fields
-    /// (core.39).
+    /// The answer as `--json` prints it, which only gains fields.
     pub fn json(&self) -> Value {
         let mut enrolled = json!({
             "partition": self.partition,
@@ -67,7 +65,7 @@ impl Answer {
     }
 }
 
-/// What the runner's managed file is (design Decision 3).
+/// What the runner's managed file is, which chooses enroll's way.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Kind {
     /// No file there.
@@ -82,7 +80,7 @@ enum Kind {
 
 /// Enrolls what `asked` names, answering in words or, with `json`, as one
 /// JSON object, and exiting 0 enrolled, 1 refused by the control plane or
-/// unreachable, and 2 for a host that must be fixed (core.39).
+/// unreachable, and 2 for a host that must be fixed.
 pub fn main(file: Option<&Path>, json: bool, asked: &Asked) -> ExitCode {
     let answer =
         Env::read(|name| std::env::var_os(name))
@@ -152,7 +150,7 @@ pub fn main(file: Option<&Path>, json: bool, asked: &Asked) -> ExitCode {
 /// partition from the implementation's own table, with the token `token`
 /// gives, and `agent` loads setup's agent for the home and the file
 /// written, restarting it where asked. Every refusal of the host comes
-/// before `token` is asked (design Decisions 3 and 4).
+/// before `token` is asked.
 pub fn enroll<E, A>(
     asked: &Asked,
     host_of: &Host<'_>,
@@ -337,8 +335,8 @@ fn names_it(
 
 /// `accounts` with the account and the drive of `asked`'s name, served by
 /// the implementation `word`, keeping `asked`'s repositories and a held
-/// drive's `cloud_id`; refused
-/// where an account of that name is served by another control plane.
+/// drive's `cloud_id`; refused where an account of that name is served by
+/// another control plane.
 fn with_drive(
     mut accounts: Vec<Account>,
     asked: &Asked,

@@ -1,12 +1,12 @@
 //! README's examples of the runner's configuration are what the runner
-//! reads (task 1.2, Task notes 9.4, task 6.4): each is a file of its own
-//! under `tests/examples`, of which README shows its own copy (record
-//! 0049). The configuration, the App it names, the local layer over it,
-//! and with it its `[control_plane]` table, which opens crew's
-//! implementation, and its hosted table, which the hosted implementation
-//! reads, the App left out, since the hosted control plane holds it
-//! (record 0007 as amended on 2026-11-11), each with the account `own`
-//! naming its plane (record 0054).
+//! reads: each is a file of its own under `tests/examples`, of which
+//! README shows its own copy
+//! (an-example-a-test-checks-is-a-file-of-its-own). The configuration, the
+//! App it names, the local layer over it, and with it its
+//! `[control_plane]` table, which opens crew's implementation, and its
+//! hosted table, which the hosted implementation reads, the App left out,
+//! since the hosted control plane holds it, each with the account `own`
+//! naming its plane.
 
 use boomdrive::config::ForgeApp;
 use boomdrive::{config, planes};

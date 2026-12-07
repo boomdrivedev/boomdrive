@@ -1,12 +1,11 @@
 //! millpond's tick, `millpond tick --inbox <name> --json`, the runner's
 //! one housekeeping: each pass, keeping or a part's control pass, runs it
 //! once for each inbox the configuration names, awaited on that pass's
-//! thread (record 0033; core.13). millpond decides what is due and what a tick
-//! runs (core.1). The runner reads nothing of a tick's answer but whether
-//! millpond gave one: it is carried to no control plane and kept nowhere
-//! (core.11), and a tick that fails stops no pass. What the runner says of
-//! an inbox's ticks it says only when that changes, as it says its
-//! control plane's reach (core.23).
+//! thread. millpond decides what is due and what a tick runs. The runner
+//! reads nothing of a tick's answer but whether millpond gave one: it is
+//! carried to no control plane and kept nowhere, and a tick that fails
+//! stops no pass. What the runner says of an inbox's ticks it says only
+//! when that changes, as it says its control plane's reach.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -86,7 +85,7 @@ impl Ticks {
     /// answer only where the inbox's tick before was answered or this is
     /// its first, and that millpond ticks it again at the first answer
     /// after one that was not. millpond's words, and why it gave none, are
-    /// said as given (core.1).
+    /// said as given.
     pub fn heard(
         &mut self,
         inbox: &str,
@@ -138,8 +137,7 @@ mod tests {
             .collect()
     }
 
-    /// The running spec's "A refused tick said once until millpond ticks
-    /// again".
+    /// A refused tick is said once until millpond ticks again.
     #[test]
     fn a_refused_tick_is_said_once_until_millpond_ticks_again() {
         let refused = || {

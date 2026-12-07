@@ -1,12 +1,10 @@
-//! The hello (design Decision 6): what the runner tells its control plane
-//! of the host at every pull. It holds the runner's version and its
-//! tools', the repositories it keeps with their clones made, apart from
-//! them those it drains (record 0021), Flume's host
-//! part as Flume printed it, Flume's status of each repository it keeps
-//! as Flume printed it, and the leases it holds. It is the Host
-//! object's copy of the host (cloud record 0005), each part as its tool
-//! gave it (core.11), and registers no repository to anything (cloud
-//! record 0007).
+//! The hello: what the runner tells its control plane of the host at
+//! every pull. It holds the runner's version and its tools', the
+//! repositories it keeps with their clones made, apart from them those it
+//! drains, Flume's host part as Flume printed it, Flume's status of each
+//! repository it keeps as Flume printed it, and the leases it holds. It is
+//! the control plane's copy of the host, each part as its tool gave it,
+//! and registers no repository to anything.
 
 use crate::config::Address;
 use crate::flume::{Reply, Unrun};
@@ -20,8 +18,7 @@ use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 /// The tools whose versions every hello names: the runner runs no
-/// multiplexer's `--version`, and names none (core.29; record 0004 as
-/// amended on 2026-11-15).
+/// multiplexer's `--version`, and names none.
 pub const TOOLS: [&str; 3] = ["flume", "sluice", "git"];
 
 /// The tools' versions as the runner reads them: `Cli` on a host, a fake
@@ -192,8 +189,7 @@ pub fn hello(
 /// The repositories the runner drains, for the hello to name apart from
 /// those it keeps: each address of `dropped`, whose clone stands while the
 /// configuration does not name it, that a launch of `report`, the report
-/// the pass read before its pull, holds at a place that has not ended
-/// (record 0021).
+/// the pass read before its pull, holds at a place that has not ended.
 pub fn draining(dropped: Vec<String>, report: &Report) -> Vec<String> {
     dropped
         .into_iter()

@@ -1,8 +1,8 @@
 //! The end-to-end set of `boomdrive` as a host runs it: its version and
 //! usage, `run --once`'s main path, `run` until it is stopped, a stop with
 //! a fetch in flight under each, and the start refused by the lock on the
-//! data directory and by a file that cannot be read (the running spec;
-//! design 9 and 10; logic-is-tested-as-units-and-few-tests-run-the-binary).
+//! data directory and by a file that cannot be read
+//! (logic-is-tested-as-units-and-few-tests-run-the-binary).
 //! What the start reads and what a pass says are proven as units: the
 //! configuration's files and the environment in `config`'s tests, and a
 //! pass's lines in `clones` and `views`, in-process.
@@ -55,8 +55,7 @@ fn the_version() {
 
 /// A command line the runner does not take prints its usage: no
 /// command, a command it does not know, and a flag or a word after a
-/// command that takes none (the running spec; the status spec's "A word
-/// it does not take").
+/// command that takes none.
 #[test]
 fn no_command() {
     let scratch = Scratch::new();
@@ -205,12 +204,12 @@ fn signal(running: &Running, signal: libc::c_int) {
     assert_eq!(unsafe { libc::kill(pid, signal) }, 0);
 }
 
-/// The running spec's "Stopped with a fetch in flight", for `boomdrive
-/// run`, and the clones spec's "A new clone halted in flight": the first
-/// fetch of a repository whose origin never answers is ended at the stop,
-/// well before its limit, the repository named not cloned with the halted
-/// words, nothing of it left, and nothing the fetch started outliving the
-/// runner (record 0042 as amended on 2026-11-12; core.58).
+/// Stopped with a fetch in flight, for `boomdrive run`, a new clone
+/// halted in flight: the first fetch of a repository whose origin never
+/// answers is ended at the stop, well before its limit, the repository
+/// named not cloned with the halted words, nothing of it left, and
+/// nothing the fetch started outliving the runner
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn stopped_with_a_fetch_in_flight() {
     let scratch = Scratch::new();
@@ -253,12 +252,12 @@ fn stopped_with_a_fetch_in_flight() {
     );
 }
 
-/// The running spec's "run --once stopped with a fetch in flight":
-/// SIGINT ends the first fetch in flight of a repository
-/// whose origin never answers, the repository named not cloned with the
-/// halted words, nothing of it left, no `flume` run, and nothing the fetch
-/// started outliving the runner, which exits 1 (record 0042 as amended on
-/// 2026-11-12; core.39, core.58).
+/// `run --once` stopped with a fetch in flight: SIGINT ends the first
+/// fetch in flight of a repository whose origin never answers, the
+/// repository named not cloned with the halted words, nothing of it left,
+/// no `flume` run, and nothing the fetch started outliving the runner,
+/// which exits 1
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn once_stopped_with_a_fetch_in_flight() {
     let scratch = Scratch::new();

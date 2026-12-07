@@ -1,24 +1,20 @@
-//! The files the flake's modules render (the service-modules spec's "The
-//! runner reads each file", design Decision 9): each file under
-//! `nix/tests/files`, which `nix:test` holds byte for byte to what the
-//! modules render of the spec's settings, is read by the runner's own
-//! reader against a scratch home, refusing no key, with the accounts,
+//! The files the flake's modules render, so the runner reads each file:
+//! each file under `nix/tests/files`, which `nix:test` holds byte for byte
+//! to what the modules render of their settings, is read by the runner's
+//! own reader against a scratch home, refusing no key, with the accounts,
 //! drives, repositories, drives in the cloud, control plane and App its
-//! settings named; each
-//! control plane's table is one its implementation reads. It also holds
-//! the data folder the modules name, `services.boomdrive.dataDir`, to the
-//! runner's own rule, `config::data_dir`, by `nix/tests/data-dirs.json`,
-//! the table `nix:test` holds the modules' rule to (the service-modules
-//! spec's "The runner's own rule"). And it holds the clone folders the
-//! modules name, `services.boomdrive.cloneDirs`, to the runner's own
+//! settings named; each control plane's table is one its implementation
+//! reads. It also holds the data folder the modules name,
+//! `services.boomdrive.dataDir`, to the runner's own rule,
+//! `config::data_dir`, by `nix/tests/data-dirs.json`, the table
+//! `nix:test` holds the modules' rule to. And it holds the clone folders
+//! the modules name, `services.boomdrive.cloneDirs`, to the runner's own
 //! `clone::container`, by `nix/tests/clone-dirs.json`, the table
-//! `nix:test` holds the modules' clone rule to (the service-modules spec's
-//! "The runner's own clone rule"). And it holds the views the modules give
-//! crew, each kept repository's `checkout`, to the runner's own
-//! `config::view_path`, by `nix/tests/view-dirs.json`, the table
-//! `nix:test` holds the modules' view rule to (the service-modules spec's
-//! "The runner's own view rule" and "A repository root the runner
-//! refuses").
+//! `nix:test` holds the modules' clone rule to. And it holds the views the
+//! modules give crew, each kept repository's `checkout`, to the runner's
+//! own `config::view_path`, by `nix/tests/view-dirs.json`, the table
+//! `nix:test` holds the modules' view rule to, a repository root the
+//! runner refuses among them.
 
 mod common;
 
@@ -89,10 +85,10 @@ fn each_rendered_file_is_one_read_here() {
     );
 }
 
-/// The service-modules spec's "The runner reads the cloud id": the file
-/// of a drive with its cloud id beside a drive with none reads, refusing
-/// no key, the drive `home` naming `drv-a` and the drive `garden` naming
-/// none (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+/// The runner reads the cloud id: the file of a drive with its cloud id
+/// beside a drive with none reads, refusing no key, the drive `home`
+/// naming `drv-a` and the drive `garden` naming none
+/// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
 #[test]
 fn the_runner_reads_the_cloud_id() {
     let scratch = Scratch::new();
@@ -114,8 +110,8 @@ fn the_runner_reads_the_cloud_id() {
     assert_eq!(cloud_ids, [("garden", None), ("home", Some("drv-a"))]);
 }
 
-/// "Only accounts": the runner's own defaults hold for every key the
-/// file leaves out.
+/// Only accounts: the runner's own defaults hold for every key the file
+/// leaves out.
 #[test]
 fn the_empty_file_keeps_nothing_with_the_runners_defaults() {
     let scratch = Scratch::new();
@@ -129,7 +125,7 @@ fn the_empty_file_keeps_nothing_with_the_runners_defaults() {
     assert_eq!(config.forge, None);
 }
 
-/// "A host under crew": its keys as its settings named them, and a table
+/// A host under crew: its keys as its settings named them, and a table
 /// crew's implementation opens.
 #[test]
 fn the_crew_file_opens_crews_implementation() {
@@ -171,11 +167,10 @@ fn the_crew_file_opens_crews_implementation() {
     assert!(opened.is_ok(), "{:?}", opened.err());
 }
 
-/// The file `boomdrive setup` writes for one account's drive (design
-/// Decision 6 of the change a-persons-drive-is-set-up-by-one-command): the
-/// account `own`'s drive `home`, crew named as the control plane with no
-/// other key of the runner's set, so the runner's own defaults hold, and a
-/// table crew's implementation reads, naming the host and the drive's one
+/// The file `boomdrive setup` writes for one account's drive: the account
+/// `own`'s drive `home`, crew named as the control plane with no other key
+/// of the runner's set, so the runner's own defaults hold, and a table
+/// crew's implementation reads, naming the host and the drive's one
 /// partition with its state repository.
 #[test]
 fn the_setup_file_keeps_one_drive_under_crew() {
@@ -220,9 +215,8 @@ fn the_setup_file_keeps_one_drive_under_crew() {
     );
 }
 
-/// The service-modules spec's "The App named": the App `1`, its key at
-/// `.config/boomdrive/app.pem` under the home, whether or not a file
-/// stands there (record 0007 as amended on 2026-11-11).
+/// The App named: the App `1`, its key at `.config/boomdrive/app.pem`
+/// under the home, whether or not a file stands there.
 #[test]
 fn the_crew_file_names_the_app() {
     let scratch = Scratch::new();
@@ -237,7 +231,7 @@ fn the_crew_file_names_the_app() {
     assert_eq!(read(&scratch, "hosted.toml").forge, None);
 }
 
-/// "A host under a hosted control plane": a table the hosted
+/// A host under a hosted control plane: a table the hosted
 /// implementation reads, whose enrollment of a label it lacks is refused
 /// naming its partitions, before any credential store is looked for or
 /// any request made.
@@ -270,7 +264,7 @@ fn the_hosted_file_names_its_partitions() {
     );
 }
 
-/// "The runner's own rule": for each row of `nix/tests/data-dirs.json`,
+/// The runner's own rule: for each row of `nix/tests/data-dirs.json`,
 /// the runner's data folder of the row's `HOME`, and of its
 /// `XDG_DATA_HOME` where the row's is not `null`, is the row's `folder`,
 /// which the modules' `dataDir` gives of the same row.
@@ -296,7 +290,7 @@ fn the_modules_data_folder_is_the_runners() {
     }
 }
 
-/// "The runner's own clone rule": for each row of
+/// The runner's own clone rule: for each row of
 /// `nix/tests/clone-dirs.json`, the runner's clone folder of the row's
 /// `address` under its `dataDir` is the row's `folder`, which the modules'
 /// `cloneDirs` gives of the same row.
@@ -322,12 +316,12 @@ fn the_modules_clone_folders_are_the_runners() {
     }
 }
 
-/// "The runner's own view rule" and "A repository root the runner
-/// refuses": for each row of `nix/tests/view-dirs.json`, the runner's file
-/// with the row's `repository_root`, read with the row's `home`, is
-/// refused where the row's `folder` is `null`, and else its view of the
-/// row's `address` is the row's `folder` as text, which the modules give
-/// crew as the address's `checkout`.
+/// The runner's own view rule, and a repository root the runner refuses:
+/// for each row of `nix/tests/view-dirs.json`, the runner's file with the
+/// row's `repository_root`, read with the row's `home`, is refused where
+/// the row's `folder` is `null`, and else its view of the row's `address`
+/// is the row's `folder` as text, which the modules give crew as the
+/// address's `checkout`.
 #[test]
 fn the_modules_views_are_the_runners() {
     let table = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../nix/tests/view-dirs.json");

@@ -1,8 +1,8 @@
 //! The runner alone packs and prunes the clones it keeps: git's own
 //! collection is off in each, and a keeping pass packs a kept clone once
 //! what arrived passes git's own bound, dropping only what nothing of the
-//! clone reaches past two weeks and touching no ref, log or worktree (the
-//! clones spec; record 0051; core.14).
+//! clone reaches past two weeks and touching no ref, log or worktree
+//! (flume-hosts-clone-is-the-hosts-one-clone-of-a-repository).
 
 mod common;
 
@@ -192,7 +192,7 @@ fn own_config(scratch: &Scratch, bare: &Path, key: &str) -> String {
 }
 
 /// More loose objects than git's bound, as a scratch clone held when a
-/// commit in a worktree of it packed them all (record 0051).
+/// commit in a worktree of it packed them all.
 const PAST: usize = 7_003;
 
 /// More loose objects than git's bound, `gc.auto`'s 6,700: enough that,

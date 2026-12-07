@@ -1,13 +1,13 @@
-//! A repository's clone (design 3 to 6): a bare repository in the
-//! runner's data directory, in the bare-container layout Flume reads,
-//! carrying the runner's record of it. It is made whole or not at all,
-//! fetched over https and never by ssh, and its HEAD names origin's
-//! default branch. Every branch is read at origin's tracking ref: the
-//! runner moves no branch of the clone, whose own ref of a branch sluice
-//! keeps is sluice's copy (core.14; sluice's 124). git's own collection
-//! is off in it, `gc.auto` at `0` and `maintenance.auto` at `false` in its
-//! own config, so no fetch, commit or tool's call there starts one: the
-//! runner alone packs and prunes it (record 0051; core.14).
+//! A repository's clone: a bare repository in the runner's data
+//! directory, in the bare-container layout Flume reads, carrying the
+//! runner's record of it. It is made whole or not at all, fetched over
+//! https and never by ssh, and its HEAD names origin's default branch.
+//! Every branch is read at origin's tracking ref: the runner moves no
+//! branch of the clone, whose own ref of a branch sluice keeps is sluice's
+//! copy. git's own collection is off in it, `gc.auto` at `0` and
+//! `maintenance.auto` at `false` in its own config, so no fetch, commit or
+//! tool's call there starts one: the runner alone packs and prunes it
+//! (flume-hosts-clone-is-the-hosts-one-clone-of-a-repository).
 
 use crate::config::Address;
 use crate::git::{self, At, Credential, Git, Words};
@@ -22,14 +22,14 @@ use std::path::{Path, PathBuf};
 const ADDRESS: &str = "boomdrive.address";
 
 /// The key in a clone's own git config that records the drive the
-/// configuration last named its repository under (design Decision 7).
+/// configuration last named its repository under.
 const DRIVE: &str = "boomdrive.drive";
 
 /// The keys of a clone's own config that turn git's own collection off,
 /// each with the type git reads it by and the value that turns it off:
 /// `gc.auto` at `0` makes `git gc --auto` do nothing, and
 /// `maintenance.auto` at `false` makes the `git maintenance run --auto` a
-/// fetch or a commit runs after its work do nothing (record 0051; core.14).
+/// fetch or a commit runs after its work do nothing.
 const COLLECTION_OFF: [(&str, &str, &str); 2] = [
     ("gc.auto", "int", "0"),
     ("maintenance.auto", "bool", "false"),
@@ -87,7 +87,7 @@ pub fn is_partial(name: &OsStr) -> bool {
 }
 
 /// origin's URL: GitHub's https address, which the host's git may
-/// rewrite (design 5).
+/// rewrite.
 pub fn url(address: &Address) -> String {
     format!("https://github.com/{address}.git")
 }
@@ -96,7 +96,7 @@ pub fn url(address: &Address) -> String {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Failure {
     /// The host's git would reach origin by ssh, at this URL, so nothing
-    /// was fetched or read (design 5).
+    /// was fetched or read.
     Ssh(String),
     /// A git call failed, in git's words.
     Git(Words),
@@ -125,8 +125,7 @@ impl From<Words> for Failure {
 /// `repositories/<owner>/` is the runner's clone only when its bare
 /// repository records an address and that address is the folder's own,
 /// ignoring case; any other folder is not the runner's, a partial one
-/// among them, and one that records its address under another name
-/// (design 3; record 0035).
+/// among them, and one that records its address under another name.
 pub fn find(git: &Git, data: &Path) -> io::Result<Vec<Found>> {
     let mut clones = Vec::new();
     for owner in folders(&repositories(data))? {
@@ -172,7 +171,7 @@ pub fn recorded(git: &Git, container: &Path) -> Option<Address> {
 /// The runner's records of the clone in `container`, where it is one:
 /// the address `recorded` gives, with the drive its bare repository's
 /// `boomdrive.drive` names, where it names one. Both are read in one
-/// call, of the `boomdrive` section (design Decision 7).
+/// call, of the `boomdrive` section.
 fn records(git: &Git, container: &Path) -> Option<(Address, Option<String>)> {
     let said = git
         .ask(
@@ -199,19 +198,19 @@ fn records(git: &Git, container: &Path) -> Option<(Address, Option<String>)> {
 }
 
 /// Records in `bare` that the configuration names its repository under
-/// `drive` (design Decision 7).
+/// `drive`.
 pub fn record_drive(git: &Git, bare: &Path, drive: &str) -> Result<(), Words> {
     git.run(At::GitDir(bare), ["config", "--local", DRIVE, drive])?;
     Ok(())
 }
 
 /// Turns git's own collection off in `bare`, a clone the runner made
-/// before (record 0051; core.14): each key that turns it off is read from
-/// the clone's own config by its type, `--type=int` or `--type=bool`, and
-/// written by `git config --local` only where it is missing or reads
-/// otherwise, so `no` reads as `false` and a clone already off is not
-/// written, its `config.lock` not taken. A value git cannot read by its
-/// type reads otherwise. Gives git's words where a write fails.
+/// before: each key that turns it off is read from the clone's own config
+/// by its type, `--type=int` or `--type=bool`, and written by `git config
+/// --local` only where it is missing or reads otherwise, so `no` reads as
+/// `false` and a clone already off is not written, its `config.lock` not
+/// taken. A value git cannot read by its type reads otherwise. Gives git's
+/// words where a write fails.
 pub fn turn_collection_off(git: &Git, bare: &Path) -> Result<(), Words> {
     let at = At::GitDir(bare);
     for (key, kind, off) in COLLECTION_OFF {
@@ -227,14 +226,13 @@ pub fn turn_collection_off(git: &Git, bare: &Path) -> Result<(), Words> {
     Ok(())
 }
 
-/// Makes `address`'s clone in `data` and gives its container (design 4).
-/// git's own collection is off in it from before its first fetch (record
-/// 0051). It is made in `.<name>.partial` beside the container, any such
-/// folder left by an earlier run removed first, and renamed into place
-/// once its first fetch is in. A step that fails removes the partial
-/// folder, and the owner's folder where that leaves it empty, so a failed
-/// clone leaves nothing in the data directory. Its first fetch is given
-/// `credential`.
+/// Makes `address`'s clone in `data` and gives its container. git's own
+/// collection is off in it from before its first fetch. It is made in
+/// `.<name>.partial` beside the container, any such folder left by an
+/// earlier run removed first, and renamed into place once its first fetch
+/// is in. A step that fails removes the partial folder, and the owner's
+/// folder where that leaves it empty, so a failed clone leaves nothing in
+/// the data directory. Its first fetch is given `credential`.
 pub fn make(
     git: &Git,
     data: &Path,
@@ -262,9 +260,10 @@ pub fn make(
     made.map(|()| container)
 }
 
-/// Design 4's steps in `partial`, then the rename to `container`: the
-/// clone's own keys, git's own collection turned off among them (record
-/// 0051), are set before its first fetch.
+/// The clone made in `partial`, a bare repository with its own keys, its
+/// first fetch and its HEAD at origin's default, then renamed to
+/// `container`: the clone's own keys, git's own collection turned off
+/// among them, are set before its first fetch.
 fn make_in(
     git: &Git,
     partial: &Path,
@@ -313,15 +312,14 @@ fn io_failure(path: &Path, error: io::Error) -> Failure {
     Failure::Io(format!("{}: {error}", path.display()))
 }
 
-/// Fetches `bare` from origin (design 5): `fetch --prune --quiet origin`,
-/// which prunes the branches origin deleted and, by
+/// Fetches `bare` from origin: `fetch --prune --quiet origin`, which
+/// prunes the branches origin deleted and, by
 /// `remote.origin.followRemoteHEAD`, keeps `origin/HEAD` at origin's
 /// default. No fetch is run where the host's git would reach origin by
 /// ssh. The fetch is a call to a remote, stopped at its git's limit with
 /// everything it started, and fails then naming its command, `origin` and
-/// the limit (record 0042; core.58). It is given `credential`: the host's
-/// own helpers, the App's token alone, or no credential (record 0007 as
-/// amended on 2026-11-11; design Decision 5).
+/// the limit. It is given `credential`: the host's own helpers, the App's
+/// token alone, or no credential.
 pub fn fetch(git: &Git, bare: &Path, credential: &Credential) -> Result<(), Failure> {
     not_by_ssh(git, bare)?;
     git.call_remote(
@@ -345,7 +343,7 @@ fn not_by_ssh(git: &Git, bare: &Path) -> Result<(), Failure> {
 
 /// origin's default branch, as the last fetch left `origin/HEAD` naming
 /// it: none where origin names none, or names a branch the fetch did not
-/// bring (design 6).
+/// bring.
 pub fn default_of(git: &Git, bare: &Path) -> Result<Option<String>, Words> {
     let Some(head) = git.ask(
         At::GitDir(bare),
@@ -373,9 +371,9 @@ pub fn default_of(git: &Git, bare: &Path) -> Result<Option<String>, Words> {
 
 /// Points the clone's HEAD at `default`, origin's default branch, where it
 /// names another, and creates that branch at origin's tip where the clone
-/// lacks it, so HEAD names a commit (design 6). A branch the clone has is
-/// never moved: a creation is the one write sluice's protection passes
-/// (core.14). Says whether it did either.
+/// lacks it, so HEAD names a commit. A branch the clone has is never
+/// moved: a creation is the one write sluice's protection passes. Says
+/// whether it did either.
 pub fn settle_head(git: &Git, bare: &Path, default: &str) -> Result<bool, Words> {
     let branch = format!("refs/heads/{default}");
     let at = At::GitDir(bare);
@@ -396,12 +394,12 @@ pub fn settle_head(git: &Git, bare: &Path, default: &str) -> Result<bool, Words>
 
 /// The most loose objects a clone holds before a keeping pass packs it:
 /// git's own default for `gc.auto`, the bound at which git's collection
-/// would have started (record 0051).
+/// would have started.
 pub const LOOSE_BOUND: u64 = 6_700;
 
 /// The most packs a clone holds before a keeping pass packs it: git's own
 /// default for `gc.autoPackLimit`, the bound at which git's collection
-/// would have started (record 0051).
+/// would have started.
 pub const PACK_BOUND: u64 = 50;
 
 /// What a clone holds, as `git count-objects -v` counts it.
@@ -441,17 +439,17 @@ fn read_counts(said: &str) -> Option<Counts> {
 
 /// Whether a clone holding `counts` has come to its occasion, and a
 /// keeping pass packs it: more than [`LOOSE_BOUND`] loose objects or more
-/// than [`PACK_BOUND`] packs (record 0051).
+/// than [`PACK_BOUND`] packs.
 pub fn is_occasion(counts: Counts) -> bool {
     counts.loose > LOOSE_BOUND || counts.packs > PACK_BOUND
 }
 
 /// How long an object nothing of a clone reaches is kept after it was
-/// written: git's own `gc.pruneExpire`, two weeks (record 0051).
+/// written: git's own `gc.pruneExpire`, two weeks.
 const CUTOFF: &str = "2.weeks.ago";
 
-/// Packs the clone `bare` whole, at its occasion (record 0051; core.14),
-/// by three of git's commands, each run to its end (core.58):
+/// Packs the clone `bare` whole, at its occasion, by three of git's
+/// commands, none a call to a remote, so each runs to its end:
 /// `git repack -q -d -l --cruft --cruft-expiration=2.weeks.ago`, which
 /// puts what the clone reaches, by every ref, ref's log, and worktree's
 /// HEAD and index, into one pack, and what it does not reach but was

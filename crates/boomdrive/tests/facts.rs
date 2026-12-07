@@ -1,7 +1,7 @@
 //! The facts read from Flume's answers, over every one of Flume 0.4.1's
-//! own answers in `tests/fixtures/flume-0.4.1` (Task notes 3.2). The
-//! fixtures' README, which no test reads, says what stood when each was
-//! read (record 0049).
+//! own answers in `tests/fixtures/flume-0.4.1`. The fixtures' README,
+//! which no test reads (no-task-reads-markdown), says what stood when
+//! each was read.
 
 use boomdrive::facts::{self, Over, Room, StreamRoom};
 use serde_json::Value;
@@ -339,7 +339,7 @@ fn a_places_entry_sliced_from_the_listing() {
         let listed = facts::entry(&listing, &asked)
             .unwrap_or_else(|| panic!("status.json: no entry for {asked}"));
         // A place unchanged since it was asked for is the same entry in
-        // the listing; one that moved on is not (design Decision 12).
+        // the listing; one that moved on is not.
         assert_eq!(listed == carried, name != "status-code.json", "{name}");
     }
     // Two listings whose host part alone differs hold the same entries.

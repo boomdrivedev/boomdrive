@@ -1,9 +1,9 @@
-//! A drive's workspace goes with its drive (the views spec's "A drive's
-//! workspace goes with its drive"; core.43; record 0017 as revised;
-//! design Decisions 7 and 8): each kept repository's clone records the
-//! drive the configuration names it under, and once a drive has left the
-//! configuration and no clone the runner holds records it, the pass
-//! removes the drive's workspace at the repository root, and no other.
+//! A drive's workspace goes with its drive
+//! (flume-host-keeps-one-vs-code-workspace-for-each-drive-where-asked):
+//! each kept repository's clone records the drive the configuration names
+//! it under, and once a drive has left the configuration and no clone the
+//! runner holds records it, the pass removes the drive's workspace at the
+//! repository root, and no other.
 //! These are the cases whose clones record their drives in git; which
 //! workspace a pass takes of the clones it found is proven by units in
 //! `src/pass.rs` (logic-is-tested-as-units-and-few-tests-run-the-binary).
@@ -75,7 +75,8 @@ fn kept_in_home(scratch: &Scratch) -> PathBuf {
     scratch.home.join("Code/agentplot/flume")
 }
 
-/// The views spec's "The drive's last view".
+/// The drive's last view: the pass that removes it removes the drive's
+/// workspace too, and the next pass says nothing.
 #[test]
 fn the_drives_last_view() {
     let scratch = Scratch::new();
@@ -100,8 +101,8 @@ fn the_drives_last_view() {
     assert_eq!(lines, [] as [String; 0]);
 }
 
-/// The views spec's "A view still holding work": the workspace waits for
-/// the pass that removes the drive's last view.
+/// A view still holding work: the workspace waits for the pass that
+/// removes the drive's last view.
 #[test]
 fn a_view_still_holding_work() {
     let scratch = Scratch::new();
@@ -127,7 +128,9 @@ fn a_view_still_holding_work() {
     assert!(!file.exists(), "the workspace is left");
 }
 
-/// The views spec's "A departed drive's workspace not asked for".
+/// A departed drive's workspace not asked for: where the configuration
+/// no longer asks for workspaces, the departed drive's workspace is left
+/// as it was, while its clone and view are removed.
 #[test]
 fn a_departed_drives_workspace_not_asked_for() {
     let scratch = Scratch::new();

@@ -1,11 +1,11 @@
 //! The runner's status, `<data>/status.json`: each kept repository's view
 //! the runner leaves away from origin's default branch, as of its last
 //! pass, set or removed each time it keeps the repository, and written
-//! whole only where it differs (the status spec; design Decisions 4 and 6
-//! of the change the-runner-names-a-view-it-leaves). Each test is a pass
-//! in the test's process over the scratch host, but for the two that run
-//! `boomdrive status` itself: while `boomdrive run` runs, and with no
-//! home.
+//! whole only where it differs
+//! (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them).
+//! Each test is a pass in the test's process over the scratch host, but
+//! for the two that run `boomdrive status` itself: while `boomdrive run`
+//! runs, and with no home.
 
 mod common;
 
@@ -96,9 +96,8 @@ impl Drop for Mode {
     }
 }
 
-/// The status spec's "One view left of two": flume's view, left at `c1`
-/// one commit behind, is the status's one entry, and sluice's, where the
-/// runner put it, is none.
+/// One view left of two: flume's view, left at `c1` one commit behind, is
+/// the status's one entry, and sluice's, where the runner put it, is none.
 #[test]
 fn one_view_left_of_two() {
     let scratch = Scratch::new();
@@ -118,9 +117,9 @@ fn one_view_left_of_two() {
     );
 }
 
-/// The status spec's "How far behind it is now": a later pass that
-/// fetched one more commit of origin's says nothing of the view, and the
-/// status names it at the same commit two behind.
+/// How far behind it is now: a later pass that fetched one more commit of
+/// origin's says nothing of the view, and the status names it at the same
+/// commit two behind.
 #[test]
 fn how_far_behind_it_is_now() {
     let scratch = Scratch::new();
@@ -140,8 +139,8 @@ fn how_far_behind_it_is_now() {
     );
 }
 
-/// The status spec's "No view left": every view where the runner last put
-/// it, at origin's tip, leaves the status naming none.
+/// No view left: every view where the runner last put it, at origin's
+/// tip, leaves the status naming none.
 #[test]
 fn no_view_left() {
     let scratch = Scratch::new();
@@ -156,9 +155,8 @@ fn no_view_left() {
     assert_eq!(status(&scratch), holding(&[]));
 }
 
-/// The status spec's "A view moved again": flume's view, named left, then
-/// moved by the user back where the runner last put it, has no entry
-/// after the next pass.
+/// A view moved again: flume's view, named left, then moved by the user
+/// back where the runner last put it, has no entry after the next pass.
 #[test]
 fn a_view_moved_again() {
     let scratch = Scratch::new();
@@ -179,8 +177,8 @@ fn a_view_moved_again() {
     assert_eq!(status(&scratch), holding(&[]));
 }
 
-/// The status spec's "A fetch that fails": flume's entry stays as it was
-/// when the next pass cannot fetch it.
+/// A fetch that fails: flume's entry stays as it was when the next pass
+/// cannot fetch it.
 #[test]
 fn a_fetch_that_fails() {
     let scratch = Scratch::new();
@@ -201,9 +199,8 @@ fn a_fetch_that_fails() {
     assert_eq!(status(&scratch), before);
 }
 
-/// The status spec's "A quiet pass leaves the status": a pass that finds
-/// every view as the status names it leaves the file byte for byte as it
-/// was, unwritten.
+/// A quiet pass leaves the status: a pass that finds every view as the
+/// status names it leaves the file byte for byte as it was, unwritten.
 #[test]
 fn a_quiet_pass_leaves_the_status() {
     let scratch = Scratch::new();
@@ -233,9 +230,9 @@ fn a_quiet_pass_leaves_the_status() {
     );
 }
 
-/// The status spec's "A status the runner cannot read": a status holding
-/// `{` is named not read, flume's left view is named, and the status is
-/// written whole naming it.
+/// A status the runner cannot read: a status holding `{` is named not
+/// read, flume's left view is named, and the status is written whole
+/// naming it.
 #[test]
 fn a_status_the_runner_cannot_read() {
     let scratch = Scratch::new();
@@ -259,9 +256,9 @@ fn a_status_the_runner_cannot_read() {
     );
 }
 
-/// The status spec's "A status that cannot be written": with no file to
-/// be made in the data directory, the pass that comes to leave flume's
-/// view names the status not written and fails.
+/// A status that cannot be written: with no file to be made in the data
+/// directory, the pass that comes to leave flume's view names the status
+/// not written and fails.
 #[test]
 fn a_status_that_cannot_be_written() {
     let scratch = Scratch::new();
@@ -284,9 +281,9 @@ fn a_status_that_cannot_be_written() {
     assert_eq!(status(&scratch), before);
 }
 
-/// The status spec's "A repository dropped": flume's entry leaves the
-/// status at the next pass once it is dropped, whether its view is clean
-/// and removed or holds a change and is left.
+/// A repository dropped: flume's entry leaves the status at the next pass
+/// once it is dropped, whether its view is clean and removed or holds a
+/// change and is left.
 #[test]
 fn a_repository_dropped() {
     for changed in [false, true] {
@@ -342,10 +339,10 @@ impl Drop for Running {
     }
 }
 
-/// The status spec's "While the runner runs": with `boomdrive run`
-/// running on the data directory, its first pass having named flume's
-/// view left, `boomdrive status` prints flume's line and exits 0, and the
-/// data directory is as it was before it ran.
+/// While the runner runs: with `boomdrive run` running on the data
+/// directory, its first pass having named flume's view left, `boomdrive
+/// status` prints flume's line and exits 0, and the data directory is as
+/// it was before it ran.
 #[test]
 fn while_the_runner_runs() {
     let scratch = Scratch::new();
@@ -407,8 +404,8 @@ fn while_the_runner_runs() {
     assert_eq!(lines.collect::<Vec<_>>(), ["boomdrive: stopped"]);
 }
 
-/// The status spec's "No home": with `HOME` unset, `boomdrive status`
-/// exits 2 naming `HOME`, and prints nothing on standard output.
+/// No home: with `HOME` unset, `boomdrive status` exits 2 naming `HOME`,
+/// and prints nothing on standard output.
 #[test]
 fn no_home() {
     let scratch = Scratch::new();

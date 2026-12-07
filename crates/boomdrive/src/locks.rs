@@ -1,12 +1,12 @@
-//! Each clone's lock (record 0026; design Decision 4): one reader-writer
-//! lock for each address the runner keeps, compared without case as an
-//! `Address` compares. The keeper holds a repository's lock alone while it
-//! keeps or lets go of it, and a part's launch into the repository's clone
-//! holds it shared with every other launch, so a launch waits only for
-//! the keep of its own repository, and the keeper only for the launches
-//! into it under way. A keep waiting for the lock holds every launch that
-//! comes after it, so launches never keep the keeper out. Nothing else
-//! takes a lock, and none is held across a pass, a pull or a report.
+//! Each clone's lock: one reader-writer lock for each address the runner
+//! keeps, compared without case as an `Address` compares. The keeper holds
+//! a repository's lock alone while it keeps or lets go of it, and a part's
+//! launch into the repository's clone holds it shared with every other
+//! launch, so a launch waits only for the keep of its own repository, and
+//! the keeper only for the launches into it under way. A keep waiting for
+//! the lock holds every launch that comes after it, so launches never keep
+//! the keeper out. Nothing else takes a lock, and none is held across a
+//! pass, a pull or a report.
 
 use crate::config::Address;
 use std::collections::HashMap;

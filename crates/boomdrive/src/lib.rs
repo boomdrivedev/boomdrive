@@ -1,8 +1,8 @@
 //! `boomdrive`, the runner on each host: it keeps the clones and views of
-//! the repositories its configuration names (design 1), carries its
-//! control plane's work into Flume (design Decision 5), enrolls each
-//! partition of its control plane once (`boomdrive enroll`), and sets up
-//! a person's drive on a Mac Nix does not manage (`boomdrive setup`).
+//! the repositories its configuration names, carries its control plane's
+//! work into Flume, enrolls each partition of its control plane once
+//! (`boomdrive enroll`), and sets up a person's drive on a Mac Nix does
+//! not manage (`boomdrive setup`).
 
 pub mod attached;
 pub mod carry;
@@ -28,8 +28,7 @@ pub mod pass;
 pub mod planes;
 pub mod report;
 pub mod run;
-/// `boomdrive setup`, a person's drive set up by one command (record 0009
-/// as amended 2026-11-09 and 2026-11-11).
+/// `boomdrive setup`, a person's drive set up by one command.
 pub mod setup;
 pub mod sluice;
 pub mod status;
