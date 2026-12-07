@@ -1,22 +1,27 @@
-# The family's host tools, pinned together and built from source: the
-# runner at this tree, Flume, sluice, timber, boom, herdr and worktrunk
-# each at a release tag through its own flake, and timber's
-# herdr plugin and boom's Claude Code plugin each from its tool's same tag
-# (boomdrive-is-the-familys-distribution,
+# The family's host tools, pinned together and built from source: Flume,
+# sluice, timber, boom, herdr and worktrunk each at a release tag through
+# its own flake, and timber's herdr plugin and boom's Claude Code plugin
+# each from its tool's same tag (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
-# source, is its own flake's package of its release binary, at the
-# release Flume's tree locks. The set's marketplace holds
-# every Claude Code plugin its tools ship but boom's, which boom's own
-# module loads, each from its tool's pin
-# (plugins-come-from-the-tools-flake). git is the host's own. A host's
-# nix substitutes their binaries from the family's cache where it trusts
-# it, and builds the same paths where it does not
+# source, is its own flake's package of its release binary, at the release
+# Flume's tree locks. The set's marketplace holds every Claude Code plugin
+# its tools ship but boom's, which boom's own module loads, each from its
+# tool's pin (plugins-come-from-the-tools-flake). git is the host's own.
+# The set runs no runner (a-host-has-no-runner): its modules turn on Flume,
+# whose service runs `flume host`, and sluice's daemon, and hold nothing of
+# crew's, which a host that runs crew takes from crew's flake,
+# `boomdrive-crew` (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+# The runner, built from this tree, stays an output, `boomdrive`, for
+# crew's flake to take, so the family's cache holds it; no module installs
+# it (boomdrives-flake-builds-the-runner-for-crews-flake). A host's nix
+# substitutes the binaries from the family's cache where it trusts it, and
+# builds the same paths where it does not
 # (the-set-reaches-a-host-from-the-familys-cache). Its shell,
 # devShells.<system>.default, puts the set on PATH and starts herdr; the
 # repository's own development shell is devenv's (devenv.nix). Everything
 # else of the flake's is under nix/, the moon project `nix`.
 {
-  description = "Boomdrive: the runner, Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty and worktrunk";
+  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty and worktrunk";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
@@ -105,7 +110,8 @@
       };
     };
     # millpond through its own flake at its release tag, whose tick the
-    # runner's pass runs for each inbox the host keeps.
+    # service manager runs each minute for each inbox the host keeps
+    # (the-service-manager-ticks-millpond).
     millpond = {
       url = "github:boomdrivedev/millpond/v0.1.0";
       inputs = {
@@ -152,6 +158,9 @@
         let
           pkgs = pkgsOf system;
           tools = {
+            # The runner, built from this tree, for crew's flake to take;
+            # no module of the set installs it
+            # (boomdrives-flake-builds-the-runner-for-crews-flake).
             boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix { platforms = systems; };
             # Flume's own flake's package, unchanged: its tagged tree carries
             # its version (a-build-takes-its-version-from-its-tree).
@@ -198,7 +207,8 @@
         tools
         // plugins
         // {
-          default = tools.boomdrive;
+          # Flume, the set's resident.
+          default = tools.flume;
           # The way in: an app on macOS and a desktop entry on Linux that
           # runs `flume open`.
           boomdrive-launcher = pkgs.callPackage ./nix/packages/launcher.nix { };
@@ -223,30 +233,29 @@
           # timber's plugins/herdr at its tag, as Flume's and sluice's are,
           # outside `plugins`, so `herdr-plugins` stays theirs.
           timber-herdr-plugin = pluginOf tools.timber;
-          # The two plugins in one package a profile holds, which
-          # `boomdrive setup` links from it.
-          herdr-plugins = pkgs.callPackage ./nix/packages/herdr-plugins.nix (
-            plugins // { inherit (tools) boomdrive; }
-          );
+          # The two plugins in one package a profile holds, which herdr's
+          # own `herdr plugin link` links from it.
+          herdr-plugins = pkgs.callPackage ./nix/packages/herdr-plugins.nix plugins;
         };
       packages = lib.genAttrs systems packagesOf;
 
-      # A platform's modules: `boomdrive`, also `default`, is the runner's
-      # service, its options the runner's file
-      # (each-tools-module-writes-its-own-file-from-one-option-per-key),
-      # with Flume's, sluice's, timber's and boom's own modules,
-      # each as its tool's flake gives it at the tag the lock names, none
-      # carried here
+      # A platform's modules: `boomdrive`, also `default`, is the set's
+      # module, whose `services.boomdrive.enable` is the set's switch and
+      # runs no runner
+      # (the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner),
+      # with Flume's, sluice's, timber's and boom's own modules, each as its
+      # tool's flake gives it at the tag the lock names, none carried here
       # (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer);
       # and each tool's module again, as its flake gives it. Each tool is
       # turned on by a switch of its own, its module's `enable` or the
-      # Boomdrive module's, which the runner's turns on, so a system that
-      # imports `default` without the runner takes the tools it turns on
-      # and nothing else (each-tool-of-the-set-has-a-switch-of-its-own).
-      # boom's switch, `services.boom.enable`, is the host's alone, with the
-      # runner or without: the runner's does not turn it on. Keyed, as Flume's, timber's and boom's are, so a
-      # system that imports `default` and `boomdrive`, or `default` and
-      # timber's or boom's flake's own module, takes each once.
+      # Boomdrive module's, which the set's switch turns on, so a system that
+      # imports `default` without it takes the tools it turns on and
+      # nothing else (each-tool-of-the-set-has-a-switch-of-its-own). boom's
+      # switch, `services.boom.enable`, is the host's alone, with the set's
+      # switch or without: the set's switch does not turn it on. Keyed, as
+      # Flume's, timber's and boom's are, so a system that imports `default`
+      # and `boomdrive`, or `default` and timber's or boom's flake's own
+      # module, takes each once.
       tools = [
         "flume"
         "sluice"

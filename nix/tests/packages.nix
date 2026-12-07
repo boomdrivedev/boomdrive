@@ -594,6 +594,9 @@ in
       path:
       t.expect (path != "bin" && !lib.hasPrefix "bin/" path) "${name} holds ${path}, a bin of its own"
     ) (builtins.attrNames entries)
+    ++
+      t.expect (packages.herdr-plugins.version == runnerManifest.workspace.package.version)
+        "${name} says ${packages.herdr-plugins.version}, not Cargo.toml's ${runnerManifest.workspace.package.version}"
   );
 
   "A tag moved without the lock" =

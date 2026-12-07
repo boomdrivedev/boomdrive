@@ -40,7 +40,7 @@ let
     else
       t.expect drvPath.success "packages.${system}.${name} does not evaluate to a derivation";
 
-  # A system's packages: the set, each evaluating, `default` the runner's.
+  # A system's packages: the set, each evaluating, `default` Flume's.
   givesSet =
     system:
     let
@@ -50,10 +50,10 @@ let
     in
     t.expect (given == set) "packages.${system} gives ${toString given}, not ${toString set}"
     ++ evaluated
-    ++ lib.optionals (evaluated == [ ] && packages ? default && packages ? boomdrive) (
+    ++ lib.optionals (evaluated == [ ] && packages ? default && packages ? flume) (
       t.expect (
-        packages.default.drvPath == packages.boomdrive.drvPath
-      ) "packages.${system}.default is not packages.${system}.boomdrive"
+        packages.default.drvPath == packages.flume.drvPath
+      ) "packages.${system}.default is not packages.${system}.flume"
     );
 
   # The host's own tools, which the set holds none of: git alone, since
