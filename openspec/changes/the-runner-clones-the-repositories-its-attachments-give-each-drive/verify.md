@@ -1,10 +1,10 @@
 # Verify
 
-The change at `b8ec013b` on `change/the-runner-clones-the-repositories-its-attachments-give-each-drive`.
+The change at `693233fa` on `change/the-runner-clones-the-repositories-its-attachments-give-each-drive`.
 
 ## Outcome
 
-**Not archived: the whole checks fail.** `check-static` passes every task. `check-fast` fails at `boomdrive:test`: 933 tests run, 930 passed, 3 failed. The three failures are tests in `crates/boomdrive/tests/registered.rs`. They wait for keeping passes by counting the asks the stub flume host is given, and the work now gives no ask while a `host.toml` does not read. OpenSpec's checks pass. Every scenario of the change's delta specs has a test, and each of those tests passes. The change goes back to its code stage.
+**The whole checks pass and the work holds.** `check-static` and `check-fast` pass every task. OpenSpec's checks pass. The work meets every requirement and scenario of the change's four delta specs, and each scenario's test passes. The change is archived by `openspec archive the-runner-clones-the-repositories-its-attachments-give-each-drive --yes` on the first local date after 2026-12-07, because on 2026-12-07 the archive's name is already in use (see "The archive's name").
 
 ## The whole checks
 
@@ -13,41 +13,40 @@ The whole checks ran once, as the repository's instructions name them, through s
 | layer | exit | outcome |
 |---|---|---|
 | `check-static` | 0 | every task passes (35 actions, 18 cached) |
-| `check-fast` | 1 | `boomdrive:test` fails: 933 tests run, 930 passed, 3 failed |
+| `check-fast` | 0 | every task passes (51 actions, 34 cached) |
 
 `check-static` passes each crate's `format`, `lint` and `typecheck` (`boomdrive`, `boomdrive-control`, `boomdrive-crew`, `boomdrive-hosted`), `nix:format`, `nix:lint`, `nix:typecheck`, `root:format`, `root:workflow`, `site:check`, `site:workflow`, `site-address:format`, `site-address:lint`, `site-address:typecheck` and `models:typecheck`.
 
-In `check-fast`, these tasks pass: `boomdrive-control:test` (48 passed), `boomdrive-crew:test` (190 passed), `boomdrive-hosted:test` (234 passed), `nix:mac-sh`, `root:changes` (1 open change, valid under `openspec validate --strict`, archiving to specs that pass the strict check), `root:specs` (32 passed, 0 failed), `root:commits`, `root:versions`, `root:toolchain`, `root:releases`, `root:install`, `site:build`, `site:test` and `site-address:test`. `nix:test` was running when `boomdrive:test` failed, and moon stopped the run before it ended, so it has no outcome.
+`check-fast` passes these tasks too, and also:
 
-### The three failures
+- `boomdrive:test`: 933 tests run, 933 passed, 0 skipped.
+- `boomdrive-control:test`: 48 passed.
+- `boomdrive-crew:test`: 190 passed.
+- `boomdrive-hosted:test`: 234 passed.
+- `nix:test`: "every case holds".
+- `nix:mac-sh`.
+- `root:changes`: 1 open change, valid under `openspec validate --strict`, and it archives to specs that pass the strict check.
+- `root:specs`: 32 passed, 0 failed.
+- `root:commits`, `root:versions`, `root:toolchain`, `root:releases` and `root:install`.
+- `site:build`, `site:test` and `site-address:test` (32 passed).
 
-Each fails at `crates/boomdrive/tests/registered.rs:147`, in `Running::passes`, after its 30 seconds of patience:
+### The tests of `tests/registered.rs`
 
-- `boomdrive::registered a_host_toml_broken_while_running`: `3 keeping passes in time; given: [{"drv-a": []}]`.
-- `boomdrive::registered a_value_that_is_not_a_list`: `3 keeping passes in time; given: [{"drv-a": []}]`.
-- `boomdrive::registered a_fault_said_once_by_the_runner`: `3 keeping passes in time; given: []`.
-
-Each then also prints `A Tokio 1.x context was found, but it is being shutdown.` from the runner's thread as the test unwinds.
-
-The cause: `Running::passes(asks)` and `Running::more_passes(more)` wait for keeping passes by counting `self.host.given()`, "one at each keeping pass that names a cloud drive". Each of the three tests counts passes while `acct-1/host.toml` does not read: two more passes after the not-read line, or three passes from the start with the file broken. This change's running requirement "The give is held back while the registered layer does not read or a drive ties" (design Decision 2, `given::holds_back`, `Runner::give`) makes those passes ask flume host nothing, so the count never grows and the wait runs out. `tests/registered.rs` is in the proposal's Touches, and no commit of this change changes it. The runner's code does what the new requirement says. The three tests still wait for gives that the new requirement withholds.
-
-These three tests are the tests of three scenarios of the archived `registered-repositories` spec: "A host.toml broken while running" and "A value that is not a list" (requirement "Nothing is let go while the registered repositories do not read"), and "Said once by the runner" (requirement "How the registered repositories were read is said once each way"). Until they pass, nothing in the whole checks proves those scenarios over the running runner. The unit tests of the same requirements pass: `pass::workspaces::a_registered_layer_not_read_holds_back`, `registered::tests::a_value_that_is_not_a_list`, `a_host_toml_that_does_not_read` and `a_file_not_read_leaves_the_layer_not_read`.
-
-The tasks' own checks did not find the failures. Tasks 2.1 and 2.2 name `cargo test -p boomdrive --lib given::` and `cargo test -p boomdrive --test cloud_drives`, and neither runs `tests/registered.rs`.
+`a_host_toml_broken_while_running`, `a_value_that_is_not_a_list` and `a_fault_said_once_by_the_runner` pass, and so does every other test of the file. The file's runner starts by `Runner::start_with` over the test's keeper `Counted`, which keeps the clones by `Keeping`, as `Runner::start`'s keeper does, and counts each keeping pass it ends. `Running::passes` and `Running::more_passes` wait on that count, not on the asks the stub flume host is given, so a pass that the held-back give leaves without an ask still counts (task 2.3). These tests prove three scenarios of the archived `registered-repositories` spec over the running runner: "A host.toml broken while running" and "A value that is not a list" (requirement "Nothing is let go while the registered repositories do not read"), and "Said once by the runner" (requirement "How the registered repositories were read is said once each way").
 
 ## OpenSpec
 
-- `openspec instructions apply --change the-runner-clones-the-repositories-its-attachments-give-each-drive --json`: state `all_done`, 10 of 10 tasks complete.
-- `openspec validate the-runner-clones-the-repositories-its-attachments-give-each-drive --strict`: `Change 'the-runner-clones-the-repositories-its-attachments-give-each-drive' is valid`.
+- `devenv shell -- openspec instructions apply --change the-runner-clones-the-repositories-its-attachments-give-each-drive --json`: state `all_done`, 11 of 11 tasks complete.
+- `devenv shell -- openspec validate the-runner-clones-the-repositories-its-attachments-give-each-drive --strict`: `Change 'the-runner-clones-the-repositories-its-attachments-give-each-drive' is valid`.
 - `root:changes` in the whole checks: the change archives into a scratch copy of the specs, and each spec it writes passes the strict check.
 
 ### The archive's name
 
-`openspec archive` was not run, because the whole checks fail. When it runs, OpenSpec 1.14.3 names the archive `<the local date>-<the change>`, and before it changes any spec it refuses a name that is already in use, with `Archive '<name>' already exists.`. `openspec/changes/archive/2026-12-07-the-runner-clones-the-repositories-its-attachments-give-each-drive/` already holds this change's earlier part (`306b052b`). So an archive on 2026-12-07, local time, refuses. An archive on a later date gets a different name and is not refused for this reason. `root:changes` does not find this, because it archives into a scratch copy that holds no earlier archive.
+OpenSpec 1.14.3 names the archive `<the local date>-<the change>` (`formatLocalDate()` in its `core/archive.js`). Before it changes any spec, it refuses a name that is already in use, with `Archive '<name>' already exists.`. `openspec/changes/archive/2026-12-07-the-runner-clones-the-repositories-its-attachments-give-each-drive/` already holds this change's earlier part (`306b052b`). The whole checks ended at 18:33 on 2026-12-07, local time, so an archive that day refuses. The verify waits for the local date to change, and then runs the archive. Its name is then `2026-12-08-the-runner-clones-the-repositories-its-attachments-give-each-drive`. It does not change the clock or the time zone that OpenSpec reads, and it does not move the change by hand. `root:changes` does not find this collision, because it archives into a scratch copy that holds no earlier archive.
 
 ## The work against the specs
 
-Each scenario of the four delta specs has a test with its name, or with the name that its task gives it. Each of those tests passed in the whole checks. The verify also read each requirement against the code.
+Each scenario of the four delta specs has a test with its name, or with the name that its task gives it. Each of those tests passed in the whole checks. The verify also read each requirement against the code. Since the earlier verify at `b8ec013b`, only `crates/boomdrive/tests/registered.rs` and `tasks.md` changed (`693233fa`).
 
 ### registered-repositories
 
@@ -65,7 +64,7 @@ Each scenario of the four delta specs has a test with its name, or with the name
 
 ### running
 
-- **The give is held back while the registered layer does not read or a drive ties** (`given::holds_back`, `Runner::give`): `given::tests::held_back_while_a_host_toml_does_not_read`, `held_back_while_a_drive_ties`, and over the stub flume host `cloud_drives::a_host_toml_broken_while_running` and `a_tie_holds_the_give_back` pass. `Runner::give` returns before any ask while `holds_back` is true. This requirement is what the three failing tests of `tests/registered.rs` do not yet allow for.
+- **The give is held back while the registered layer does not read or a drive ties** (`given::holds_back`, `Runner::give`): `given::tests::held_back_while_a_host_toml_does_not_read`, `held_back_while_a_drive_ties`, and over the stub flume host `cloud_drives::a_host_toml_broken_while_running` and `a_tie_holds_the_give_back` pass. `Runner::give` returns before any ask while `holds_back` is true.
 - **Each keeping pass gives flume host each drive's repositories** (modified): `Runner::once` and `Runner::keep` call `registered_saying` and then `give`. `given::tests::a_drives_repositories_given`, `a_drive_the_runner_linked_keeps_its_registration` and `cloud_drives::a_drive_the_runner_linked_by_its_name_keeps_its_registration` pass, the last one reading `drive-links.json` back byte for byte. The requirement's other scenarios pass as before.
 - **The runner hears Flume's status from flume host** (modified): `control::passes_read_the_subscription`, `a_change_heard_wakes_the_parts` and `cloud_drives::a_runner_that_carries_no_part` pass.
 - **An ask naming no drive follows the last drive given, once** (modified): `given::tests::the_last_cloud_id_removed` passes.
@@ -79,11 +78,8 @@ Each scenario of the four delta specs has a test with its name, or with the name
 
 ### The tasks' own conditions
 
+- Task 2.3: `tests/registered.rs` waits on its keeper's count, and the file's tests pass in the whole checks.
 - Task 4.1: the commit `25fb3ab2` carries the `Host-move` footer word for word.
 - Task 5.1: `grep -c 'is linked to the cloud drive' README.md` prints `0`, and `root:format` passes.
 - The tasks say that nothing outside the proposal's Touches changes. `code_workspace.rs`, `enroll.rs`, `setup.rs` and `forge_token.rs` change too. Each change only names the two new fields in a `Drive` literal (task 1.1: "Every struct literal of `Drive` in the sources names the new fields") or drops the links argument of `registered::over` (task 1.2). These changes do what the tasks ask, so the verify finds no fault in them.
 - A word only: the doc comment of `cloud_drives::a_runner_that_carries_no_part_gives_a_linked_drives_repositories`, and the test's name, still say "a linked drive" for a drive that names `cloud_id = "drv-a"`.
-
-## What the code stage does again
-
-Make `crates/boomdrive/tests/registered.rs`'s `a_host_toml_broken_while_running`, `a_value_that_is_not_a_list` and `a_fault_said_once_by_the_runner` pass with the give held back. They must wait for the keeping passes made while a `host.toml` does not read by something other than the stub flume host's gives, because those passes give nothing. Then run the whole checks again.
