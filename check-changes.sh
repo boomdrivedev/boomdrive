@@ -1,19 +1,18 @@
 #!/bin/sh
 # Every open change under openspec/changes is valid as OpenSpec takes it
-# (record 0050, core.61; boomdrivedev/blueprints design/principles.md 16
-# as amended on 2026-11-15): each passes openspec validate --strict, and
-# each would archive cleanly. A change archives cleanly where openspec
-# archive, in a scratch copy of openspec/ holding the tree's specs, its
-# configuration and that change alone, applies the change's deltas, and
-# every spec the archive writes passes openspec validate --strict.
-# OpenSpec's archive checks the specs it rebuilds without --strict, so a
-# warning it lets through, such as a new capability's placeholder
-# Purpose, fails here, as root:specs would fail it once the change is
-# archived. Each change is
-# applied alone to the tree's specs, as it archives at its own merge, and
-# a spec it leaves as it was is root:specs' to check. A task left
-# unchecked fails nothing, since a change is open while its tasks are
-# worked. A change that fails is named, with OpenSpec's words.
+# (the-gate-validates-specs-strictly, open-changes-archive-cleanly): each
+# passes openspec validate --strict, and each would archive cleanly. A
+# change archives cleanly where openspec archive, in a scratch copy of
+# openspec/ holding the tree's specs, its configuration and that change
+# alone, applies the change's deltas, and every spec the archive writes
+# passes openspec validate --strict. OpenSpec's archive checks the specs
+# it rebuilds without --strict, so a warning it lets through, such as a
+# new capability's placeholder Purpose, fails here, as root:specs would
+# fail it once the change is archived. Each change is applied alone to
+# the tree's specs, as it archives at its own merge, and a spec it leaves
+# as it was is root:specs' to check. A task left unchecked fails nothing,
+# since a change is open while its tasks are worked. A change that fails
+# is named, with OpenSpec's words.
 #
 #   sh check-changes.sh [<root>]
 #

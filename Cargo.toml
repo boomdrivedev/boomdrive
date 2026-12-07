@@ -1,8 +1,10 @@
 # boomdrive's crates: boomdrive, its library and binary;
 # boomdrive-control, the interface the runner reaches its control plane
-# through; boomdrive-crew, crew's implementation of it (design Decision 1);
-# and boomdrive-hosted, the hosted control plane's, which holds the
-# runner's protocol (core.42). Each is a moon project of its own (core.7).
+# through; boomdrive-crew, crew's implementation of it; and
+# boomdrive-hosted, the hosted control plane's, which holds the runner's
+# protocol
+# (keep-the-runner-protocols-schema-in-the-runners-public-repository-which-the-cloud-pins).
+# Each is a moon project of its own (each-part-is-a-moon-project).
 [workspace]
 resolver = "2"
 members = [
@@ -17,60 +19,57 @@ version = "0.0.0"
 edition = "2021"
 
 [workspace.dependencies]
-# The command line (design 10).
+# The command line.
 clap = { version = "4", features = ["derive"] }
-# The configuration, read from TOML (design 2).
+# The configuration, read from TOML.
 serde = { version = "1", features = ["derive"] }
 toml = "1"
-# The control plane's times, RFC 3339 in UTC to the second (design
-# Decision 2).
+# The control plane's times, RFC 3339 in UTC to the second.
 time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
-# The runner's report as JSON (design Decision 2), and Flume's answers
-# read as JSON, the host part's fields sliced as Flume printed them
-# (design Decision 6).
+# The runner's report as JSON, and Flume's answers read as JSON, the
+# host part's fields sliced as Flume printed them.
 serde_json = { version = "1", features = ["raw_value"] }
 # The inbox's layout and records, read by weir's crate at one revision of
-# weir's main, the five moved together by a chore when weir changes
-# (design Decision 14). weir-capture's capture is what a test takes into an
-# inbox by weir's own write (Task notes 5.2), and crew's records are read
-# and written by its recutils reader and writer. weir-branch reads crew's
-# state repository at one tip and writes the runner's branch by weir's
-# write (design Decision 17), each try of its fetch, listing and push run
-# to weir-bounded's limit and its caller's halt. weir-bounded runs each of
-# the runner's own git calls to a remote to the family's limit, or to the
-# runner's halt, which its stop sets, in a process group of its own (weir
-# record 0008 as amended 2026-11-12; record 0042 as amended on 2026-11-11
-# and 2026-11-12; core.58). weir-attach reads the drives each account's
-# host.toml names, the one reader of the file each tool of the host reads
-# it through (a-hosts-attachment-lies-in-flumes-configuration-folder; the
-# change the-runner-launches-into-each-drives-store, design Decision 3).
-# The revision is 4ab932d, the one flume v0.41.0 takes, so the runner
-# reads host.toml in the form the set's flume writes.
+# weir's main, the five moved together by a chore when weir changes.
+# weir-capture's capture is what a test takes into an inbox by weir's own
+# write, and crew's records are read and written by its recutils reader
+# and writer. weir-branch reads crew's state repository at one tip and
+# writes the runner's branch by weir's write, each try of its fetch,
+# listing and push run to weir-bounded's limit and its caller's halt.
+# weir-bounded runs each of the runner's own git calls to a remote to the
+# family's limit, or to the runner's halt, which its stop sets, in a
+# process group of its own
+# (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). weir-attach
+# reads the drives each account's host.toml names, the one reader of the
+# file each tool of the host reads it through
+# (a-hosts-attachment-lies-in-flumes-configuration-folder). The revision
+# is 4ab932d, the one flume v0.41.0 takes, so the runner reads host.toml
+# in the form the set's flume writes.
 weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
 weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
 weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
 weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
 weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "4ab932dba7e9e4f0b9631b481fa0da7fd7dc59d3" }
-# The digest an inbox item's brief is carried by (design Decision 14).
+# The digest an inbox item's brief is carried by.
 sha2 = "0.10"
 sha1 = "0.11"
-# SIGTERM and SIGINT, which stop the runner between repositories
-# (design 10).
+# SIGTERM and SIGINT, which stop the runner between repositories.
 signal-hook = "0.3"
 # The tests: a scratch host in a temporary directory, and a signal sent to
-# the runner (design 11, 10); and SIGINT sent to sluice's ask of a
-# preview at the runner's patience (core.55).
+# the runner; and SIGINT sent to sluice's ask of a preview at the
+# runner's patience.
 tempfile = "3"
 libc = "0.2"
 # Each message checked against its version's JSON Schema, by the hosted
 # implementation and the protocol's tests, with no default features, so
-# that no reference is fetched over the network or from a file (core.42).
+# that no reference is fetched over the network or from a file
+# (each-stores-schema-is-closed-json-schema-one-folder-per-version).
 jsonschema = { version = "0.60", default-features = false }
-# The hosted implementation (design Decisions 2 to 5): the table's `url`
-# parsed as WHATWG has it; each partition's Ed25519 key, zeroized on drop,
-# made from the operating system's randomness, its bytes and signatures in
-# base64url; each message's id a UUID of version 7; and the host's name,
-# which an enrollment carries.
+# The hosted implementation: the table's `url` parsed as WHATWG has it;
+# each partition's Ed25519 key, zeroized on drop, made from the operating
+# system's randomness, its bytes and signatures in base64url; each
+# message's id a UUID of version 7; and the host's name, which an
+# enrollment carries.
 url = "2"
 ed25519-dalek = "2"
 getrandom = "0.3"
@@ -79,23 +78,24 @@ base64 = "0.22"
 uuid = { version = "1", features = ["v7"] }
 gethostname = "1"
 # The enrollment's one request, over rustls, its certificate verified
-# against the host's own roots (design Decision 4; record 0008). It serves
-# nothing (core.3).
+# against the host's own roots. It serves nothing
+# (no-connection-comes-in-to-a-host).
 ureq = { version = "3", default-features = false, features = [
   "rustls",
   "platform-verifier",
 ] }
 # A mint's JWT, signed with the Boomdrive App's key, RS256, as sluice signs
-# one (record 0007 as amended on 2026-11-11).
+# one.
 jsonwebtoken = "9"
 # The tests' key for the App, made at run time from the system's randomness
-# and written as PEM, since no key is committed (core.4).
+# and written as PEM, since no key is committed
+# (no-credential-in-the-repository).
 rsa = { version = "0.9", features = ["getrandom", "pem"] }
 # Each partition's one outgoing socket, on the hosted implementation's
-# runtime of its own, over rustls with the host's own roots (design
-# Decisions 1 and 6; record 0008), and the fake hosted control plane, test
-# code alone, on the loopback address (design Decision 14). Neither
-# serves HTTP or WebSockets in the runner's sources (core.3).
+# runtime of its own, over rustls with the host's own roots, and the fake
+# hosted control plane, test code alone, on the loopback address. Neither
+# serves HTTP or WebSockets in the runner's sources
+# (no-connection-comes-in-to-a-host).
 tokio = { version = "1", features = [
   "rt-multi-thread",
   "net",
@@ -110,7 +110,7 @@ futures-util = { version = "0.3", default-features = false, features = [
   "std",
 ] }
 # `boomdrive enroll`'s one-time token, read without echo where standard
-# input is a terminal (design Decision 4; core.4).
+# input is a terminal.
 rpassword = "7"
 # The property tests, each rule over every input one test that generates
 # the inputs (a-rule-over-every-input-is-one-property-test), by the library
@@ -118,6 +118,6 @@ rpassword = "7"
 proptest = "1"
 
 # The tests' key for the App, made at run time, in well under a second
-# with its arithmetic optimized (record 0007 as amended on 2026-11-11).
+# with its arithmetic optimized.
 [profile.dev.package.num-bigint-dig]
 opt-level = 3

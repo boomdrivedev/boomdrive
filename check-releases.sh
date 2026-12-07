@@ -1,13 +1,16 @@
 #!/bin/sh
-# The releases spec (record 0024, core.48), proven in scratch repositories
-# made in a temporary directory: release.sh's next tag and its notes under
-# the tree's cliff.toml, after a tag on main and after one on a release
-# commit off it, release-preview beside them, check-commits.sh under the
-# tree's .versionrc, set-version.sh and check-versions.sh on scratch
-# copies of the tree's manifests, release.sh's release commit of a main
-# that commits them, and the workflow release read line by line.
-# The scratch repositories' git reads no configuration of the host's, and
-# their names are neutral (core.41).
+# How a release is made
+# (boomdrives-version-is-git-cliffs-from-its-conventional-commits,
+# a-release-tags-a-release-commit-off-main), proven in scratch
+# repositories made in a temporary directory: release.sh's next tag and
+# its notes under the tree's cliff.toml, after a tag on main and after one
+# on a release commit off it, release-preview beside them,
+# check-commits.sh under the tree's .versionrc, set-version.sh and
+# check-versions.sh on scratch copies of the tree's manifests,
+# release.sh's release commit of a main that commits them, and the
+# workflow release read line by line. The scratch repositories' git reads
+# no configuration of the host's, and their names are neutral
+# (no-private-text-or-real-host-name-in-the-repository).
 set -eu
 
 tree=$(pwd)

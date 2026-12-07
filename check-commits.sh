@@ -1,10 +1,11 @@
 #!/bin/sh
 # Every commit since the newest release tag is a Conventional Commit
 # (.versionrc), every commit where there is none, since git-cliff makes
-# the next version and its notes from them (cliff.toml, record 0024,
-# core.48): one it cannot read bumps nothing and is in no notes. Merge
-# commits are not checked, nor one `git revert` wrote, whose subject opens
-# `Revert "`, which git-cliff leaves out too.
+# the next version and its notes from them (cliff.toml;
+# boomdrives-version-is-git-cliffs-from-its-conventional-commits): one it
+# cannot read bumps nothing and is in no notes. Merge commits are not
+# checked, nor one `git revert` wrote, whose subject opens `Revert "`,
+# which git-cliff leaves out too.
 #
 # The newest release tag is the newest v<major>.<minor>.<patch> by
 # version, wherever its commit is. A release's tag names its release

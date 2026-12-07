@@ -1,16 +1,15 @@
 #!/bin/sh
 # shellcheck disable=SC2016 # the stubs' bodies expand at their run.
-# root:install: the install spec's scenarios, each run of install.sh on
-# a scratch home whose PATH holds stubs of the programs it runs (uname,
+# root:install: the install's scenarios, each run of install.sh on a
+# scratch home whose PATH holds stubs of the programs it runs (uname,
 # curl, sudo, nix, Nix's installer, boomdrive, flume, launchctl and id),
 # each of which writes its arguments to a log. The nix stub gives the
 # uninstall a profile of install-cases/profiles/ for nix profile list,
-# and reads it with the shell's own nix (design Decision 7 of the change
-# the-one-install-adds-crew-and-takes-out-what-it-added). Each scenario runs under the devenv
-# shell's sh and, where BOOMDRIVE_MAC_SH is set, under macOS's /bin/sh,
-# bash 3.2.57 in POSIX mode (the-gate-reads-each-mac-script-with-macos-bin-sh).
-# Each line is one scenario, pass or fail: the scenarios are those of the
-# install spec, which holds
+# and reads it with the shell's own nix, which fetches nothing. Each
+# scenario runs under the devenv shell's sh and, where BOOMDRIVE_MAC_SH
+# is set, under macOS's /bin/sh, bash 3.2.57 in POSIX mode
+# (the-gate-reads-each-mac-script-with-macos-bin-sh). Each line is one
+# scenario, pass or fail: the scenarios prove
 # the-one-install-is-a-script-that-adds-the-set-from-the-flake, and the
 # command line's refusals are one table of cases
 # (wrong-input-is-one-table-of-cases-for-each-input).
@@ -230,7 +229,7 @@ names_the_set() {
 }
 
 # Whether the attach command is the last line of the log, and no line
-# before it holds the code (design Decision 7).
+# before it holds the code.
 attached() {
   [ "$(sed -n '$p' "$log")" = "flume host attach --cloud $cloud $one_time" ] &&
     ! sed '$d' "$log" | grep -qF "$one_time"
@@ -246,7 +245,7 @@ for shell in $shells; do
   # command and The uninstall with an attach command among them. A case's
   # first line is the flags, as sh words, and the rest the install's
   # answer, its exit then its words, compared as they are
-  # (wrong-input-is-one-table-of-cases-for-each-input; design Decision 6).
+  # (wrong-input-is-one-table-of-cases-for-each-input).
   with="nix flume boomdrive launchctl id"
   for case_file in "$tree"/install-cases/usage/*; do
     name=${case_file##*/}

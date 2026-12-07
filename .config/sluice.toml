@@ -24,8 +24,7 @@ network = true
 
 # The one signer whose runs the gates count: deneb, where the sessions run
 # and submit, signing as sessions with its own key, as sluice's own policy
-# names it. A branch that takes pull requests names its signers (sluice
-# record 0125, D22).
+# names it. A branch that takes pull requests names its signers.
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 
@@ -33,10 +32,10 @@ ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxT
 # project's format, lint and typecheck, for the projects a candidate
 # affects: no test, and no cargo, nix or site build, runs in any gate of a
 # boomdrive kit; nix:typecheck evaluates the flake read-only and builds
-# nothing. The user, 2026-12-03, through afterthought-design and
-# boomdrive-design: "We still want Crew, Flume, and Sluice running but we
-# do not want the slow tests running anywhere." Every task keeps its
-# layer's tag, check-fast, for agents and people to run by hand.
+# nothing. The user, 2026-12-03: "We still want Crew, Flume, and Sluice
+# running but we do not want the slow tests running anywhere." Every task
+# keeps its layer's tag, check-fast, for agents and people to run by
+# hand.
 #
 # A bolt is held to main's bar: its replay counts only when a run deneb
 # signed recorded a pass for its key, since the cache also holds what open

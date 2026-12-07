@@ -1,16 +1,16 @@
 #!/bin/sh
 # Every tool the gate runs is the version the tree pins, on every host
-# (rule core.8): rustc, cargo, clippy and rustfmt the build .prototools
-# pins, which rust-toolchain.toml names too, and git, gh, recutils, OpenSpec,
-# the nix project's nix, nixfmt, statix, deadnix and actionlint, the
-# release's git-cliff, jq and convco, the site's bun, Node.js, Vale and
-# Biome (record 0038), the launcher's clang-format (design Decision 6
-# of the change each-drive-opens-from-the-launcher) and macOS's /bin/sh,
-# bash 3.2.57 (record 0020 as amended on 2026-11-15), the releases
-# devenv.nix pins. It reads no Markdown file, OpenSpec's Claude Code
-# skills among them, whose release is their writers' to keep (record
-# 0049). A tool found outside its pin, a runner's rustup default say,
-# fails here rather than holding the tree to another version's rules.
+# (tools-at-their-pinned-versions): rustc, cargo, clippy and rustfmt the
+# build .prototools pins, which rust-toolchain.toml names too, and git,
+# gh, recutils, OpenSpec, the nix project's nix, nixfmt, statix, deadnix
+# and actionlint, the release's git-cliff, jq and convco, the site's bun,
+# Node.js, Vale and Biome, the launcher's clang-format and macOS's
+# /bin/sh, bash 3.2.57 (the-gate-reads-each-mac-script-with-macos-bin-sh),
+# the releases devenv.nix pins. It reads no Markdown file, OpenSpec's
+# Claude Code skills among them, whose release is their writers' to keep
+# (no-task-reads-markdown). A tool found outside its pin, a runner's
+# rustup default say, fails here rather than holding the tree to another
+# version's rules.
 set -eu
 
 fail() {

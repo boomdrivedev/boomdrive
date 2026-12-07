@@ -1,5 +1,6 @@
 # moon runs boomdrive's checks: one project per crate, holding its
-# own checks, and the root, holding what spans the tree (core.7):
+# own checks, and the root, holding what spans the tree
+# (each-part-is-a-moon-project):
 #   boomdrive          the binary and its library
 #   boomdrive-control  the interface to the control plane, its fake and
 #                     the cases every implementation passes
@@ -7,9 +8,10 @@
 #   boomdrive-hosted   the hosted control plane's implementation, which
 #                     holds the runner's protocol
 #   nix                the flake: the family's packages, the service's
-#                     modules and the cache's workflow (record 0020)
+#                     modules and the cache's workflow
+#                     (boomdrive-is-the-familys-distribution)
 #   site               the site: the Method, its field notes and the
-#                     fleet's measurements (record 0038)
+#                     fleet's measurements
 #   site-address       the Alchemy program that declares where the site
 #                     is served, boomdrive.dev's records and the Pages
 #                     site's custom domain
