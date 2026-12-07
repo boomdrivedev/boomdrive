@@ -1337,7 +1337,7 @@ in
 onEach "The way in with the runner" withRunner
 // onEach "A host's own herdr" hostsHerdr
 // onEach "No Ghostty of the set's" noGhostty
-// onEach "Not without the runner" withoutRunner
+// onEach "No app without the runner" withoutRunner
 // onEach "The way in without the runner" wayInWithout
 // onEach "Ghostty turned off with the runner" ghosttyOff
 // onEach "herdr turned off" herdrOff

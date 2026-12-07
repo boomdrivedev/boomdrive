@@ -84,7 +84,7 @@ let
 
   # The same system's launcher, the flake's own, `Default stream` alone,
   # and on nix-darwin its menu the flake's own.
-  setsLauncher =
+  ownNixpkgsLauncher =
     platform:
     { system, set, ... }:
     let
@@ -155,5 +155,5 @@ in
       "examples/trust.nix trusts ${builtins.toJSON trusting}, not nixConfig's ${builtins.toJSON t.flake.nixConfig}";
 }
 // onEach "A host's own nixpkgs" ownNixpkgs
-// onEach "The set's launcher" setsLauncher
+// onEach "The launcher with a host's own nixpkgs" ownNixpkgsLauncher
 // onEach "The host's trust" trust
