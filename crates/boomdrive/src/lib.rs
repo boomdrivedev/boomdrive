@@ -26,6 +26,7 @@ pub mod locks;
 pub mod millpond;
 pub mod pass;
 pub mod planes;
+pub mod registered;
 pub mod report;
 pub mod run;
 /// `boomdrive setup`, a person's drive set up by one command.
