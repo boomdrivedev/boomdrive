@@ -72,6 +72,28 @@ pub struct Config {
     pub inboxes: Vec<String>,
     /// How the local layer was read: none where there is no local file.
     pub local: LocalLayer,
+    /// The drives that only the host's attachments give, each a drive in
+    /// the cloud that no drive of the accounts names, kept for the
+    /// repositories registered to it, after every drive of the accounts,
+    /// in order of its id: none where the files are read alone
+    /// (`a-connected-host-clones-each-repository-registered-to-its-drives`).
+    pub attached_drives: Vec<Drive>,
+    /// How the registered layer was read over the files: `Unread` where
+    /// the files are read alone.
+    pub registered: RegisteredLayer,
+}
+
+/// How the registered layer, the repositories that the host's
+/// attachments register to each drive, was read over the configuration.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum RegisteredLayer {
+    /// The files were read alone, with no registered layer over them.
+    Unread,
+    /// Every `host.toml` of the accounts folder was read.
+    Read,
+    /// The layer was read, but each of `files` did not read, each with
+    /// why: what it registers may be missing, so nothing is let go.
+    NotRead { files: Vec<(PathBuf, String)> },
 }
 
 /// How the local layer was read, in the words of Flume's own reading of
@@ -101,23 +123,29 @@ pub struct PinnedKey {
 }
 
 impl Config {
-    /// Each repository the host keeps, every drive's in the file's order:
-    /// its accounts in turn, each account's drives in turn, each drive's
-    /// repositories in turn.
+    /// Each repository the host keeps, every drive's in the order of
+    /// [`Config::drives`], each drive's [`Drive::kept`] in turn.
     pub fn repositories(&self) -> impl Iterator<Item = &Address> {
-        self.drives().flat_map(|drive| &drive.repositories)
+        self.drives().flat_map(Drive::kept)
     }
 
-    /// Each drive of every account, in the file's order.
-    pub fn drives(&self) -> impl Iterator<Item = &Drive> {
+    /// Each drive of every account, in the file's order: the drives of
+    /// the configuration alone.
+    pub fn configured_drives(&self) -> impl Iterator<Item = &Drive> {
         self.accounts.iter().flat_map(|account| &account.drives)
     }
 
-    /// The drive that names `address`, compared without case as an
+    /// Each drive the host keeps: the configuration's, in the file's
+    /// order, then those only the attachments give.
+    pub fn drives(&self) -> impl Iterator<Item = &Drive> {
+        self.configured_drives().chain(&self.attached_drives)
+    }
+
+    /// The drive that keeps `address`, compared without case as an
     /// address is.
     pub fn drive_of(&self, address: &Address) -> Option<&Drive> {
         self.drives()
-            .find(|drive| drive.repositories.contains(address))
+            .find(|drive| drive.kept().any(|kept| kept == address))
     }
 }
 
@@ -152,6 +180,18 @@ pub struct Drive {
     /// repositories names it where an attachment of the host names it
     /// (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`).
     pub cloud_id: Option<String>,
+    /// Each repository it keeps for the registered layer beyond its own
+    /// `repositories`, in order of address: none where the files are read
+    /// alone.
+    pub registered: Vec<Address>,
+}
+
+impl Drive {
+    /// Each repository the drive keeps: its own `repositories`, then those
+    /// it keeps for the registered layer.
+    pub fn kept(&self) -> impl Iterator<Item = &Address> {
+        self.repositories.iter().chain(&self.registered)
+    }
 }
 
 /// `[control_plane]`: how often each part makes a control pass, and the
@@ -927,6 +967,8 @@ fn parse_managed(text: &str, file: &Path, home: &Path) -> Result<(Config, Vec<Pi
             forge,
             inboxes,
             local: LocalLayer::NoFile,
+            attached_drives: Vec::new(),
+            registered: RegisteredLayer::Unread,
         },
         pins,
     ))
@@ -1077,6 +1119,7 @@ fn accounts(
                 name: drive_name.to_string(),
                 repositories,
                 cloud_id,
+                registered: Vec::new(),
             });
         }
         accounts.push(Account {
@@ -1243,6 +1286,7 @@ fn add_drives(
                         name: drive_name.to_string(),
                         repositories: Vec::new(),
                         cloud_id: None,
+                        registered: Vec::new(),
                     });
                     accounts[account_index].drives.len() - 1
                 }
@@ -2498,12 +2542,15 @@ mod tests {
                         name: "home".to_string(),
                         repositories: vec![address("agentplot/flume"), address("example/crew")],
                         cloud_id: None,
+                        registered: Vec::new(),
                     }],
                 }],
                 control_plane: None,
                 forge: None,
                 inboxes: Vec::new(),
                 local: LocalLayer::NoFile,
+                attached_drives: Vec::new(),
+                registered: RegisteredLayer::Unread,
             })
         );
     }
@@ -3071,6 +3118,69 @@ repositories = [\"example/app\"]
     /// The repositories `config` keeps, as written.
     fn kept(config: &Config) -> Vec<String> {
         config.repositories().map(ToString::to_string).collect()
+    }
+
+    /// The files read alone register nothing: the managed layer alone, and
+    /// with a local layer over it, give no drive of the attachments' own,
+    /// no drive a registered repository, and the registered layer unread.
+    #[test]
+    fn the_files_read_alone_register_nothing() {
+        let managed = "[accounts.own.drives.home]\n\
+                       repositories = [\"agentplot/flume\"]\n\
+                       cloud_id = \"drv-a\"\n";
+        let local = "[accounts.own.drives.home]\n\
+                     repositories = [\"example/crew\"]\n";
+        for config in [
+            read(managed).unwrap(),
+            layers(managed, None).unwrap(),
+            layers(managed, Some(local)).unwrap(),
+            layers(managed, Some("not = [toml")).unwrap(),
+        ] {
+            assert_eq!(config.attached_drives, []);
+            assert_eq!(config.registered, RegisteredLayer::Unread);
+            assert!(config.drives().all(|drive| drive.registered.is_empty()));
+            assert_eq!(config.drives().count(), config.configured_drives().count());
+        }
+        assert_eq!(
+            kept(&layers(managed, Some(local)).unwrap()),
+            ["agentplot/flume", "example/crew"]
+        );
+    }
+
+    /// A drive keeps its own repositories, then those it keeps for the
+    /// registered layer; the configuration keeps every drive's, the
+    /// attachments' own after the accounts', and finds the drive of each.
+    #[test]
+    fn kept_holds_a_drives_registered_repositories_after_its_own() {
+        let mut config = read(
+            "[accounts.own.drives.home]\n\
+             repositories = [\"example/crew\"]\n\
+             cloud_id = \"drv-a\"\n",
+        )
+        .unwrap();
+        config.accounts[0].drives[0].registered = vec![address("agentplot/flume")];
+        config.attached_drives = vec![Drive {
+            name: "fubar".to_string(),
+            repositories: Vec::new(),
+            cloud_id: Some("drv-b".to_string()),
+            registered: vec![address("example/openmob")],
+        }];
+        let home = &config.accounts[0].drives[0];
+        let own: Vec<String> = home.kept().map(ToString::to_string).collect();
+        assert_eq!(own, ["example/crew", "agentplot/flume"]);
+        assert_eq!(
+            kept(&config),
+            ["example/crew", "agentplot/flume", "example/openmob"]
+        );
+        let names = |drives: Vec<&Drive>| -> Vec<String> {
+            drives.into_iter().map(|drive| drive.name.clone()).collect()
+        };
+        assert_eq!(names(config.configured_drives().collect()), ["home"]);
+        assert_eq!(names(config.drives().collect()), ["home", "fubar"]);
+        let drive_of = |text: &str| config.drive_of(&address(text)).map(|drive| &drive.name);
+        assert_eq!(drive_of("AgentPlot/Flume"), Some(&"home".to_string()));
+        assert_eq!(drive_of("example/openmob"), Some(&"fubar".to_string()));
+        assert_eq!(drive_of("example/other"), None);
     }
 
     /// `config`'s drives, each named with its account and its

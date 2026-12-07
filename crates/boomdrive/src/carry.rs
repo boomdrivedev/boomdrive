@@ -2752,12 +2752,15 @@ mod tests {
                         .map(|address| Address::parse(address).unwrap())
                         .collect(),
                     cloud_id: None,
+                    registered: Vec::new(),
                 }],
             }],
             control_plane: None,
             forge: None,
             inboxes: Vec::new(),
             local: crate::config::LocalLayer::NoFile,
+            attached_drives: Vec::new(),
+            registered: crate::config::RegisteredLayer::Unread,
         }
     }
 
@@ -2799,6 +2802,7 @@ mod tests {
             name: name.to_string(),
             repositories: repositories.iter().copied().map(address).collect(),
             cloud_id: None,
+            registered: Vec::new(),
         };
         let config = Config {
             accounts: vec![Account {
