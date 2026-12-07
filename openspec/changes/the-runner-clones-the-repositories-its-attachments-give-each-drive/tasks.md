@@ -30,7 +30,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. boomdrive forge-token serves a registered repository
 
-- [ ] 4.1 `forge_token::main` reads the registered layer over both layers, with `Attachments::from_env` and no links, before `answer` (design Decision 7). `crates/boomdrive/tests/forge_tokens.rs` gains `a_token_for_a_registered_repository` and `a_repository_registered_nowhere`, over the fake GitHub, as the registered-repositories scenarios of those names have them. True when `devenv shell -- cargo test -p boomdrive --test forge_tokens -- a_token_for_a_registered_repository a_repository_registered_nowhere` passes.
+- [x] 4.1 `forge_token::main` reads the registered layer over both layers, with `Attachments::from_env` and no links, before `answer` (design Decision 7). `crates/boomdrive/tests/forge_tokens.rs` gains `a_token_for_a_registered_repository` and `a_repository_registered_nowhere`, over the fake GitHub, as the registered-repositories scenarios of those names have them. True when `devenv shell -- cargo test -p boomdrive --test forge_tokens -- a_token_for_a_registered_repository a_repository_registered_nowhere` passes.
 
 ## 5. The status names each clone that could not be made
 
