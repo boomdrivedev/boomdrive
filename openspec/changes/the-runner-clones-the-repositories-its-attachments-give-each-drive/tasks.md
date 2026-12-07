@@ -24,7 +24,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The link goes
 
-- [ ] 4.1 `crates/boomdrive/src/links.rs` is removed, and `lib.rs` declares it no more. `run.rs` loses `Runner::links`, `Runner::links_unread`, its read of `Links::read` and the start's line of the links file, and every test that built `Links` builds nothing in its place (design Decision 5). The commit carries the footer `Host-move: Move the host's flume to the release that writes registered_repositories into host.toml before this runner, or set the cloud_id of each drive the earlier runner linked by name; <data>/drive-links.json is read no more.` True when `devenv shell -- cargo check -p boomdrive --all-targets` reports no error and `grep -rni 'links::\|mod links' crates/boomdrive` prints nothing.
+- [x] 4.1 `crates/boomdrive/src/links.rs` is removed, and `lib.rs` declares it no more. `run.rs` loses `Runner::links`, `Runner::links_unread`, its read of `Links::read` and the start's line of the links file, and every test that built `Links` builds nothing in its place (design Decision 5). The commit carries the footer `Host-move: Move the host's flume to the release that writes registered_repositories into host.toml before this runner, or set the cloud_id of each drive the earlier runner linked by name; <data>/drive-links.json is read no more.` True when `devenv shell -- cargo check -p boomdrive --all-targets` reports no error and `grep -rni 'links::\|mod links' crates/boomdrive` prints nothing.
 
 ## 5. The README
 

@@ -18,7 +18,6 @@ use boomdrive::carry::{
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
-use boomdrive::links::Links;
 use boomdrive::locks::Locks;
 use boomdrive::registered::{self, Registered};
 use boomdrive::report::{self, ReportFile};
@@ -1013,10 +1012,6 @@ pub struct Bench {
     /// What was last said of each drive whose `cloud_id` no attachment
     /// names, kept across the bench's passes as a part's thread keeps it.
     unattached: Unattached,
-    /// The links of the runner's drives, read from the bench's data
-    /// directory as a runner's start reads them, kept across the bench's
-    /// passes.
-    pub links: Links,
     elsewhere: Elsewhere,
     notices: Notices,
     events: Receiver<Event>,
@@ -1071,7 +1066,6 @@ impl Bench {
         let pauses = Arc::new(Pauses::default());
         let paused = Arc::clone(&pauses);
         let attachments = Attachments::At(dir.path().join("accounts"));
-        let (links, _) = Links::read(&dir.path().join("data"));
         let bench = Bench {
             relays,
             relay_lines,
@@ -1088,7 +1082,6 @@ impl Bench {
             least: Least::default(),
             attachments,
             unattached: Unattached::default(),
-            links,
             elsewhere: Elsewhere::default(),
             notices: Notices::new(events),
             events: received,
