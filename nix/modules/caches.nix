@@ -15,7 +15,8 @@
 # a launchd user agent and nixos.nix a systemd user service of each name.
 # `refreshOf` gives the program of the places' server's refresh, which
 # darwin.nix runs as a launchd user agent and nixos.nix as a systemd user
-# service on a timer of its own, every `refreshSeconds`. With the caches
+# service on a timer of its own, every `refreshSeconds`, each run ended at
+# `refreshBound` (interval.nix). With the caches
 # on, the module adds sluice's two `[[caches]]` entries, `entriesOf`'s, to
 # `services.sluice.settings.caches` at the module's normal priority, so a
 # host's own entries merge beside them, and fails evaluation where
@@ -46,6 +47,23 @@ let
   # where no compile holds it longer
   # (the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
   refreshSeconds = 300;
+
+  # The most the refresh waits for the places' lock before it gives up and
+  # stops nothing: twice the longest wait in deneb's log of the refresh,
+  # about a minute, from 2026-12-05 to 2026-12-07. The next interval waits
+  # again.
+  refreshWaitSeconds = 120;
+
+  # The refresh's bound (interval.nix;
+  # each-interval-job-of-the-set-ends-a-run-at-its-bound): its wait, then
+  # the minute at most that it holds the lock from the stop, with room, so
+  # it ends an ordinary run of none; deneb's log's longest was 84 seconds.
+  # The grace is longer than that minute, over which the refresh ignores
+  # TERM, so the bound never cuts the stop and the start again short.
+  refreshBound = {
+    seconds = 240;
+    grace = 90;
+  };
 
   # Twice an sccache size as sccache reads it, digits with a unit of K, M,
   # G or T or none. Another value stays as it is, which sccache reads as
@@ -109,10 +127,10 @@ let
     };
 
   # The places' server's refresh, caches-refresh.sh, which waits until no
-  # compile runs through the places' server, stops it, and waits for the
-  # service manager to start it again, so the new server lists the
-  # compiler cache again at its first lookup and finds what the queue's
-  # server wrote since
+  # compile runs through the places' server, `refreshWaitSeconds` at most,
+  # stops it, and waits for the service manager to start it again, so the
+  # new server lists the compiler cache again at its first lookup and
+  # finds what the queue's server wrote since
   # (the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
   # It stops no other server, the queue's among them.
   refreshOf =
@@ -131,6 +149,7 @@ let
         (lib.getExe' pkgs.socat "socat")
         paths.lock
         paths.places
+        (toString refreshWaitSeconds)
       ];
     };
 
@@ -347,8 +366,10 @@ in
     linesOf
     module
     pathsOf
+    refreshBound
     refreshOf
     refreshSeconds
+    refreshWaitSeconds
     serversOf
     wrapperOf
     ;

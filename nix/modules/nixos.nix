@@ -55,6 +55,7 @@ let
   claudeCode = import ./claude-code.nix { inherit lib; };
   sessions = import ./sessions.nix { inherit lib packages; };
   caches = import ./caches.nix { inherit lib; };
+  interval = import ./interval.nix;
   telemetry = cfg.claude-code.telemetry;
 
   # herdr's own link of each plugin, where herdr is turned on and a herdr
@@ -239,7 +240,8 @@ in
     # runs to its end, started by a user timer of its own every
     # `refreshSeconds`, and never twice at once (caches.nix;
     # the-places-compiler-cache-server-starts-again-when-no-compile-runs-through-it).
-    # It may wait long for the places' lock, so no timeout ends its start.
+    # systemd's own limit on its run ends it at `refreshBound`
+    # (interval.nix; each-interval-job-of-the-set-ends-a-run-at-its-bound).
     (lib.mkIf cfg.caches.enable (
       let
         refresh = caches.refreshOf {
@@ -256,8 +258,8 @@ in
             script = refresh.program;
             serviceConfig = {
               Type = "oneshot";
-              TimeoutStartSec = "infinity";
-            };
+            }
+            // interval.nixosServiceConfig caches.refreshBound;
           };
           timers.boomdrive-sccache-places-refresh = {
             description = "Boomdrive's timer of the places' compiler cache server's refresh";

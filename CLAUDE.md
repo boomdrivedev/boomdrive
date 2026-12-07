@@ -70,6 +70,11 @@ of sluice writes; and the login lines in `environment.extraInit`, which
 give every login of the set's user both caches to read and neither to
 write, rustc's wrapper holding the places' lock for each compile
 (`a-places-checks-share-the-hosts-caches-with-the-merge-queue`).
+Each job of the set's that the service manager starts on a timer, the
+places' server's refresh and millpond's tick, ends a run once it passes
+its bound, by systemd's own limit on NixOS, and on nix-darwin by lines
+of macOS's `/bin/sh` held in its plist, which run no program from the
+Nix store (`each-interval-job-of-the-set-ends-a-run-at-its-bound`).
 With the set's switch, the modules install herdr, Rex, Ghostty,
 worktrunk, timber, millpond, whose host configuration they write from
 `services.boomdrive.millpond.settings` and each inbox of which the

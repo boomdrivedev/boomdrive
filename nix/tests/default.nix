@@ -49,6 +49,7 @@ let
         "sessions"
         "collector"
         "caches"
+        "interval"
         "boot"
       ];
   filesOf = builtins.groupBy (named: named.case) (

@@ -9,8 +9,9 @@
 # The test also runs the activation's cases, nix/tests/activate.sh, the
 # way in's, nix/tests/way-in.sh, the login lines' of the check caches,
 # nix/tests/caches.sh, the places' compiler cache server's refresh's,
-# nix/tests/caches-refresh.sh, and millpond's tick's,
-# nix/tests/millpond-tick.sh, by sh in scratch folders. Each failure is
+# nix/tests/caches-refresh.sh, millpond's tick's,
+# nix/tests/millpond-tick.sh, and the bound's of each interval job,
+# nix/tests/interval-bound.sh, by sh in scratch folders. Each failure is
 # one line, nix: <case>: <what>.
 set -eu
 
@@ -50,7 +51,8 @@ if [ "$check" = test ]; then
   caches=$(sh nix/tests/caches.sh)
   refresh=$(sh nix/tests/caches-refresh.sh)
   tick=$(sh nix/tests/millpond-tick.sh)
-  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" | sed '/^$/d')
+  bound=$(sh nix/tests/interval-bound.sh)
+  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then
