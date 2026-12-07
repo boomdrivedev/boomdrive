@@ -116,6 +116,10 @@ fn a_hello() {
             ),
             ("work".to_string(), vec![]),
         ]),
+        targets: BTreeMap::from([
+            ("home".to_string(), "drv-a".to_string()),
+            ("work".to_string(), "local".to_string()),
+        ]),
         repository_statuses: BTreeMap::from([(
             "example/crew".to_string(),
             RepositoryStatus::Printed(
@@ -420,6 +424,7 @@ fn a_report_from_before_reads() {
     let read: Hello = serde_json::from_str(hello).expect("a hello of before reads");
     assert!(read.draining.is_empty());
     assert!(read.drives.is_empty());
+    assert!(read.targets.is_empty());
     round_trip(&read);
 }
 

@@ -1386,7 +1386,13 @@ ticks for both. A control pass:
 - reads Flume's status from flume host, and hands the control plane the
   host's tools' versions, the repositories kept with their clones made,
   apart from them those it drains, Flume's host part as Flume printed
-  it, and the leases the runner holds;
+  it, the leases the runner holds, and each drive of the configuration
+  with the drive that its launches go to, a drive none of whose clones
+  is made among them: read as a launch reads it, below, over the
+  attachments read once at the pull, a cloud drive's id or `local`. The
+  hello says no line of a `cloud_id` that no attachment names, which a
+  launch alone says, and a link it makes says its line once, as every
+  link does;
 - takes each launch offered under a lease, for a repository the runner
   keeps, and none in one it drains but a launch found by its mark, once
   each launch it comes after has landed and while its stream has room
@@ -1538,7 +1544,27 @@ every write of the branch, `repositories.rec` names each repository of
 the partition's drive the runner keeps, the drive named by the
 partition's label, by its address with its clone's folder, where Flume
 cuts its places, and none of another drive's; where no drive of the
-configuration has the label, it names none, and one line says so. A
+configuration has the label, it names none, and one line says so. At
+every write too, `drive.rec` names the partition's drive with the drive
+its launches go to, as the latest hello names it, under the descriptor
+this repository proposes for crew to hold:
+
+```
+%rec: Drive
+%doc: The drive of the runner's configuration that the branch's label names, and the drive its launches go to: a cloud drive's id where an attachment of the host names it, else local.
+%key: Drive
+%mandatory: Drive Target
+%allowed: Drive Target
+
+Drive: home
+Target: drv-a
+```
+
+one `Drive`, the partition's label as `Drive` with its target as
+`Target`, and the descriptor alone where no drive of the configuration
+has the label. A write's commit names `drive <label>` where it adds,
+changes or removes the record. Another tool reads where a partition's
+launches go from `drive.rec` and chooses no drive of its own. A
 preview leaves the runner's branch once its done is answered, with what
 the done put away; or once its work has left crew's plan and it is no
 longer up, a bolt's work leaving with its `Bolt` record. A preview

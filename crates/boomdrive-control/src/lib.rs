@@ -159,6 +159,12 @@ pub struct Hello {
     /// a hello lacks it.
     #[serde(default)]
     pub drives: BTreeMap<String, Vec<KeptRepository>>,
+    /// Each drive of the configuration, by its name, with the drive that
+    /// its launches name to Flume: a cloud drive's id, or `local`
+    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+    /// Read as none where a hello lacks it.
+    #[serde(default)]
+    pub targets: BTreeMap<String, String>,
     /// Flume's status of each repository of `repositories`, by its
     /// address, as Flume's status gives it for the repository's clone.
     /// Read as none where a hello lacks it.

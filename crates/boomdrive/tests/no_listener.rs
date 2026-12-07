@@ -1,7 +1,8 @@
 //! No connection comes in to the runner
 //! (no-connection-comes-in-to-a-host): no crate's sources name a
 //! listening socket, the control plane's implementations' among them, and
-//! the workspace's lock names no HTTP or WebSocket server.
+//! the workspace's lock names no HTTP or WebSocket server: no crate that only
+//! serves, and hyper's crates only where an HTTP client takes them.
 
 use std::path::{Path, PathBuf};
 
@@ -14,9 +15,8 @@ const LISTENERS: [&str; 5] = [
     "::bind(",
 ];
 
-/// The crates that serve HTTP or WebSockets.
-const SERVERS: [&str; 8] = [
-    "hyper",
+/// The crates that only serve HTTP or WebSockets.
+const SERVERS: [&str; 7] = [
     "axum",
     "actix-web",
     "warp",
@@ -25,6 +25,14 @@ const SERVERS: [&str; 8] = [
     "tide",
     "poem",
 ];
+
+/// The crates that serve HTTP where the crate that takes them turns their
+/// server on, and are an HTTP client otherwise.
+const SERVER_OR_CLIENT: [&str; 3] = ["hyper", "hyper-util", "hyper-rustls"];
+
+/// The HTTP clients that take `SERVER_OR_CLIENT` with no server. A crate
+/// that serves through hyper takes hyper itself, so it is none of these.
+const CLIENTS: [&str; 3] = ["reqwest", "hyper-util", "hyper-rustls"];
 
 /// Each `.rs` file under `dir`.
 fn sources(dir: &Path) -> Vec<PathBuf> {
@@ -51,6 +59,44 @@ fn listeners(text: &str) -> Vec<&str> {
 fn packages(lock: &str) -> Vec<&str> {
     lock.lines()
         .filter_map(|line| line.strip_prefix("name = \"")?.strip_suffix('"'))
+        .collect()
+}
+
+/// Each package of a `Cargo.lock` with the name of each package it takes.
+fn takes(lock: &str) -> Vec<(&str, Vec<&str>)> {
+    lock.split("[[package]]")
+        .filter_map(|block| {
+            let name = packages(block).into_iter().next()?;
+            let taken = block
+                .lines()
+                .skip_while(|line| *line != "dependencies = [")
+                .skip(1)
+                .take_while(|line| *line != "]")
+                .filter_map(|line| {
+                    line.trim()
+                        .trim_end_matches(',')
+                        .trim_matches('"')
+                        .split(' ')
+                        .next()
+                })
+                .collect();
+            Some((name, taken))
+        })
+        .collect()
+}
+
+/// Each `taker takes taken` of a `Cargo.lock` where `taken` can serve and
+/// `taker` is no HTTP client.
+fn served(lock: &str) -> Vec<String> {
+    takes(lock)
+        .into_iter()
+        .flat_map(|(taker, taken)| {
+            taken
+                .into_iter()
+                .filter(|name| SERVER_OR_CLIENT.contains(name))
+                .filter(move |_| !CLIENTS.contains(&taker))
+                .map(move |name| format!("{taker} takes {name}"))
+        })
         .collect()
 }
 
@@ -89,6 +135,7 @@ fn no_listener_in_the_code() {
         .filter(|name| SERVERS.contains(name))
         .collect();
     assert_eq!(servers, Vec::<&str>::new());
+    assert_eq!(served(&lock), Vec::<String>::new());
 }
 
 #[test]
@@ -105,4 +152,26 @@ fn a_listener_is_seen() {
         packages("[[package]]\nname = \"hyper\"\nversion = \"1.8.1\"\n"),
         ["hyper"]
     );
+    let lock = "\
+[[package]]
+name = \"hyper\"
+version = \"1.8.1\"
+
+[[package]]
+name = \"reqwest\"
+version = \"0.13.5\"
+dependencies = [
+ \"hyper\",
+ \"hyper-util\",
+]
+
+[[package]]
+name = \"a-server\"
+version = \"0.1.0\"
+dependencies = [
+ \"hyper 1.8.1\",
+ \"serde\",
+]
+";
+    assert_eq!(served(lock), ["a-server takes hyper"]);
 }
