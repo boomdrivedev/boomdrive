@@ -82,22 +82,20 @@ A drive's `cloud_id` is the id of its drive in the cloud, as the
 host's `host.toml` names that drive: a string that is not empty, which
 the runner holds to no other form, since weir's reading of `host.toml`
 owns it. Two drives may name one. A drive with no `cloud_id` names a
-drive in the cloud only by a link that the runner makes, once, by its
-name: to the one drive that the host's attachments name whose name in
-`host.toml` matches the drive's key, compared in lower case with each
-space and each `_` read as `-`, so the drive `afterthought` is linked
-to the cloud drive `Afterthought`, and `swan-cloud` to `Swan Cloud`.
-The runner says `boomdrive: the drive <drive> is linked to the cloud
-drive <id>, which host.toml names <name>` when it links, and keeps the
-link by the cloud drive's id in its own state, never in this file, so a
-rename in the cloud keeps the link (see
-[Running on a host](#running-on-a-host)). A `cloud_id` wins over a
-link. Where two or more attached drives match one drive, it is linked
-to none, and the runner says `boomdrive: the drive <drive> matches the
-cloud drives <id> (<name>), <id> (<name>), so it is linked to none: name
-one as its cloud_id` once while those matches stand. Each launch in a
-drive's repository goes to the cloud drive its `cloud_id`, else its
-link, names where an attachment of the host names it, and to the
+drive in the cloud only by the one it takes from the repositories the
+cloud registers (below), as if its local file set it: the drive, among
+those the host's attachments name, that registers more of the drive's
+own repositories, both files', than every other. Where two or more
+register as many and none registers more, it takes none, and where none
+registers one, it takes none either. No drive is matched to a drive in
+the cloud by its name: a drive `afterthought` takes the cloud drive
+`Afterthought` only where that drive registers its repositories, as it
+does where the runner gave them to it. A `cloud_id` that either file
+sets wins, and a drive that names one takes none. The runner says what
+each drive takes, and each tie, once while it stands (see
+[Running on a host](#running-on-a-host)). Each launch in a drive's
+repository goes to the cloud drive its `cloud_id`, else the one it
+takes, names where an attachment of the host names it, and to the
 host's own drive, `local`, otherwise (see
 [Carrying the control plane's work](#carrying-the-control-planes-work)).
 A `cloud_id` that is empty or is not a string is refused, naming its
@@ -205,12 +203,15 @@ weir's reader, each key for a drive that the same file's `drives`
 names, and none other. It adds repositories and takes none away. A
 registered repository that a drive of either file keeps stays there.
 Else it is kept in the first drive, in the file's order, that names
-its cloud drive by `cloud_id` or by link, after that drive's own
-repositories, in order of address. Else it is kept in a drive of the
+its cloud drive by `cloud_id` or by the cloud drive it takes, after that
+drive's own repositories, in order of address; a drive that ties keeps
+its own, and the other repositories of the cloud drives it ties for go
+where they would go if it named none of them. Else it is kept in a drive of the
 attachments' own for that cloud drive, after every drive of the files,
 one for each such cloud drive in order of its id, whose launches name
-that id. Such a drive is named by its first name in `host.toml`, read
-as a link reads it, so `Fubar Drive` is the drive `fubar-drive`, where
+that id. Such a drive is named by its first name in `host.toml`, in
+lower case with each space and each `_` read as `-`, so `Fubar Drive`
+is the drive `fubar-drive`, where
 that is a drive's name and no other drive has it; else `drive-` and the
 first eight letters and digits of its id, in lower case, so
 `7c9e6679-7425-…` is `drive-7c9e6679`, then `-2`, `-3` and on where that
@@ -399,30 +400,8 @@ after; once stopped it keeps no further repository and begins no part's
 pass and no tick, lets each part end the pass in hand, says
 `boomdrive: stopped`, and exits 1.
 
-Each keeping pass, before it keeps a repository, links each drive that
-names no `cloud_id` and has no link to the one drive in the cloud whose
-name matches it (see [The configuration](#the-configuration)), so a
-drive is linked once a `host.toml` names its match, with no launch. The
-runner keeps each link in `<data>/drive-links.json`, its own file in
-its data directory: `{"links":{"<drive>":"<id>"}}`, each drive by its
-name with the id of the drive in the cloud it is linked to, written
-whole at each new link, and read once at the runner's start. It writes
-no file of the configuration and none of flume's for a link. A link
-holds across starts whatever name `host.toml` later gives its id, and a
-link of a drive the configuration no longer names is kept, and taken
-again if a drive of that name comes back. To move a drive to another
-drive in the cloud, set its `cloud_id`, which wins over the link; to
-have it linked again by name, stop the runner, remove the drive from
-`drive-links.json`, and start it. Where `drive-links.json` is there and
-does not read as links, the runner says `boomdrive: the links in <file>
-cannot be read (<why>), so no drive is linked` once at its start, links
-no drive in that run, and writes nothing to the file, so it can be
-mended; each drive with a `cloud_id` goes on as before. A data
-directory with no `drive-links.json` has no links, and the file is
-written only at the first link.
-
-Each keeping pass, after the links and the give, reads the registered
-repositories over the configuration (see
+Each keeping pass, before the give and before it keeps a repository,
+reads the registered repositories over the configuration (see
 [The configuration](#the-configuration)), and so does each landing's
 keep and each control pass; only the keeping pass says the layer's
 lines, each once each way. It says `boomdrive: the cloud drive <id> is
@@ -432,9 +411,29 @@ only where its name changes; `boomdrive: <file>: the registered
 repositories are not read, so nothing is let go: <why>` for each
 `host.toml` that does not read, where its why is not the one last said
 of it; `boomdrive: the registered repositories are read again` once
-every file reads after one did not; and `boomdrive: <file>: the cloud
+every file reads after one did not; `boomdrive: <file>: the cloud
 drive <id> registers <entry>, which is no repository's address, so it is
-passed over` once while that entry stands.
+passed over` once while that entry stands; `boomdrive: the drive <drive>
+takes the cloud drive <id>, which registers its repositories` at the
+first pass where a drive takes that id; `boomdrive: the drive <drive>
+takes the cloud drive <id> no more` at the first where it takes none
+and ties for none; and `boomdrive: the cloud drives <id>, <id> register
+as many of the drive <drive>'s repositories, so it takes none and flume
+host is given nothing: name one as its cloud_id`, each id in order, once
+while those ids tie for the drive, and again once they change and still
+tie. While a `host.toml` does not read, nothing is said of what a drive
+takes, and nothing said of it is forgotten.
+
+While a `host.toml` does not read, or its `registered_repositories` is
+not a table whose every value is a list of strings, or a drive ties,
+the keeping pass gives flume host nothing, no ask at all, so flume host
+keeps what it was last given and no registration is withdrawn for what
+the runner could not read or could not choose; the first pass after,
+where every file reads and no drive ties, gives as a keeping pass does.
+The runner keeps no state of what a drive takes: it reads it from
+`host.toml` again at each pass. It reads and writes no
+`<data>/drive-links.json`, and a file of that name that an earlier
+runner left in its data directory is read by none.
 
 Either form refuses to start, exiting 2 and touching nothing, when
 `HOME` is unset, the configuration cannot be read, git is missing or
@@ -1425,10 +1424,10 @@ launches nothing; the runner tries again after a second, doubling up to
 a minute, and says `boomdrive: flume host does not answer: <why>` once
 and `boomdrive: flume host answers again` once it does.
 
-Each keeping pass, after it links the drives and before it keeps the
-repositories, gives flume host on that socket the repositories that the
-configuration gives each drive with a `cloud_id` or a link, by that
-drive's id, whole in one ask,
+Each keeping pass, after it reads the registered repositories and
+before it keeps the repositories, gives flume host on that socket the
+repositories that the configuration gives each drive with a `cloud_id`
+or that takes a cloud drive, by that drive's id, whole in one ask,
 `{"ask":"repositories","drives":{"<id>":["<owner>/<name>", …]}}`: each
 id once, its repositories in the configuration's order, each once,
 those whose clone is not made among them. A runner that carries no part
@@ -1465,16 +1464,15 @@ ticks for both. A control pass:
   the runner one more after them, `--recipient boomdrive`, where it
   names any, marked `boomdrive:<id>`. Each names its drive,
   `--drive <id>`: the `cloud_id` of the configured drive that keeps its
-  repository, read from the pass's configuration, else its link, made
-  at the launch's turn where it has none and one attached drive matches
-  its name, where an attachment of the host names it, each account's
+  repository, else the cloud drive it takes, both read from the pass's
+  configuration, where an attachment of the host names it, each account's
   `host.toml` in `$XDG_CONFIG_HOME/flume/accounts`, else
   `~/.config/flume/accounts`, read at the launch's turn; else `local`. A
   launch never names a drive in the cloud that its own drive does not
-  name, so a drive with no `cloud_id` and no link keeps its places on
-  the host whatever the host is attached to. Where a drive's `cloud_id`
-  or link is one no attachment names, each of its launches names
-  `local`, the link is kept, and the runner says
+  name, so a drive with no `cloud_id` that takes no cloud drive keeps
+  its places on the host whatever the host is attached to. Where the
+  cloud drive a drive names or takes is one no attachment names, each
+  of its launches names `local`, and the runner says
   `boomdrive: <label>: the drive <drive> names the cloud drive <id>,
   which no attachment of the host names, so each place of it goes to
   the drive local` once while it stands, and again once an attachment

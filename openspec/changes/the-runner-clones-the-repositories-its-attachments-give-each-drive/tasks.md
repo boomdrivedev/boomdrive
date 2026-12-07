@@ -28,7 +28,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 5. The README
 
-- [ ] 5.1 `README.md` says what design Decision 6 lists: in "The configuration", that a drive with no `cloud_id` takes the cloud drive that registers the most of its repositories, none on a tie, never by its name, that a `cloud_id` wins, and where its registered repositories go, its paragraph of the link removed; in "Running on a host", the take's three lines and the give held back, with no paragraph of `drive-links.json` but the words that a file an earlier runner left is read by none. True when `grep -c 'is linked to the cloud drive' README.md` prints `0` and `sluice exec main -- moon run root:format` passes.
+- [x] 5.1 `README.md` says what design Decision 6 lists: in "The configuration", that a drive with no `cloud_id` takes the cloud drive that registers the most of its repositories, none on a tie, never by its name, that a `cloud_id` wins, and where its registered repositories go, its paragraph of the link removed; in "Running on a host", the take's three lines and the give held back, with no paragraph of `drive-links.json` but the words that a file an earlier runner left is read by none. True when `grep -c 'is linked to the cloud drive' README.md` prints `0` and `sluice exec main -- moon run root:format` passes.
 
 ## 6. The change
 
