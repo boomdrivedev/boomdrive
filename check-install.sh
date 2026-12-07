@@ -2,10 +2,14 @@
 # shellcheck disable=SC2016 # the stubs' bodies expand at their run.
 # root:install: the install's scenarios, each run of install.sh on a
 # scratch home whose PATH holds stubs of the programs it runs (uname,
-# curl, sudo, nix, Nix's installer, boomdrive, flume, launchctl and id),
-# each of which writes its arguments to a log. The nix stub gives the
-# uninstall a profile of install-cases/profiles/ for nix profile list,
-# and reads it with the shell's own nix, which fetches nothing. Each
+# curl, sudo, nix, Nix's installer, flume, launchctl and id), each of
+# which writes its arguments to a log. The nix stub gives the install and
+# the uninstall a profile of install-cases/profiles/ for nix profile list,
+# and reads it with the shell's own nix, which fetches nothing:
+# install-cases/profiles/set.json is an earlier release's set beside the
+# person's own ripgrep, none.json the person's ripgrep alone, and
+# release.json the four elements this release's install adds and its
+# git, whose flake the cases move to the install's own version. Each
 # scenario runs under the devenv shell's sh and, where BOOMDRIVE_MAC_SH
 # is set, under macOS's /bin/sh, bash 3.2.57 in POSIX mode
 # (the-gate-reads-each-mac-script-with-macos-bin-sh). Each line is one
@@ -103,7 +107,6 @@ case "$*" in
 *"config show trusted-public-keys") echo "$STUB_KEYS" ;;
 *"profile add"*)
   mkdir -p "$HOME/.nix-profile/bin"
-  cp "$STUB_BOOMDRIVE" "$HOME/.nix-profile/bin/boomdrive"
   cp "$STUB_FLUME" "$HOME/.nix-profile/bin/flume"
   ;;
 *"profile list --json") cat "$STUB_PROFILE" ;;
@@ -111,14 +114,6 @@ case "$*" in
 *getFlake*) printf '%s' "$STUB_REVISION" ;;
 *" eval "*) exec "$STUB_REAL_NIX" "$@" ;;
 esac
-EOF
-cat >"$stubs/boomdrive" <<'EOF'
-#!/bin/sh
-if [ "$1" = --version ]; then
-  echo "boomdrive $STUB_VERSION"
-  exit 0
-fi
-echo "boomdrive $*" >>"$STUB_LOG"
 EOF
 cat >"$stubs/flume" <<'EOF'
 #!/bin/sh
@@ -181,12 +176,11 @@ run() {
   code=0
   # shellcheck disable=SC2086 # $runner is a shell and its flag.
   said=$(env -i HOME="$home" PATH="$bin:$tools" TMPDIR="$case_dir" \
-    STUB_LOG="$log" STUB_BIN="$bin" STUB_NIX="$stubs/nix" STUB_BOOMDRIVE="$stubs/boomdrive" \
+    STUB_LOG="$log" STUB_BIN="$bin" STUB_NIX="$stubs/nix" \
     STUB_FLUME="$stubs/flume" STUB_FLUME_EXIT="${flume_exit:-0}" \
     STUB_INSTALLER="$installer" STUB_SYSTEM="${system:-Darwin}" STUB_MACHINE="${machine:-arm64}" \
     STUB_SUBSTITUTERS="${substituters:-}" STUB_KEYS="${keys:-}" STUB_TEE_EXIT="${tee_exit:-0}" \
-    STUB_VERSION="${installed_version:-$version}" STUB_REAL_NIX="$real_nix" \
-    STUB_PROFILE="$tree/install-cases/profiles/${profile:-set}.json" STUB_REVISION="${revision:-}" \
+    STUB_REAL_NIX="$real_nix" STUB_PROFILE="$profiles/${profile:-set}.json" STUB_REVISION="${revision:-}" \
     STUB_LOADED="${loaded:-}" STUB_BOOTOUT_EXIT="${bootout_exit:-0}" STUB_REMOVE_EXIT="${remove_exit:-0}" \
     $runner "$@" 2>&1 </dev/null) || code=$?
 }
@@ -201,7 +195,14 @@ one_time=a-one-time-code
 attach="--cloud $cloud --code $one_time"
 cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
-add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#boomdrive $flake#crew $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
+add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
+
+# The profiles the nix stub gives: install-cases/profiles/'s, and
+# release.json's set moved to the install's own version.
+profiles=$scratch/profiles
+mkdir -p "$profiles"
+cp "$tree"/install-cases/profiles/*.json "$profiles/"
+sed "s|github:boomdrivedev/boomdrive/v0\.1\.0|$flake|" "$tree/install-cases/profiles/release.json" >"$profiles/release.json"
 
 # The nixpkgs revision that the set's flake in install-cases/profiles/
 # locks, and the labels of setup's agents.
@@ -237,8 +238,11 @@ attached() {
 
 for shell in $shells; do
   script=$tree/install.sh
-  system='' machine='' substituters='' keys='' tee_exit='' installed_version='' flume_exit='' page=''
-  profile='' revision='' loaded='' bootout_exit='' remove_exit=''
+  system='' machine='' substituters='' keys='' tee_exit='' flume_exit='' page=''
+  revision='' loaded='' bootout_exit='' remove_exit=''
+  # The install's cases run with the person's own ripgrep alone in the
+  # profile, unless a case gives another.
+  profile=none
 
   # The command line's refusals, one case of install-cases/usage/ for
   # each kind: A flag that is not the install's, Part of the attach
@@ -246,7 +250,7 @@ for shell in $shells; do
   # first line is the flags, as sh words, and the rest the install's
   # answer, its exit then its words, compared as they are
   # (wrong-input-is-one-table-of-cases-for-each-input).
-  with="nix flume boomdrive launchctl id"
+  with="nix flume launchctl id"
   for case_file in "$tree"/install-cases/usage/*; do
     name=${case_file##*/}
     flags=$(sed -n 1p "$case_file")
@@ -295,46 +299,51 @@ $got"
   fi
   system='' machine=''
 
-  # Scenario: Nix sets up the runner.
+  # Scenario: Nix sets up the set.
   with="nix"
-  mkdir -p "$scratch/$shell/nix-runner/home/.config/boomdrive"
-  ln -s /nix/store/0000000000000000000000000000000-boomdrive-config.toml \
-    "$scratch/$shell/nix-runner/home/.config/boomdrive/config.toml"
+  mkdir -p "$scratch/$shell/nix-set/home/.config/flume"
+  ln -s /nix/store/0000000000000000000000000000000-flume-config.toml \
+    "$scratch/$shell/nix-set/home/.config/flume/config.toml"
   # shellcheck disable=SC2086
-  run nix-runner --yes $attach
+  run nix-set --yes $attach
   if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
     case $said in
-    *"Nix store"*"flume host attach --cloud $cloud $one_time"*"code is not spent"*) pass "$shell: a runner's file that links into the store exits 2, names the attach command alone and installs nothing" ;;
-    *) fail "$shell: a runner's file that links into the store exits 2 without naming the attach command alone: $said" ;;
+    *"Nix store"*"flume host attach --cloud $cloud $one_time"*"code is not spent"*) pass "$shell: flume's file that links into the store exits 2, names the attach command alone and installs nothing" ;;
+    *) fail "$shell: flume's file that links into the store exits 2 without naming the attach command alone: $said" ;;
     esac
   else
-    fail "$shell: a runner's file that links into the store exits $code, or installs something: $said"
+    fail "$shell: flume's file that links into the store exits $code, or installs something: $said"
   fi
 
-  # Scenario: Another runner on the PATH.
-  with="nix boomdrive"
-  installed_version=0.1.0
+  # Scenario: Another release's set in the profile.
+  profile=set
   # shellcheck disable=SC2086
-  run other-runner --yes $attach
-  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
+  run other-release --yes $attach
+  if [ "$code" -eq 2 ] && ! grep -Eq 'profile add|^flume |^(sudo|curl) ' "$log"; then
     case $said in
-    *"boomdrive 0.1.0"*"$version"*"install.sh --uninstall"*) pass "$shell: another runner on the PATH exits 2, naming both versions and install.sh --uninstall, and installs nothing" ;;
-    *) fail "$shell: another runner on the PATH exits 2 without naming both versions and install.sh --uninstall: $said" ;;
+    *"0.1.0"*"$version"*"install.sh --uninstall"*) pass "$shell: another release's set in the profile exits 2, naming both versions and install.sh --uninstall, and installs nothing" ;;
+    *) fail "$shell: another release's set in the profile exits 2 without naming both versions and install.sh --uninstall: $said" ;;
     esac
   else
-    fail "$shell: another runner on the PATH exits $code, or installs something: $said"
+    fail "$shell: another release's set in the profile exits $code, or installs something: $said
+$(cat "$log")"
   fi
-  installed_version=
 
-  # Scenario: This release's runner on the PATH.
-  with="nix boomdrive flume"
+  # Scenario: This release's set in the profile, its flume in the
+  # profile's folder of programs.
+  profile=release
+  with="nix flume"
+  mkdir -p "$scratch/$shell/this-release/home/.nix-profile/bin"
+  cp "$stubs/flume" "$scratch/$shell/this-release/home/.nix-profile/bin/flume"
   # shellcheck disable=SC2086
-  run this-runner $attach
-  if [ "$code" -eq 0 ] && attached && ! grep -q '^nix ' "$log"; then
-    pass "$shell: this release's runner on the PATH adds nothing and runs the attach command"
+  run this-release $attach
+  if [ "$code" -eq 0 ] && attached && ! grep -q 'profile add' "$log"; then
+    pass "$shell: this release's set in the profile adds nothing and runs the attach command"
   else
-    fail "$shell: this release's runner on the PATH exits $code, adds something or does not attach: $said"
+    fail "$shell: this release's set in the profile exits $code, adds something or does not attach: $said
+$(cat "$log")"
   fi
+  profile=none
 
   # Scenario: No Nix, and no answer.
   with=""
@@ -408,12 +417,22 @@ $(cat "$log")"
   run set-added --yes $attach
   if [ "$code" -eq 0 ] && logged "$add" && [ "$(grep -c 'profile add' "$log")" -eq 1 ]; then
     case $said in
-    *"the runner, crew, flume, sluice, herdr with its plugins, and git"*) pass "$shell: the set added is one nix profile add of the runner, crew, flume, sluice, herdr, its plugins and git" ;;
+    *"flume, sluice, herdr with its plugins, and git"*) pass "$shell: the set added is one nix profile add of flume, sluice, herdr, its plugins and git" ;;
     *) fail "$shell: the set added is not named before the install asks: $said" ;;
     esac
   else
-    fail "$shell: the set added exits $code, or is not one nix profile add of the set with crew: $said
+    fail "$shell: the set added exits $code, or is not one nix profile add of the set: $said
 $(cat "$log")"
+  fi
+
+  # Scenario: No runner and no crew.
+  adds=$(printf '%s\n' "$said" | grep 'adds the set')
+  if grep -q 'profile add' "$log" && ! grep 'profile add' "$log" | grep -Eq '#boomdrive |#crew ' &&
+    [ -n "$adds" ] && ! printf '%s\n' "$adds" | grep -Eqi 'runner|crew'; then
+    pass "$shell: the set added names neither the runner nor crew, in its nix profile add or in what it says it adds"
+  else
+    fail "$shell: the set added names the runner or crew: $adds
+$(grep 'profile add' "$log")"
   fi
 
   # Scenario: An attach command.
@@ -441,8 +460,9 @@ $(cat "$log")"
   run install-only --yes
   if [ "$code" -eq 0 ] && logged "$add" && ! grep -q '^flume ' "$log"; then
     case $said in
-    *"boomdrive setup"*) pass "$shell: no attach command adds the set, attaches nothing and names boomdrive setup" ;;
-    *) fail "$shell: no attach command does not name boomdrive setup: $said" ;;
+    *"boomdrive setup"*) fail "$shell: no attach command names boomdrive setup: $said" ;;
+    *"flume host attach"*"github:boomdrivedev/crew"*) pass "$shell: no attach command adds the set, attaches nothing, and names flume host attach and crew's flake" ;;
+    *) fail "$shell: no attach command does not name flume host attach and crew's flake: $said" ;;
     esac
   else
     fail "$shell: no attach command exits $code, or does not add the set, or attaches: $said"
@@ -499,6 +519,10 @@ extra-trusted-public-keys = $key" ] &&
   tee_exit=''
   substituters='' keys=''
 
+  # The uninstall's cases run with an earlier release's set in the
+  # profile, unless a case gives another.
+  profile=''
+
   # Scenario: The uninstall on Linux.
   with="nix launchctl id"
   system=Linux machine=aarch64
@@ -551,6 +575,19 @@ $(cat "$log")"
     fail "$shell: the uninstall beside the person's own packages exits $code, or does not remove the seven elements alone: $said
 $(cat "$log")"
   fi
+
+  # Scenario: This release's set.
+  profile=release
+  run this-release-uninstall --uninstall --yes
+  if [ "$code" -eq 0 ] &&
+    logged "nix --extra-experimental-features nix-command flakes profile remove flume herdr herdr-plugins sluice git" &&
+    [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
+    pass "$shell: the uninstall takes out this release's four elements and git with one nix profile remove"
+  else
+    fail "$shell: the uninstall of this release's set exits $code, or does not remove the five elements alone: $said
+$(cat "$log")"
+  fi
+  profile=''
 
   # Scenario: A git that the install did not add.
   revision=1111111111111111111111111111111111111111

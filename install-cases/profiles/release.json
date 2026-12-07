@@ -1,0 +1,60 @@
+{
+  "elements": {
+    "flume": {
+      "active": true,
+      "attrPath": "packages.aarch64-darwin.flume",
+      "originalUrl": "github:boomdrivedev/boomdrive/v0.1.0",
+      "outputs": null,
+      "priority": 5,
+      "storePaths": [
+        "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-flume-0.41.0"
+      ],
+      "url": "github:boomdrivedev/boomdrive/0f8f2d4c5a3b6e7d9c1a2b3c4d5e6f708192a3b4?narHash=sha256-Q2sG3pWbXxVnYcHk0x1u9e5bq9N6lW7mJm7oQ9uW0nA%3D"
+    },
+    "sluice": {
+      "active": true,
+      "attrPath": "packages.aarch64-darwin.sluice",
+      "originalUrl": "github:boomdrivedev/boomdrive/v0.1.0",
+      "outputs": null,
+      "priority": 5,
+      "storePaths": [
+        "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-sluice-0.20.0"
+      ],
+      "url": "github:boomdrivedev/boomdrive/0f8f2d4c5a3b6e7d9c1a2b3c4d5e6f708192a3b4?narHash=sha256-Q2sG3pWbXxVnYcHk0x1u9e5bq9N6lW7mJm7oQ9uW0nA%3D"
+    },
+    "herdr": {
+      "active": true,
+      "attrPath": "packages.aarch64-darwin.herdr",
+      "originalUrl": "github:boomdrivedev/boomdrive/v0.1.0",
+      "outputs": null,
+      "priority": 5,
+      "storePaths": [
+        "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-herdr-0.6.0"
+      ],
+      "url": "github:boomdrivedev/boomdrive/0f8f2d4c5a3b6e7d9c1a2b3c4d5e6f708192a3b4?narHash=sha256-Q2sG3pWbXxVnYcHk0x1u9e5bq9N6lW7mJm7oQ9uW0nA%3D"
+    },
+    "herdr-plugins": {
+      "active": true,
+      "attrPath": "packages.aarch64-darwin.herdr-plugins",
+      "originalUrl": "github:boomdrivedev/boomdrive/v0.1.0",
+      "outputs": null,
+      "priority": 5,
+      "storePaths": [
+        "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-herdr-plugins"
+      ],
+      "url": "github:boomdrivedev/boomdrive/0f8f2d4c5a3b6e7d9c1a2b3c4d5e6f708192a3b4?narHash=sha256-Q2sG3pWbXxVnYcHk0x1u9e5bq9N6lW7mJm7oQ9uW0nA%3D"
+    },
+    "git": {
+      "active": true,
+      "attrPath": "legacyPackages.aarch64-darwin.git",
+      "originalUrl": "flake:nixpkgs",
+      "outputs": null,
+      "priority": 5,
+      "storePaths": [
+        "/nix/store/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-git-2.52.0"
+      ],
+      "url": "github:NixOS/nixpkgs/9a1c3e5b7d2f4a6c8e0b1d3f5a7c9e1b3d5f7a9c?narHash=sha256-3bH8nS1n0hQyq1o0c3a0yJ5gk2mQ1QeT8bqGzv3s9cE%3D"
+    }
+  },
+  "version": 3
+}
