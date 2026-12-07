@@ -316,7 +316,7 @@ $got"
   fi
 
   # Scenario: Another release's set in the profile.
-  profile=set
+  profile='set'
   # shellcheck disable=SC2086
   run other-release --yes $attach
   if [ "$code" -eq 2 ] && ! grep -Eq 'profile add|^flume |^(sudo|curl) ' "$log"; then
