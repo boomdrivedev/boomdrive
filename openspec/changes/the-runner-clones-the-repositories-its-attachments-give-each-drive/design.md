@@ -136,6 +136,14 @@ This makes the invariant's "says which repository and why in its status" true fo
 
 "The configuration" gains a paragraph after the local layer's: the registered repositories, where the runner reads them, where each goes, the drive of the attachments' own and its name, that nothing is written, and that the managed layer's `pin` holds none. "Running on a host" names their lines and the status's `not_cloned`. "Carrying the control plane's work" says the give holds the configuration's repositories alone.
 
+### 10. hyper in the lock as a client's is no server
+
+`tests/no_listener.rs` holds the runner to `no-connection-comes-in-to-a-host` by its sources and by the workspace's `Cargo.lock`, and it refused `hyper` wherever the lock held it. Since flume v0.46.0, the runner's pin of weir gives `weir-attach`, which makes its four calls to the cloud with `reqwest`, and `reqwest` builds on `hyper` and `hyper-util` as an HTTP client: cargo enables their `client` and `http1` features and not `server`. So the lock holds `hyper`, and `main` fails the test with no server in the runner.
+
+The test refuses each server crate as before, and refuses `hyper` and `hyper-util` only where a package of the lock that depends on them is not one of the HTTP clients that build on them, `reqwest`, `hyper-rustls` and `hyper-util`. A crate of the workspace that takes `hyper` itself, or a server framework, still fails it, and a server needs a listening socket, which the sources' check refuses. The running spec's "the crate depends on no HTTP or WebSocket server" stands as written.
+
+The test could instead read cargo's resolved features with `cargo metadata` and refuse `hyper`'s `server`. That is exact, but it runs cargo inside a test and reads the whole graph each run. Moving weir's pin, or a weir without `reqwest`, is not this change's: no task moves the pin of weir.
+
 ## Risks / Trade-offs
 
 - [A `host.toml` that stays broken holds back every let go on the host] → The line names the file and why, once while it stands. A broken `host.toml` also keeps every launch of its drives on `local`, so a person mends it soon.

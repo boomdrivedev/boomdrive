@@ -37,7 +37,7 @@ The accepted invariant `a-connected-host-clones-each-repository-registered-to-it
 - `crates/boomdrive/src/pass.rs`, `crates/boomdrive/src/code_workspace.rs`, `crates/boomdrive/src/carry.rs`: a registered layer not read holds back; a workspace lists each kept repository; a launch's drive is found among them.
 - `crates/boomdrive/src/forge_token.rs`: the served repositories hold the registered ones.
 - `crates/boomdrive/src/status.rs`: `not_cloned`.
-- `crates/boomdrive/tests/`: `registered.rs`, new; `status.rs`, `forge_tokens.rs`, `cloud_drives.rs`.
+- `crates/boomdrive/tests/`: `registered.rs`, new; `status.rs`, `forge_tokens.rs`, `cloud_drives.rs`; `no_listener.rs`, which reads `hyper` in the lock as a client's.
 - `README.md`.
 - No configuration key, no protocol message, no field of `report.json` and no dependency is added. The pin of weir stays: its attachment reader already gives each tool's own key.
 - Hosts: a host whose `host.toml` holds registered repositories clones each at its next keeping pass. A host's flume writes the table from the flume release that carries flume's `registered-repositories` spec; until it runs that release, the runner reads no table and keeps what it kept.
@@ -62,6 +62,7 @@ crates/boomdrive/tests/status.rs
 crates/boomdrive/tests/forge_tokens.rs
 crates/boomdrive/tests/cloud_drives.rs
 crates/boomdrive/tests/fakes/mod.rs
+crates/boomdrive/tests/no_listener.rs
 README.md
 openspec/specs/registered-repositories/spec.md
 openspec/specs/running/spec.md
