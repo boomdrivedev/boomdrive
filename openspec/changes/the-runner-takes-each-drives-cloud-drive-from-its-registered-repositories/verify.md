@@ -4,7 +4,7 @@ The change at `693233fa` on `change/the-runner-clones-the-repositories-its-attac
 
 ## Outcome
 
-**The whole checks pass and the work holds.** `check-static` and `check-fast` pass every task. OpenSpec's checks pass. The work meets every requirement and scenario of the change's four delta specs, and each scenario's test passes. The change is archived by `openspec archive the-runner-clones-the-repositories-its-attachments-give-each-drive --yes` on the first local date after 2026-12-07, because on 2026-12-07 the archive's name is already in use (see "The archive's name").
+**Archived.** The whole checks pass: `check-static` and `check-fast` pass every task. OpenSpec's checks pass. The work meets every requirement and scenario of the change's four delta specs, and each scenario's test passes. The change is `the-runner-takes-each-drives-cloud-drive-from-its-registered-repositories`, and `openspec archive the-runner-takes-each-drives-cloud-drive-from-its-registered-repositories --yes` archives it (see "The change's name").
 
 ## The whole checks
 
@@ -36,13 +36,13 @@ The whole checks ran once, as the repository's instructions name them, through s
 
 ## OpenSpec
 
-- `devenv shell -- openspec instructions apply --change the-runner-clones-the-repositories-its-attachments-give-each-drive --json`: state `all_done`, 11 of 11 tasks complete.
-- `devenv shell -- openspec validate the-runner-clones-the-repositories-its-attachments-give-each-drive --strict`: `Change 'the-runner-clones-the-repositories-its-attachments-give-each-drive' is valid`.
+- `devenv shell -- openspec instructions apply --change the-runner-takes-each-drives-cloud-drive-from-its-registered-repositories --json`: state `all_done`, 11 of 11 tasks complete.
+- `devenv shell -- openspec validate the-runner-takes-each-drives-cloud-drive-from-its-registered-repositories --strict`: `Change 'the-runner-takes-each-drives-cloud-drive-from-its-registered-repositories' is valid`.
 - `root:changes` in the whole checks: the change archives into a scratch copy of the specs, and each spec it writes passes the strict check.
 
-### The archive's name
+### The change's name
 
-OpenSpec 1.14.3 names the archive `<the local date>-<the change>` (`formatLocalDate()` in its `core/archive.js`). Before it changes any spec, it refuses a name that is already in use, with `Archive '<name>' already exists.`. `openspec/changes/archive/2026-12-07-the-runner-clones-the-repositories-its-attachments-give-each-drive/` already holds this change's earlier part (`306b052b`). The whole checks ended at 18:33 on 2026-12-07, local time, so an archive that day refuses. The verify waits for the local date to change, and then runs the archive. Its name is then `2026-12-08-the-runner-clones-the-repositories-its-attachments-give-each-drive`. It does not change the clock or the time zone that OpenSpec reads, and it does not move the change by hand. `root:changes` does not find this collision, because it archives into a scratch copy that holds no earlier archive.
+OpenSpec 1.14.3 names the archive `<the local date>-<the change>` (`formatLocalDate()` in its `core/archive.js`). Before it changes any spec, it refuses a name that is already in use, with `Archive '<name>' already exists.`. `openspec/changes/archive/2026-12-07-the-runner-clones-the-repositories-its-attachments-give-each-drive/` holds the earlier part of this work (`306b052b`). So this amendment, at the planner's word, has a name of its own that says what it builds: `the-runner-takes-each-drives-cloud-drive-from-its-registered-repositories`, the subject of the commit that proposed it (`b147dbbb`). No file of the change named the change but this report. The branch keeps its name, `change/the-runner-clones-the-repositories-its-attachments-give-each-drive`. `root:changes` does not find a collision of archive names, because it archives into a scratch copy that holds no earlier archive.
 
 ## The work against the specs
 
