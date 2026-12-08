@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 17,
+  "branch": "bolt/the-quick-start-takes-repositories-from-the-drive",
+  "head": "3501a20588548ba0c928df427814dce2011e3765",
+  "from": {
+    "agent": "chore/the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive",
+    "worktree": "chore/the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-08T17:46:04Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "0859bf05e13fa9696e901373cbf1a57834812390",
+    "on": "d787f7a4d887d085b0934c940f962fc85c1d3e1a",
+    "submissions": [
+      17
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e49282dbe810b8395ea9791e38ed5428f28229b0",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 81000
+}

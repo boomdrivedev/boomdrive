@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "17:landed", "readers": ["chore/the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive"], "message": "[sluice] #17 landed on bolt/the-quick-start-takes-repositories-from-the-drive as e49282d.", "recorded_at": "2026-12-08T17:47:48Z", "expires_at": "2026-12-15T17:47:48Z"}
+{"format": "weir-handover/1", "key": "17:landed", "reader": "chore/the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive", "by": "inbox", "at": "2026-12-08T17:48:50Z"}
+{"format": "weir-confirmation/1", "key": "17:landed", "reader": "chore/the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive", "at": "2026-12-08T17:49:06Z"}
+{"format": "weir-known/1", "reader": "chore/the-quick-start-says-a-connected-mac-takes-its-repositories-from-the-drive", "known_at": "2026-12-08T17:49:06Z"}
