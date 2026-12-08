@@ -50,11 +50,12 @@ pub enum Act {
     Name(String),
 }
 
-/// Each drive of `config`, in the file's order, with its workspace's file
-/// at the repository root and its folders: each of its repositories by
-/// the path of its view from the root, `<owner>/<name>` as the file
-/// writes it, where `config::view_path` puts it. A drive keeping none has
-/// no folders.
+/// Each drive of `config`, in the file's order, then each of the
+/// attachments' own, with its workspace's file at the repository root and
+/// its folders: each repository it keeps, its own then those registered
+/// to it, by the path of its view from the root, `<owner>/<name>` as the
+/// file or `host.toml` writes it, where `config::view_path` puts it. A
+/// drive keeping none has no folders.
 pub fn wanted(config: &Config) -> Vec<Wanted> {
     config
         .drives()
@@ -62,8 +63,7 @@ pub fn wanted(config: &Config) -> Vec<Wanted> {
             drive: drive.name.clone(),
             file: file(config, &drive.name),
             folders: drive
-                .repositories
-                .iter()
+                .kept()
                 .map(|address| format!("{}/{}", address.owner(), address.name()))
                 .collect(),
         })
@@ -265,6 +265,42 @@ mod tests {
                     drive: "work".to_string(),
                     file: PathBuf::from("/h/Code/work.code-workspace"),
                     folders: folders(&["agentplot/sluice"]),
+                },
+            ]
+        );
+    }
+
+    /// A drive's registered repositories follow its own, and a drive of
+    /// the attachments' own has its workspace after the configuration's.
+    #[test]
+    fn a_drives_registered_repositories_follow_its_own() {
+        let mut config = config(
+            "repository_root = \"/h/Code\"\n\
+             [accounts.own.drives.home]\n\
+             repositories = [\"example/crew\"]\n",
+        );
+        config.accounts[0].drives[0].registered =
+            vec![crate::config::Address::parse("agentplot/flume").unwrap()];
+        config.attached_drives = vec![crate::config::Drive {
+            name: "fubar".to_string(),
+            repositories: vec![],
+            cloud_id: Some("drv-b".to_string()),
+            registered: vec![crate::config::Address::parse("example/openmob").unwrap()],
+            registered_cloud_id: None,
+            tied: Vec::new(),
+        }];
+        assert_eq!(
+            wanted(&config),
+            [
+                Wanted {
+                    drive: "home".to_string(),
+                    file: PathBuf::from("/h/Code/home.code-workspace"),
+                    folders: folders(&["example/crew", "agentplot/flume"]),
+                },
+                Wanted {
+                    drive: "fubar".to_string(),
+                    file: PathBuf::from("/h/Code/fubar.code-workspace"),
+                    folders: folders(&["example/openmob"]),
                 },
             ]
         );

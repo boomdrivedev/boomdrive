@@ -152,11 +152,22 @@ pub fn drives_in(folder: &Path) -> Vec<String> {
     named_in(folder).into_iter().map(|named| named.id).collect()
 }
 
-/// Each drive that the `host.toml` of an account under `folder` names
-/// where `weir_attach` reads it, in one walk of the folder, the accounts in
-/// order of their folder's name: each id once, sorted, with each name the
-/// files give it, each once, in the order the files give them.
-pub fn named_in(folder: &Path) -> Vec<Named> {
+/// One account's `host.toml`, as a walk of the accounts folder read it:
+/// the file, and its attachment, or the words of why it does not read.
+#[derive(Debug)]
+pub struct AccountFile {
+    /// The file, `<accounts>/<account>/host.toml`.
+    pub file: PathBuf,
+    /// Its attachment as `weir_attach` reads it, or why it does not read,
+    /// in words that do not name the file.
+    pub read: Result<weir_attach::Attachment, String>,
+}
+
+/// Each `<account>/host.toml` under `folder` that is there, in one walk of
+/// the folder, in order of its account folder's name, each with its
+/// attachment or why it does not read. No folder, a folder that cannot be
+/// read and a file that is gone by its read give none.
+pub fn attachments_in(folder: &Path) -> Vec<AccountFile> {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return Vec::new();
     };
@@ -166,10 +177,49 @@ pub fn named_in(folder: &Path) -> Vec<Named> {
         .filter(|path| path.exists())
         .collect();
     files.sort();
+    files
+        .into_iter()
+        .filter_map(|file| match weir_attach::read_attachment(&file) {
+            Ok(Some(attachment)) => Some(AccountFile {
+                file,
+                read: Ok(attachment),
+            }),
+            Ok(None) => None,
+            Err(error) => Some(AccountFile {
+                file,
+                read: Err(unread(&error)),
+            }),
+        })
+        .collect()
+}
+
+/// Why a `host.toml` does not read, in words that do not name the file:
+/// each of weir's refusals, its key first where it names one, or the
+/// error of its read.
+fn unread(error: &weir_attach::AttachmentError) -> String {
+    match error {
+        weir_attach::AttachmentError::Io { error, .. } => format!("it cannot be read: {error}"),
+        weir_attach::AttachmentError::Refused { refusals, .. } => refusals
+            .iter()
+            .map(|refusal| match refusal.key.as_str() {
+                "" => refusal.reason.clone(),
+                key => format!("`{key}` {}", refusal.reason),
+            })
+            .collect::<Vec<_>>()
+            .join("; "),
+        other => other.to_string(),
+    }
+}
+
+/// Each drive that the `host.toml` of an account under `folder` names
+/// where `weir_attach` reads it, in one walk of the folder, the accounts in
+/// order of their folder's name: each id once, sorted, with each name the
+/// files give it, each once, in the order the files give them.
+pub fn named_in(folder: &Path) -> Vec<Named> {
     let mut drives: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for drive in files
-        .iter()
-        .filter_map(|path| weir_attach::read_attachment(path).ok().flatten())
+    for drive in attachments_in(folder)
+        .into_iter()
+        .filter_map(|account| account.read.ok())
         .flat_map(|attachment| attachment.drives)
     {
         let names = drives.entry(drive.id).or_default();
@@ -250,6 +300,47 @@ impl Unattached {
 /// reads.
 #[cfg(test)]
 pub(crate) fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
+    attach_with(accounts, account, drives, toml::Table::new());
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach_named`] writes
+/// it, whose `registered_repositories` gives each drive id of
+/// `registered` its array of addresses, as flume host writes the table:
+/// the attachments a unit of the registered repositories reads.
+#[cfg(test)]
+pub(crate) fn attach_registered(
+    accounts: &Path,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    registered: &[(&str, &[&str])],
+) {
+    let table: toml::Table = registered
+        .iter()
+        .map(|(id, addresses)| {
+            let addresses = addresses
+                .iter()
+                .map(|address| toml::Value::from(*address))
+                .collect();
+            ((*id).to_string(), toml::Value::Array(addresses))
+        })
+        .collect();
+    let mut tools = toml::Table::new();
+    tools.insert(
+        "registered_repositories".to_string(),
+        toml::Value::Table(table),
+    );
+    attach_with(accounts, account, drives, tools);
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach_named`] writes
+/// it, holding `tools` beside weir's keys.
+#[cfg(test)]
+pub(crate) fn attach_with(
+    accounts: &Path,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    tools: toml::Table,
+) {
     let folder = accounts.join(account);
     std::fs::create_dir_all(&folder).unwrap();
     let attachment = weir_attach::Attachment {
@@ -263,7 +354,7 @@ pub(crate) fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Opti
                 name: name.map(str::to_string),
             })
             .collect(),
-        tools: toml::Table::new(),
+        tools,
     };
     weir_attach::write_attachment(&folder.join(FILE), &attachment).unwrap();
 }
@@ -423,6 +514,32 @@ mod tests {
         let attachments = Attachments::At(dir.path().to_path_buf());
         assert_eq!(attachments.drives(), ["drv-a"]);
         assert_eq!(attachments.target(cloud("home", "drv-a")).id(), "drv-a");
+    }
+
+    /// The walk gives each account's file in order of its folder's name,
+    /// with its attachment or why it does not read, naming no file in the
+    /// words; a folder with no `host.toml` gives none.
+    #[test]
+    fn each_file_with_its_attachment_or_why() {
+        let dir = tempfile::tempdir().unwrap();
+        attach(dir.path(), "acct-2", &["drv-b"]);
+        fs::create_dir_all(dir.path().join("acct-1")).unwrap();
+        fs::write(dir.path().join("acct-1").join(FILE), "not = [toml").unwrap();
+        fs::create_dir_all(dir.path().join("acct-3")).unwrap();
+        let read = attachments_in(dir.path());
+        let files: Vec<&Path> = read.iter().map(|account| account.file.as_path()).collect();
+        assert_eq!(
+            files,
+            [
+                dir.path().join("acct-1").join(FILE),
+                dir.path().join("acct-2").join(FILE)
+            ]
+        );
+        let why = read[0].read.as_ref().unwrap_err();
+        assert!(why.contains("is not TOML"), "{why}");
+        assert!(!why.contains("acct-1"), "{why}");
+        assert_eq!(read[1].read.as_ref().unwrap().drives[0].id, "drv-b");
+        assert!(attachments_in(&dir.path().join("none")).is_empty());
     }
 
     /// An attachment made while the runner runs: each read finds the files

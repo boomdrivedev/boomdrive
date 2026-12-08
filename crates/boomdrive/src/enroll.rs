@@ -350,6 +350,9 @@ fn with_drive(
             .filter_map(|repository| Address::parse(repository).ok())
             .collect(),
         cloud_id: None,
+        registered: Vec::new(),
+        registered_cloud_id: None,
+        tied: Vec::new(),
     };
     match accounts
         .iter_mut()
