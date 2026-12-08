@@ -11,8 +11,10 @@ The site's rules are claims in Boom, as the rest of the repository's are.
 and a new rule is proposed to Boom as a claim, never written as a file. The
 claims that bind the site's work:
 
-- Nothing commercial goes here: pricing, revenue and product plans live in the
-  private strategy repository. Products appear on the site only as a waitlist
+- Nothing commercial goes here: revenue and product plans live in the private
+  strategy repository, and Boomdrive's plans and their prices in the app. A
+  product appears on the site only as a waitlist or as links to its app's
+  pricing and sign-up, and the site holds no price, plan or limit
   (`the-site-shows-a-product-only-as-a-waitlist`).
 - No client is named, and no measurement or example comes from client work.
   Measurements read our own repositories only (`the-site-names-no-client-and-measures-only-our-own-work`).
