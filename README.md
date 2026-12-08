@@ -760,6 +760,23 @@ services.boom.enable = true;
 services.boom.plugin = null;    # a host whose Claude Code loads boom's plugin its own way
 ```
 
+With boom's switch on, the set names `BOOM_DRIVE` in
+`services.flume.settings.agents.drive_variables`, Flume's `[agents]`
+table for every agent on the host, so Flume sets it to the place's drive
+at each agent's start, and each agent Flume starts, and boom's plugin's
+hooks in it, reads and writes boom's records of its place's drive,
+`local` for a place of `local`
+(`flumes-agents-take-booms-drive-variable-where-boom-is-on`). A host's
+own list replaces the set's whole, `[ ]` giving none, and every other
+key of its `agents` stays beside it. Flume refuses each stage of an
+account whose `env` gives `BOOM_DRIVE`, naming the variable, the
+account and the layer: drop it from the account's `env`, or give the
+host's own list:
+
+```nix
+services.flume.settings.agents.drive_variables = [ ];    # a host whose agents get no drive variable
+```
+
 Each tool's module puts its tool in the system profile, the set's unless
 the host gives its own. A host that installs its own Flume, sluice and
 timber says so in each tool's `package`, `services.flume.package`,
