@@ -1458,10 +1458,10 @@ ticks for both. A control pass:
   it, the leases the runner holds, and each drive of the configuration
   with the drive that its launches go to, a drive none of whose clones
   is made among them: read as a launch reads it, below, over the
-  attachments read once at the pull, a cloud drive's id or `local`. The
-  hello says no line of a `cloud_id` that no attachment names, which a
-  launch alone says, and a link it makes says its line once, as every
-  link does;
+  attachments read once at the pull, a cloud drive's id or `local`: the
+  drive's `cloud_id`, else the cloud drive it takes. The hello says no
+  line of a `cloud_id` that no attachment names, which a launch alone
+  says;
 - takes each launch offered under a lease, for a repository the runner
   keeps, and none in one it drains but a launch found by its mark, once
   each launch it comes after has landed and while its stream has room
