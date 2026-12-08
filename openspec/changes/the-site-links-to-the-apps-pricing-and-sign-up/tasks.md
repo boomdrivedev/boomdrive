@@ -9,7 +9,7 @@
 
 ## 2. The site holds no price of Boomdrive's
 
-- [ ] 2.1 `site/check-site.sh` gains the three scenarios of "The site holds no price of Boomdrive's", each saying its line where it holds: `dist` holds no page under `pricing/`, `sign-up/`, `signup/` or `auth/`; each link whose text is `Pricing` or `Sign up` starts with `https://app.boomdrive.dev/`; and no page holds `stripe.com` (design.md, decision 4). Verify with `devenv shell -- treefmt --ci site/check-site.sh`, which changes nothing, and `sluice exec main -- moon run site:test`, which exits 0 and prints each of the three scenarios' lines.
+- [x] 2.1 `site/check-site.sh` gains the three scenarios of "The site holds no price of Boomdrive's", each saying its line where it holds: `dist` holds no page under `pricing/`, `sign-up/`, `signup/` or `auth/`; each link whose text is `Pricing` or `Sign up` starts with `https://app.boomdrive.dev/`; and no page holds `stripe.com` (design.md, decision 4). Verify with `devenv shell -- treefmt --ci site/check-site.sh`, which changes nothing, and `sluice exec main -- moon run site:test`, which exits 0 and prints each of the three scenarios' lines.
 
 ## 3. The site's design and working rules
 

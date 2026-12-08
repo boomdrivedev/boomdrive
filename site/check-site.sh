@@ -208,7 +208,10 @@ bun -e "$kind" || status=1
 # the file the build publishes for crew's setup skill, and the listing of
 # src and public; and every page's masthead's links to the app's pricing
 # and sign-up, with the call's rules in the built stylesheet
-# (each-products-site-holds-no-price-and-the-cloud-serves-its-pricing).
+# (each-products-site-holds-no-price-and-the-cloud-serves-its-pricing);
+# and the listing of dist and every page, for no pricing or sign-up of the
+# site's own and no link to Stripe (the-site-shows-a-product-only-as-a-waitlist,
+# no-public-repository-holds-a-price).
 # It reads no word of the skill, only its size, and no page's Markdown
 # (no-task-reads-markdown).
 quick_start=$(
@@ -483,6 +486,31 @@ scenario(`no rule of the call, ${calls.length} in the built stylesheet, sets a t
       if (/^(transition|animation)(-|$)/.test(d.property)) fail(`the call's rule ${r.selector} sets ${d.property}:${d.value}`);
     }
   }
+});
+
+// The site holds no price of Boomdrive's: the plans, their prices and their
+// limits are the app's alone, and the site serves no pricing page and no
+// sign-up page of its own (the-site-shows-a-product-only-as-a-waitlist,
+// no-public-repository-holds-a-price).
+const own = ["pricing", "sign-up", "signup", "auth"];
+scenario(`dist holds no page under ${own.map((dir) => `${dir}/`).join(", ")}`, () => {
+  const served = files("dist").filter((path) => own.includes(path.split("/")[0].replace(/\.html$/, "")));
+  if (served.length > 0) fail(`dist serves a pricing or sign-up page of the site's own: ${served.join(", ")}`);
+});
+
+const app = "https://app.boomdrive.dev/";
+const named = pages.flatMap((path) =>
+  anchors(readFileSync(join("dist", path), "utf8"))
+    .filter((a) => a.text === "Pricing" || a.text === "Sign up")
+    .map((a) => ({ path, ...a })),
+);
+scenario(`each of the ${named.length} links whose text is Pricing or Sign up, on ${pages.length} pages, starts with ${app}`, () => {
+  if (named.length === 0) fail("no page links Pricing or Sign up");
+  for (const a of named) if (!a.href.startsWith(app)) fail(`${a.path} links ${a.text} to ${a.href}, not under ${app}`);
+});
+
+scenario(`none of the ${pages.length} pages links or names an address at stripe.com`, () => {
+  for (const path of pages) if (/stripe\.com/i.test(readFileSync(join("dist", path), "utf8"))) fail(`${path} links or names stripe.com`);
 });
 
 process.exit(failed ? 1 : 0);
