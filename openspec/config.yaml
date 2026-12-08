@@ -43,6 +43,11 @@ context: |
   Each tool is turned on by a switch of its own, which the set's turns
   on, so a host without the set's switch takes the ones it wants, with
   their herdr plugins (each-tool-of-the-set-has-a-switch-of-its-own);
+  where a host turns boom on, the modules give Flume's agents
+  BOOM_DRIVE in services.flume.settings.agents.drive_variables, so each
+  agent reads and writes boom's records of its place's drive, a host's
+  own list winning whole
+  (flumes-agents-take-booms-drive-variable-where-boom-is-on);
   with the set's switch they install herdr, Rex, Ghostty, worktrunk,
   timber, millpond, whose inboxes the service manager ticks once a
   minute (the-service-manager-ticks-millpond), and the set's own

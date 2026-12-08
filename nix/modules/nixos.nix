@@ -15,7 +15,10 @@
 # names the tool's own; collector.nix turns Flume's and sluice's
 # telemetry on to the collector the host names for its Claude Code
 # sessions, with the set's switch on
-# (the-module-gives-each-tool-the-settings-the-set-knows). The
+# (the-module-gives-each-tool-the-settings-the-set-knows), and
+# drive-variables.nix gives Flume's agents boom's drive variable,
+# `BOOM_DRIVE`, where boom is on, with the set's switch or without
+# (flumes-agents-take-booms-drive-variable-where-boom-is-on). The
 # set's user's activation links millpond's host configuration where
 # millpond is turned on, links the herdr plugins apps.nix lists with
 # herdr's own command where herdr is turned on, and runs activate.sh's
@@ -122,6 +125,7 @@ in
       platform = "nixos";
     })
     ./collector.nix
+    ./drive-variables.nix
     claudeCode.module
     (caches.module {
       inherit home;

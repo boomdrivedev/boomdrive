@@ -48,6 +48,7 @@ let
         "claude-code"
         "sessions"
         "collector"
+        "drive-variables"
         "caches"
         "interval"
         "boot"
