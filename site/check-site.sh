@@ -1,7 +1,8 @@
 #!/bin/sh
 # site:test, the site's tests: the built site's links, the workflow
-# pages, the content kind, the quick start and site-stop. It runs in
-# site/, once site:build has built dist.
+# pages, the content kind, the quick start, the masthead's links to the
+# app's pricing and sign-up, and site-stop. It runs in site/, once
+# site:build has built dist.
 set -eu
 
 status=0
@@ -205,8 +206,11 @@ bun -e "$kind" || status=1
 # The quick start (the-quick-start-is-one-line-a-person-gives-their-agent):
 # the built page /start/ and every page's masthead, the built stylesheet,
 # the file the build publishes for crew's setup skill, and the listing of
-# src and public. It reads no word of the skill, only its size, and no
-# page's Markdown (no-task-reads-markdown).
+# src and public; and every page's masthead's links to the app's pricing
+# and sign-up, with the call's rules in the built stylesheet
+# (each-products-site-holds-no-price-and-the-cloud-serves-its-pricing).
+# It reads no word of the skill, only its size, and no page's Markdown
+# (no-task-reads-markdown).
 quick_start=$(
   cat <<'CHECK'
 import { parse } from "yaml";
@@ -358,6 +362,127 @@ scenario("the line's block carries no style and takes its colours from the page'
 scenario("the line's block wraps its line and breaks a word where it must", () => {
   if (!/(?:^|;)white-space:pre-wrap(?:;|$)/.test(rule)) fail(`the line's block does not wrap its line: ${rule}`);
   if (!/(?:^|;)overflow-wrap:anywhere(?:;|$)/.test(rule)) fail(`the line's block does not break a word where it must: ${rule}`);
+});
+
+// The masthead's links to the app: Pricing ends the sections, and Sign up
+// is the row's one call and the menu's last entry, each at the app's
+// address (each-products-site-holds-no-price-and-the-cloud-serves-its-pricing).
+const pricing = "https://app.boomdrive.dev/pricing";
+const signUp = "https://app.boomdrive.dev/auth/sign-in?product=boomdrive";
+// Each link of a page: its attributes, its address as written, and its text
+// with its tags and spaces folded.
+const anchors = (html: string) =>
+  [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/g)].map((m) => ({
+    attrs: m[1],
+    href: m[1].match(/\bhref="([^"]*)"/)?.[1] ?? "",
+    text: m[2].replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(),
+  }));
+const holds = (html: string, href: string, text: string) => anchors(html).some((a) => a.href === escape(href) && a.text === text);
+// The masthead's parts of a page: its sections, the row between the
+// sections and the repository's mark, and the menu's list.
+const masthead = (html: string) => {
+  const header = html.match(/<header class="topbar">([\s\S]*?)<\/header>/)?.[1] ?? "";
+  return {
+    sections: header.match(/<nav class="sections"[^>]*>([\s\S]*?)<\/nav>/)?.[1],
+    call: header.match(/<nav class="sections"[^>]*>[\s\S]*?<\/nav>([\s\S]*?)<a class="repo"/)?.[1],
+    menu: header.match(/<details class="menu"[^>]*>[\s\S]*?<nav[^>]*>([\s\S]*?)<\/nav>[\s\S]*?<\/details>/)?.[1],
+  };
+};
+
+// Every page's masthead.
+scenario(`every page's masthead's sections link Pricing at ${pricing}, never as the page a reader is on, and its row links Sign up at ${signUp} after them, ${pages.length} pages`, () => {
+  for (const path of pages) {
+    const { sections, call } = masthead(readFileSync(join("dist", path), "utf8"));
+    if (sections === undefined) {
+      fail(`${path} has no masthead's sections`);
+      continue;
+    }
+    const priced = anchors(sections).filter((a) => a.href === escape(pricing) && a.text === "Pricing");
+    if (priced.length === 0) fail(`${path}'s masthead's sections link no Pricing at ${pricing}`);
+    if (priced.some((a) => /\baria-current=/.test(a.attrs))) fail(`${path}'s masthead marks Pricing as the page a reader is on`);
+    if (call === undefined || !holds(call, signUp, "Sign up")) fail(`${path}'s masthead's row links no Sign up at ${signUp} after its sections`);
+  }
+});
+
+// At a phone's width, with scripts off: the menu is a details element,
+// which opens with no script.
+scenario(`every page's menu, a details element, holds Pricing at ${pricing} and Sign up at ${signUp}, ${pages.length} pages`, () => {
+  for (const path of pages) {
+    const { menu } = masthead(readFileSync(join("dist", path), "utf8"));
+    if (menu === undefined) {
+      fail(`${path}'s masthead has no menu, a details element holding a nav`);
+      continue;
+    }
+    if (!holds(menu, pricing, "Pricing")) fail(`${path}'s menu holds no Pricing at ${pricing}`);
+    if (!holds(menu, signUp, "Sign up")) fail(`${path}'s menu holds no Sign up at ${signUp}`);
+  }
+});
+
+// The built stylesheet's rules, each with the at-rules it sits in, its
+// selector and its declarations.
+type Rule = { at: string[]; selector: string; body: string };
+const rules = (text: string): Rule[] => {
+  const out: Rule[] = [];
+  const at: string[] = [];
+  let head = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (c === "{") {
+      if (head.trim().startsWith("@")) at.push(head.trim());
+      else {
+        const end = text.indexOf("}", i);
+        out.push({ at: [...at], selector: head.trim(), body: text.slice(i + 1, end) });
+        i = end;
+      }
+      head = "";
+    } else if (c === "}") {
+      at.pop();
+      head = "";
+    } else if (c === ";") head = "";
+    else head += c;
+  }
+  return out;
+};
+const declarations = (body: string) =>
+  body.split(";").flatMap((one) => {
+    const colon = one.indexOf(":");
+    return colon < 0 ? [] : [{ property: one.slice(0, colon).trim(), value: one.slice(colon + 1).trim() }];
+  });
+const sheet = rules(css);
+const calls = sheet.filter((r) => r.selector.split(",").some((one) => /\.sign-up(?![\w-])/.test(one)));
+
+// The call in light and dark: the call's rules that set a colour take
+// --accent-text, the row's own among them, and the stylesheet sets
+// --accent-text for :root, the dark theme and the default, for the light
+// theme set on <html>, and for the reader's light setting.
+scenario("the call's rule takes its colour from --accent-text, which the stylesheet sets for :root, :root[data-theme=\"light\"] and the reader's light setting", () => {
+  const row = calls.find((r) => r.at.length === 0 && r.selector === ".row>.sign-up");
+  if (!row) return fail("the built stylesheet gives the row's call, .row>.sign-up, no rule");
+  if (!declarations(row.body).some((d) => d.property === "color" && d.value === "var(--accent-text)")) {
+    fail(`the row's call takes no colour from --accent-text: ${row.body}`);
+  }
+  for (const r of calls) {
+    for (const d of declarations(r.body)) {
+      if (d.property === "color" && d.value !== "var(--accent-text)") fail(`the call's rule ${r.selector} takes its colour from ${d.value}, not --accent-text`);
+    }
+  }
+  const sets = (selector: RegExp, at: (at: string[]) => boolean) =>
+    sheet.some((r) => selector.test(r.selector) && at(r.at) && declarations(r.body).some((d) => d.property === "--accent-text"));
+  if (!sets(/^:root$/, (at) => at.length === 0)) fail("the built stylesheet sets no --accent-text for :root");
+  if (!sets(/^:root\[data-theme=("?)light\1\]$/, (at) => at.length === 0)) fail(`the built stylesheet sets no --accent-text for :root[data-theme="light"]`);
+  if (!sets(/^:root:not\(\[data-theme\]\)$/, (at) => at.length === 1 && /^@media ?\(prefers-color-scheme: ?light\)$/.test(at[0]))) {
+    fail("the built stylesheet sets no --accent-text for the reader's light setting");
+  }
+});
+
+// The call holds still, for every reader, reduced motion or not.
+scenario(`no rule of the call, ${calls.length} in the built stylesheet, sets a transition or an animation`, () => {
+  if (calls.length === 0) return fail("the built stylesheet gives the call no rule");
+  for (const r of calls) {
+    for (const d of declarations(r.body)) {
+      if (/^(transition|animation)(-|$)/.test(d.property)) fail(`the call's rule ${r.selector} sets ${d.property}:${d.value}`);
+    }
+  }
 });
 
 process.exit(failed ? 1 : 0);

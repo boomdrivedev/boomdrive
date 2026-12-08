@@ -155,14 +155,14 @@ code {
 }
 /* The masthead's one call, Sign up, in the accent's lighter tone as the
    primary call is, and held still: no transition and no animation. */
-.row > .call {
+.row > .sign-up {
   font-size: 0.9375rem;
   font-weight: 600;
   color: var(--accent-text);
   text-decoration: none;
   white-space: nowrap;
 }
-.row > .call:hover {
+.row > .sign-up:hover {
   color: var(--accent-text);
   text-decoration: underline;
 }
@@ -225,7 +225,7 @@ code {
   font-weight: 600;
   background: var(--ap-bg-3);
 }
-.menu nav .call {
+.menu nav .sign-up {
   color: var(--accent-text);
   font-weight: 600;
 }
@@ -233,7 +233,7 @@ code {
    50rem, so the sections and the call fold under the menu below 64rem. */
 @media (width < 64rem) {
   .topbar .sections,
-  .row > .call {
+  .row > .sign-up {
     display: none;
   }
   .menu {
