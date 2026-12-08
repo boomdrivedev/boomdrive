@@ -9,7 +9,7 @@
 # that release adds, and keeps it otherwise. nix:test holds each least
 # version to be a version no newer than the set's (nix/tests/versions.nix).
 {
-  boom = "0.30.0";
+  boom = "0.37.0";
   flume = "0.48.0";
   ghostty = "1.4.0";
   herdr = "0.9.5";
