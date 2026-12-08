@@ -3,7 +3,7 @@ title: Quick start
 description: One line for your coding agent, which sets a drive of crew's up on your Apple silicon Mac; the steps it takes, with what it asks of you at each; and your drive's first planning cycle.
 ---
 
-Give your coding agent one line, and it sets a drive of crew's up on your Mac. It installs Nix and the family's tools, writes the Mac's own flake, makes the drive's state repository and starts the drive's agents. Later, the same agent adds a repository, changes an account or takes a new release by changing that flake.
+Give your coding agent one line, and it sets a drive of crew's up on your Mac. It installs Nix and the family's tools, writes the Mac's own flake, makes the drive's state repository and starts the drive's agents. Later, the same agent changes an account or takes a new release by changing that flake. It adds a repository there too, unless your Mac is connected to a Boomdrive Cloud account, whose page keeps the drive's repositories.
 
 Bring an Apple silicon Mac, a [GitHub account](https://github.com/signup) and [Claude Code](https://docs.claude.com/en/docs/claude-code/setup). Paste the line below into Claude Code. Your agent asks you only for your Mac's password, your sign-ins, a Claude plan where you have none, and your choices.
 
@@ -11,15 +11,16 @@ Bring an Apple silicon Mac, a [GitHub account](https://github.com/signup) and [C
 
 1. Checks that your Mac is an Apple silicon Mac.
 2. Installs Nix and the family's tools. **It asks for your Mac's password**, in macOS's own dialog.
-3. Starts your Mac's own flake from crew's template, at crew's newest release, in a git repository of its own, so you can see and undo each change.
-4. Signs you in to GitHub. **You enter the code it gives you** on GitHub's page.
-5. **Asks your choices**, with a proposal for each. You choose the repositories the drive works on, the drive's name, its state repository, your Claude account's name and the host that review links open on.
-6. Makes the drive's state repository on GitHub, private.
-7. Writes your choices into the flake.
-8. Switches your Mac to the flake. **It asks for your Mac's password** again. A first switch can take many minutes.
-9. Takes the install's copy of the tools out of your profile, so every tool you run is the flake's.
-10. Signs you in to Pending You and Claude Code. **You finish each sign-in in your browser**, and **choose a Claude plan** where you have none.
-11. Starts the drive and its agents, and tells you where the drive's console is.
+3. Where your line came from your Boomdrive Cloud account's first run, connects your Mac to that account with the line's code. The drive and its repositories come from the account.
+4. Starts your Mac's own flake from crew's template, at crew's newest release, in a git repository of its own, so you can see and undo each change.
+5. Signs you in to GitHub. **You enter the code it gives you** on GitHub's page.
+6. **Asks your choices**, with a proposal for each: the drive's state repository, your Claude account's name and the host that review links open on. On a Mac connected from the first run, it asks for no repositories and no drive's name, which your account's page keeps. On any other Mac, you also choose the repositories the drive works on and the drive's name.
+7. Makes the drive's state repository on GitHub, private.
+8. Writes your choices into the flake.
+9. Switches your Mac to the flake. **It asks for your Mac's password** again. A first switch can take many minutes.
+10. Takes the install's copy of the tools out of your profile, so every tool you run is the flake's.
+11. Signs you in to Pending You and Claude Code. **You finish each sign-in in your browser**, and **choose a Claude plan** where you have none.
+12. Starts the drive and its agents, and tells you where the drive's console is.
 
 Where your Mac has a nix-darwin flake already, your agent asks where it is and adds crew to it, making no second flake.
 

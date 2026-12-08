@@ -16,5 +16,5 @@ inputs:
   # site:build as BOOMDRIVE_CREW_SKILL. Apart from the set's pin of crew in
   # flake.lock, which is the set's crew package and modules.
   crew:
-    url: github:boomdrivedev/crew/v0.69.0
+    url: github:boomdrivedev/crew/v0.73.0
     flake: false
