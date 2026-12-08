@@ -4,12 +4,16 @@
 //! `9913f249`, byte for byte; `repositories.rec`, under crew's descriptor
 //! as `runner.py` holds it at `323c77fb`, byte for byte, naming each
 //! repository the partition's drive keeps with its clone's folder, at every
-//! write of the branch; and, where a preview is or was answered,
+//! write of the branch; `drive.rec`, under the descriptor this repository
+//! proposes for crew to hold, naming the partition's drive with the drive
+//! its launches go to, at every write of the branch; and, where a preview
+//! is or was answered,
 //! `previews.rec`, under the descriptor this repository proposes for crew
 //! to hold; and, where a place the partition did not lease is or was given
 //! in its drive's repositories, `unleased.rec`, under the descriptor this
 //! repository proposes for crew to hold; each formed from the runner's
-//! report, the claims standing and the drives of the latest hello alone.
+//! report, the claims standing and the drives and targets of the latest
+//! hello alone.
 //! Nothing is written when the files' text equals the tip's, and no ref but
 //! the runner's branch is ever pushed, never with force.
 
@@ -99,18 +103,31 @@ pub const UNLEASED: &str = "\
 %allowed: Place Repository At Status
 ";
 
+/// The descriptor of `drive.rec`, as this repository proposes it for crew
+/// to hold: the drive of the runner's configuration that the branch's label
+/// names, with the drive its launches go to, as the runner's launches name
+/// it (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+pub const DRIVE: &str = "\
+%rec: Drive
+%doc: The drive of the runner's configuration that the branch's label names, and the drive its launches go to: a cloud drive's id where an attachment of the host names it, else local.
+%key: Drive
+%mandatory: Drive Target
+%allowed: Drive Target
+";
+
 /// The age past which another writer's lock on the cache is stale.
 const STALE_AFTER: Duration = Duration::from_secs(5 * 60);
 
 /// The runner's files' text: its four, every write holding
-/// `repositories.rec`, and `previews.rec` and `unleased.rec` where the
-/// branch is to hold each.
+/// `repositories.rec` and `drive.rec`, and `previews.rec` and
+/// `unleased.rec` where the branch is to hold each.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Texts {
     pub runner: String,
     pub answers: String,
     pub places: String,
     pub repositories: String,
+    pub drive: String,
     pub previews: Option<String>,
     pub unleased: Option<String>,
 }
@@ -122,6 +139,7 @@ impl Texts {
             ("answers.rec", &self.answers),
             ("places.rec", &self.places),
             ("repositories.rec", &self.repositories),
+            ("drive.rec", &self.drive),
         ];
         if let Some(previews) = &self.previews {
             paths.push(("previews.rec", previews));
@@ -211,6 +229,23 @@ pub fn repositories_text(kept: &[KeptRepository]) -> String {
     under(REPOSITORIES, &records)
 }
 
+/// `drive.rec` of the drive `label` names: one `Drive`, `label` as `Drive`
+/// and its target in `targets`, the drive its launches go to, as
+/// `Target`; the descriptor alone where `targets` names no drive `label`.
+pub fn drive_text(label: &str, targets: &BTreeMap<String, String>) -> String {
+    let records: Vec<Record> = targets
+        .get(label)
+        .map(|target| {
+            let mut record = Record::new();
+            record.push("Drive", label);
+            record.push("Target", target.as_str());
+            record
+        })
+        .into_iter()
+        .collect();
+    under(DRIVE, &records)
+}
+
 /// `previews.rec` of `previews`, by request.
 pub fn previews_text(previews: &BTreeMap<u64, Record>) -> String {
     under(PREVIEWS, &previews.values().cloned().collect::<Vec<_>>())
@@ -288,7 +323,8 @@ pub fn statuses_held(label: &str, report: &Report) -> BTreeSet<Id> {
 /// per claim whose launch it does not, one `Place` per request launched
 /// with a status, and one `Run` per role for its latest run, by its address
 /// in `addresses`; `repositories.rec` of `kept`, the repositories of the
-/// partition's drive the runner keeps; and `previews.rec`, one `Preview`
+/// partition's drive the runner keeps; `drive.rec` of the target that
+/// `targets` gives the partition's drive; and `previews.rec`, one `Preview`
 /// per preview request the report answers, where the report holds one, or
 /// the descriptor alone where it holds none and the tip, as `previews_held`
 /// says, holds the file; and `unleased.rec` of each unleased place in
@@ -304,6 +340,7 @@ pub fn texts(
     claims: &[Record],
     addresses: &BTreeMap<String, String>,
     kept: &[KeptRepository],
+    targets: &BTreeMap<String, String>,
     previews_held: bool,
     unleased_held: bool,
 ) -> Texts {
@@ -379,6 +416,7 @@ pub fn texts(
         answers: answers_text(&answers),
         places: places_text(&places, &runs),
         repositories: repositories_text(kept),
+        drive: drive_text(label, targets),
         previews: (!previews.is_empty() || previews_held).then(|| previews_text(&previews)),
         unleased: {
             let text = unleased_text(report, kept);
@@ -402,9 +440,9 @@ pub fn files_at(tip: Option<&Tip>) -> Result<read::RunnerFiles, String> {
 
 /// What a write changes, as its commit names it: `runner`, then
 /// `answers <n>…`, `places <n>…`, `runs <address>…`, `repositories
-/// <address>…`, `previews <n>…` and `unleased <place>…`, each naming the
-/// records added, changed
-/// or removed; none where every file's text is the tip's.
+/// <address>…`, `drive <label>`, `previews <n>…` and `unleased <place>…`,
+/// each naming the records added, changed or removed; none where every
+/// file's text is the tip's.
 pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
     let changed = new
         .by_path()
@@ -427,6 +465,7 @@ pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
             "Repository",
             "repositories",
         ),
+        ("drive.rec", "Drive", "Drive", "drive"),
         ("previews.rec", "Preview", "Request", "previews"),
         ("unleased.rec", "Unleased", "Place", "unleased"),
     ] {
@@ -437,6 +476,7 @@ pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
             match path {
                 "answers.rec" => Some(&new.answers),
                 "repositories.rec" => Some(&new.repositories),
+                "drive.rec" => Some(&new.drive),
                 "previews.rec" => new.previews.as_ref(),
                 "unleased.rec" => new.unleased.as_ref(),
                 _ => Some(&new.places),
@@ -715,9 +755,61 @@ mod tests {
             answers: String::new(),
             places: text,
             repositories: String::new(),
+            drive: String::new(),
             previews: None,
             unleased: None,
         }
+    }
+
+    /// Each drive by its name with its target.
+    fn targets(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+        pairs
+            .iter()
+            .map(|(drive, target)| (drive.to_string(), target.to_string()))
+            .collect()
+    }
+
+    #[test]
+    fn a_drives_target_text() {
+        let text = drive_text("home", &targets(&[("home", "drv-a"), ("work", "local")]));
+        assert_eq!(text, format!("{DRIVE}\nDrive: home\nTarget: drv-a\n"));
+        assert!(text.starts_with(DRIVE));
+        assert!(!text.contains("work"), "{text}");
+    }
+
+    #[test]
+    fn a_label_with_no_target_is_the_descriptor_alone() {
+        let text = drive_text("home", &targets(&[("family", "local"), ("work", "drv-b")]));
+        assert_eq!(text, DRIVE);
+        assert_eq!(drive_text("home", &BTreeMap::new()), DRIVE);
+    }
+
+    #[test]
+    fn a_target_that_changes_is_named_drive() {
+        let before = Texts {
+            runner: runner_text("host-a", "boomdrive 0.0.0", "2026-12-03T10:00:00Z"),
+            answers: answers_text(&BTreeMap::new()),
+            places: places(&[place(12, "code")], &[]),
+            repositories: repositories_text(&[KeptRepository {
+                address: "example/crew".to_string(),
+                container_dir: "/data/repositories/example/crew".to_string(),
+            }]),
+            drive: drive_text("home", &targets(&[("home", "local")])),
+            previews: None,
+            unleased: None,
+        };
+        let old: read::RunnerFiles = before
+            .by_path()
+            .into_iter()
+            .map(|(path, text)| (path, Some(text.clone())))
+            .collect();
+        let after = Texts {
+            drive: drive_text("home", &targets(&[("home", "drv-a")])),
+            ..before.clone()
+        };
+        assert_eq!(what(&old, &before), None);
+        assert_eq!(what(&old, &after), Some("drive home".to_string()));
+        assert!(!places_changed(&old, &after));
     }
 
     #[test]

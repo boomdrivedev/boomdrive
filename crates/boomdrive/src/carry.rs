@@ -59,7 +59,7 @@
 //! each, prefixed with its id, which is the part's own, and a pass that
 //! changes nothing says nothing.
 
-use crate::attached::{self, Attachments, CloudDrive, Unattached};
+use crate::attached::{self, Attachments, CloudDrive, Named, Target, Unattached};
 use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
@@ -129,6 +129,11 @@ pub trait Clones {
     /// where it names or takes one; none where no drive keeps `address`
     /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
     fn drive_of(&self, address: &str) -> Option<ConfiguredDrive>;
+    /// Each drive of the configuration, with the cloud drive it names by
+    /// its `cloud_id` or takes from the registered layer, where it names or
+    /// takes one, in the configuration's order: a drive none of whose
+    /// clones is made among them.
+    fn configured(&self) -> Vec<ConfiguredDrive>;
 }
 
 /// The drive of the configuration that keeps a repository: its name, and
@@ -248,6 +253,16 @@ impl Clones for Configured {
             name: drive.name.clone(),
             cloud_id: drive.cloud().map(str::to_string),
         })
+    }
+
+    fn configured(&self) -> Vec<ConfiguredDrive> {
+        self.drives
+            .iter()
+            .map(|drive| ConfiguredDrive {
+                name: drive.name.clone(),
+                cloud_id: drive.cloud().map(str::to_string),
+            })
+            .collect()
     }
 }
 
@@ -593,6 +608,20 @@ impl Carrier<'_> {
         hello.draining = hello::draining(self.clones.dropped(), &saved);
         hello.repository_statuses = hello::repository_statuses(&status, &drives);
         hello.drives = drives;
+        // Each configured drive's target, read as a launch reads it, over
+        // the attachments read once for the pull; no line of an unattached
+        // `cloud_id` is said here, but at a launch alone
+        // (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+        let named = self.attachments.named();
+        hello.targets = self
+            .clones
+            .configured()
+            .iter()
+            .map(|drive| {
+                let target = target_of(drive, &named);
+                (drive.name.clone(), target.id().to_string())
+            })
+            .collect();
         let pulled = match plane.pull(&hello, &saved) {
             Ok(pulled) => pulled,
             Err(Unread(words)) => {
@@ -951,13 +980,11 @@ impl Work<'_> {
         // launch
         // (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
         let named = self.carrier.attachments.named();
-        let cloud = self.carrier.clones.drive_of(repository).and_then(|drive| {
-            Some(CloudDrive {
-                id: drive.cloud_id?,
-                drive: drive.name,
-            })
-        });
-        let target = attached::target_in(&named, cloud);
+        let target = self
+            .carrier
+            .clones
+            .drive_of(repository)
+            .map_or(Target::Local, |drive| target_of(&drive, &named));
         self.carrier
             .unattached
             .read(self.carrier.label, &target, say);
@@ -2544,6 +2571,20 @@ fn count_down(room: &mut Option<facts::Room>) {
     }
 }
 
+/// The drive that a launch of the configured drive `drive` names: the
+/// drive in the cloud its `cloud_id`, else the one it takes from the
+/// registered layer, names, where `named`, the attachments read once, name
+/// it; else `local`. It says nothing. The launch and the hello both read a
+/// drive's target by it
+/// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
+fn target_of(drive: &ConfiguredDrive, named: &[Named]) -> Target {
+    let cloud = drive.cloud_id.clone().map(|id| CloudDrive {
+        drive: drive.name.clone(),
+        id,
+    });
+    attached::target_in(named, cloud)
+}
+
 /// The branch Flume's place for a launch of `kind` named `name` works on,
 /// `<kind>/<name>`, the kind's own name where it is an identity
 /// `<source>/<name>@<version>`.
@@ -3005,6 +3046,59 @@ mod tests {
             }),
         );
         assert_eq!(target.id(), "drv-b");
+    }
+
+    /// Each configured drive with its `cloud_id`, in the configuration's
+    /// order: `home`, which names `drv-a`, then `work`, which names none
+    /// and has no clone made.
+    #[test]
+    fn each_configured_drive_with_its_cloud_id() {
+        let address = |text: &str| Address::parse(text).unwrap();
+        let config = Config {
+            accounts: vec![Account {
+                name: "own".to_string(),
+                control_plane: None,
+                drives: vec![
+                    Drive {
+                        name: "home".to_string(),
+                        repositories: vec![address("agentplot/flume")],
+                        cloud_id: Some("drv-a".to_string()),
+                        registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
+                    },
+                    Drive {
+                        name: "work".to_string(),
+                        repositories: vec![address("example/app")],
+                        cloud_id: None,
+                        registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
+                    },
+                ],
+            }],
+            ..config(&[])
+        };
+        let clones = Configured::new(
+            &config,
+            vec![found(
+                address("agentplot/flume"),
+                "/d/repositories/agentplot/flume",
+            )],
+        );
+        assert_eq!(
+            clones.configured(),
+            [
+                ConfiguredDrive {
+                    name: "home".to_string(),
+                    cloud_id: Some("drv-a".to_string()),
+                },
+                ConfiguredDrive {
+                    name: "work".to_string(),
+                    cloud_id: None,
+                },
+            ]
+        );
     }
 
     #[test]

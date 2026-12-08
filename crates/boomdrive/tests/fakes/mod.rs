@@ -831,7 +831,13 @@ impl FakeClones {
 
     /// `address` named, its clone not yet made.
     pub fn not_yet(&self, address: &str) {
-        self.keep(address, Keeping::NotYet, "home");
+        self.not_yet_in(address, "home");
+    }
+
+    /// `address` named by the drive `drive`, its clone not yet made, as
+    /// [`FakeClones::not_yet`] names one.
+    pub fn not_yet_in(&self, address: &str, drive: &str) {
+        self.keep(address, Keeping::NotYet, drive);
     }
 
     /// `address` named no more, as a configuration that drops it: a clone
@@ -934,6 +940,33 @@ impl Clones for FakeClones {
             name: drive.clone(),
             cloud_id,
         })
+    }
+
+    /// Each drive that an address set names, whatever its keeping, in the
+    /// order set, then each other drive a test set a `cloud_id` for, each
+    /// with the `cloud_id` set for it, else the cloud drive it took at the
+    /// last read of the registered layer.
+    fn configured(&self) -> Vec<ConfiguredDrive> {
+        let kept = self.kept.borrow();
+        let cloud_ids = self.cloud_ids.borrow();
+        let taken = self.taken.borrow();
+        let mut names: Vec<String> = Vec::new();
+        for drive in kept
+            .iter()
+            .map(|(_, _, drive)| drive)
+            .chain(cloud_ids.keys())
+        {
+            if !names.contains(drive) {
+                names.push(drive.clone());
+            }
+        }
+        names
+            .into_iter()
+            .map(|name| ConfiguredDrive {
+                cloud_id: cloud_ids.get(&name).or_else(|| taken.get(&name)).cloned(),
+                name,
+            })
+            .collect()
     }
 }
 

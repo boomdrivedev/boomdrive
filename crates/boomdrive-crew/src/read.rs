@@ -195,18 +195,20 @@ pub struct Runner {
 }
 
 /// A runner's files at a tip, by name: `runner.rec`, `answers.rec`,
-/// `places.rec`, `repositories.rec`, `previews.rec` and `unleased.rec`,
-/// each none where the tip lacks it.
+/// `places.rec`, `repositories.rec`, `drive.rec`, `previews.rec` and
+/// `unleased.rec`, each none where the tip lacks it.
 pub type RunnerFiles = BTreeMap<&'static str, Option<String>>;
 
 /// The runner's files a branch holds. Another runner's `repositories.rec`
-/// is read with its tip but read for nothing, since crew's implementation
-/// never needs where another runner keeps a kit.
-pub const FILES: [&str; 6] = [
+/// and `drive.rec` are read with its tip but read for nothing, since crew's
+/// implementation never needs where another runner keeps a kit or where
+/// its launches go.
+pub const FILES: [&str; 7] = [
     "runner.rec",
     "answers.rec",
     "places.rec",
     "repositories.rec",
+    "drive.rec",
     "previews.rec",
     "unleased.rec",
 ];

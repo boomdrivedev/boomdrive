@@ -127,6 +127,26 @@ fn a_claim_names_the_drives_repositories() {
     );
 }
 
+/// A claim names the drive's target: the claim's write makes
+/// `home/runner/host-a`, holding request 20's claim and a `drive.rec`
+/// naming the drive `home` going to `local`.
+#[test]
+fn a_claim_names_the_drives_target() {
+    let state = State::new();
+    main_holding(&state, &[kit(CREW)]);
+    answering(&state, "host-b", &[]);
+    assert_eq!(state.tip("home/runner/host-a"), None);
+    let (mut host_a, _) = state.crew("host-a");
+    let pulled = pull(&mut host_a, &hello(&[CREW], "4"));
+    assert_eq!(ids(&pulled), ["home/20"]);
+    let claimed = &answers(&state, "host-a")[&20];
+    assert!(write::is_claim(claimed, "host-a"), "{claimed:?}");
+    assert_eq!(
+        state.file("home/runner/host-a", "drive.rec"),
+        Some(format!("{}\nDrive: home\nTarget: local\n", write::DRIVE))
+    );
+}
+
 /// A launch in a repository another drive keeps: a launch of `home`
 /// naming no host whose `Repo` the drive `work` keeps is still claimed
 /// and given where the hello's repositories, every drive's, name it, and
