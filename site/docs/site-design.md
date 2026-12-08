@@ -206,8 +206,10 @@ holds the hub every family site's footer links to, `boomdrive.dev/tools/`.
   primary call take its lighter tone, as a Starlight site draws link text,
   and the gold itself is kept for the mark's hub, the headline's highlight
   and the figures. Its masthead is a family site's header: the bar, then a
-  row with Boomdrive's mark and name, the sections and the repository,
-  folding the sections under a round menu button on a phone. The footer
+  row with Boomdrive's mark and name, the sections with "Pricing" last, the
+  "Sign up" call and the repository, folding the sections and the call
+  under a round menu button below 64rem. "Pricing" and "Sign up" lead to
+  the app, at `app.boomdrive.dev`. The footer
   names each member with its line, status, site and design book; the hub
   leaves it out, since the page is the family. What stays Boomdrive's own
   is the manifesto's scale and the drive figure's mint and rust beside
@@ -359,8 +361,10 @@ target:
 - **The Roadmap page** lists every target by status, never by date.
 - **When a tool ships**, its practice moves from shortcut to the real thing,
   and that change is a field note.
-- **What stays private:** pricing and commercial plans. Products appear only as
-  a waitlist.
+- **What stays private:** pricing and commercial plans. A product appears
+  only as a waitlist or as links to its app's pricing and sign-up, and the
+  site holds no price, plan or limit
+  (`the-site-shows-a-product-only-as-a-waitlist`).
 
 ## How measurements are collected
 
