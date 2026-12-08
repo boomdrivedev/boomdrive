@@ -515,7 +515,7 @@ An account MAY hold `control_plane`, the word of the implementation that serves 
 
 ### Requirement: A drive may name its drive in the cloud
 
-A drive MAY hold `cloud_id`, the id of its drive in the cloud as `host.toml` names it: a string that is not empty. A drive that holds no `cloud_id` SHALL name a drive in the cloud only by the link that the runner makes by its name and keeps in its own state, never in the configuration (work-into-flume). A `cloud_id` that is not a string, or is empty, SHALL be refused, naming its key by its path. Two drives MAY name one `cloud_id` (`a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names`).
+A drive MAY hold `cloud_id`, the id of its drive in the cloud as `host.toml` names it: a string that is not empty. A drive that holds no `cloud_id` SHALL name a drive in the cloud only by the one the registered layer gives it, never by its name, and the runner SHALL write nothing into the configuration for it (registered-repositories). A `cloud_id` that is not a string, or is empty, SHALL be refused, naming its key by its path. Two drives MAY name one `cloud_id`.
 
 #### Scenario: A drive naming its cloud drive
 

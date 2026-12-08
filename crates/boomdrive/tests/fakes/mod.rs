@@ -12,12 +12,14 @@
 #![allow(dead_code)]
 
 use boomdrive::attached::{Attachments, Unattached};
-use boomdrive::carry::{Carrier, Clones, Elsewhere, Keeping, Least, Passed, Reach};
+use boomdrive::carry::{
+    Carrier, Clones, ConfiguredDrive, Elsewhere, Keeping, Least, Passed, Reach,
+};
 use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
-use boomdrive::links::{ConfiguredDrive, Links};
 use boomdrive::locks::Locks;
+use boomdrive::registered::{self, Registered};
 use boomdrive::report::{self, ReportFile};
 use boomdrive::run::{Event, Notices};
 use boomdrive::sluice::{self, Sluice};
@@ -755,6 +757,9 @@ impl Flume for FakeFlume {
 pub struct FakeClones {
     kept: RefCell<Vec<(String, Keeping, String)>>,
     cloud_ids: RefCell<BTreeMap<String, String>>,
+    /// Each drive, by its name, with the cloud drive it took at the last
+    /// read of the registered layer over the fake's drives.
+    taken: RefCell<BTreeMap<String, String>>,
 }
 
 impl FakeClones {
@@ -766,6 +771,49 @@ impl FakeClones {
             Some(id) => cloud_ids.insert(drive.to_string(), id.to_string()),
             None => cloud_ids.remove(drive),
         };
+    }
+
+    /// Reads the registered layer `registered` over the fake's drives, as
+    /// a pass's configuration reads it, through the runner's own read:
+    /// each drive that names no `cloud_id` takes the cloud drive the read
+    /// gives it, kept until the next read.
+    pub fn read_registered(&self, registered: &Registered) {
+        let mut drives: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (address, keeping, drive) in self.kept.borrow().iter() {
+            if matches!(keeping, Keeping::Ready(_) | Keeping::NotYet) {
+                drives
+                    .entry(drive.clone())
+                    .or_default()
+                    .push(format!("{address:?}"));
+            }
+        }
+        let cloud_ids = self.cloud_ids.borrow();
+        let mut text = String::from("accounts = {}\n");
+        for (drive, addresses) in &drives {
+            text += &format!(
+                "[accounts.own.drives.{drive}]\nrepositories = [{}]\n",
+                addresses.join(", ")
+            );
+            if let Some(id) = cloud_ids.get(drive) {
+                text += &format!("cloud_id = {id:?}\n");
+            }
+        }
+        if !drives.is_empty() {
+            text = text.replacen("accounts = {}\n", "", 1);
+        }
+        let config =
+            boomdrive::config::parse(&text, Path::new("/bench/config.toml"), Path::new("/bench"))
+                .expect("the fake's drives read as a configuration");
+        let config = registered::over(config, registered);
+        *self.taken.borrow_mut() = config
+            .configured_drives()
+            .filter_map(|drive| {
+                drive
+                    .registered_cloud_id
+                    .clone()
+                    .map(|id| (drive.name.clone(), id))
+            })
+            .collect();
     }
 
     /// `address` named, its clone made in `container`, which is made
@@ -876,25 +924,32 @@ impl Clones for FakeClones {
     }
 
     /// The drive that names `address`, where it is named, with the
-    /// `cloud_id` set for it: a dropped address is in no drive.
+    /// `cloud_id` set for it, else the cloud drive it took at the last read
+    /// of the registered layer: a dropped address is in no drive.
     fn drive_of(&self, address: &str) -> Option<ConfiguredDrive> {
         let kept = self.kept.borrow();
         let (_, _, drive) = kept.iter().find(|(named, keeping, _)| {
             named.eq_ignore_ascii_case(address)
                 && matches!(keeping, Keeping::Ready(_) | Keeping::NotYet)
         })?;
+        let cloud_id = match self.cloud_ids.borrow().get(drive) {
+            Some(id) => Some(id.clone()),
+            None => self.taken.borrow().get(drive).cloned(),
+        };
         Some(ConfiguredDrive {
             name: drive.clone(),
-            cloud_id: self.cloud_ids.borrow().get(drive).cloned(),
+            cloud_id,
         })
     }
 
     /// Each drive that an address set names, whatever its keeping, in the
     /// order set, then each other drive a test set a `cloud_id` for, each
-    /// with the `cloud_id` set for it.
+    /// with the `cloud_id` set for it, else the cloud drive it took at the
+    /// last read of the registered layer.
     fn configured(&self) -> Vec<ConfiguredDrive> {
         let kept = self.kept.borrow();
         let cloud_ids = self.cloud_ids.borrow();
+        let taken = self.taken.borrow();
         let mut names: Vec<String> = Vec::new();
         for drive in kept
             .iter()
@@ -908,7 +963,7 @@ impl Clones for FakeClones {
         names
             .into_iter()
             .map(|name| ConfiguredDrive {
-                cloud_id: cloud_ids.get(&name).cloned(),
+                cloud_id: cloud_ids.get(&name).or_else(|| taken.get(&name)).cloned(),
                 name,
             })
             .collect()
@@ -990,10 +1045,6 @@ pub struct Bench {
     /// What was last said of each drive whose `cloud_id` no attachment
     /// names, kept across the bench's passes as a part's thread keeps it.
     unattached: Unattached,
-    /// The links of the runner's drives, read from the bench's data
-    /// directory as a runner's start reads them, kept across the bench's
-    /// passes.
-    pub links: Links,
     elsewhere: Elsewhere,
     notices: Notices,
     events: Receiver<Event>,
@@ -1048,7 +1099,6 @@ impl Bench {
         let pauses = Arc::new(Pauses::default());
         let paused = Arc::clone(&pauses);
         let attachments = Attachments::At(dir.path().join("accounts"));
-        let (links, _) = Links::read(&dir.path().join("data"));
         let bench = Bench {
             relays,
             relay_lines,
@@ -1065,7 +1115,6 @@ impl Bench {
             least: Least::default(),
             attachments,
             unattached: Unattached::default(),
-            links,
             elsewhere: Elsewhere::default(),
             notices: Notices::new(events),
             events: received,
@@ -1106,6 +1155,29 @@ impl Bench {
             .folder()
             .expect("the bench's accounts folder");
         attach(&folder, account, drives);
+    }
+
+    /// Attaches the host to `drives` for `account`, each an id with its
+    /// name, where it has one, its `host.toml` registering to each drive
+    /// id of `registered` its addresses, as flume host writes the table.
+    pub fn attach_registered(
+        &self,
+        account: &str,
+        drives: &[(&str, Option<&str>)],
+        registered: &[(&str, &[&str])],
+    ) {
+        let folder = self
+            .attachments
+            .folder()
+            .expect("the bench's accounts folder");
+        attach_registered(&folder, account, drives, registered);
+    }
+
+    /// A keeping pass's read of the registered layer over the bench's
+    /// drives, as the host's attachments stand now: each drive that names
+    /// no `cloud_id` takes the cloud drive it gives, until the next read.
+    pub fn read_registered(&self) {
+        self.clones.read_registered(&self.attachments.registered());
     }
 
     /// Attaches the host to `drives` for `account`, each an id with its
@@ -1173,7 +1245,6 @@ impl Bench {
             least: &self.least,
             attachments: &self.attachments,
             unattached: &self.unattached,
-            links: &self.links,
             elsewhere: &self.elsewhere,
             pause: self.pause(),
         }
@@ -2260,6 +2331,45 @@ pub fn attach(accounts: &Path, account: &str, drives: &[&str]) {
 /// naming each drive of `drives` by its id with its name, where it has
 /// one.
 pub fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str>)]) {
+    attach_with(accounts, account, drives, toml::Table::new());
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach_named`] writes
+/// it, whose `registered_repositories` gives each drive id of
+/// `registered` its array of addresses, as flume host writes the table
+/// (a-connected-host-clones-each-repository-registered-to-its-drives).
+pub fn attach_registered(
+    accounts: &Path,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    registered: &[(&str, &[&str])],
+) {
+    let table: toml::Table = registered
+        .iter()
+        .map(|(id, addresses)| {
+            let addresses = addresses
+                .iter()
+                .map(|address| toml::Value::from(*address))
+                .collect();
+            ((*id).to_string(), toml::Value::Array(addresses))
+        })
+        .collect();
+    let mut tools = toml::Table::new();
+    tools.insert(
+        "registered_repositories".to_string(),
+        toml::Value::Table(table),
+    );
+    attach_with(accounts, account, drives, tools);
+}
+
+/// `account`'s `host.toml` under `accounts`, as [`attach_named`] writes
+/// it, holding `tools` beside weir's keys.
+pub fn attach_with(
+    accounts: &Path,
+    account: &str,
+    drives: &[(&str, Option<&str>)],
+    tools: toml::Table,
+) {
     let folder = accounts.join(account);
     fs::create_dir_all(&folder).expect("the account's folder");
     let attachment = weir_attach::Attachment {
@@ -2273,7 +2383,7 @@ pub fn attach_named(accounts: &Path, account: &str, drives: &[(&str, Option<&str
                 name: name.map(str::to_string),
             })
             .collect(),
-        tools: toml::Table::new(),
+        tools,
     };
     weir_attach::write_attachment(&folder.join("host.toml"), &attachment)
         .expect("host.toml written");

@@ -18,7 +18,6 @@ mod records;
 
 use boomdrive::attached::{Attachments, Unattached};
 use boomdrive::carry::{Carrier, Configured, Elsewhere, Least, Passed, Reach};
-use boomdrive::links::Links;
 use boomdrive::locks::Locks;
 use boomdrive::report::ReportFile;
 use boomdrive::run::Notices;
@@ -161,8 +160,6 @@ impl Host {
         // The scratch host's attachments, none.
         let attachments = Attachments::At(self.scratch.root.join("accounts"));
         let unattached = Unattached::default();
-        // The links of the scratch data directory, none.
-        let (links, _) = Links::read(&data);
         let elsewhere = Elsewhere::default();
         let report = ReportFile::new(&control_dir);
         let locks = Locks::new();
@@ -182,7 +179,6 @@ impl Host {
             least: &least,
             attachments: &attachments,
             unattached: &unattached,
-            links: &links,
             elsewhere: &elsewhere,
             pause: &|_| true,
         };
