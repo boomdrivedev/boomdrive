@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 14,
+  "branch": "bolt/the-runner-clones-each-drives-registered-repositories",
+  "head": "178bfee15c3c4322eff73440220800e6754addd6",
+  "from": {
+    "agent": "boomdrive-planner",
+    "worktree": "change/the-runner-clones-the-repositories-its-attachments-give-each-drive",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runner-clones-the-repositories-its-attachments-give-each-drive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-08T00:28:10Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6eebcd41c2dce7da0c13d2d436324c5e3469a1ae",
+    "on": "03ce0e982f568f37684c00b65090be6c02d8ac73",
+    "submissions": [
+      14
+    ]
+  },
+  "result": "passed",
+  "landed_as": "1aa45da0a7c365d45049764a37de74613bca69b1",
+  "trace": "00-91272d12bc966e2cb06a7a9b001ca4a9-9f73ec52595ec292-01",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 73000
+}
