@@ -2,7 +2,7 @@
 import FamilyBar from "@agentplot/site-theme/FamilyBar.astro";
 import FamilyFooter from "@agentplot/site-theme/FamilyFooter.astro";
 import { member } from "@agentplot/site-theme";
-import { url } from "../lib/url";
+import { app, url } from "../lib/url";
 import "../styles/site.css";
 
 interface Props {
@@ -30,7 +30,14 @@ const sections = [
   { href: url("/start/"), label: "Start" },
   { href: url("/uses/"), label: "Uses" },
   { href: url("/about/"), label: "About" },
+  { href: app("/pricing"), label: "Pricing" },
 ];
+// A section is the page a reader is on only where it is one of the site's
+// own paths: Pricing is the app's page, on another host.
+const current = (href: string) => (href.startsWith(url("/")) && here.startsWith(href) ? "page" : undefined);
+// The masthead's one call, the app's sign-up for Boomdrive
+// (each-products-site-holds-no-price-and-the-cloud-serves-its-pricing).
+const signUp = app("/auth/sign-in?product=boomdrive");
 // Boomdrive's mark, in the frame every family mark is drawn in (112 by 88):
 // the wheel and three things riding its rim in the accent's lighter tone
 // (--wheel, site.css), and the gold at the hub. The favicon is the same
@@ -74,12 +81,13 @@ const repo = "https://github.com/boomdrivedev/boomdrive";
           <nav class="sections" aria-label="Sections">
             {
               sections.map((s) => (
-                <a href={s.href} aria-current={here.startsWith(s.href) ? "page" : undefined}>
+                <a href={s.href} aria-current={current(s.href)}>
                   {s.label}
                 </a>
               ))
             }
           </nav>
+          <a class="call" href={signUp}>Sign up</a>
           <a class="repo" href={repo} aria-label="boomdrive on GitHub">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path
@@ -96,11 +104,12 @@ const repo = "https://github.com/boomdrivedev/boomdrive";
             <nav aria-label="Sections">
               {
                 sections.map((s) => (
-                  <a href={s.href} aria-current={here.startsWith(s.href) ? "page" : undefined}>
+                  <a href={s.href} aria-current={current(s.href)}>
                     {s.label}
                   </a>
                 ))
               }
+              <a class="call" href={signUp}>Sign up</a>
             </nav>
           </details>
         </div>
