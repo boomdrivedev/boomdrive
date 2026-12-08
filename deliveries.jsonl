@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "16:landed", "readers": ["change/the-site-links-to-the-apps-pricing-and-sign-up"], "message": "[sluice] #16 landed on bolt/boomdrives-site-links-to-the-apps-pricing as 7b37c63.", "recorded_at": "2026-12-08T04:26:07Z", "expires_at": "2026-12-15T04:26:07Z"}
+{"format": "weir-handover/1", "key": "16:landed", "reader": "change/the-site-links-to-the-apps-pricing-and-sign-up", "by": "inbox", "at": "2026-12-08T04:26:29Z"}
+{"format": "weir-confirmation/1", "key": "16:landed", "reader": "change/the-site-links-to-the-apps-pricing-and-sign-up", "at": "2026-12-08T04:26:41Z"}
+{"format": "weir-known/1", "reader": "change/the-site-links-to-the-apps-pricing-and-sign-up", "known_at": "2026-12-08T04:26:41Z"}

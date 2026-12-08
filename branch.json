@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-site-links-to-the-apps-pricing",
+  "log": "sluice/log@1",
+  "base": "7b37c63dfd2074d2c8c3689564e159c2d33380d5",
+  "verified": true,
+  "covered_by": {
+    "at": "7b37c63dfd2074d2c8c3689564e159c2d33380d5",
+    "result": "passed",
+    "ran": 2,
+    "replayed": 21
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "7b37c63dfd2074d2c8c3689564e159c2d33380d5",
+  "kept": "2026-12-08T04:26:41Z"
+}
