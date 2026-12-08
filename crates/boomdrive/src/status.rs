@@ -2,7 +2,10 @@
 //! (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them):
 //! each kept repository's view that the runner leaves away from origin's
 //! default branch, in the configuration's order, with the commit it
-//! stands at and how far behind origin it is as of the runner's last pass.
+//! stands at and how far behind origin it is as of the runner's last pass,
+//! and each kept repository whose clone the last pass that tried it could
+//! not make, with the words the pass named the failure with
+//! (a-connected-host-clones-each-repository-registered-to-its-drives).
 //! The runner keeps it at `<data>/status.json`, outside every clone,
 //! written whole through a temporary file and a rename and only where it
 //! differs. A pass reads it to name each view it leaves once, and
@@ -16,13 +19,30 @@ use std::io::{self, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-/// The runner's status: each view it leaves, in the configuration's order
-/// of kept repositories.
+/// The runner's status: each view it leaves, and each repository whose
+/// clone it could not make, each in the configuration's order of kept
+/// repositories.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Status {
     /// Each view the runner leaves.
     pub left: Vec<Left>,
+    /// Each kept repository whose clone the last pass that tried it could
+    /// not make: left out of the file where there is none, and read as
+    /// none where the file holds none, so a status written before reads.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub not_cloned: Vec<NotCloned>,
+}
+
+/// A kept repository whose clone could not be made.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotCloned {
+    /// The repository's `<owner>/<name>`.
+    pub address: String,
+    /// The words the pass named the failure with, git's then the mint's
+    /// where a mint was refused.
+    pub why: String,
 }
 
 /// A view the runner leaves away from origin's default branch.
@@ -104,6 +124,12 @@ pub fn line(left: &Left) -> String {
     )
 }
 
+/// The line naming a repository whose clone could not be made,
+/// `<address>: not cloned: <why>`: the words the pass said it with.
+pub fn not_cloned_line(entry: &NotCloned) -> String {
+    format!("{}: not cloned: {}", entry.address, entry.why)
+}
+
 /// What `boomdrive status` answers: its exit code, and the words of its
 /// standard output and standard error.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -117,7 +143,8 @@ pub struct Answer {
 }
 
 /// What `boomdrive status` answers from the runner's status in `data`:
-/// each entry's [`line`], one to a line, or, where `json`, the status on
+/// each view's [`line`], then each repository's [`not_cloned_line`], one
+/// to a line, or, where `json`, the status on
 /// one line as `serde_json` writes it, exit 0; and where the file is
 /// missing, cannot be read or is not the runner's object, nothing on
 /// standard output, the file and why on standard error, exit 1. It reads
@@ -136,7 +163,9 @@ pub fn answer(data: &Path, json: bool) -> Answer {
                 text.push('\n');
                 text
             } else {
-                status.left.iter().map(|left| line(left) + "\n").collect()
+                let views = status.left.iter().map(line);
+                let not_cloned = status.not_cloned.iter().map(not_cloned_line);
+                views.chain(not_cloned).map(|line| line + "\n").collect()
             };
             Answer {
                 code: 0,
@@ -224,6 +253,7 @@ mod tests {
         let data = tempfile::tempdir().expect("a data directory");
         let status = Status {
             left: vec![flume(1)],
+            not_cloned: vec![],
         };
         write(data.path(), &status).expect("the status written");
         let file = file(data.path());

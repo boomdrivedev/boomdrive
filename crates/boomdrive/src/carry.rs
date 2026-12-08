@@ -59,13 +59,12 @@
 //! each, prefixed with its id, which is the part's own, and a pass that
 //! changes nothing says nothing.
 
-use crate::attached::{self, Attachments, Named, Target, Unattached};
+use crate::attached::{self, Attachments, CloudDrive, Named, Target, Unattached};
 use crate::config::{Address, Config, Drive};
 use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
 use crate::hands::{self, ActRan, Done, Flight, Job, Ran, Underway};
 use crate::hello::{self, Tools};
-use crate::links::{ConfiguredDrive, Links};
 use crate::locks::Locks;
 use crate::report::{self, ReportFile};
 use crate::run::Notices;
@@ -125,22 +124,38 @@ pub trait Clones {
     /// Each address whose clone stands, named or dropped, with its clone's
     /// container, as its clone is found.
     fn containers(&self) -> Vec<(String, PathBuf)>;
-    /// The configured drive that keeps `address`: its name, with its
-    /// `cloud_id` where it names one; none where no drive keeps `address`
+    /// The configured drive that keeps `address`: its name, with the cloud
+    /// drive it names by its `cloud_id` or takes from the registered layer,
+    /// where it names or takes one; none where no drive keeps `address`
     /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
     fn drive_of(&self, address: &str) -> Option<ConfiguredDrive>;
-    /// Each drive of the configuration, with its `cloud_id` where it names
-    /// one, in the configuration's order: a drive none of whose clones is
-    /// made among them.
+    /// Each drive of the configuration, with the cloud drive it names by
+    /// its `cloud_id` or takes from the registered layer, where it names or
+    /// takes one, in the configuration's order: a drive none of whose
+    /// clones is made among them.
     fn configured(&self) -> Vec<ConfiguredDrive>;
+}
+
+/// The drive of the configuration that keeps a repository: its name, and
+/// the cloud drive it names.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ConfiguredDrive {
+    /// The drive's name, its key in the configuration.
+    pub name: String,
+    /// The id of the drive in the cloud it names: its `cloud_id` where
+    /// either layer sets one, else the one it takes from the registered
+    /// layer; none where it names none and takes none.
+    pub cloud_id: Option<String>,
 }
 
 /// The runner's clones against its configuration: `Clones` on a host.
 #[derive(Clone, Debug)]
 pub struct Configured {
     named: Vec<Address>,
-    /// Each drive of the configuration, with its addresses in the file's
-    /// order and the drive in the cloud it names.
+    /// Each drive the host keeps, the configuration's then the
+    /// attachments' own, with the addresses it keeps, its own in the
+    /// file's order then those registered to it, and the drive in the
+    /// cloud it names.
     drives: Vec<Drive>,
     clones: Vec<(Address, PathBuf)>,
 }
@@ -152,7 +167,7 @@ impl Configured {
         Configured {
             named: drives
                 .iter()
-                .flat_map(|drive| drive.repositories.iter().cloned())
+                .flat_map(|drive| drive.kept().cloned())
                 .collect(),
             drives,
             clones: clones
@@ -208,8 +223,7 @@ impl Clones for Configured {
             .iter()
             .map(|drive| {
                 let kept = drive
-                    .repositories
-                    .iter()
+                    .kept()
                     .filter_map(|address| {
                         self.container(address).map(|container| KeptRepository {
                             address: address.to_string(),
@@ -234,10 +248,10 @@ impl Clones for Configured {
         let drive = self
             .drives
             .iter()
-            .find(|drive| drive.repositories.contains(&address))?;
+            .find(|drive| drive.kept().any(|kept| *kept == address))?;
         Some(ConfiguredDrive {
             name: drive.name.clone(),
-            cloud_id: drive.cloud_id.clone(),
+            cloud_id: drive.cloud().map(str::to_string),
         })
     }
 
@@ -246,7 +260,7 @@ impl Clones for Configured {
             .iter()
             .map(|drive| ConfiguredDrive {
                 name: drive.name.clone(),
-                cloud_id: drive.cloud_id.clone(),
+                cloud_id: drive.cloud().map(str::to_string),
             })
             .collect()
     }
@@ -283,13 +297,9 @@ pub struct Carrier<'a> {
     /// The host's attachments, read at each launch's turn for the drive
     /// it names.
     pub attachments: &'a Attachments,
-    /// What was last said of each drive whose `cloud_id` no attachment
+    /// What was last said of each drive whose cloud drive no attachment
     /// names, kept across passes.
     pub unattached: &'a Unattached,
-    /// The links of the runner's drives to drives in the cloud, shared by
-    /// the loop and every part's thread
-    /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
-    pub links: &'a Links,
     /// The places the part was last given that it did not launch, kept
     /// across passes, so a place carried again as it stood keeps its time.
     pub elsewhere: &'a Elsewhere,
@@ -608,7 +618,7 @@ impl Carrier<'_> {
             .configured()
             .iter()
             .map(|drive| {
-                let target = target_of(drive, self.links, &named, say);
+                let target = target_of(drive, &named);
                 (drive.name.clone(), target.id().to_string())
             })
             .collect();
@@ -961,21 +971,20 @@ impl Work<'_> {
         // thread of its own, waiting only on its own clone's keep.
         self.room.take(stream);
         // The drive in the cloud that the repository's configured drive
-        // names, from the pass's configuration, by its `cloud_id`, else
-        // by its link, made now where one attached drive matches its
-        // name, where the host's attachments, read now, at the offer's
-        // turn, name it; else `local`. A `cloud_id` written into either
-        // layer is taken at the next pass, and an attach made while the
-        // runner runs at the next launch
+        // names, from the pass's configuration, by its `cloud_id`, else the
+        // one it takes from the registered layer, where the host's
+        // attachments, read now, at the offer's turn, name it; else
+        // `local`. No drive is linked to a cloud drive by its name. A
+        // `cloud_id` written into either layer, and a take, are read at the
+        // next pass, and an attach made while the runner runs at the next
+        // launch
         // (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
         let named = self.carrier.attachments.named();
         let target = self
             .carrier
             .clones
             .drive_of(repository)
-            .map_or(Target::Local, |drive| {
-                target_of(&drive, self.carrier.links, &named, say)
-            });
+            .map_or(Target::Local, |drive| target_of(&drive, &named));
         self.carrier
             .unattached
             .read(self.carrier.label, &target, say);
@@ -2563,18 +2572,16 @@ fn count_down(room: &mut Option<facts::Room>) {
 }
 
 /// The drive that a launch of the configured drive `drive` names: the
-/// drive in the cloud its `cloud_id`, else its link, names, where `named`,
-/// the attachments read once, name it; else `local`. It says each line
-/// that [`Links::cloud_drive`] gives, and none of an unattached
-/// `cloud_id`. The launch and the hello both read a drive's target by it
+/// drive in the cloud its `cloud_id`, else the one it takes from the
+/// registered layer, names, where `named`, the attachments read once, name
+/// it; else `local`. It says nothing. The launch and the hello both read a
+/// drive's target by it
 /// (a-launch-goes-to-the-cloud-drive-its-repositorys-drive-names).
-fn target_of(
-    drive: &ConfiguredDrive,
-    links: &Links,
-    named: &[Named],
-    say: &mut dyn FnMut(String),
-) -> Target {
-    let cloud = links.cloud_drive(&drive.name, drive.cloud_id.as_deref(), named, say);
+fn target_of(drive: &ConfiguredDrive, named: &[Named]) -> Target {
+    let cloud = drive.cloud_id.clone().map(|id| CloudDrive {
+        drive: drive.name.clone(),
+        id,
+    });
     attached::target_in(named, cloud)
 }
 
@@ -2797,12 +2804,17 @@ mod tests {
                         .map(|address| Address::parse(address).unwrap())
                         .collect(),
                     cloud_id: None,
+                    registered: Vec::new(),
+                    registered_cloud_id: None,
+                    tied: Vec::new(),
                 }],
             }],
             control_plane: None,
             forge: None,
             inboxes: Vec::new(),
             local: crate::config::LocalLayer::NoFile,
+            attached_drives: Vec::new(),
+            registered: crate::config::RegisteredLayer::Unread,
         }
     }
 
@@ -2844,6 +2856,9 @@ mod tests {
             name: name.to_string(),
             repositories: repositories.iter().copied().map(address).collect(),
             cloud_id: None,
+            registered: Vec::new(),
+            registered_cloud_id: None,
+            tied: Vec::new(),
         };
         let config = Config {
             accounts: vec![Account {
@@ -2934,6 +2949,105 @@ mod tests {
         );
     }
 
+    /// A registered repository's launch names its cloud drive:
+    /// `example/openmob`, registered to `drv-b`, which an attachment names
+    /// as `Fubar` and no configured drive names, is kept in the drive
+    /// `fubar` for `drv-b`, and a launch in it names `drv-b`.
+    #[test]
+    fn a_registered_repositorys_launch_names_its_cloud_drive() {
+        let accounts = tempfile::tempdir().unwrap();
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", Some("Fubar"))],
+            &[("drv-b", &["example/openmob"])],
+        );
+        let config = crate::registered::over(
+            config(&["example/crew"]),
+            &crate::registered::read(accounts.path()),
+        );
+        let openmob = Address::parse("example/openmob").unwrap();
+        let clones = Configured::new(
+            &config,
+            vec![found(openmob, "/d/repositories/example/openmob")],
+        );
+        let drive = clones.drive_of("example/openmob");
+        assert_eq!(
+            drive,
+            Some(ConfiguredDrive {
+                name: "fubar".to_string(),
+                cloud_id: Some("drv-b".to_string()),
+            })
+        );
+        assert_eq!(
+            clones.keeping("example/openmob"),
+            Keeping::Ready(Path::new("/d/repositories/example/openmob").into())
+        );
+        assert_eq!(
+            clones.drives().get("fubar").map(Vec::len),
+            Some(1),
+            "the drive of its own names its clone"
+        );
+        let named = Attachments::At(accounts.path().to_path_buf()).named();
+        let drive = drive.unwrap();
+        let target = attached::target_in(
+            &named,
+            Some(CloudDrive {
+                drive: drive.name,
+                id: drive.cloud_id.unwrap(),
+            }),
+        );
+        assert_eq!(target.id(), "drv-b");
+    }
+
+    /// A launch into the cloud drive its drive takes: `afterthought`, which
+    /// names no `cloud_id`, takes `drv-b`, which an attachment names as
+    /// `Afterthought` and which registers its `afterthought/swancloud`, and
+    /// a launch in it names `drv-b`.
+    #[test]
+    fn a_launch_into_the_cloud_drive_its_drive_takes() {
+        let accounts = tempfile::tempdir().unwrap();
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", Some("Afterthought"))],
+            &[("drv-b", &["afterthought/swancloud"])],
+        );
+        let config = crate::registered::over(
+            crate::config::parse(
+                "[accounts.own.drives.afterthought]\n\
+                 repositories = [\"afterthought/swancloud\"]\n",
+                Path::new("/c/config.toml"),
+                Path::new("/h"),
+            )
+            .unwrap(),
+            &crate::registered::read(accounts.path()),
+        );
+        let swancloud = Address::parse("afterthought/swancloud").unwrap();
+        let clones = Configured::new(
+            &config,
+            vec![found(swancloud, "/d/repositories/afterthought/swancloud")],
+        );
+        let drive = clones.drive_of("afterthought/swancloud");
+        assert_eq!(
+            drive,
+            Some(ConfiguredDrive {
+                name: "afterthought".to_string(),
+                cloud_id: Some("drv-b".to_string()),
+            })
+        );
+        let named = Attachments::At(accounts.path().to_path_buf()).named();
+        let drive = drive.unwrap();
+        let target = attached::target_in(
+            &named,
+            Some(CloudDrive {
+                drive: drive.name,
+                id: drive.cloud_id.unwrap(),
+            }),
+        );
+        assert_eq!(target.id(), "drv-b");
+    }
+
     /// Each configured drive with its `cloud_id`, in the configuration's
     /// order: `home`, which names `drv-a`, then `work`, which names none
     /// and has no clone made.
@@ -2949,11 +3063,17 @@ mod tests {
                         name: "home".to_string(),
                         repositories: vec![address("agentplot/flume")],
                         cloud_id: Some("drv-a".to_string()),
+                        registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
                     },
                     Drive {
                         name: "work".to_string(),
                         repositories: vec![address("example/app")],
                         cloud_id: None,
+                        registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
                     },
                 ],
             }],
@@ -2979,6 +3099,38 @@ mod tests {
                 },
             ]
         );
+    }
+
+    /// A configured drive with the cloud drive it takes: `afterthought`,
+    /// which names no `cloud_id`, takes `drv-b`, which registers its
+    /// `afterthought/swancloud`, and `configured()` gives it with `drv-b`,
+    /// as `drive_of` does.
+    #[test]
+    fn a_configured_drive_with_the_cloud_drive_it_takes() {
+        let accounts = tempfile::tempdir().unwrap();
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", Some("Afterthought"))],
+            &[("drv-b", &["afterthought/swancloud"])],
+        );
+        let config = crate::registered::over(
+            crate::config::parse(
+                "[accounts.own.drives.afterthought]\n\
+                 repositories = [\"afterthought/swancloud\"]\n",
+                Path::new("/c/config.toml"),
+                Path::new("/h"),
+            )
+            .unwrap(),
+            &crate::registered::read(accounts.path()),
+        );
+        let clones = Configured::new(&config, Vec::new());
+        let taken = ConfiguredDrive {
+            name: "afterthought".to_string(),
+            cloud_id: Some("drv-b".to_string()),
+        };
+        assert_eq!(clones.configured(), std::slice::from_ref(&taken));
+        assert_eq!(clones.drive_of("afterthought/swancloud"), Some(taken));
     }
 
     #[test]

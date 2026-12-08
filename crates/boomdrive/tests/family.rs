@@ -15,7 +15,6 @@ use boomdrive::facts::{self, Room, StreamRoom};
 use boomdrive::flume::{self, Flume};
 use boomdrive::flume_host::{self, Subscription, Where};
 use boomdrive::hello::{self, Tools};
-use boomdrive::links::Links;
 use boomdrive::pass::Outcome;
 use boomdrive::run::Edge;
 use boomdrive::sluice::{self, Sluice};
@@ -825,9 +824,9 @@ cloud_id = \"drv-a\"
 
 /// The place the runner's launch of `note` named `x` in `container`
 /// makes through the set's Flume, with the drive the runner gives from
-/// the scratch repository's configured drive, which names `drv-a`, its
-/// links and the host's attachments, as the carrier reads it at an
-/// offer's turn and
+/// the scratch repository's configured drive, which names `drv-a`, and
+/// the host's attachments, as the carrier reads it at an offer's turn
+/// and
 /// `launch_args` builds a launch: its `flume launch`'s drive, and the
 /// place's entry in the runner's status ask of the set's flume host,
 /// naming the container, found by the runner's mark, and the document's
@@ -841,10 +840,12 @@ fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
     )
     .expect("the runner's configuration reads");
     let clones = Configured::new(&configured, vec![]);
-    let (links, _) = Links::read(&family.scratch.data());
     let named = family.attachments().named();
     let cloud = clones.drive_of("example/widgets").and_then(|drive| {
-        links.cloud_drive(&drive.name, drive.cloud_id.as_deref(), &named, &mut |_| {})
+        Some(attached::CloudDrive {
+            id: drive.cloud_id?,
+            drive: drive.name,
+        })
     });
     let target = attached::target_in(&named, cloud);
     let launch = flume::LaunchArgs {

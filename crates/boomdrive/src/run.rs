@@ -26,11 +26,11 @@ use crate::flume_host::{self, Source, Subscription, Where};
 use crate::forge::Forge;
 use crate::git::Git;
 use crate::given::{self, Given};
-use crate::links::Links;
 use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
 use crate::pass::{Keeper, Keeping, Outcome};
 use crate::planes;
+use crate::registered::{self, Registered};
 use crate::report::{self, ReportFile};
 use crate::sluice::Sluice;
 use crate::terminal::Relays;
@@ -478,16 +478,11 @@ pub struct Runner {
     /// Where the host's attachments are, by the environment the runner
     /// started in unless a test puts its own in place.
     attachments: Attachments,
-    /// The links of the runner's drives to drives in the cloud, read from
-    /// its data directory at its start and shared by the loop and every
-    /// part's thread.
-    links: Links,
-    /// The start's line of a links file that did not read, where it did
-    /// not.
-    links_unread: Option<String>,
     /// The give of the drives' repositories to flume host across the
     /// run's keeping passes.
     given: Mutex<Given>,
+    /// What the run's keeping passes last said of the registered layer.
+    registered_lines: registered::Lines,
     /// The runner's ticks of each inbox, shared by the loop and every
     /// part's thread.
     ticker: Ticker,
@@ -541,8 +536,6 @@ struct Host<'a> {
     flume_socket: &'a Where,
     /// Where the host's attachments are.
     attachments: &'a Attachments,
-    /// The links of the runner's drives, shared by every part.
-    links: &'a Links,
     /// The runner's subscription to flume host, which each pass reads
     /// Flume's status from; none for `run --once`, whose passes ask flume
     /// host once for each read.
@@ -656,7 +649,6 @@ impl Runner {
             )
         })?;
         let lock = lock(&data)?;
-        let (links, links_unread) = Links::read(&data);
         let git = git.halted_by(halt.clone());
         let (events, waiting) = mpsc::channel();
         let notices = Notices::new(events);
@@ -678,9 +670,8 @@ impl Runner {
             control,
             flume_socket,
             attachments,
-            links,
-            links_unread,
             given: Mutex::new(Given::default()),
+            registered_lines: registered::Lines::default(),
             ticker,
             notices,
             waiting,
@@ -704,12 +695,6 @@ impl Runner {
             }) => Some(why),
             _ => None,
         }
-    }
-
-    /// The start's line of `<data>/drive-links.json` where it is there
-    /// and does not read: no drive is then linked in the run.
-    pub fn links_unread(&self) -> Option<&str> {
-        self.links_unread.as_deref()
     }
 
     /// Carries the work of the parts `open` makes, handed the wake of
@@ -845,14 +830,13 @@ impl Runner {
             ticker: &self.ticker,
             flume_socket: &self.flume_socket,
             attachments: &self.attachments,
-            links: &self.links,
             subscription: None,
         })
     }
 
     /// One keeping pass over the configuration the runner started with,
     /// saying how it read the local layer as a running runner's first
-    /// pass does, then, where it names a control plane, one control pass
+    /// pass does, the registered layer read over it, then the give, then, where it names a control plane, one control pass
     /// of each part, side by side: failed where a git call of the keeping
     /// pass failed, or no part both pulled and reported, its control
     /// plane unopened among it. Each part's pass carries out every act,
@@ -865,10 +849,10 @@ impl Runner {
     /// and fails.
     pub fn once(&mut self, say: Say<'_>) -> Outcome {
         self.say_local(&mut LocalLayer::NoFile, &self.config.local, say);
-        self.link(&self.config, say);
-        self.give(&self.config, say);
+        let config = self.registered_saying(self.config.clone(), say);
+        self.give(&config, say);
         let kept = self.keeper.pass(
-            &self.config,
+            &config,
             &self.locks,
             &self.stop,
             &mut || false,
@@ -882,7 +866,6 @@ impl Runner {
             Some(Control { parts: Err(_), .. }) => Outcome::Failed,
             Some(_) => {
                 let mut parts = self.take_parts();
-                let config = self.config.clone();
                 let host = self.host().expect("a control plane named");
                 let reported = thread::scope(|scope| {
                     let passes: Vec<_> = parts
@@ -941,7 +924,9 @@ impl Runner {
     /// `fetch_interval` after the start of the one before, the
     /// configuration read again for each, its local layer over its
     /// managed one, and how it read the local layer said where that
-    /// differs from the last one said. A pass that cannot read it names
+    /// differs from the last one said; the registered layer is read over
+    /// it, and its lines said once each way, then the give. A pass that
+    /// cannot read it names
     /// why and keeps nothing. Between passes, and between two
     /// repositories of a keeping pass, each landing it is told of is kept
     /// at once. Where the runner carries a control plane's work, each
@@ -1003,7 +988,7 @@ impl Runner {
                             this.say_local(&mut said_local, &config.local, say);
                             fetch_interval = config.fetch_interval;
                             this.ticker.read(&config.inboxes);
-                            this.link(&config, say);
+                            let config = this.registered_saying(config, say);
                             this.give(&config, say);
                             this.keeper.pass(
                                 &config,
@@ -1071,35 +1056,32 @@ impl Runner {
         }
     }
 
-    /// Links each drive of `config` that names no `cloud_id` and has no
-    /// link to the one drive the host's attachments, read now, name whose
-    /// name matches its own, saying each line it gives, before the
-    /// keeper's pass, so a drive is linked once a `host.toml` names its
-    /// match, with no launch.
-    fn link(&self, config: &Config, say: Say<'_>) {
-        let named = self.attachments.named();
-        for drive in config.drives() {
-            self.links.cloud_drive(
-                &drive.name,
-                drive.cloud_id.as_deref(),
-                &named,
-                &mut |line| say(line),
-            );
-        }
-    }
-
     /// Gives flume host, on the socket that [`Where`] finds, the
-    /// repositories of each drive of `config` that names a cloud drive by
-    /// its `cloud_id` or its link, after the links and before the
-    /// keeper's pass, saying each line of the give; a give not taken
-    /// stops nothing of the pass.
+    /// repositories of each drive of `config`, the registered layer read
+    /// over it, that names a cloud drive by its `cloud_id` or takes one,
+    /// before the keeper's pass, saying each line of the give; a give not
+    /// taken stops nothing of the pass. While [`given::holds_back`], it
+    /// asks flume host nothing, so flume host keeps what it was last given.
     fn give(&self, config: &Config, say: Say<'_>) {
-        let drives = given::drives(config, &self.links);
+        if given::holds_back(config) {
+            return;
+        }
+        let drives = given::drives(config);
         self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
             &drives,
             &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives),
             &mut |line| say(line),
         );
+    }
+
+    /// `config` with the registered layer read over it, as each
+    /// `host.toml` stands now, before the give, saying the layer's lines once each way across the run's keeping passes
+    /// (a-connected-host-clones-each-repository-registered-to-its-drives).
+    fn registered_saying(&self, config: Config, say: Say<'_>) -> Config {
+        let (config, registered) = over(config, &self.attachments);
+        self.registered_lines
+            .pass(&config, &registered, &mut |line| say(line));
+        config
     }
 
     /// The configuration as it stands, both its layers read again.
@@ -1125,11 +1107,13 @@ impl Runner {
     }
 
     /// Keeps `address` at once, told of a landing on it, against the
-    /// configuration as it stands: read again, so a repository dropped
-    /// since the last pass is never fetched. It is kept under its lock.
+    /// configuration as it stands: read again, the registered layer over
+    /// it, so a repository dropped since the last pass is never fetched
+    /// and a registered one is. It is kept under its lock.
     fn landed(&self, address: &Address, say: Say<'_>) {
         match self.read() {
             Ok(config) => {
+                let (config, _) = over(config, &self.attachments);
                 self.keeper
                     .keep_one(&config, &self.locks, address, &mut |line| say(line));
             }
@@ -1138,6 +1122,14 @@ impl Runner {
             )),
         }
     }
+}
+
+/// `config` with the registered layer of `attachments`, read now, over it,
+/// and the layer as it was read; nothing is said of it.
+fn over(config: Config, attachments: &Attachments) -> (Config, Registered) {
+    let registered = attachments.registered();
+    let config = registered::over(config, &registered);
+    (config, registered)
 }
 
 /// The line saying how the local layer, the file `file`, was read: taken,
@@ -1174,6 +1166,14 @@ fn local_line(file: &Path, read: &LocalLayer) -> String {
 }
 
 impl Host<'_> {
+    /// The configuration as it stands, both its layers read again, with
+    /// the registered layer read over it as each `host.toml` stands now,
+    /// so a control pass finds a registered repository's clone and drive.
+    fn read(&self) -> Result<Config, String> {
+        config::read_layers(self.file, self.local, self.home)
+            .map(|config| over(config, self.attachments).0)
+    }
+
     /// The runner's pause: waits `wait` on the edge's clock, or until the
     /// runner stops, and says whether it is still running.
     fn pause(&self, wait: Duration) -> bool {
@@ -1211,7 +1211,7 @@ impl Host<'_> {
                     match bell.wait(self.edge, due) {
                         Rang::Stopped => break,
                         Rang::Answered => {
-                            let read = config::read_layers(self.file, self.local, self.home);
+                            let read = self.read();
                             self.carry(
                                 part,
                                 read,
@@ -1227,7 +1227,7 @@ impl Host<'_> {
                         Rang::Due => {
                             let began = self.edge.now();
                             bell.begin_pass();
-                            let read = config::read_layers(self.file, self.local, self.home);
+                            let read = self.read();
                             let poll_interval = self.poll_interval;
                             let passed = self.carry(
                                 part,
@@ -1250,7 +1250,7 @@ impl Host<'_> {
                     }
                 }
                 if !underway.idle() {
-                    let read = config::read_layers(self.file, self.local, self.home);
+                    let read = self.read();
                     self.carry(
                         part,
                         read,
@@ -1350,7 +1350,6 @@ impl Host<'_> {
             least,
             attachments: self.attachments,
             unattached,
-            links: self.links,
             elsewhere,
             pause: &pause,
         };
@@ -1421,9 +1420,6 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
     eprintln!("{}", runner.started());
     if let Some(why) = runner.unopened() {
         eprintln!("boomdrive: {why}: no control pass runs");
-    }
-    if let Some(line) = runner.links_unread() {
-        eprintln!("{line}");
     }
     let say = |line: String| eprintln!("{line}");
     if !once {
