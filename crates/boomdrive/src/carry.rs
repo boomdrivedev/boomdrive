@@ -3101,6 +3101,38 @@ mod tests {
         );
     }
 
+    /// A configured drive with the cloud drive it takes: `afterthought`,
+    /// which names no `cloud_id`, takes `drv-b`, which registers its
+    /// `afterthought/swancloud`, and `configured()` gives it with `drv-b`,
+    /// as `drive_of` does.
+    #[test]
+    fn a_configured_drive_with_the_cloud_drive_it_takes() {
+        let accounts = tempfile::tempdir().unwrap();
+        crate::attached::attach_registered(
+            accounts.path(),
+            "acct-1",
+            &[("drv-b", Some("Afterthought"))],
+            &[("drv-b", &["afterthought/swancloud"])],
+        );
+        let config = crate::registered::over(
+            crate::config::parse(
+                "[accounts.own.drives.afterthought]\n\
+                 repositories = [\"afterthought/swancloud\"]\n",
+                Path::new("/c/config.toml"),
+                Path::new("/h"),
+            )
+            .unwrap(),
+            &crate::registered::read(accounts.path()),
+        );
+        let clones = Configured::new(&config, Vec::new());
+        let taken = ConfiguredDrive {
+            name: "afterthought".to_string(),
+            cloud_id: Some("drv-b".to_string()),
+        };
+        assert_eq!(clones.configured(), std::slice::from_ref(&taken));
+        assert_eq!(clones.drive_of("afterthought/swancloud"), Some(taken));
+    }
+
     #[test]
     fn a_clone_the_configuration_drops_is_dropped() {
         let flume = Address::parse("agentplot/flume").unwrap();
