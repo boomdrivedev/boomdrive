@@ -498,22 +498,23 @@ fn a_pass_that_did_not_report_sets_no_pass_sooner() {
     running.stop();
 }
 
-/// Each part on its own timer: `work` holds a lease expiring eight
-/// seconds after a pass of `work` that reported, so `work`'s next pass
-/// comes by the midpoint of the time left, and `home`'s keeps its own
-/// `poll_interval`, eight seconds.
+/// Each part on its own timer: `work` holds a lease expiring an hour after
+/// a pass of `work` that reported, so `work`'s next pass comes by the
+/// midpoint of the time left, half an hour on, and `home`'s keeps its own
+/// `poll_interval`, two hours. The lease's expiry is the wall clock's, an
+/// hour on, so no load of the host lapses it before the pass reads it,
+/// and the clock moves only once `work`'s pass has ended, which is when
+/// its next pass is due from (a-gate-test-asserts-no-real-time-bound).
 #[test]
 fn each_part_on_its_own_timer() {
     let clock = Clock::paused();
-    let (home, home_heard) = told(&clock, Fake::owning("home/"), 0);
+    let (home, home_heard, home_go) = slow(&clock, Fake::owning("home/"));
     let (work, work_heard) = told(&clock, Fake::owning("work/"), 0);
-    let lease = holding(
-        "work/held",
-        At::from(At::now().time() + Duration::from_secs(8)),
-    );
+    let lease = holding("work/held", At::from(At::now().time() + HOUR));
+    let text = format!("inboxes = [\"work\"]\n{}", carrying("2h"));
     let running = Running::over(
         clock,
-        &carrying("8s"),
+        &text,
         vec![("home", home), ("work", work)],
         FakeFlume::new(),
         Some(lease),
@@ -522,24 +523,24 @@ fn each_part_on_its_own_timer() {
     let work_first = work_heard.pull();
     work_heard.report();
 
-    // A step at a time, so a pass that ends as the clock moves is due
-    // within a step of when it would be had the clock stood.
-    for _ in 0..5 {
-        running.advance(SECOND);
-    }
+    // A control pass ticks each inbox once it has set when its next pass
+    // is due, and while `home`'s pull waits, only `work`'s pass ticks.
+    let ended = patiently(|| running.ticks().len() == 1);
+    home_go.send(()).expect("home's pull let go");
+    drop(home_go);
+    running.advance(HOUR / 2);
     let work_second = work_heard.pull();
     let home_quiet = home_heard.quiet();
-    for _ in 0..3 {
-        running.advance(SECOND);
-    }
+    running.advance(2 * HOUR - HOUR / 2);
     let home_second = home_heard.pull();
 
+    assert!(ended, "work's pass ended");
     let work_apart = work_second - work_first;
     assert!(
-        work_apart < Duration::from_secs(6),
+        work_apart <= HOUR / 2,
         "{work_apart:?} between work's passes, hastened by its lease"
     );
     assert!(home_quiet, "home's pass is not hastened by work's lease");
-    assert_eq!(home_second - home_first, 8 * SECOND, "home's own timer");
+    assert_eq!(home_second - home_first, 2 * HOUR, "home's own timer");
     running.stop();
 }

@@ -1,12 +1,12 @@
 //! Offers taken, left or refused for their repository and clone, and
 //! launched into one `flume launch` whose answer is Flume's. The hello
-//! names the repositories kept, their drives, statuses and tools. A pull
-//! that cannot be read launches nothing, a report not sent is sent at the
-//! next pass, and an offer's lease is kept with its answer. A clone's
-//! keep and a launch into it take turns on the clone's lock, and a launch
-//! finds its clone again under the lock. A repository the configuration
-//! drops while a place the runner launched there has not ended is
-//! drained, and nothing more is launched there.
+//! names the repositories kept, their drives, statuses and tools, and
+//! each drive's target. A pull that cannot be read launches nothing, a
+//! report not sent is sent at the next pass, and an offer's lease is kept
+//! with its answer. A clone's keep and a launch into it take turns on the
+//! clone's lock, and a launch finds its clone again under the lock. A
+//! repository the configuration drops while a place the runner launched
+//! there has not ended is drained, and nothing more is launched there.
 
 mod fakes;
 
@@ -657,6 +657,110 @@ fn said_once_while_it_stands() {
         !second.iter().any(|said| said.contains("cloud drive")),
         "{second:?}"
     );
+}
+
+/// Each drive of the hello by its name with its target.
+fn targets(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
+    pairs
+        .iter()
+        .map(|(drive, target)| (drive.to_string(), target.to_string()))
+        .collect()
+}
+
+/// Each drive's target: `home`, whose `cloud_id` an attachment names, goes
+/// to it; `work`, whose `cloud_id` no attachment names, and `garden`, which
+/// names none and has no clone made, go to `local`; and the pass, which
+/// launches nothing, says no line of `drv-b`.
+#[test]
+fn each_drives_target() {
+    let bench = Bench::new();
+    bench.clones.cloud_id("home", Some("drv-a"));
+    bench
+        .clones
+        .ready_in("example/app", &bench.container("example/app"), "work");
+    bench.clones.cloud_id("work", Some("drv-b"));
+    bench.clones.not_yet_in("example/later", "garden");
+    bench.attach("acct-1", &["drv-a"]);
+    let mut plane = Fake::new();
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(
+        plane.hellos()[0].targets,
+        targets(&[("home", "drv-a"), ("work", "local"), ("garden", "local")])
+    );
+    assert!(
+        !lines.iter().any(|line| line.contains("drv-b")),
+        "{lines:?}"
+    );
+}
+
+/// A taken drive's target: the drive `afterthought`, which names no
+/// `cloud_id`, takes `drv-b`, which `acct-1/host.toml` names as
+/// `Afterthought` and which registers [`SWANCLOUD`], and goes to it.
+#[test]
+fn a_taken_drives_target() {
+    let bench = afterthought();
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-b", Some("Afterthought"))],
+        &[("drv-b", &[SWANCLOUD])],
+    );
+    bench.read_registered();
+    let mut plane = Fake::new();
+    bench.pass(&mut plane);
+    assert_eq!(
+        plane.hellos()[0].targets.get("afterthought"),
+        Some(&"drv-b".to_string())
+    );
+}
+
+/// No drive's target is a cloud drive by its name: the drive
+/// `afterthought`, which names no `cloud_id`, goes to `local` where
+/// `acct-1/host.toml` names `drv-b` as `Afterthought` and registers none
+/// of its repositories.
+#[test]
+fn no_drives_target_is_a_cloud_drive_by_its_name() {
+    let bench = afterthought();
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-b", Some("Afterthought"))],
+        &[("drv-b", &["example/openmob"])],
+    );
+    bench.read_registered();
+    let mut plane = Fake::new();
+    bench.pass(&mut plane);
+    assert_eq!(
+        plane.hellos()[0].targets.get("afterthought"),
+        Some(&"local".to_string())
+    );
+}
+
+/// The hello and the launch agree: the hello names `home` going to
+/// `drv-a`, and the pass's launch in `home` names `--drive drv-a`.
+#[test]
+fn the_hello_and_the_launch_agree() {
+    let bench = Bench::new();
+    bench.clones.cloud_id("home", Some("drv-a"));
+    bench.attach("acct-1", &["drv-a"]);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    bench.pass(&mut plane);
+    assert_eq!(plane.hellos()[0].targets, targets(&[("home", "drv-a")]));
+    assert_eq!(drives(&bench), [("a".to_string(), "drv-a".to_string())]);
+}
+
+/// An attachment made while the runner runs names its target at the next
+/// pull: a pass with no accounts folder names `home` going to `local`, and
+/// the next, once `acct-1/host.toml` names `drv-a`, going to `drv-a`.
+#[test]
+fn an_attachment_made_while_the_runner_runs_names_its_target_at_the_next_pull() {
+    let bench = Bench::new();
+    bench.clones.cloud_id("home", Some("drv-a"));
+    let mut plane = Fake::new();
+    bench.pass(&mut plane);
+    bench.attach("acct-1", &["drv-a"]);
+    bench.pass(&mut plane);
+    let hellos = plane.hellos();
+    assert_eq!(hellos[0].targets, targets(&[("home", "local")]));
+    assert_eq!(hellos[1].targets, targets(&[("home", "drv-a")]));
 }
 
 /// The runner is one more recipient: the pass's launch of an offer naming

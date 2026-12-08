@@ -44,6 +44,13 @@ const PREVIEWS: &str = "%rec: Preview\n%key: Request\n%type: Request int\n\
                         %type: At date\n%mandatory: Request Outcome At\n\
                         %allowed: Request Outcome Text Status Listed Words At\n";
 
+// The descriptor of `drive.rec` this repository proposes for crew to hold.
+const DRIVE: &str = "%rec: Drive\n\
+                     %doc: The drive of the runner's configuration that the branch's label \
+                     names, and the drive its launches go to: a cloud drive's id where an \
+                     attachment of the host names it, else local.\n\
+                     %key: Drive\n%mandatory: Drive Target\n%allowed: Drive Target\n";
+
 /// What is carried of a preview sluice brought up, and of its listing.
 const TEXT: &str = r#"{"name":"preview/c2b72605d2ad","branch":"main","revision":"c2b72605d2ad8471a98dfae00551852c527d4dcf","state":"starting","made":"2026-11-08T19:54:52Z","addresses":{"web":"http://web-c2b7260--main--repo.localhost:20000"}}"#;
 const STATUS: &str = r#"{"name":"preview/c2b72605d2ad","branch":"main","revision":"c2b72605d2ad8471a98dfae00551852c527d4dcf","state":"up","made":"2026-11-08T19:54:52Z","addresses":{"web":"http://web-c2b7260--main--repo.localhost:20000"}}"#;
@@ -224,7 +231,7 @@ fn the_first_report() {
     let message = common::git(&state.bare(), &["log", "-1", "--format=%B", BRANCH], None);
     assert_eq!(
         message,
-        "runner, answers 12, places 12, repositories example/crew example/kit\n\n\
+        "runner, answers 12, places 12, repositories example/crew example/kit, drive home\n\n\
          Asked-by: boomdrive@host-a\n\n"
     );
 }
@@ -327,6 +334,85 @@ fn a_label_no_drive_has() {
         .lines()
         .into_iter()
         .filter(|line| line.contains("names no drive"))
+        .collect();
+    assert_eq!(
+        named,
+        [
+            "crew: home: this host's configuration names no drive home, so home/runner/host-a \
+             names no repository it keeps; its drives are family, work"
+        ],
+        "{:?}",
+        said.lines()
+    );
+}
+
+/// A drive's target: `drive.rec` opens with the descriptor of a `Drive`,
+/// holds one `Drive`, `home` going to `drv-a`, names none of the drive
+/// `work`, and passes `recfix --check`.
+#[test]
+fn a_drives_target() {
+    let (state, mut crew) = unpulled();
+    let mut hello = hello_of(&[("home", &[CREW]), ("work", &[APP])], "4");
+    hello
+        .targets
+        .insert("home".to_string(), "drv-a".to_string());
+    pull(&mut crew, &hello);
+    crew.report(&Report::default()).expect("a report");
+    let drive = state.file(BRANCH, "drive.rec").expect("drive.rec");
+    assert_eq!(drive, format!("{DRIVE}\nDrive: home\nTarget: drv-a\n"));
+    assert_eq!(
+        drive,
+        boomdrive_crew::write::drive_text("home", &hello.targets)
+    );
+    assert!(!drive.contains("work"), "{drive}");
+    assert_eq!(recfix(&drive), None, "{drive}");
+}
+
+/// A target that changes: once `drive.rec` names `home` going to
+/// `local`, a pull whose hello names `home` going to `drv-a` makes the
+/// next report's commit name `drive home`, and the file holds `home` going
+/// to `drv-a`.
+#[test]
+fn a_target_that_changes() {
+    let (state, mut crew) = unpulled();
+    let report = report_launched("{}");
+    pull(&mut crew, &hello(&[CREW], "4"));
+    crew.report(&report).expect("a report");
+    assert_eq!(
+        state.file(BRANCH, "drive.rec").unwrap(),
+        format!("{DRIVE}\nDrive: home\nTarget: local\n")
+    );
+    let mut cloud = hello(&[CREW], "4");
+    cloud
+        .targets
+        .insert("home".to_string(), "drv-a".to_string());
+    pull(&mut crew, &cloud);
+    crew.report(&report).expect("a report");
+    assert_eq!(subject(&state), "drive home");
+    assert_eq!(
+        state.file(BRANCH, "drive.rec").unwrap(),
+        format!("{DRIVE}\nDrive: home\nTarget: drv-a\n")
+    );
+}
+
+/// A label no drive has, and no target: the hello names the drives
+/// `family` and `work` alone, so `home`'s `drive.rec` is the descriptor
+/// of a `Drive` alone, and the line that this host's configuration names
+/// no drive `home` is the only line naming `home`'s drive.
+#[test]
+fn a_label_no_drive_has_and_no_target() {
+    let (state, _) = unpulled();
+    let (mut crew, said) = state.crew("host-a");
+    pull(
+        &mut crew,
+        &hello_of(&[("family", &[CREW]), ("work", &[APP])], "4"),
+    );
+    crew.report(&report_launched("{}")).expect("a report");
+    assert_eq!(state.file(BRANCH, "drive.rec").unwrap(), DRIVE);
+    let named: Vec<String> = said
+        .lines()
+        .into_iter()
+        .filter(|line| line.contains("drive home"))
         .collect();
     assert_eq!(
         named,
@@ -509,6 +595,7 @@ fn only_the_runners_branch() {
         "answers.rec",
         "places.rec",
         "repositories.rec",
+        "drive.rec",
         "previews.rec",
     ] {
         let text = state.file(BRANCH, path).unwrap();

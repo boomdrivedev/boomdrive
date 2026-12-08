@@ -617,7 +617,8 @@ pub fn hello(repositories: &[&str], room: &str) -> Hello {
 /// A hello keeping each drive of `drives`, by its name with its
 /// addresses, each clone at `/data/repositories/<address>`, the host's
 /// room as Flume printed it. Its `repositories` are every drive's
-/// addresses, in order.
+/// addresses, in order, and each drive goes to `local`, which a test that
+/// names another target sets in `targets`.
 pub fn hello_of(drives: &[(&str, &[&str])], room: &str) -> Hello {
     Hello {
         interface_version: INTERFACE_VERSION,
@@ -640,6 +641,10 @@ pub fn hello_of(drives: &[(&str, &[&str])], room: &str) -> Hello {
                     .collect();
                 (name.to_string(), kept)
             })
+            .collect(),
+        targets: drives
+            .iter()
+            .map(|(name, _)| (name.to_string(), "local".to_string()))
             .collect(),
         repository_statuses: BTreeMap::new(),
         capacity: Capacity::Printed(HostPart {

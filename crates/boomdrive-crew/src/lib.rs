@@ -63,6 +63,10 @@ pub struct Crew {
     /// report writes each partition's `repositories.rec` from the drive
     /// named by its label.
     drives: BTreeMap<String, Vec<KeptRepository>>,
+    /// Each drive the last hello named, with the drive its launches go to:
+    /// a report writes each partition's `drive.rec` from the drive named by
+    /// its label.
+    targets: BTreeMap<String, String>,
     /// Each partition's `<label>/main` as the last pull that could read
     /// it read it, by label.
     mains: BTreeMap<String, Main>,
@@ -173,6 +177,7 @@ impl Crew {
             say: Saying::new(say),
             version: None,
             drives: BTreeMap::new(),
+            targets: BTreeMap::new(),
             mains: BTreeMap::new(),
             pulls: 0,
             again: BTreeMap::new(),
@@ -720,11 +725,12 @@ impl Crew {
             let version = hello.runner_version.clone();
             let written = write::write(&store, &label, &host, Some(&what), |old| {
                 Ok(claim_texts(
+                    &label,
                     &host,
                     &version,
                     &at,
                     old,
-                    kept_of(hello, &label),
+                    hello,
                     &claims,
                     &withdraws.keys().copied().collect::<Vec<_>>(),
                 ))
@@ -783,11 +789,12 @@ impl Crew {
                 let at = boomdrive_control::At::now().to_string();
                 match write::write(&store, &label, &host, Some(&what), |old| {
                     Ok(claim_texts(
+                        &label,
                         &host,
                         &version,
                         &at,
                         old,
-                        kept_of(hello, &label),
+                        hello,
                         &[],
                         &withdrawn,
                     ))
@@ -945,17 +952,20 @@ fn kept_of<'a>(hello: &'a Hello, label: &str) -> &'a [KeptRepository] {
     hello.drives.get(label).map_or(&[], Vec::as_slice)
 }
 
-/// The files of a write that claims `claims` and withdraws `withdraws`,
-/// formed from the tip's `old`: its answers with each claim added and each
-/// withdrawn claim removed, `repositories.rec` of `kept`, the repositories
-/// of the partition's drive the hello names, and its other files as they
-/// stand, or made where the branch has none.
+/// The files of a write of partition `label` that claims `claims` and
+/// withdraws `withdraws`, formed from the tip's `old`: its answers with
+/// each claim added and each withdrawn claim removed, `repositories.rec`
+/// and `drive.rec` of the partition's drive as `hello`, the hello the pull
+/// was handed, names it, and its other files as they stand, or made where
+/// the branch has none.
+#[allow(clippy::too_many_arguments)]
 fn claim_texts(
+    label: &str,
     host: &str,
     version: &str,
     at: &str,
     old: &read::RunnerFiles,
-    kept: &[KeptRepository],
+    hello: &Hello,
     claims: &[u64],
     withdraws: &[u64],
 ) -> write::Texts {
@@ -986,7 +996,8 @@ fn claim_texts(
             .cloned()
             .flatten()
             .unwrap_or_else(|| write::places_text(&BTreeMap::new(), &BTreeMap::new())),
-        repositories: write::repositories_text(kept),
+        repositories: write::repositories_text(kept_of(hello, label)),
+        drive: write::drive_text(label, &hello.targets),
         previews: old.get("previews.rec").cloned().flatten(),
         unleased: old.get("unleased.rec").cloned().flatten(),
     }
@@ -1051,6 +1062,7 @@ impl ControlPlane for Crew {
         self.pulls += 1;
         self.version = Some(hello.runner_version.clone());
         self.drives = hello.drives.clone();
+        self.targets = hello.targets.clone();
         let mut lines = Lines::default();
         let mut wants = Vec::new();
         let mut back: Option<Report> = None;
@@ -1126,6 +1138,7 @@ impl ControlPlane for Crew {
             // The drive named by the label, as its latest pull's hello gave
             // it: a pass always pulls before it reports.
             let repositories = self.drives.get(label).cloned().unwrap_or_default();
+            let targets = self.targets.clone();
             // Whether the texts of the write's last form, those of the
             // commit that lands, change a place, since only a place's
             // change can prove a bolt.
@@ -1155,6 +1168,7 @@ impl ControlPlane for Crew {
                     &claims,
                     &addresses,
                     &repositories,
+                    &targets,
                     previews_held,
                     unleased_held,
                 );
