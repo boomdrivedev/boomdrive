@@ -423,3 +423,128 @@ fn no_home() {
     assert!(said.contains("HOME"), "{said}");
     assert_eq!(said.lines().count(), 1, "{said}");
 }
+
+/// The status naming `agentplot/flume` as not cloned for `why`, and no
+/// view, as the runner writes it.
+fn not_cloned(why: &str) -> String {
+    format!(
+        "{{\"left\":[],\"not_cloned\":[{{\"address\":\"agentplot/flume\",\"why\":{}}}]}}\n",
+        serde_json::to_string(why).expect("JSON")
+    )
+}
+
+/// The words a pass's line gives for `address`'s clone not made, from the
+/// pass's `lines`.
+fn why_not_cloned(lines: &[String], address: &str) -> String {
+    let prefix = format!("{address}: not cloned: ");
+    lines
+        .iter()
+        .find_map(|line| line.strip_prefix(&prefix))
+        .unwrap_or_else(|| panic!("no line of {address} not cloned: {lines:#?}"))
+        .to_string()
+}
+
+/// A clone the forge refuses: a pass keeping `agentplot/flume`, which the
+/// forge does not hold, and `agentplot/sluice` writes the status naming
+/// flume as not cloned with git's words, and keeps sluice in that pass.
+#[test]
+fn a_clone_the_forge_refuses() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/sluice");
+
+    let (outcome, lines) = scratch.pass(&both());
+
+    assert_eq!(outcome, Outcome::Failed);
+    let why = why_not_cloned(&lines, "agentplot/flume");
+    assert!(!why.is_empty(), "{lines:#?}");
+    assert_eq!(status(&scratch), not_cloned(&why));
+    assert!(scratch.clone_of("agentplot/sluice").exists(), "{lines:#?}");
+    assert!(view(&scratch, "agentplot/sluice").exists());
+}
+
+/// Made at a later pass: once the forge holds `agentplot/flume`, the next
+/// pass makes its clone, and the status holds no `not_cloned`.
+#[test]
+fn made_at_a_later_pass() {
+    let scratch = Scratch::new();
+    let config = keeping(&["agentplot/flume"]);
+    let (_, lines) = scratch.pass(&config);
+    assert_eq!(
+        status(&scratch),
+        not_cloned(&why_not_cloned(&lines, "agentplot/flume"))
+    );
+    scratch.origin("agentplot/flume");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+    assert_eq!(status(&scratch), holding(&[]));
+}
+
+/// No longer kept: once `agentplot/flume` leaves the configuration, the
+/// next pass leaves no `not_cloned` in the status.
+#[test]
+fn no_longer_kept() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/sluice");
+    let (_, lines) = scratch.pass(&both());
+    assert_eq!(
+        status(&scratch),
+        not_cloned(&why_not_cloned(&lines, "agentplot/flume"))
+    );
+
+    let (outcome, lines) = scratch.pass(&keeping(&["agentplot/sluice"]));
+
+    assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+    assert_eq!(status(&scratch), holding(&[]));
+}
+
+/// `boomdrive status`, run on the scratch host whose runner's status holds
+/// `held`, with `args`.
+fn status_of(scratch: &Scratch, held: &str, args: &[&str]) -> std::process::Output {
+    fs::create_dir_all(scratch.data()).expect("the data directory");
+    fs::write(file(scratch), held).expect("the runner's status");
+    scratch
+        .boomdrive()
+        .arg("status")
+        .args(args)
+        .output()
+        .expect("boomdrive status runs")
+}
+
+/// As JSON: the status naming `agentplot/flume` as not cloned with the
+/// words `w`, `boomdrive status --json` prints it and exits 0.
+#[test]
+fn as_json() {
+    let scratch = Scratch::new();
+    let held = not_cloned("w");
+
+    let output = status_of(&scratch, &held, &["--json"]);
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "{\"left\":[],\"not_cloned\":[{\"address\":\"agentplot/flume\",\"why\":\"w\"}]}\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+}
+
+/// A repository not cloned, printed: `boomdrive status` prints exactly
+/// `example/crew: not cloned: w` and exits 0.
+#[test]
+fn a_repository_not_cloned_printed() {
+    let scratch = Scratch::new();
+
+    let output = status_of(
+        &scratch,
+        "{\"left\":[],\"not_cloned\":[{\"address\":\"example/crew\",\"why\":\"w\"}]}\n",
+        &[],
+    );
+
+    assert_eq!(output.status.code(), Some(0));
+    assert_eq!(
+        String::from_utf8_lossy(&output.stdout),
+        "example/crew: not cloned: w\n"
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+}

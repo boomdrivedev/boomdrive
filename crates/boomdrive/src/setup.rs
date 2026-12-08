@@ -720,6 +720,9 @@ fn with_drive(mut written: Vec<Account>, answers: &Answers, word: &str) -> Vec<A
         name: answers.drive.clone(),
         repositories: answers.repositories.clone(),
         cloud_id: None,
+        registered: Vec::new(),
+        registered_cloud_id: None,
+        tied: Vec::new(),
     };
     match written
         .iter_mut()
@@ -1368,6 +1371,9 @@ mod answers {
                         .map(|text| Address::parse(text).unwrap())
                         .collect(),
                     cloud_id: None,
+                    registered: Vec::new(),
+                    registered_cloud_id: None,
+                    tied: Vec::new(),
                 })
                 .collect(),
         }]

@@ -493,7 +493,8 @@ fn a_cloud_id_set_between_two_passes() {
     );
 }
 
-/// The repository the drive `afterthought` keeps in the tests of links.
+/// The repository the drive `afterthought` keeps in the tests of the
+/// cloud drive a drive takes.
 const SWANCLOUD: &str = "afterthought/swancloud";
 
 /// A bench whose drive `afterthought` keeps [`SWANCLOUD`], made, and names
@@ -506,52 +507,91 @@ fn afterthought() -> Bench {
     bench
 }
 
-/// The line said when the drive `drive` is linked to `id`, named `name`.
-fn linked(drive: &str, id: &str, name: &str) -> String {
-    format!(
-        "boomdrive: the drive {drive} is linked to the cloud drive {id}, which host.toml names \
-         {name}"
-    )
-}
-
-/// A linked drive's launch: the drive, whose name matches the name of
-/// exactly one attached cloud drive, is linked to it at the offer's turn,
-/// the line said, and the launch names the linked drive.
+/// A launch into the cloud drive its drive takes: `acct-1/host.toml`
+/// names `drv-b` as `Afterthought` and registers [`SWANCLOUD`] to it, so
+/// `afterthought` takes `drv-b`, and the launch names it, saying nothing
+/// of the drive.
 #[test]
-fn a_linked_drives_launch() {
+fn a_launch_into_the_cloud_drive_its_drive_takes() {
     let bench = afterthought();
-    bench.attach_named("acct-1", &[("drv-b", "Afterthought")]);
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-b", Some("Afterthought"))],
+        &[("drv-b", &[SWANCLOUD])],
+    );
+    bench.read_registered();
     let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(drives(&bench), [("a".to_string(), "drv-b".to_string())]);
-    assert_eq!(
-        lines
-            .iter()
-            .filter(|line| **line == linked("afterthought", "drv-b", "Afterthought"))
-            .count(),
-        1,
+    assert!(
+        !lines.iter().any(|line| line.contains("cloud drive")),
         "{lines:?}"
-    );
-    assert_eq!(
-        bench.links.linked(),
-        BTreeMap::from([("afterthought".to_string(), "drv-b".to_string())])
     );
 }
 
-/// A cloud id wins over a link: a `cloud_id` set at a later pass is taken
-/// over the link, which stays.
+/// No launch goes to a cloud drive by its name: `acct-1/host.toml` names
+/// `drv-b` as `Afterthought` and registers none of `afterthought`'s
+/// repositories, so the launch names `local`, and nothing is said of the
+/// drive.
 #[test]
-fn a_cloud_id_wins_over_a_link() {
+fn no_launch_goes_to_a_cloud_drive_by_its_name() {
     let bench = afterthought();
-    bench.attach_named("acct-1", &[("drv-b", "Afterthought"), ("drv-c", "Studio")]);
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-b", Some("Afterthought"))],
+        &[("drv-b", &["example/openmob"])],
+    );
+    bench.read_registered();
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(drives(&bench), [("a".to_string(), "local".to_string())]);
+    assert!(
+        !lines.iter().any(|line| line.contains("afterthought")),
+        "{lines:?}"
+    );
+}
+
+/// A tied drive's launch: `home` keeps [`KEPT`] and `example/crew`,
+/// `drv-a` registers the one and `drv-b` the other, so `home` takes
+/// neither, and the launch in [`KEPT`] names `local`.
+#[test]
+fn a_tied_drives_launch() {
+    let bench = Bench::new();
+    bench
+        .clones
+        .ready_in("example/crew", &bench.container("example/crew"), "home");
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-a", None), ("drv-b", None)],
+        &[("drv-a", &[KEPT]), ("drv-b", &["example/crew"])],
+    );
+    bench.read_registered();
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", KEPT))]);
+    bench.pass(&mut plane);
+    assert_eq!(drives(&bench), [("a".to_string(), "local".to_string())]);
+}
+
+/// A cloud id wins over the cloud drive a drive takes: `afterthought`
+/// takes `drv-b`; once the local layer says `cloud_id = "drv-c"` in it, a
+/// launch at a later pass names `drv-c`.
+#[test]
+fn a_cloud_id_wins_over_the_cloud_drive_a_drive_takes() {
+    let bench = afterthought();
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-b", Some("Afterthought")), ("drv-c", None)],
+        &[("drv-b", &[SWANCLOUD])],
+    );
+    bench.read_registered();
     let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
     bench.pass(&mut plane);
     bench.clones.cloud_id("afterthought", Some("drv-c"));
+    bench.read_registered();
     plane.set_wants(vec![
         Want::Offer(offer_in("a", "a", SWANCLOUD)),
         Want::Offer(offer_in("b", "b", SWANCLOUD)),
     ]);
-    let (_, lines) = bench.pass(&mut plane);
+    bench.pass(&mut plane);
     assert_eq!(
         drives(&bench),
         [
@@ -559,78 +599,30 @@ fn a_cloud_id_wins_over_a_link() {
             ("b".to_string(), "drv-c".to_string()),
         ]
     );
-    assert!(
-        !lines.iter().any(|line| line.contains("linked")),
-        "{lines:?}"
-    );
 }
 
-/// A linked drive whose attachment is gone: the launch names `local`, the
-/// unattached line names the drive and its link's id, and the link is
-/// kept.
+/// A taken cloud drive whose attachment is gone: a keeping pass reads
+/// `afterthought` as taking `drv-b`, `acct-1/host.toml` is then removed,
+/// and a launch before the next keeping pass names `local`, saying one
+/// line naming `afterthought`, `drv-b` and `local`.
 #[test]
-fn a_linked_drive_whose_attachment_is_gone() {
+fn a_taken_cloud_drive_whose_attachment_is_gone() {
     let bench = afterthought();
-    bench.attach_named("acct-1", &[("drv-b", "Afterthought")]);
-    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
-    bench.pass(&mut plane);
-    fs::remove_file(bench.dir.path().join("accounts/acct-1/host.toml")).expect("removed");
-    plane.set_wants(vec![
-        Want::Offer(offer_in("a", "a", SWANCLOUD)),
-        Want::Offer(offer_in("b", "b", SWANCLOUD)),
-    ]);
-    let (_, lines) = bench.pass(&mut plane);
-    assert_eq!(
-        drives(&bench),
-        [
-            ("a".to_string(), "drv-b".to_string()),
-            ("b".to_string(), "local".to_string()),
-        ]
+    bench.attach_registered(
+        "acct-1",
+        &[("drv-b", Some("Afterthought"))],
+        &[("drv-b", &[SWANCLOUD])],
     );
+    bench.read_registered();
+    fs::remove_file(bench.dir.path().join("accounts/acct-1/host.toml")).expect("removed");
+    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(drives(&bench), [("a".to_string(), "local".to_string())]);
     let line = unattached("afterthought", "drv-b");
     assert_eq!(
         lines.iter().filter(|said| **said == line).count(),
         1,
         "{lines:?}"
-    );
-    assert_eq!(
-        bench.links.linked(),
-        BTreeMap::from([("afterthought".to_string(), "drv-b".to_string())])
-    );
-}
-
-/// An attachment made while the runner runs links at the next launch: the
-/// first launch names `local` and says nothing of the drive, and the
-/// second names the linked drive and says the link's line once.
-#[test]
-fn an_attachment_made_while_the_runner_runs_links_at_the_next_launch() {
-    let bench = afterthought();
-    let mut plane = Fake::holding(vec![Want::Offer(offer_in("a", "a", SWANCLOUD))]);
-    let (_, first) = bench.pass(&mut plane);
-    bench.attach_named("acct-1", &[("drv-b", "Afterthought")]);
-    plane.set_wants(vec![
-        Want::Offer(offer_in("a", "a", SWANCLOUD)),
-        Want::Offer(offer_in("b", "b", SWANCLOUD)),
-    ]);
-    let (_, second) = bench.pass(&mut plane);
-    assert_eq!(
-        drives(&bench),
-        [
-            ("a".to_string(), "local".to_string()),
-            ("b".to_string(), "drv-b".to_string()),
-        ]
-    );
-    assert!(
-        !first.iter().any(|line| line.contains("afterthought")),
-        "{first:?}"
-    );
-    assert_eq!(
-        second
-            .iter()
-            .filter(|line| **line == linked("afterthought", "drv-b", "Afterthought"))
-            .count(),
-        1,
-        "{second:?}"
     );
 }
 

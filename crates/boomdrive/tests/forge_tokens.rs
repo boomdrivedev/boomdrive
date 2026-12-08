@@ -1018,6 +1018,84 @@ fn the_binary_refuses_a_repository_no_drive_serves() {
     );
 }
 
+/// A token for a registered repository: the configuration names
+/// `[forge]` and keeps no repository, `host.toml` registers
+/// `agentplot/flume` to `drv-a`, and `get` for it, read as the command
+/// reads the configuration, gives `username=x-access-token` and the token
+/// minted for it.
+#[test]
+fn a_token_for_a_registered_repository() {
+    let scratch = Scratch::new();
+    Key::App.write(&scratch.home, 0o600);
+    scratch.configure(&format!(
+        "{}\n[forge]\napp_id = 1\nkey_file = \"~/.config/boomdrive/app.pem\"\n",
+        keeping(&[])
+    ));
+    fakes::attach_registered(
+        &scratch.home.join(".config/flume/accounts"),
+        "acct-1",
+        &[("drv-a", None)],
+        &[("drv-a", &["agentplot/flume"])],
+    );
+    let github = GitHub::new();
+    github.install("agentplot/flume", 7);
+    let overlay = scratch.overlay();
+    let (config, _) = forge_token::read(None, |name| {
+        overlay
+            .iter()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.clone())
+    })
+    .expect("the configuration");
+    let mut output = Vec::new();
+
+    let answered = forge_token::answer(
+        &config,
+        Operation::Get,
+        &mut for_path("agentplot/flume.git").as_bytes(),
+        &mut output,
+        &forge(&github),
+    );
+
+    assert_eq!(answered, Ok(()));
+    the_answer(
+        &String::from_utf8(output).expect("words"),
+        &github.tokens()[0],
+    );
+    assert_eq!(github.requests()[1].body, r#"{"repositories":["flume"]}"#);
+}
+
+/// A repository registered nowhere: `host.toml` registers
+/// `agentplot/flume` to `drv-a`, and the binary refuses `get` for
+/// `someone/else`, exit 1, naming it as a repository of no drive this host
+/// serves.
+#[test]
+fn a_repository_registered_nowhere() {
+    let scratch = Scratch::new();
+    Key::App.write(&scratch.home, 0o600);
+    scratch.configure(&format!(
+        "{}\n[forge]\napp_id = 1\nkey_file = \"~/.config/boomdrive/app.pem\"\n",
+        keeping(&[])
+    ));
+    fakes::attach_registered(
+        &scratch.home.join(".config/flume/accounts"),
+        "acct-1",
+        &[("drv-a", None)],
+        &[("drv-a", &["agentplot/flume"])],
+    );
+
+    let (code, stdout, stderr) = refusal(&run(&scratch, &["get"], &for_path("someone/else.git")));
+
+    assert_eq!(
+        (code, stdout.as_str(), stderr.as_str()),
+        (
+            Some(1),
+            "",
+            "boomdrive forge-token: someone/else is a repository of no drive this host serves\n"
+        )
+    );
+}
+
 /// The runner's own ask for `agentplot/flume`'s credential, the App `app`.
 fn ask_for_flume(forge: &Forge, app: &ForgeApp) -> Asked {
     forge.credential(Some(app), &address("agentplot/flume"))

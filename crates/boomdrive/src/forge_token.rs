@@ -3,7 +3,11 @@
 //! asks, git and sluice among them.
 //!
 //! It reads the configuration as `run` reads it, its local layer over its
-//! managed one, and makes its forge as the running runner does: on a host
+//! managed one and the registered layer over both, as each `host.toml` of
+//! the environment's accounts folder stands, so a repository the cloud
+//! registers to a drive is served as one the configuration keeps
+//! (a-connected-host-clones-each-repository-registered-to-its-drives),
+//! and makes its forge as the running runner does: on a host
 //! whose control plane holds the App, one asking the control plane, which
 //! mints the token, through the implementation's forge tokens
 //! (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account);
@@ -24,8 +28,10 @@
 //! on standard output, and the command exits as the others do: 0
 //! answered, 1 refused, 2 for a usage error or a host that must be fixed.
 
+use crate::attached::Attachments;
 use crate::config::{self, Address, Config, Env};
 use crate::forge::{Forge, Minted, Refused};
+use crate::registered;
 use std::ffi::OsString;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -67,15 +73,18 @@ pub fn main(file: Option<&Path>, operation: Operation) -> ExitCode {
 
 /// The configuration `file`, else the default one, with the local layer
 /// over it, in the environment `var` gives, as `run` reads it, and the
+/// registered layer of that environment's attachments over both; and the
 /// file it was read from; a host to fix where it cannot be read.
-fn read(
+pub fn read(
     file: Option<&Path>,
     var: impl Fn(&str) -> Option<OsString>,
 ) -> Result<(Config, PathBuf), Refused> {
+    let attachments = Attachments::from_env(&var);
     let env = Env::read(var).map_err(host)?;
     let file = config::config_path(file, &env);
     let local = config::local_path(&env);
     let config = config::read_layers(&file, &local, &env.home).map_err(host)?;
+    let config = registered::over(config, &attachments.registered());
     Ok((config, file))
 }
 
