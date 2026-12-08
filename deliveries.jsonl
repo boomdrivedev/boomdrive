@@ -1,0 +1,7 @@
+{"format": "weir-delivery/1", "key": "15:landed", "readers": ["chore/the-set-takes-boom-v0-37-0"], "message": "[sluice] #15 landed on bolt/the-sets-agents-read-boom-from-their-drive as 14804e7.", "recorded_at": "2026-12-08T01:55:46Z", "expires_at": "2026-12-15T01:55:46Z"}
+{"format": "weir-handover/1", "key": "15:landed", "reader": "chore/the-set-takes-boom-v0-37-0", "by": "inbox", "at": "2026-12-08T01:56:45Z"}
+{"format": "weir-known/1", "reader": "change/the-sets-agents-read-boom-from-their-places-drive", "known_at": "2026-12-08T03:32:02Z"}
+{"format": "weir-delivery/1", "key": "45:landed", "readers": ["fix/the-sets-agents-read-boom-from-their-drive-1"], "message": "[sluice] #45 landed on bolt/the-sets-agents-read-boom-from-their-drive as f65f178.", "recorded_at": "2026-12-08T04:17:38Z", "expires_at": "2026-12-15T04:17:38Z"}
+{"format": "weir-handover/1", "key": "45:landed", "reader": "fix/the-sets-agents-read-boom-from-their-drive-1", "by": "inbox", "at": "2026-12-08T04:18:41Z"}
+{"format": "weir-confirmation/1", "key": "45:landed", "reader": "fix/the-sets-agents-read-boom-from-their-drive-1", "at": "2026-12-08T04:18:56Z"}
+{"format": "weir-known/1", "reader": "fix/the-sets-agents-read-boom-from-their-drive-1", "known_at": "2026-12-08T04:18:56Z"}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 44,
+  "branch": "bolt/the-sets-agents-read-boom-from-their-drive",
+  "head": "5e163b41140b846dad2bd39101265967c0f7ec5d",
+  "from": {
+    "agent": "change/the-sets-agents-read-boom-from-their-places-drive",
+    "worktree": "change/the-sets-agents-read-boom-from-their-places-drive",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-sets-agents-read-boom-from-their-places-drive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-08T03:23:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "92767e975a48aeb80b87b74e40729834fa228e11",
+    "on": "14804e76b287945a11539cb827e38d243c15db61",
+    "submissions": [
+      44
+    ]
+  },
+  "result": "passed",
+  "landed_as": "91a99f034caae9cb9bb2c3b7b034e3401cf3d82e",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 81000
+}

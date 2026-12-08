@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 15,
+  "branch": "bolt/the-sets-agents-read-boom-from-their-drive",
+  "head": "aeec7fb70606791bf4a88dc8e5e2182a3e5ddd3c",
+  "from": {
+    "agent": "chore/the-set-takes-boom-v0-37-0",
+    "worktree": "chore/the-set-takes-boom-v0-37-0",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--the-set-takes-boom-v0-37-0",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-08T01:54:28Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "1c00f5bd34f4d0e9bc51d3e2cfc83614fce4b19c",
+    "on": "f51f266a2bb9c8152d168837cd3169d43b353655",
+    "submissions": [
+      15
+    ]
+  },
+  "result": "passed",
+  "landed_as": "14804e76b287945a11539cb827e38d243c15db61",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 54000
+}

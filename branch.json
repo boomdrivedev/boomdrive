@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-sets-agents-read-boom-from-their-drive",
+  "log": "sluice/log@1",
+  "base": "f65f1785ae3be1287c6a4f8b9dbe2deb54d507d1",
+  "verified": true,
+  "covered_by": {
+    "at": "f65f1785ae3be1287c6a4f8b9dbe2deb54d507d1",
+    "result": "passed",
+    "ran": 16,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "f65f1785ae3be1287c6a4f8b9dbe2deb54d507d1",
+  "kept": "2026-12-08T04:18:56Z"
+}
