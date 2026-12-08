@@ -117,7 +117,36 @@ let
     platform:
     { system, ... }:
     gives "a ${platform} system with the set's switch on and boom off" (system { }) null;
+
+  # A system with the set's switch and boom on, and the module `given`.
+  withBoom =
+    system: given:
+    system {
+      imports = [ given ];
+      services.boom.enable = true;
+    };
+
+  # A host's own `drive_variables`, `own`, replaces the set's list whole.
+  ownList =
+    own: platform:
+    { system, ... }:
+    let
+      agents = agentsOf (withBoom system { services.flume.settings.agents.drive_variables = own; });
+      read = agents.drive_variables or null;
+    in
+    t.expect (read == own)
+      "a ${platform} system with boom on and its own drive_variables ${builtins.toJSON own} gives Flume's settings.agents.drive_variables ${builtins.toJSON read}";
+
+  otherKey =
+    platform:
+    { system, ... }:
+    gives "a ${platform} system with boom on and Flume's agents.keep_open 2h" (withBoom system {
+      services.flume.settings.agents.keep_open = "2h";
+    }) (boomDrive // { keep_open = "2h"; });
 in
 onEach "boom's drive with the set's switch" withSwitch
 // onEach "boom's drive without the set's switch" withoutSwitch
 // onEach "No drive variable with the set's switch alone" switchAlone
+// onEach "A host's own drive variables" (ownList [ "TIMBER_DRIVE" ])
+// onEach "A host that gives no drive variable" (ownList [ ])
+// onEach "A host's other key of the agents table" otherKey

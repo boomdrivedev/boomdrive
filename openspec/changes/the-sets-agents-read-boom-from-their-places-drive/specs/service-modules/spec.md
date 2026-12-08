@@ -29,7 +29,7 @@ Where `services.boom.enable` is off, the modules SHALL give no key of `services.
 
 A host's own `services.flume.settings.agents.drive_variables` SHALL replace the modules' list whole, whatever it holds, `[ ]` among them. A key that a host sets in Flume's `agents` SHALL be kept beside the modules' `drive_variables`.
 
-#### Scenario: A host's own list
+#### Scenario: A host's own drive variables
 
 - **WHEN** a system turns on `services.boomdrive` and `services.boom` and sets `services.flume.settings.agents.drive_variables = [ "TIMBER_DRIVE" ]`
 - **THEN** Flume's `settings.agents.drive_variables` is `[ "TIMBER_DRIVE" ]`, on nix-darwin and on NixOS
