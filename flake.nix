@@ -52,7 +52,7 @@
       };
     };
     flume = {
-      url = "github:boomdrivedev/flume/v0.46.0";
+      url = "github:boomdrivedev/flume/v0.48.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -103,7 +103,7 @@
     # family's cache holds (the-flakes-set-is-each-tool-at-a-release-tag;
     # plugins-come-from-the-tools-flake).
     boom = {
-      url = "github:boomdrivedev/boom/v0.30.0";
+      url = "github:boomdrivedev/boom/v0.37.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";

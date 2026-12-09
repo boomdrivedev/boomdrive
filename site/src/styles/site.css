@@ -153,6 +153,19 @@ code {
   color: var(--accent-text);
   font-weight: 600;
 }
+/* The masthead's one call, Sign up, in the accent's lighter tone as the
+   primary call is, and held still: no transition and no animation. */
+.row > .sign-up {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.row > .sign-up:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
 .repo {
   display: flex;
   color: var(--ap-fg-2);
@@ -212,8 +225,15 @@ code {
   font-weight: 600;
   background: var(--ap-bg-3);
 }
-@media (max-width: 50rem) {
-  .topbar .sections {
+.menu nav .sign-up {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+/* With Pricing and the call the row needs a wider screen than its height's
+   50rem, so the sections and the call fold under the menu below 64rem. */
+@media (width < 64rem) {
+  .topbar .sections,
+  .row > .sign-up {
     display: none;
   }
   .menu {
