@@ -1,0 +1,4 @@
+{"format": "weir-delivery/1", "key": "18:landed", "readers": ["change/the-runner-reports-each-repository-it-leaves"], "message": "[sluice] #18 landed on bolt/the-runner-names-each-repository-it-leaves as 2e31d03.", "recorded_at": "2026-12-09T04:58:35Z", "expires_at": "2026-12-16T04:58:35Z"}
+{"format": "weir-handover/1", "key": "18:landed", "reader": "change/the-runner-reports-each-repository-it-leaves", "by": "inbox", "at": "2026-12-09T04:59:03Z"}
+{"format": "weir-confirmation/1", "key": "18:landed", "reader": "change/the-runner-reports-each-repository-it-leaves", "at": "2026-12-09T04:59:17Z"}
+{"format": "weir-known/1", "reader": "change/the-runner-reports-each-repository-it-leaves", "known_at": "2026-12-09T04:59:17Z"}

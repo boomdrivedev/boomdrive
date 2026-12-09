@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runner-names-each-repository-it-leaves",
+  "log": "sluice/log@1",
+  "base": "2e31d0334a83d3f10c42891cef6b9c3afb5ad728",
+  "verified": true,
+  "covered_by": {
+    "at": "2e31d0334a83d3f10c42891cef6b9c3afb5ad728",
+    "result": "passed",
+    "ran": 14,
+    "replayed": 9
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "2e31d0334a83d3f10c42891cef6b9c3afb5ad728",
+  "kept": "2026-12-09T04:59:17Z"
+}

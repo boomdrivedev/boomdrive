@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 18,
+  "branch": "bolt/the-runner-names-each-repository-it-leaves",
+  "head": "610289f0173ba3d59cdb791688d08fdccd3e70d1",
+  "from": {
+    "agent": "change/the-runner-reports-each-repository-it-leaves",
+    "worktree": "change/the-runner-reports-each-repository-it-leaves",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runner-reports-each-repository-it-leaves",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-09T04:56:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7f7ca8a722f8721d7c4cf03f39fc26407358fb8b",
+    "on": "073c353af3932a20af20aca502319314367f23cd",
+    "submissions": [
+      18
+    ]
+  },
+  "result": "passed",
+  "landed_as": "2e31d0334a83d3f10c42891cef6b9c3afb5ad728",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 73000
+}
