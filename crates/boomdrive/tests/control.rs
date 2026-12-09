@@ -238,6 +238,45 @@ fn the_runners_branch_names_each_repository_of_its_drive() {
     assert!(!repositories.contains("example/app"), "{repositories}");
 }
 
+/// The runner's branch names a folder it leaves: the drive `home` keeps
+/// `example/app` beside [`KEPT`], and `<data>/repositories/example/app`
+/// holds a folder the runner did not make. With crew's implementation,
+/// `boomdrive run --once` writes `home/runner/host-a`'s `unkept.rec`
+/// holding one `Unkept`, `example/app`, why the pass named the folder left
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[test]
+fn the_runners_branch_names_each_repository_it_leaves() {
+    let scratch = Scratch::new();
+    scratch.origin(KEPT);
+    let state = state_repository(&scratch);
+    let folder = scratch.container("example/app");
+    std::fs::create_dir_all(&folder).expect("a folder of someone's");
+    std::fs::write(folder.join("notes"), "mine\n").expect("a file of someone's");
+    scratch.configure(&carrying_drives(
+        "2m",
+        "1m",
+        &common::drives(&[("home", &[KEPT, "example/app"])]),
+    ));
+    let tools = Tools::new();
+    tools.flume.answers("launch", "launch.json", 0);
+
+    let output = once(&scratch, &tools);
+
+    assert_eq!(output.status.code(), Some(0), "{}", stderr(&output));
+    let unkept = scratch.git(&state.bare, &["show", "home/runner/host-a:unkept.rec"]);
+    assert_eq!(
+        unkept,
+        format!(
+            "{}\nRepository: example/app\nWhy: left: {} is not a clone the runner made, so none \
+             is made",
+            boomdrive_crew::write::UNKEPT,
+            folder.display()
+        ),
+        "{}",
+        stderr(&output)
+    );
+}
+
 /// A configuration keeping [`KEPT`], carrying crew's work for the host
 /// `host-a` in the partitions `home` and `work`, both of the state
 /// repository `example/state`.

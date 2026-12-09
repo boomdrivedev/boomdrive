@@ -8,7 +8,7 @@ use boomdrive_control::{
     Reported, Unleased,
 };
 use boomdrive_crew::read::{host_read, RunnerFiles};
-use common::{act, file, hello, hello_of, launch, plan, pull, State, REQUESTS};
+use common::{act, file, hello, hello_of, launch, plan, pull, unkept, State, REQUESTS};
 use std::collections::BTreeSet;
 use std::io::Write as _;
 use std::process::{Command, Stdio};
@@ -50,6 +50,14 @@ const DRIVE: &str = "%rec: Drive\n\
                      names, and the drive its launches go to: a cloud drive's id where an \
                      attachment of the host names it, else local.\n\
                      %key: Drive\n%mandatory: Drive Target\n%allowed: Drive Target\n";
+
+// The descriptor of `unkept.rec` this repository proposes for crew to
+// hold.
+const UNKEPT: &str = "%rec: Unkept\n\
+                      %doc: A repository of the drive the branch's label names that the \
+                      runner does not keep on its host, and why, in the words the runner said \
+                      it with.\n\
+                      %key: Repository\n%mandatory: Repository Why\n%allowed: Repository Why\n";
 
 /// What is carried of a preview sluice brought up, and of its listing.
 const TEXT: &str = r#"{"name":"preview/c2b72605d2ad","branch":"main","revision":"c2b72605d2ad8471a98dfae00551852c527d4dcf","state":"starting","made":"2026-11-08T19:54:52Z","addresses":{"web":"http://web-c2b7260--main--repo.localhost:20000"}}"#;
@@ -425,6 +433,55 @@ fn a_label_no_drive_has_and_no_target() {
     );
 }
 
+/// An unkept repository: the hello names the drive `home` with
+/// `example/app` unkept, why `w`, and the drive `work` with `example/kit`
+/// unkept, why `v`; `unkept.rec` opens with the descriptor of an `Unkept`,
+/// holds one `Unkept`, `example/app` for `w`, names no `example/kit`, and
+/// passes `recfix --check`
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[test]
+fn an_unkept_repository() {
+    let (state, mut crew) = unpulled();
+    let hello = unkept(
+        unkept(
+            hello_of(&[("home", &[CREW]), ("work", &[])], "4"),
+            "home",
+            APP,
+            "w",
+        ),
+        "work",
+        KIT,
+        "v",
+    );
+    pull(&mut crew, &hello);
+    crew.report(&Report::default()).expect("a report");
+    let text = state.file(BRANCH, "unkept.rec").expect("unkept.rec");
+    assert_eq!(text, format!("{UNKEPT}\nRepository: example/app\nWhy: w\n"));
+    assert!(text.starts_with(UNKEPT), "{text}");
+    assert!(!text.contains(KIT), "{text}");
+    assert_eq!(recfix(&text), None, "{text}");
+}
+
+/// A repository kept again: once `unkept.rec` names `example/app`, a pull
+/// whose hello names `home` with no unkept repository makes the next
+/// report's commit name `unkept example/app`, and the file is the
+/// descriptor of an `Unkept` alone.
+#[test]
+fn an_unkept_repository_kept_again() {
+    let (state, mut crew) = unpulled();
+    let report = report_launched("{}");
+    pull(&mut crew, &unkept(hello(&[CREW], "4"), "home", APP, "w"));
+    crew.report(&report).expect("a report");
+    assert_eq!(
+        state.file(BRANCH, "unkept.rec").unwrap(),
+        format!("{UNKEPT}\nRepository: example/app\nWhy: w\n")
+    );
+    pull(&mut crew, &hello(&[CREW], "4"));
+    crew.report(&report).expect("a report");
+    assert_eq!(subject(&state), "unkept example/app");
+    assert_eq!(state.file(BRANCH, "unkept.rec").unwrap(), UNKEPT);
+}
+
 #[test]
 fn since_is_the_first_writes_time_kept_after() {
     let (state, mut crew) = pulled();
@@ -596,6 +653,7 @@ fn only_the_runners_branch() {
         "places.rec",
         "repositories.rec",
         "drive.rec",
+        "unkept.rec",
         "previews.rec",
     ] {
         let text = state.file(BRANCH, path).unwrap();

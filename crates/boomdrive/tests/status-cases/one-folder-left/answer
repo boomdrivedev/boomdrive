@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+example/app: left: /d/repositories/example/app is a clone the runner made of elsewhere/app, so none is made
+--- stderr

@@ -27,7 +27,7 @@ use boomdrive::terminal::Relays;
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
     ActSort, AgentSetting, ControlPlane, Hold, Id, KeptRepository, Launch, Lease, Offer, Preview,
-    Report, ToolVersion, Want,
+    Report, ToolVersion, UnkeptRepository, Want,
 };
 use serde_json::value::RawValue;
 use serde_json::{json, Value};
@@ -752,11 +752,15 @@ impl Flume for FakeFlume {
 
 /// The runner's clones, as a test sets them: each address with how it is
 /// kept and the drive that names it, `home` but where a test names
-/// another, and each drive's `cloud_id` where a test sets one.
+/// another, each drive's `cloud_id` where a test sets one, and each
+/// drive's unkept repositories where a test sets them.
 #[derive(Default)]
 pub struct FakeClones {
     kept: RefCell<Vec<(String, Keeping, String)>>,
     cloud_ids: RefCell<BTreeMap<String, String>>,
+    /// Each unkept repository a test set, with the drive that names it, in
+    /// the order set.
+    unkept: RefCell<Vec<(String, UnkeptRepository)>>,
     /// Each drive, by its name, with the cloud drive it took at the last
     /// read of the registered layer over the fake's drives.
     taken: RefCell<BTreeMap<String, String>>,
@@ -771,6 +775,19 @@ impl FakeClones {
             Some(id) => cloud_ids.insert(drive.to_string(), id.to_string()),
             None => cloud_ids.remove(drive),
         };
+    }
+
+    /// `address` named by the drive `drive` and not kept, for the words
+    /// `why`, as the runner's status names it
+    /// (the-runner-reports-each-repository-it-leaves-and-why).
+    pub fn unkept_in(&self, drive: &str, address: &str, why: &str) {
+        self.unkept.borrow_mut().push((
+            drive.to_string(),
+            UnkeptRepository {
+                address: address.to_string(),
+                why: why.to_string(),
+            },
+        ));
     }
 
     /// Reads the registered layer `registered` over the fake's drives, as
@@ -905,6 +922,24 @@ impl Clones for FakeClones {
                         container_dir: container.to_string_lossy().into_owned(),
                     });
             }
+        }
+        drives
+    }
+
+    /// Each drive the fake names, as [`Clones::configured`] names them,
+    /// then each other drive a test set an unkept repository for, each
+    /// with the unkept repositories set for it, in the order set.
+    fn unkept(&self) -> BTreeMap<String, Vec<UnkeptRepository>> {
+        let mut drives: BTreeMap<String, Vec<UnkeptRepository>> = self
+            .configured()
+            .into_iter()
+            .map(|drive| (drive.name, Vec::new()))
+            .collect();
+        for (drive, unkept) in self.unkept.borrow().iter() {
+            drives
+                .entry(drive.clone())
+                .or_default()
+                .push(unkept.clone());
         }
         drives
     }

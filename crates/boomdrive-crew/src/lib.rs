@@ -26,7 +26,7 @@ pub mod write;
 
 use boomdrive_control::{
     Acted, Capacity, ControlPlane, Hello, Id, KeptRepository, Launched, Outcome, Part, Pulled,
-    Report, Reported, Unread, Unsent, Want,
+    Report, Reported, UnkeptRepository, Unread, Unsent, Want,
 };
 use config::{Config, Partition, StateRepository};
 use read::{runner_branch, Kept, Main, Request, Runner, Store};
@@ -67,6 +67,11 @@ pub struct Crew {
     /// a report writes each partition's `drive.rec` from the drive named by
     /// its label.
     targets: BTreeMap<String, String>,
+    /// Each drive the last hello named, with each repository it names that
+    /// the runner does not keep, and why: a report writes each partition's
+    /// `unkept.rec` from the drive named by its label
+    /// (the-runner-reports-each-repository-it-leaves-and-why).
+    unkept: BTreeMap<String, Vec<UnkeptRepository>>,
     /// Each partition's `<label>/main` as the last pull that could read
     /// it read it, by label.
     mains: BTreeMap<String, Main>,
@@ -178,6 +183,7 @@ impl Crew {
             version: None,
             drives: BTreeMap::new(),
             targets: BTreeMap::new(),
+            unkept: BTreeMap::new(),
             mains: BTreeMap::new(),
             pulls: 0,
             again: BTreeMap::new(),
@@ -954,10 +960,10 @@ fn kept_of<'a>(hello: &'a Hello, label: &str) -> &'a [KeptRepository] {
 
 /// The files of a write of partition `label` that claims `claims` and
 /// withdraws `withdraws`, formed from the tip's `old`: its answers with
-/// each claim added and each withdrawn claim removed, `repositories.rec`
-/// and `drive.rec` of the partition's drive as `hello`, the hello the pull
-/// was handed, names it, and its other files as they stand, or made where
-/// the branch has none.
+/// each claim added and each withdrawn claim removed, `repositories.rec`,
+/// `drive.rec` and `unkept.rec` of the partition's drive as `hello`, the
+/// hello the pull was handed, names it, and its other files as they stand,
+/// or made where the branch has none.
 #[allow(clippy::too_many_arguments)]
 fn claim_texts(
     label: &str,
@@ -998,6 +1004,7 @@ fn claim_texts(
             .unwrap_or_else(|| write::places_text(&BTreeMap::new(), &BTreeMap::new())),
         repositories: write::repositories_text(kept_of(hello, label)),
         drive: write::drive_text(label, &hello.targets),
+        unkept: write::unkept_text(label, &hello.unkept),
         previews: old.get("previews.rec").cloned().flatten(),
         unleased: old.get("unleased.rec").cloned().flatten(),
     }
@@ -1063,6 +1070,7 @@ impl ControlPlane for Crew {
         self.version = Some(hello.runner_version.clone());
         self.drives = hello.drives.clone();
         self.targets = hello.targets.clone();
+        self.unkept = hello.unkept.clone();
         let mut lines = Lines::default();
         let mut wants = Vec::new();
         let mut back: Option<Report> = None;
@@ -1139,6 +1147,7 @@ impl ControlPlane for Crew {
             // it: a pass always pulls before it reports.
             let repositories = self.drives.get(label).cloned().unwrap_or_default();
             let targets = self.targets.clone();
+            let unkept = self.unkept.clone();
             // Whether the texts of the write's last form, those of the
             // commit that lands, change a place, since only a place's
             // change can prove a bolt.
@@ -1169,6 +1178,7 @@ impl ControlPlane for Crew {
                     &addresses,
                     &repositories,
                     &targets,
+                    &unkept,
                     previews_held,
                     unleased_held,
                 );

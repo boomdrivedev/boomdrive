@@ -2,10 +2,12 @@
 //! the runner leaves away from origin's default branch, as of its last
 //! pass, set or removed each time it keeps the repository, and written
 //! whole only where it differs
-//! (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them).
-//! Each test is a pass in the test's process over the scratch host, but
-//! for the two that run `boomdrive status` itself: while `boomdrive run`
-//! runs, and with no home.
+//! (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them),
+//! and each folder it leaves at a kept repository's container
+//! (the-runner-reports-each-repository-it-leaves-and-why). Each test is a
+//! pass in the test's process over the scratch host, but for the two that
+//! run `boomdrive status` itself: while `boomdrive run` runs, and with no
+//! home.
 
 mod common;
 
@@ -491,6 +493,115 @@ fn no_longer_kept() {
     assert_eq!(
         status(&scratch),
         not_cloned(&why_not_cloned(&lines, "agentplot/flume"))
+    );
+
+    let (outcome, lines) = scratch.pass(&keeping(&["agentplot/sluice"]));
+
+    assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+    assert_eq!(status(&scratch), holding(&[]));
+}
+
+/// The status naming `address`'s folder `folder` left, its clone
+/// recording `clone_of`, and no view, as the runner writes it.
+fn folder_left(address: &str, folder: &Path, clone_of: Option<&str>) -> String {
+    let clone_of = clone_of
+        .map(|other| format!(",\"clone_of\":\"{other}\""))
+        .unwrap_or_default();
+    format!(
+        "{{\"left\":[],\"folders_left\":[{{\"address\":\"{address}\",\"folder\":{}{clone_of}}}]}}\n",
+        serde_json::to_string(&folder.display().to_string()).expect("JSON")
+    )
+}
+
+/// Makes a folder the runner did not make at `address`'s container: a
+/// file of someone's in it.
+fn someones_folder(scratch: &Scratch, address: &str) -> PathBuf {
+    let container = scratch.container(address);
+    fs::create_dir_all(&container).expect("a folder of someone's");
+    fs::write(container.join("notes"), "mine\n").expect("a file of someone's");
+    container
+}
+
+/// A folder left: a pass keeping `agentplot/flume`, whose container holds
+/// a folder the runner did not make, writes the status naming the folder
+/// left, with no `clone_of`
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[test]
+fn a_folder_left() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/flume");
+    let folder = someones_folder(&scratch, "agentplot/flume");
+
+    let (outcome, lines) = scratch.pass(&keeping(&["agentplot/flume"]));
+
+    assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+    assert_eq!(
+        status(&scratch),
+        folder_left("agentplot/flume", &folder, None)
+    );
+}
+
+/// A clone of a repository that moved, left: a pass keeping
+/// `example/app`, whose container holds a bare repository recording
+/// `boomdrive.address` as `elsewhere/app`, writes the status naming the
+/// folder left as a clone of `elsewhere/app`.
+#[test]
+fn a_clone_of_a_repository_that_moved_left() {
+    let scratch = Scratch::new();
+    scratch.origin("example/app");
+    let folder = scratch.container("example/app");
+    fs::create_dir_all(&folder).expect("the container");
+    scratch.git(&folder, &["init", "--quiet", "--bare", "app.git"]);
+    scratch.git(
+        &folder.join("app.git"),
+        &["config", "--local", "boomdrive.address", "elsewhere/app"],
+    );
+
+    let (outcome, lines) = scratch.pass(&keeping(&["example/app"]));
+
+    assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+    assert_eq!(
+        status(&scratch),
+        folder_left("example/app", &folder, Some("elsewhere/app"))
+    );
+}
+
+/// The folder taken away: once the folder left at `agentplot/flume`'s
+/// container is removed, the next pass makes its clone, and the status
+/// holds no `folders_left`.
+#[test]
+fn the_folder_taken_away() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/flume");
+    let folder = someones_folder(&scratch, "agentplot/flume");
+    let config = keeping(&["agentplot/flume"]);
+    scratch.pass(&config);
+    assert_eq!(
+        status(&scratch),
+        folder_left("agentplot/flume", &folder, None)
+    );
+    fs::remove_dir_all(&folder).expect("the folder taken away");
+
+    let (outcome, lines) = scratch.pass(&config);
+
+    assert_eq!(outcome, Outcome::Kept, "{lines:#?}");
+    assert!(scratch.clone_of("agentplot/flume").exists(), "{lines:#?}");
+    assert_eq!(status(&scratch), holding(&[]));
+}
+
+/// A folder no longer kept: once `agentplot/flume`, whose folder is left,
+/// leaves the configuration, the next pass leaves no `folders_left` in
+/// the status.
+#[test]
+fn a_folder_no_longer_kept() {
+    let scratch = Scratch::new();
+    scratch.origin("agentplot/flume");
+    scratch.origin("agentplot/sluice");
+    let folder = someones_folder(&scratch, "agentplot/flume");
+    scratch.pass(&both());
+    assert_eq!(
+        status(&scratch),
+        folder_left("agentplot/flume", &folder, None)
     );
 
     let (outcome, lines) = scratch.pass(&keeping(&["agentplot/sluice"]));

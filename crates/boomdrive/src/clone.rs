@@ -168,11 +168,41 @@ pub fn recorded(git: &Git, container: &Path) -> Option<Address> {
     records(git, container).map(|(address, _)| address)
 }
 
+/// The address the bare repository in `container` records under
+/// `boomdrive.address`, where it parses and is not the container's own
+/// owner and name, ignoring case: the folder holds a clone the runner
+/// made of another repository, such as one that moved on GitHub. None
+/// where it records none, or the call fails
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+pub fn clone_of(git: &Git, container: &Path) -> Option<Address> {
+    let read = read_records(git, container)?;
+    (!read.own).then_some(read.address)
+}
+
 /// The runner's records of the clone in `container`, where it is one:
 /// the address `recorded` gives, with the drive its bare repository's
-/// `boomdrive.drive` names, where it names one. Both are read in one
-/// call, of the `boomdrive` section.
+/// `boomdrive.drive` names, where it names one.
 fn records(git: &Git, container: &Path) -> Option<(Address, Option<String>)> {
+    let read = read_records(git, container)?;
+    read.own.then_some((read.address, read.drive))
+}
+
+/// What the bare repository in `container` records in its `boomdrive`
+/// section, read in one call.
+struct Records {
+    /// The address it records, as written then.
+    address: Address,
+    /// The drive it records, where it records one.
+    drive: Option<String>,
+    /// Whether the address is the container's own owner and name,
+    /// ignoring case.
+    own: bool,
+}
+
+/// The [`Records`] of the bare repository in `container`, read in one
+/// call, of the `boomdrive` section: none where it records no address
+/// that parses, or the call fails.
+fn read_records(git: &Git, container: &Path) -> Option<Records> {
     let said = git
         .ask(
             At::GitDir(&bare(container)),
@@ -193,8 +223,12 @@ fn records(git: &Git, container: &Path) -> Option<(Address, Option<String>)> {
     };
     let owner = container.parent().and_then(Path::file_name);
     let drive = value(DRIVE).map(str::to_string);
-    (is(container.file_name(), address.name()) && is(owner, address.owner()))
-        .then_some((address, drive))
+    let own = is(container.file_name(), address.name()) && is(owner, address.owner());
+    Some(Records {
+        address,
+        drive,
+        own,
+    })
 }
 
 /// Records in `bare` that the configuration names its repository under

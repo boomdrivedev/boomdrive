@@ -120,6 +120,17 @@ fn a_hello() {
             ("home".to_string(), "drv-a".to_string()),
             ("work".to_string(), "local".to_string()),
         ]),
+        unkept: BTreeMap::from([
+            (
+                "home".to_string(),
+                vec![UnkeptRepository {
+                    address: "example/app".to_string(),
+                    why: "left: /d/repositories/example/app is a clone the runner made of elsewhere/app, so none is made"
+                        .to_string(),
+                }],
+            ),
+            ("work".to_string(), vec![]),
+        ]),
         repository_statuses: BTreeMap::from([(
             "example/crew".to_string(),
             RepositoryStatus::Printed(
@@ -425,6 +436,7 @@ fn a_report_from_before_reads() {
     assert!(read.draining.is_empty());
     assert!(read.drives.is_empty());
     assert!(read.targets.is_empty());
+    assert!(read.unkept.is_empty());
     round_trip(&read);
 }
 

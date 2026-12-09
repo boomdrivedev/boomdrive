@@ -8,7 +8,7 @@ mod common;
 use boomdrive_control::{Act, ActSort, Hello, Id, Want};
 use boomdrive_crew::read::{host_read, RunnerFiles};
 use boomdrive_crew::write;
-use common::{act, file, hello, hello_of, ids, launch, plan, pull, want, State, REQUESTS};
+use common::{act, file, hello, hello_of, ids, launch, plan, pull, unkept, want, State, REQUESTS};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Barrier};
 use weir_capture::rec::Record;
@@ -144,6 +144,34 @@ fn a_claim_names_the_drives_target() {
     assert_eq!(
         state.file("home/runner/host-a", "drive.rec"),
         Some(format!("{}\nDrive: home\nTarget: local\n", write::DRIVE))
+    );
+}
+
+/// A claim names the unkept repositories: the claim's write makes
+/// `home/runner/host-a`, holding request 20's claim and an `unkept.rec`
+/// naming `example/app` with `Why: w`, as the hello the pull was handed
+/// names the drive `home`
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[test]
+fn a_claim_names_the_unkept_repositories() {
+    let state = State::new();
+    main_holding(&state, &[kit(CREW)]);
+    answering(&state, "host-b", &[]);
+    assert_eq!(state.tip("home/runner/host-a"), None);
+    let (mut host_a, _) = state.crew("host-a");
+    let pulled = pull(
+        &mut host_a,
+        &unkept(hello(&[CREW], "4"), "home", "example/app", "w"),
+    );
+    assert_eq!(ids(&pulled), ["home/20"]);
+    let claimed = &answers(&state, "host-a")[&20];
+    assert!(write::is_claim(claimed, "host-a"), "{claimed:?}");
+    assert_eq!(
+        state.file("home/runner/host-a", "unkept.rec"),
+        Some(format!(
+            "{}\nRepository: example/app\nWhy: w\n",
+            write::UNKEPT
+        ))
     );
 }
 
