@@ -87,6 +87,30 @@
         "type": "github"
       }
     },
+    "headwater": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796755019,
+        "narHash": "sha256-nj+RTh9O+dhL6rkWd7qays/swr0bq0jqVuKSX4B81ak=",
+        "owner": "boomdrivedev",
+        "repo": "headwater",
+        "rev": "f18add3a059c34e3f61e8ffd87658ce753b8531d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boomdrivedev",
+        "ref": "v0.4.0",
+        "repo": "headwater",
+        "type": "github"
+      }
+    },
     "herdr": {
       "inputs": {
         "nixpkgs": [
@@ -192,6 +216,7 @@
       "inputs": {
         "boom": "boom",
         "flume": "flume",
+        "headwater": "headwater",
         "herdr": "herdr",
         "millpond": "millpond",
         "nix-darwin": "nix-darwin",

@@ -119,6 +119,18 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
+    # headwater through its own flake at its first release tag whose
+    # Boomdrive plugin holds the kind `bump`, headwater and that plugin from
+    # this one pin at one version, following the set's nixpkgs and
+    # rust-overlay (the-flakes-set-is-each-tool-at-a-release-tag;
+    # plugins-come-from-the-tools-flake).
+    headwater = {
+      url = "github:boomdrivedev/headwater/v0.4.0";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+      };
+    };
     # The tests' nix-darwin. A host's configuration follows its own, which
     # changes none of the packages.
     nix-darwin = {
