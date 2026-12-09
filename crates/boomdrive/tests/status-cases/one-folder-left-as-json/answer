@@ -1,0 +1,4 @@
+exit 0
+--- stdout
+{"left":[],"folders_left":[{"address":"example/app","folder":"/d/repositories/example/app","clone_of":"elsewhere/app"}]}
+--- stderr
