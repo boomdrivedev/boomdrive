@@ -45,7 +45,7 @@ use crate::git::Git;
 use crate::lacks;
 use crate::locks::Locks;
 use crate::report;
-use crate::status::{self, counted, Left, NotCloned, Status};
+use crate::status::{self, counted, FolderLeft, Left, NotCloned, Status};
 use crate::view::{self, OldAct, ViewAct};
 use boomdrive_control::Id;
 use std::collections::BTreeSet;
@@ -847,11 +847,21 @@ fn keep(
         }
         None => {
             let container = clone::container(data, address);
-            if container.symlink_metadata().is_ok() {
-                say(format!(
-                    "{address}: left: {} is not a clone the runner made, so none is made",
-                    container.display()
-                ));
+            if let Ok(metadata) = container.symlink_metadata() {
+                // A folder left names the repository its clone records,
+                // where it records another, so the runner says why it
+                // keeps none there
+                // (the-runner-reports-each-repository-it-leaves-and-why).
+                let clone_of = metadata
+                    .is_dir()
+                    .then(|| clone::clone_of(git, &container))
+                    .flatten();
+                let left = FolderLeft {
+                    address: address.to_string(),
+                    folder: container,
+                    clone_of: clone_of.map(|other| other.to_string()),
+                };
+                say(status::folder_left_line(&left));
                 return (Outcome::Kept, None);
             }
             match clone::make(git, data, address, &asked.credential) {

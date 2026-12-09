@@ -251,6 +251,50 @@ fn a_clone_recording_its_address_under_another_name() {
     );
 }
 
+/// A bare repository that records another repository's address, as a
+/// clone of a repository that moved on GitHub does, is named a clone the
+/// runner made of that repository: it is left as it is, nothing is
+/// fetched into it, and no clone or view is made over it
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[test]
+fn a_clone_of_a_repository_that_moved() {
+    let scratch = Scratch::new();
+    scratch.origin("example/app");
+    let container = scratch.container("example/app");
+    std::fs::create_dir_all(&container).expect("the container");
+    scratch.git(&container, &["init", "--quiet", "--bare", "app.git"]);
+    let bare = container.join("app.git");
+    scratch.git(
+        &bare,
+        &["config", "--local", "boomdrive.address", "elsewhere/app"],
+    );
+
+    let (outcome, lines) = scratch.pass(&keeping(&["example/app"]));
+
+    assert_eq!(outcome, Outcome::Kept);
+    assert_eq!(
+        lines,
+        [format!(
+            "example/app: left: {} is a clone the runner made of elsewhere/app, so none is made",
+            container.display()
+        )]
+    );
+    assert_eq!(entries(&container), ["app.git"]);
+    assert_eq!(
+        scratch.git(&bare, &["for-each-ref", "--format=%(refname)"]),
+        "",
+        "something was fetched into the folder"
+    );
+    assert_eq!(
+        scratch.git(&bare, &["config", "--local", "boomdrive.address"]),
+        "elsewhere/app"
+    );
+    assert!(
+        !scratch.home.join("Code").exists(),
+        "a view was made of a repository with no clone"
+    );
+}
+
 #[test]
 fn a_clone_left_unfinished_is_made_again() {
     let scratch = Scratch::new();
