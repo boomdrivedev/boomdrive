@@ -254,6 +254,13 @@
           # timber's plugins/herdr at its tag, as Flume's and sluice's are,
           # outside `plugins`, so `herdr-plugins` stays theirs.
           timber-herdr-plugin = pluginOf tools.timber;
+          # headwater's Boomdrive plugin, plugins/boomdrive of headwater's
+          # tree at its tag, at headwater's version, which headwater's flake
+          # gives no package of (plugins-come-from-the-tools-flake;
+          # a-boomdrive-plugin-is-one-flake-across-the-tools).
+          headwater-boomdrive-plugin = pkgs.callPackage ./nix/packages/headwater-plugin.nix {
+            inherit (tools) headwater;
+          };
           # The two plugins in one package a profile holds, which herdr's
           # own `herdr plugin link` links from it.
           herdr-plugins = pkgs.callPackage ./nix/packages/herdr-plugins.nix plugins;

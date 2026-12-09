@@ -18,6 +18,7 @@ let
     "flume-herdr-plugin"
     "ghostty"
     "headwater"
+    "headwater-boomdrive-plugin"
     "herdr"
     "herdr-plugins"
     "millpond"
