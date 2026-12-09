@@ -131,9 +131,8 @@ let
   # configuration declares no adapter, and Flume has no source `headwater`.
   givesNothing =
     platform: what: evaluated:
-    t.expect (
-      declarationsOf evaluated == [ ]
-    ) "millpond's configuration on a ${platform} system ${what} declares ${builtins.toJSON (declarationsOf evaluated)}, not none"
+    t.expect (declarationsOf evaluated == [ ])
+      "millpond's configuration on a ${platform} system ${what} declares ${builtins.toJSON (declarationsOf evaluated)}, not none"
     ++ t.expect (
       sourceOf evaluated == null
     ) "a ${platform} system ${what} gives Flume the source headwater";
@@ -142,6 +141,12 @@ let
   # names them.
   adapterOf = plugin: "${plain plugin}/adapter.toml";
   kindsOf = plugin: "${plain plugin}/${kinds}";
+
+  # What a step that locks a kind of Flume's names.
+  locking = [
+    "flume kinds lock"
+    "flume.lock"
+  ];
 in
 {
   # headwater's own flake's package, its git crates fetched by the hashes
@@ -317,8 +322,12 @@ in
     adapters = (builtins.fromTOML (builtins.readFile "${plugin.src}/adapter.toml")).adapter or { };
   in
   noFailure platform "naming the inbox home" evaluated
-  ++ t.expect (declared == [ (adapterOf plugin) ]) "millpond's configuration on a ${platform} system declares ${builtins.toJSON declared}, not the set's plugin's adapter.toml alone"
-  ++ t.expect (adapters ? headwater) "the set's plugin's adapter.toml declares ${toString (builtins.attrNames adapters)}, not the adapter headwater"
+  ++
+    t.expect (declared == [ (adapterOf plugin) ])
+      "millpond's configuration on a ${platform} system declares ${builtins.toJSON declared}, not the set's plugin's adapter.toml alone"
+  ++
+    t.expect (adapters ? headwater)
+      "the set's plugin's adapter.toml declares ${toString (builtins.attrNames adapters)}, not the adapter headwater"
 )
 // onEach "A host's own declarations" (
   platform:
@@ -331,7 +340,9 @@ in
     declared = declarationsOf evaluated;
   in
   noFailure platform "declaring its own adapters" evaluated
-  ++ t.expect (declared == [ "/srv/adapters/acme.toml" ]) "millpond's configuration on a ${platform} system declaring its own adapters declares ${builtins.toJSON declared}, not /srv/adapters/acme.toml alone"
+  ++
+    t.expect (declared == [ "/srv/adapters/acme.toml" ])
+      "millpond's configuration on a ${platform} system declaring its own adapters declares ${builtins.toJSON declared}, not /srv/adapters/acme.toml alone"
 )
 // onEach "The set's source of headwater's kinds" (
   platform:
@@ -346,16 +357,18 @@ in
     tag = "${plugin.src}${lib.removePrefix (plain plugin) folder}";
   in
   noFailure platform "with the set's switch" evaluated
-  ++ t.expect (source != null) "a ${platform} system with the set's switch gives Flume no source headwater"
   ++ t.expect (
-    folder == kindsOf plugin
-  ) "Flume's source headwater on a ${platform} system names ${folder}, not the set's plugin's kinds folder ${kindsOf plugin}"
-  ++ t.expect (
-    lib.hasPrefix (plain plugin) folder && bumpsOf tag != [ ]
-  ) "Flume's source headwater on a ${platform} system names ${folder}, which holds no kind bump@<version>/kind.toml"
-  ++ t.expect (
-    (source.roles or null) == null
-  ) "Flume's source headwater on a ${platform} system names the roles file ${toString (source.roles or "")}"
+    source != null
+  ) "a ${platform} system with the set's switch gives Flume no source headwater"
+  ++
+    t.expect (folder == kindsOf plugin)
+      "Flume's source headwater on a ${platform} system names ${folder}, not the set's plugin's kinds folder ${kindsOf plugin}"
+  ++
+    t.expect (lib.hasPrefix (plain plugin) folder && bumpsOf tag != [ ])
+      "Flume's source headwater on a ${platform} system names ${folder}, which holds no kind bump@<version>/kind.toml"
+  ++
+    t.expect ((source.roles or null) == null)
+      "Flume's source headwater on a ${platform} system names the roles file ${toString (source.roles or "")}"
 )
 // onEach "A host's own kinds folder" (
   platform:
@@ -365,9 +378,9 @@ in
     folder = (sourceOf evaluated).kinds_dir or null;
   in
   noFailure platform "naming its own kinds folder" evaluated
-  ++ t.expect (
-    folder == "/srv/kinds/headwater"
-  ) "Flume's source headwater on a ${platform} system naming its own kinds folder names ${toString folder}, not /srv/kinds/headwater"
+  ++
+    t.expect (folder == "/srv/kinds/headwater")
+      "Flume's source headwater on a ${platform} system naming its own kinds folder names ${toString folder}, not /srv/kinds/headwater"
 )
 // onEach "A host's own plugin" (
   platform:
@@ -385,8 +398,43 @@ in
     folder = plain ((sourceOf evaluated).kinds_dir or "");
   in
   noFailure platform "with a headwater and a plugin of its own" evaluated
-  ++ t.expect (declared == [ (adapterOf plugin) ]) "millpond's configuration on a ${platform} system with a plugin of its own declares ${builtins.toJSON declared}, not that plugin's adapter.toml"
-  ++ t.expect (
-    folder == kindsOf plugin
-  ) "Flume's source headwater on a ${platform} system with a plugin of its own names ${folder}, not that plugin's kinds folder ${kindsOf plugin}"
+  ++
+    t.expect (declared == [ (adapterOf plugin) ])
+      "millpond's configuration on a ${platform} system with a plugin of its own declares ${builtins.toJSON declared}, not that plugin's adapter.toml"
+  ++
+    t.expect (folder == kindsOf plugin)
+      "Flume's source headwater on a ${platform} system with a plugin of its own names ${folder}, not that plugin's kinds folder ${kindsOf plugin}"
 )
+// {
+  # No step of the set's activation locks a kind: a lock is the act of
+  # trust, a repository's chore or a person's (design Decision 5;
+  # nothing-from-outside-runs-unlocked).
+  "No lock at activation on nix-darwin" =
+    let
+      text = plain (t.darwinSystem { }).config.system.activationScripts.postActivation.text;
+    in
+    lib.concatMap (
+      word: t.expect (!lib.hasInfix word text) "nix-darwin's post-activation names ${word}"
+    ) locking;
+  "No lock at activation on NixOS" =
+    let
+      inherit ((t.nixosSystem { }).config) system;
+      texts =
+        lib.mapAttrsToList (name: step: {
+          inherit name;
+          text = plain (step.text or step);
+        }) system.activationScripts
+        ++ [
+          {
+            name = "userActivationScripts";
+            text = plain system.userActivationScripts.script;
+          }
+        ];
+    in
+    lib.concatMap (
+      step:
+      lib.concatMap (
+        word: t.expect (!lib.hasInfix word step.text) "NixOS's activation step ${step.name} names ${word}"
+      ) locking
+    ) texts;
+}
