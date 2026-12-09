@@ -32,10 +32,12 @@ let
     ];
   };
 
-  # The text the module renders for `settings`.
-  expected = ''
+  # The text the module renders for `settings`, with `declarations` as
+  # given: none where headwater is off, and with the set's switch the set's
+  # headwater plugin's adapter of the platform's system.
+  expectedOf = declarations: ''
     # Written by the boomdrive flake's module from services.boomdrive.millpond.settings; a change goes there.
-    declarations = []
+    declarations = ${declarations}
     host = "deneb"
     secrets = "/Users/alice/.local/share/millpond/secrets"
 
@@ -49,6 +51,12 @@ let
     name = "work"
     repository = "/Users/alice/Code/work"
   '';
+  expected = expectedOf "[]";
+  declared =
+    system:
+    expectedOf ''["${
+      builtins.unsafeDiscardStringContext (toString outputs.packages.${system}.headwater-boomdrive-plugin)
+    }/adapter.toml"]'';
 
   darwin = t.darwinSystem { services.boomdrive.millpond.settings = settings; };
   nixos = t.nixosSystem { services.boomdrive.millpond.settings = settings; };
@@ -159,8 +167,12 @@ in
     );
 
   "millpond's host configuration" =
-    t.expect (textOf darwin == expected) "nix-darwin renders ${builtins.toJSON (textOf darwin)}"
-    ++ t.expect (textOf nixos == expected) "NixOS renders ${builtins.toJSON (textOf nixos)}"
+    t.expect (
+      textOf darwin == declared "aarch64-darwin"
+    ) "nix-darwin renders ${builtins.toJSON (textOf darwin)}"
+    ++ t.expect (
+      textOf nixos == declared "x86_64-linux"
+    ) "NixOS renders ${builtins.toJSON (textOf nixos)}"
     ++ t.expect (installs darwin (millpondOf "aarch64-darwin")) "nix-darwin does not install the set's millpond"
     ++ t.expect (installs nixos (millpondOf "x86_64-linux")) "NixOS does not install the set's millpond"
     ++ t.expect (t.failures darwin == [ ]) "nix-darwin fails: ${toString (t.failures darwin)}"

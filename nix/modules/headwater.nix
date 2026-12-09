@@ -13,6 +13,21 @@
 # user (design Decision 3). Each package is the set's for the host's
 # system by default, so it is the path the family's cache holds
 # (the-set-reaches-a-host-from-the-familys-cache).
+#
+# Where the switch is on with a headwater and a plugin, the module gives
+# the plugin to millpond and to Flume, each by its own option and by
+# default, so a host's own value wins (design Decision 4;
+# the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind):
+# millpond's `declarations` name the plugin's `adapter.toml`, so the
+# configuration millpond.nix renders declares the adapter `headwater`; and
+# Flume's source `headwater` names the plugin's kinds folder and no roles
+# file, so Flume resolves `headwater/bump@<version>` from the plugin
+# (the-module-gives-each-tool-the-settings-the-set-knows). It writes no
+# file of millpond's or Flume's itself: each is its own module's
+# (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
+# It locks no kind: a repository's chore or a person records
+# `headwater/bump` in a lock, as the act of trust (design Decision 5;
+# nothing-from-outside-runs-unlocked).
 { packages }:
 {
   config,
@@ -30,6 +45,16 @@ let
   };
   setText =
     name: lib.literalExpression "boomdrive.packages.\${pkgs.stdenv.hostPlatform.system}.${name}";
+
+  # The plugin's kinds folder, the one that holds `bump@<version>/`, at the
+  # plugin's top as Flume lays out a source, named here alone (design
+  # Decision 2).
+  kindsOf = plugin: "${plugin}/kinds";
+
+  # Whether the module gives millpond and Flume the plugin: headwater on
+  # with a package and a plugin.
+  giving =
+    cfg.headwater.enable && cfg.headwater.package != null && cfg.headwater.plugin != null;
 in
 {
   options.services.boomdrive.headwater = {
@@ -62,7 +87,16 @@ in
     };
   };
 
-  config = lib.mkIf cfg.headwater.enable {
-    environment.systemPackages = lib.optional (cfg.headwater.package != null) cfg.headwater.package;
-  };
+  config = lib.mkMerge [
+    (lib.mkIf cfg.headwater.enable {
+      environment.systemPackages = lib.optional (cfg.headwater.package != null) cfg.headwater.package;
+    })
+
+    (lib.mkIf giving {
+      services.boomdrive.millpond.settings.declarations = lib.mkDefault [
+        "${cfg.headwater.plugin}/adapter.toml"
+      ];
+      services.flume.sources.headwater.kinds_dir = lib.mkDefault (kindsOf cfg.headwater.plugin);
+    })
+  ];
 }
