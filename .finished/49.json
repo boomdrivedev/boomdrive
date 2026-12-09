@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 49,
+  "branch": "bolt/the-set-gives-each-host-headwater",
+  "head": "86d5c9f8dca2fb13443e9676aa04c68ef6b8bf28",
+  "from": {
+    "agent": "fix/the-set-gives-each-host-headwater-1",
+    "worktree": "fix/the-set-gives-each-host-headwater-1",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--the-set-gives-each-host-headwater-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-09T10:41:03Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "45e47d6ae6e2907dc81d8792f94ba13d7dee9a45",
+    "on": "58dd15d95aff317a661e700c7b301bff5ce77b3d",
+    "submissions": [
+      49
+    ]
+  },
+  "result": "passed",
+  "landed_as": "af896cf41045edcfc91192cd55cc021a9612cc9d",
+  "drive": "local",
+  "under_test_ms": 33000
+}

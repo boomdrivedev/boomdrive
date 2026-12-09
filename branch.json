@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-set-gives-each-host-headwater",
+  "log": "sluice/log@1",
+  "base": "af896cf41045edcfc91192cd55cc021a9612cc9d",
+  "verified": true,
+  "covered_by": {
+    "at": "af896cf41045edcfc91192cd55cc021a9612cc9d",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 19
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "af896cf41045edcfc91192cd55cc021a9612cc9d",
+  "kept": "2026-12-09T10:42:43Z"
+}

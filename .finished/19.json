@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 19,
+  "branch": "bolt/the-set-gives-each-host-headwater",
+  "head": "eaaf2beb3d75e46d1b6df888c3463b072b5effed",
+  "from": {
+    "agent": "change/the-set-carries-headwater-and-names-its-adapter-for-millpond",
+    "worktree": "change/the-set-carries-headwater-and-names-its-adapter-for-millpond",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-set-carries-headwater-and-names-its-adapter-for-millpond",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-09T10:29:49Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "f6f94fbdaaf1387a5600c697a90f96f4cc590e1c",
+    "on": "78cdb3895b88f8d7f9eaea52e8aabfb9d3f57c8b",
+    "submissions": [
+      19
+    ]
+  },
+  "result": "passed",
+  "landed_as": "58dd15d95aff317a661e700c7b301bff5ce77b3d",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 33000
+}
