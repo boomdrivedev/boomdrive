@@ -30,7 +30,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 5. The boot
 
-- [ ] 5.1 `nix/boot.nix`'s `tools` gains `headwater` after `millpond`, its answer `headwater --version` holding the set's headwater's version, and `nix/tests/boot.nix`'s answers gain it (design Decision 8). True when `sluice exec main -- moon run nix:test` passes, proving "Each tool's answer" and "Every tool installed answers".
+- [x] 5.1 `nix/boot.nix`'s `tools` gains `headwater` after `millpond`, its answer `headwater --version` holding the set's headwater's version, and `nix/tests/boot.nix`'s answers gain it (design Decision 8). True when `sluice exec main -- moon run nix:test` passes, proving "Each tool's answer" and "Every tool installed answers".
 
 ## 6. Format and lint
 
