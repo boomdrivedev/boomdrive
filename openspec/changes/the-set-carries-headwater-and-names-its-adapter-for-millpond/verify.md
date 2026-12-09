@@ -1,82 +1,63 @@
 # Verify: the-set-carries-headwater-and-names-its-adapter-for-millpond
 
-Branch `change/the-set-carries-headwater-and-names-its-adapter-for-millpond` at `f65c79f7`, cut from `bolt/the-set-gives-each-host-headwater`.
+Branch `change/the-set-carries-headwater-and-names-its-adapter-for-millpond` at `3ead1738`, cut from `bolt/the-set-gives-each-host-headwater`.
 
-**Verdict: not archived.** The whole checks fail: `boomdrive:test` fails one test, and its failure cancels `boomdrive-crew:test` and `nix:test`. `nix:test` holds this change's own cases, so this run proves none of them. OpenSpec's checks pass, and the work as read meets every requirement and scenario of the change's specs.
+**Verdict: archived.** The whole checks pass in one run. OpenSpec's checks pass, and the work meets every requirement and scenario of the change's specs.
 
 ## The whole checks
 
-The run was `devenv shell -- sluice exec main -- moon run :#check-static :#check-fast`. It was run once, and it exits 1.
+The run was `devenv shell -- sluice exec main -- moon run :#check-static :#check-fast`. It was run once, and it exits 0: 41 tasks completed, 35 of them from moon's cache. moon caches a task only when it passes, keyed by the task's inputs. A cached task therefore passed at this tree.
 
-### Failed
+- **`nix`**: `format`, `lint`, `typecheck` and `mac-sh` pass. `nix:test` reports "every case holds", and `nix:typecheck` reports "every case holds".
+- **`root`**: `format`, `toolchain`, `specs` (32 passed, 0 failed), `changes` (1 open, valid under `--strict`, and it archives to specs that are valid), `commits`, `releases`, `versions`, `install` and `workflow` pass.
+- **The crates**: `format`, `lint`, `typecheck` and `test` pass for each crate.
+  - `boomdrive:test`: 940 of 940 tests pass, `flume_host::tests::a_subscription_waits_its_backoff_on_the_edge` among them.
+  - `boomdrive-crew:test`: 197 of 197 pass.
+  - `boomdrive-hosted:test`: 234 of 234 pass.
+  - `boomdrive-control:test`: 48 of 48 pass.
+- **`site`**: `check`, `build`, `test` and `workflow` pass.
+- **`site-address`**: `format`, `lint`, `typecheck` and `test` (32 of 32) pass.
+- **`models`**: `typecheck` passes.
 
-- **`boomdrive:test`**: 808 of 940 tests run, 807 passed, 1 failed. The other 132 were cancelled.
-  - `boomdrive flume_host::tests::a_subscription_waits_its_backoff_on_the_edge`, at `crates/boomdrive/src/flume_host.rs:707:9`:
-
-    ```
-    assertion `left == right` failed
-      left: ["boomdrive: flume host does not answer: no flume host answers on /private/tmp/sluice-501/b682b192ee/bd8cae270e/.tmpb25UX9/host.sock: Socket operation on non-socket (os error 38)"]
-     right: ["boomdrive: flume host does not answer: flume host has sent no status since the runner started"]
-    ```
-
-  - This test is in the runner's code, which this change does not touch (`git diff main...HEAD` changes nothing under `crates/`).
-
-### Cancelled by that failure
-
-- **`boomdrive-crew:test`**: 197 tests run, 183 passed. The other 14 ended by SIGTERM when moon cancelled the run, and none failed an assertion.
-- **`nix:test`**: ran for more than 90 s and was cancelled with no result. This suite holds every case the change's tasks name, so this run proves none of those cases.
-
-### Passed
-
-- **`nix`**: `format`, `lint`, `typecheck` and `mac-sh`. `nix:typecheck` proves "Every system's packages" and "Each tag is the lock's".
-- **`root`**: `format`, `toolchain`, `specs` (32 passed, 0 failed), `changes` (1 open, valid under `--strict`), `commits`, `releases`, `versions`, `install` and `workflow`.
-- **The crates**: `format`, `lint` and `typecheck` of `boomdrive`, `boomdrive-control`, `boomdrive-crew` and `boomdrive-hosted`.
-  - `boomdrive-control:test` passed 48 of 48 tests.
-  - `boomdrive-hosted:test` passed 234 of 234 tests.
-- **`site`**: `check`, `build`, `test` and `workflow`.
-- **`site-address`**: `format`, `lint`, `typecheck` and `test`.
-- **`models`**: `typecheck`.
+The change touches nothing under `crates/` (`git diff main...HEAD -- crates` is empty).
 
 ## OpenSpec
 
-- `openspec instructions apply --change the-set-carries-headwater-and-names-its-adapter-for-millpond --json` gives the state `all_done`, with 15 of 15 tasks complete.
+- `openspec instructions apply --change the-set-carries-headwater-and-names-its-adapter-for-millpond --json` gives the state `all_done`, with 16 of 16 tasks complete.
 - `openspec validate the-set-carries-headwater-and-names-its-adapter-for-millpond --strict` reports that the change is valid.
-- `openspec archive` was not run, because the whole checks fail.
+- `openspec archive the-set-carries-headwater-and-names-its-adapter-for-millpond --yes` archives the change. It is run after this report is committed.
 
 ## Requirements and scenarios against the work
 
-Each scenario below has a case in `nix/tests`. Each case was read and matches its scenario. This run proves only the cases of `nix:typecheck`, because `nix:test` was cancelled.
+Each scenario below, except "The README's words", has a case in `nix/tests`. Each case was read and matches its scenario. Each case holds in the run above, because `nix:test` and `nix:typecheck` both report "every case holds". "The README's words" is a read of the README, and was checked by that read.
 
 ### family-packages
 
-- **The flake gives the family's host tools as packages.** The scenario "Every system's packages" is proven by `outputs.nix` and `typecheck.nix`, which name `headwater` and `headwater-boomdrive-plugin`, and by `nix:typecheck`, which passed.
-- **Each tool's version and least version.** `versions.nix` names headwater, and `nix/least-versions.nix` gives `headwater = "0.4.0"`.
-- **Each tool by its release tag.** `flake.nix` names `github:boomdrivedev/headwater/v0.4.0` with `nixpkgs` and `rust-overlay` following the set's, and `tags.nix` covers headwater. The case "headwater named by no release tag" is in `packages.nix`.
-- **headwater's git crates by hash.** `nix/packages/with-git-crates.nix` makes both millpond's and headwater's packages, and `headwater-git-crates.nix` holds the 8 `weir-*` crates. The cases are "headwater through its own flake" and "A git crate held at another revision".
-- **The plugin at headwater's tag.** `nix/packages/headwater-plugin.nix` copies `plugins/boomdrive` whole at headwater's version, with `dontFixup`. The cases are "The plugin at headwater's tag" and "A plugin other than its headwater".
+- **The flake gives the family's host tools as packages.** `outputs.nix` and `typecheck.nix` name `headwater` and `headwater-boomdrive-plugin`. They prove "Every system's packages".
+- **Each tool's version and least version.** `versions.nix` names headwater. `nix/least-versions.nix` gives `headwater = "0.4.0"`. They prove "Every system's versions".
+- **Each tool by its release tag.** `flake.nix` names `github:boomdrivedev/headwater/v0.4.0`, and its `nixpkgs` and `rust-overlay` follow the set's. `tags.nix` covers headwater, and `typecheck.nix` proves "Each tag is the lock's". `packages.nix` holds the case "headwater named by no release tag".
+- **headwater's git crates by hash.** `nix/packages/with-git-crates.nix` makes both millpond's and headwater's packages. It replaces only `cargoDeps`, with `importCargoLock` over the tag's `Cargo.lock`. `headwater-git-crates.nix` holds the hashes. The cases are "headwater through its own flake" and "A git crate held at another revision", in `headwater.nix`.
+- **The plugin at headwater's tag.** `nix/packages/headwater-plugin.nix` copies `plugins/boomdrive` whole, at headwater's version. It has `dontFixup` and rewrites nothing. The cases are "The plugin at headwater's tag" and "A plugin other than its headwater".
 
 ### service-modules
 
-- **The README's words.** `README.md` names `services.boomdrive.headwater.package` and `services.boomdrive.headwater.plugin`.
-- **Every tool turned on without the runner.** `apps.nix` turns on `headwater` and expects the set's `headwater` in the profile.
-- **headwater's own switch.** `nix/modules/headwater.nix` gives `enable` (on by default with `services.boomdrive.enable`), `package` and `plugin`. Both `darwin.nix` and `nixos.nix` import it. The cases are "The set's headwater", "headwater without the set's switch", "headwater's switch off with the set's" and "No headwater", each on nix-darwin and on NixOS.
-- **The plugin only beside the set's headwater.** The cases are "The set's plugin beside the set's headwater", "A host's own headwater" and "A host's own plugin".
-- **millpond's declarations.** The module sets `lib.mkDefault [ "${plugin}/adapter.toml" ]`. The cases are "The set's adapter declared" and "A host's own declarations", and `millpond.nix`'s "millpond's host configuration" expects the adapter.
-- **Flume's source `headwater`.** The module sets `lib.mkDefault "${plugin}/kinds"` and no roles. The cases are "The set's source of headwater's kinds" and "A host's own kinds folder".
-- **No lock.** The module writes no lock and runs no `flume kinds lock`. The case is "No lock at activation", on nix-darwin and on NixOS.
-- **The tick's PATH.** On nix-darwin it is `EnvironmentVariables.PATH = /run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin`. On NixOS it is `path = [ "/run/current-system/sw" ]`. The cases are "The tick's PATH on nix-darwin" and "The tick's PATH on NixOS".
+- **No option that installs a tool its own module installs.** For "The README's words", the README's **Installing with nix** names each option that the scenario lists, among them `services.boomdrive.headwater.package` and `services.boomdrive.headwater.plugin`, and `nix develop github:boomdrivedev/boomdrive`. It names no `services.boomdrive.tools`, `services.crew.package` or `services.boomdrive.portless.package`.
+- **Without the set's switch, only the tools turned on.** `apps.nix`'s "Every tool turned on without the runner" turns on `headwater` and expects the set's `headwater` in the profile.
+- **headwater's own switch.** `nix/modules/headwater.nix` gives `enable`, which is on by default with `services.boomdrive.enable`, `package` and `plugin`. Both `darwin.nix` and `nixos.nix` import it. Each of the following cases is on nix-darwin and on NixOS:
+  - "The set's headwater"
+  - "headwater without the set's switch"
+  - "headwater's switch off with the set's"
+  - "No headwater"
+- **The plugin only beside the set's headwater.** By default, `plugin` is the set's plugin only where `package` is the set's headwater. The cases are "The set's plugin beside the set's headwater", "A host's own headwater" and "A host's own plugin".
+- **millpond's declarations.** The module sets `lib.mkDefault [ "${plugin}/adapter.toml" ]`. The cases are "The set's adapter declared" and "A host's own declarations". `millpond.nix`'s "millpond's host configuration" expects the adapter.
+- **Flume's source `headwater`.** The module sets `lib.mkDefault "${plugin}/kinds"` and sets no roles. The cases are "The set's source of headwater's kinds" and "A host's own kinds folder".
+- **No lock.** The module writes no lock, and it runs no `flume kinds lock`. The case "No lock at activation" reads nix-darwin's post-activation, and NixOS's activation and user activation scripts.
+- **The tick's PATH.** On nix-darwin, the agent's `EnvironmentVariables.PATH` is `/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin`. On NixOS, the service's `path` is `[ "/run/current-system/sw" ]`. The cases are "The tick's PATH on nix-darwin" and "The tick's PATH on NixOS".
 
 ### binary-cache
 
-- **The runner is pushed with its tools.** `pushed` in `workflow.nix` names `headwater` and `headwater-boomdrive-plugin`, and the workflow builds every package the flake gives.
+- **The runner is pushed with its tools.** `pushed` in `workflow.nix` names `headwater` and `headwater-boomdrive-plugin`. The workflow builds every package that the flake gives.
 
 ### booted-system
 
-- **Each tool's answer.** `tools` in `nix/boot.nix` and the answers in `nix/tests/boot.nix` name `headwater` after `millpond`.
-
-## What goes back to the code stage
-
-The whole checks must pass in one run before the change can be archived:
-
-- `boomdrive:test` fails `flume_host::tests::a_subscription_waits_its_backoff_on_the_edge` (`crates/boomdrive/src/flume_host.rs:707`). The test is in runner code that this change does not touch.
-- Because of that failure, `nix:test`, the suite that proves this change's cases, never reported a result.
+- **Each tool's answer.** `tools` in `nix/boot.nix` and the answers in `nix/tests/boot.nix` name `headwater` after `millpond`. They prove "Each tool's answer" and "Every tool installed answers".
