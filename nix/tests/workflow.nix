@@ -128,6 +128,8 @@ let
     "millpond"
     "boom"
     "boom-claude-plugin"
+    "headwater"
+    "headwater-boomdrive-plugin"
     "herdr-plugins"
     "flume-herdr-plugin"
     "sluice-herdr-plugin"

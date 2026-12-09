@@ -381,6 +381,7 @@ let
     "boomdrive-launcher"
     "worktrunk"
     "boom"
+    "headwater"
   ];
   # The set's packages of `everyTool` and the runner's.
   setsPackages = everyTool ++ [ "boomdrive" ];
@@ -461,6 +462,7 @@ let
                 "ghostty"
                 "launcher"
                 "worktrunk"
+                "headwater"
               ]
               (_: {
                 enable = true;

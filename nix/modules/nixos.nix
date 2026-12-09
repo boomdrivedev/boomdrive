@@ -121,6 +121,7 @@ in
       inherit packages;
       platform = "nixos";
     })
+    (import ./headwater.nix { inherit packages; })
     ./collector.nix
     claudeCode.module
     (caches.module {

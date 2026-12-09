@@ -767,6 +767,34 @@ in
       ]
     ) "flake.nix and the lock naming boom by main give ${builtins.toJSON found}";
 
+  "headwater named by no release tag" =
+    let
+      inherit (t) lock;
+      node = lock.nodes.${lock.root}.inputs.headwater;
+      named = flake.inputs // {
+        headwater = flake.inputs.headwater // {
+          url = "github:boomdrivedev/headwater/main";
+        };
+      };
+      locked = lock // {
+        nodes = lock.nodes // {
+          ${node} = lock.nodes.${node} // {
+            original = lock.nodes.${node}.original // {
+              ref = "main";
+            };
+          };
+        };
+      };
+      found = tags named locked;
+    in
+    t.expect (
+      builtins.length found == 1
+      && builtins.all (word: lib.hasInfix word (builtins.head found)) [
+        "headwater"
+        "main"
+      ]
+    ) "flake.nix and the lock naming headwater by main give ${builtins.toJSON found}";
+
   # Nothing of crew's, crew's companions' or portless's among the flake's
   # packages
   # (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).

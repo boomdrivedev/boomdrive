@@ -1,7 +1,8 @@
 # The family's host tools, pinned together and built from source: Flume,
-# sluice, timber, boom, herdr and worktrunk each at a release tag through
-# its own flake, and timber's herdr plugin and boom's Claude Code plugin
-# each from its tool's same tag (boomdrive-is-the-familys-distribution,
+# sluice, timber, boom, herdr, worktrunk, millpond and headwater each at a
+# release tag through its own flake, and timber's herdr plugin, boom's
+# Claude Code plugin and headwater's Boomdrive plugin each from its tool's
+# same tag (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the release
 # Flume's tree locks. The set's marketplace holds every Claude Code plugin
@@ -21,7 +22,7 @@
 # repository's own development shell is devenv's (devenv.nix). Everything
 # else of the flake's is under nix/, the moon project `nix`.
 {
-  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty and worktrunk";
+  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty, worktrunk, millpond and headwater";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
@@ -119,6 +120,18 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
+    # headwater through its own flake at its first release tag whose
+    # Boomdrive plugin holds the kind `bump`, headwater and that plugin from
+    # this one pin at one version, following the set's nixpkgs and
+    # rust-overlay (the-flakes-set-is-each-tool-at-a-release-tag;
+    # plugins-come-from-the-tools-flake).
+    headwater = {
+      url = "github:boomdrivedev/headwater/v0.4.0";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+      };
+    };
     # The tests' nix-darwin. A host's configuration follows its own, which
     # changes none of the packages.
     nix-darwin = {
@@ -175,10 +188,19 @@
             inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
-            # (nix/packages/millpond.nix).
-            millpond = pkgs.callPackage ./nix/packages/millpond.nix {
+            # (nix/packages/with-git-crates.nix).
+            millpond = pkgs.callPackage ./nix/packages/with-git-crates.nix {
               package = inputs.millpond.packages.${system}.millpond;
               src = inputs.millpond;
+              crates = import ./nix/packages/millpond-git-crates.nix;
+            };
+            # headwater's own flake's package, its tagged tree carrying its
+            # version, its git crates fetched by their hashes, as millpond's
+            # are (nix/packages/with-git-crates.nix).
+            headwater = pkgs.callPackage ./nix/packages/with-git-crates.nix {
+              package = inputs.headwater.packages.${system}.headwater;
+              src = inputs.headwater;
+              crates = import ./nix/packages/headwater-git-crates.nix;
             };
             # sluice's own flake's package, unchanged: its tagged tree
             # carries its version (a-build-takes-its-version-from-its-tree).
@@ -233,6 +255,13 @@
           # timber's plugins/herdr at its tag, as Flume's and sluice's are,
           # outside `plugins`, so `herdr-plugins` stays theirs.
           timber-herdr-plugin = pluginOf tools.timber;
+          # headwater's Boomdrive plugin, plugins/boomdrive of headwater's
+          # tree at its tag, at headwater's version, which headwater's flake
+          # gives no package of (plugins-come-from-the-tools-flake;
+          # a-boomdrive-plugin-is-one-flake-across-the-tools).
+          headwater-boomdrive-plugin = pkgs.callPackage ./nix/packages/headwater-plugin.nix {
+            inherit (tools) headwater;
+          };
           # The two plugins in one package a profile holds, which herdr's
           # own `herdr plugin link` links from it.
           herdr-plugins = pkgs.callPackage ./nix/packages/herdr-plugins.nix plugins;

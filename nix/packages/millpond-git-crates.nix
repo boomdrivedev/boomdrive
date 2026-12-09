@@ -3,7 +3,7 @@
 # taken at and the hash of fetchgit's tree there, as git-crates.nix holds
 # the runner's. millpond's own flake fetches them at evaluation, which the
 # gate's evaluation against no store cannot, so the set fetches them by
-# these hashes (millpond.nix). A revision moves with its hash and
+# these hashes (with-git-crates.nix). A revision moves with its hash and
 # millpond's tag, in one change: nix:test fails where an entry's revision
 # is not millpond's Cargo.lock's.
 let

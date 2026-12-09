@@ -12,6 +12,7 @@
   boom = "0.30.0";
   flume = "0.46.0";
   ghostty = "1.4.0";
+  headwater = "0.4.0";
   herdr = "0.9.5";
   millpond = "0.1.0";
   rex = "0.1.0-preview.14";
