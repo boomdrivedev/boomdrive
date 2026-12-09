@@ -135,6 +135,7 @@ let
     "sluice"
     "timber"
     "millpond"
+    "headwater"
     "herdr"
     "rex"
     "worktrunk"
