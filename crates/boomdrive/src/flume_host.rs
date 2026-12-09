@@ -655,7 +655,11 @@ mod tests {
     /// answer once, and ends at the runner's stop
     /// (the-runtime-flavour-is-chosen-in-main-and-tests-pause-tokios-clock).
     /// Its socket's path holds nothing at the first try and a file that is
-    /// no socket at the second, so each try's words differ.
+    /// no socket at the second, so each try's words differ. The test
+    /// orders its steps by the holder's own events, never by time: a
+    /// read has named the folders before the holder starts, so the
+    /// holder's first try waits on no tick of the paused clock, and the
+    /// file is written only once that try is said.
     #[test]
     fn a_subscription_waits_its_backoff_on_the_edge() {
         let runtime = tokio::runtime::Builder::new_current_thread()
@@ -668,8 +672,9 @@ mod tests {
         let socket = dir.path().join("host.sock");
         let subscription = Subscription::new(Where::At(socket.clone()));
         let (stop, told) = (AtomicBool::new(false), tokio::sync::Notify::new());
-        let said = Mutex::new(Vec::new());
+        let (said, saying) = (Mutex::new(Vec::new()), Condvar::new());
         let named = ["/repositories/a".to_string()];
+        subscription.state().named = Some(named.to_vec());
         let words = |subscription: &Subscription| match subscription.latest(&named) {
             Err(Unrun(words)) => words,
             Ok(reply) => panic!("a document from no flume host: {reply:?}"),
@@ -681,9 +686,17 @@ mod tests {
                     &stop,
                     &|wait| edge.pause(wait, &stop, &told),
                     &|| {},
-                    &|line| said.lock().unwrap().push(line),
+                    &|line| {
+                        said.lock().unwrap().push(line);
+                        saying.notify_all();
+                    },
                 );
             });
+            let tried =
+                saying.wait_timeout_while(said.lock().unwrap(), Duration::from_secs(60), |said| {
+                    said.is_empty()
+                });
+            drop(tried);
             let first = words(&subscription);
             std::fs::write(&socket, "").unwrap();
             // Longer than the first backoff, its jitter among it, in real
