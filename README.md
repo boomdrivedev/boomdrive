@@ -1493,7 +1493,14 @@ ticks for both. A control pass:
   attachments read once at the pull, a cloud drive's id or `local`: the
   drive's `cloud_id`, else the cloud drive it takes. The hello says no
   line of a `cloud_id` that no attachment names, which a launch alone
-  says;
+  says. It also names each drive of the configuration with each
+  repository it names that the runner does not keep, and why, as the
+  runner's status, read at the pull, names it: one whose clone is not
+  made and that the status names not cloned or left at its folder, in
+  the configuration's order, with the words of the status's line after
+  its address, and never one whose clone is made. A drive that names
+  none is named with none, and a status that is missing or does not
+  read names none;
 - takes each launch offered under a lease, for a repository the runner
   keeps, and none in one it drains but a launch found by its mark, once
   each launch it comes after has landed and while its stream has room
@@ -1664,8 +1671,32 @@ one `Drive`, the partition's label as `Drive` with its target as
 `Target`, and the descriptor alone where no drive of the configuration
 has the label. A write's commit names `drive <label>` where it adds,
 changes or removes the record. Another tool reads where a partition's
-launches go from `drive.rec` and chooses no drive of its own. A
-preview leaves the runner's branch once its done is answered, with what
+launches go from `drive.rec` and chooses no drive of its own.
+
+At every write too, `unkept.rec` names each repository of the
+partition's drive that the runner does not keep, with why, as the
+latest hello names it, under the descriptor this repository proposes
+for crew to hold, here on a host where a repository moved:
+
+```
+%rec: Unkept
+%doc: A repository of the drive the branch's label names that the runner does not keep on its host, and why, in the words the runner said it with.
+%key: Repository
+%mandatory: Repository Why
+%allowed: Repository Why
+
+Repository: example/app
+Why: left: /Users/someone/.local/share/boomdrive/repositories/example/app is a clone the runner made of elsewhere/app, so none is made
+```
+
+one `Unkept` for each, in the hello's order, its address as
+`Repository` and its why as `Why`, and the descriptor alone where the
+hello names none in the partition's drive. A write's commit names
+`unkept <address>` for each record it adds, changes or removes. Until
+crew holds the descriptor and reads the file, it reads the branch as
+before.
+
+A preview leaves the runner's branch once its done is answered, with what
 the done put away; or once its work has left crew's plan and it is no
 longer up, a bolt's work leaving with its `Bolt` record. A preview
 request names the host that brings it up, and one naming no host is
