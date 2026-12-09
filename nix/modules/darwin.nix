@@ -163,6 +163,7 @@ in
       inherit packages;
       platform = "darwin";
     })
+    (import ./headwater.nix { inherit packages; })
     ./collector.nix
     ./drive-variables.nix
     claudeCode.module

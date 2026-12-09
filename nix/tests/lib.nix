@@ -54,9 +54,11 @@ let
 
   # Flume's, sluice's and timber's own modules alone, each from its own
   # flake, turned on with the set's packages, Flume's terminal and window
-  # as the Boomdrive module gives them (apps.nix), sluice's caches as
-  # caches.nix gives them with the set's switch, under alice's home, and on
-  # NixOS the user alice.
+  # as the Boomdrive module gives them (apps.nix), Flume's source
+  # `headwater` as headwater.nix gives it with the set's switch, the set's
+  # headwater plugin's kinds folder, sluice's caches as caches.nix gives
+  # them with the set's switch, under alice's home, and on NixOS the user
+  # alice.
   caches = import ../modules/caches.nix { inherit lib; };
   toolsOf =
     platform: set: extra:
@@ -91,6 +93,7 @@ let
               multiplexer = "herdr";
               terminal_app = "ghostty";
             };
+            sources.headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
           };
           # sluice's daemon on, as the set's switch turns it on
           # (the-service-manager-starts-each-resident).

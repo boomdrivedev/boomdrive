@@ -7,12 +7,12 @@ The flake's package set: the runner at this tree, and Flume, sluice and their he
 
 ### Requirement: The flake gives the family's host tools as packages
 
-The flake SHALL give, for each of its three systems, the seventeen packages that the scenario *Every system's packages* names, and `default`, Flume's. `boomdrive` SHALL be the runner, built from this tree for crew's flake, which no module of the set installs (a-host-has-no-runner). The flake SHALL give no git, the host's own, no tool a repository pins, and nothing of crew's, crew's companions' or portless's (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+The flake SHALL give, for each of its three systems, the nineteen packages that the scenario *Every system's packages* names, and `default`, Flume's. `boomdrive` SHALL be the runner, built from this tree for crew's flake, which no module of the set installs (a-host-has-no-runner). The flake SHALL give no git, the host's own, no tool a repository pins, and nothing of crew's, crew's companions' or portless's (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
 
 #### Scenario: Every system's packages
 
 - **WHEN** the flake's outputs are evaluated for each of the three systems
-- **THEN** each gives `boom`, `boom-claude-plugin`, `boomdrive`, `boomdrive-claude-plugins`, `boomdrive-launcher`, `flume`, `flume-herdr-plugin`, `ghostty`, `herdr`, `herdr-plugins`, `millpond`, `rex`, `sluice`, `sluice-herdr-plugin`, `timber`, `timber-herdr-plugin`, `worktrunk` and `default`, and no other package, each a derivation, and `default` is `flume`, and the flake gives no other system
+- **THEN** each gives `boom`, `boom-claude-plugin`, `boomdrive`, `boomdrive-claude-plugins`, `boomdrive-launcher`, `flume`, `flume-herdr-plugin`, `ghostty`, `headwater`, `headwater-boomdrive-plugin`, `herdr`, `herdr-plugins`, `millpond`, `rex`, `sluice`, `sluice-herdr-plugin`, `timber`, `timber-herdr-plugin`, `worktrunk` and `default`, and no other package, each a derivation, and `default` is `flume`, and the flake gives no other system
 
 #### Scenario: No tool of the host's own
 
@@ -306,12 +306,12 @@ The runner's status ask and its subscription SHALL each take the set's flume hos
 
 ### Requirement: The flake gives each tool's version and least version
 
-For each of its three systems, the flake SHALL give `lib.versions.<system>`. It names boom, flume, ghostty, herdr, millpond, rex, sluice, timber and worktrunk, and no other tool. Each gives `version`, the version of the set's package of that name for the system, and `least`, the least version that `nix/least-versions.nix` names for the tool.
+For each of its three systems, the flake SHALL give `lib.versions.<system>`. It names boom, flume, ghostty, headwater, herdr, millpond, rex, sluice, timber and worktrunk, and no other tool. Each gives `version`, the version of the set's package of that name for the system, and `least`, the least version that `nix/least-versions.nix` names for the tool.
 
 #### Scenario: Every system's versions
 
 - **WHEN** the flake's outputs are evaluated for each of the three systems
-- **THEN** `lib.versions.<system>` names the nine tools and no other, and each tool's `version` is the `version` of `packages.<system>.<tool>`, and its `least` is the one `nix/least-versions.nix` names
+- **THEN** `lib.versions.<system>` names the ten tools and no other, and each tool's `version` is the `version` of `packages.<system>.<tool>`, and its `least` is the one `nix/least-versions.nix` names
 
 #### Scenario: The runner and the plugins are not tools of the versions
 
@@ -363,7 +363,7 @@ The flake's test SHALL fail where a tool of `lib.versions` gives one version on 
 
 ### Requirement: The flake and its lock name each tool of the set by its release tag
 
-Each tool of the set that comes through its own flake, Flume, sluice, herdr, worktrunk, timber and boom, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
+Each tool of the set that comes through its own flake, Flume, sluice, herdr, worktrunk, timber, boom and headwater, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
 
 #### Scenario: A tag moved without the lock
 
@@ -394,6 +394,11 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 - **WHEN** `flake.nix` and the lock name boom by `main`
 - **THEN** the flake's type check fails, naming boom and `main`
+
+#### Scenario: headwater named by no release tag
+
+- **WHEN** `flake.nix` and the lock name headwater by `main`
+- **THEN** the flake's type check fails, naming headwater and `main`
 
 #### Scenario: No input of crew's
 
@@ -438,3 +443,31 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 - **WHEN** the flake is evaluated
 - **THEN** the `boomdrive` package's source holds this tree's `Cargo.toml`, `Cargo.lock` and `crates`, and no other path of the tree
+
+### Requirement: headwater is headwater's own flake's, its git crates fetched by their hashes
+
+The set's headwater SHALL be headwater's own flake's package at the release tag `flake.nix` names, its version the tag's without the `v`, but for its git crates, which SHALL be fetched by the hashes `nix/packages/headwater-git-crates.nix` holds, each at the revision headwater's `Cargo.lock` names at that tag, so the set evaluates against no store (the-flakes-set-is-each-tool-at-a-release-tag).
+
+#### Scenario: headwater at its tag
+
+- **WHEN** the flake's packages are evaluated for each system
+- **THEN** `headwater` is built from headwater's flake's package, says the tag's version, and each git crate it fetches is held at its `Cargo.lock`'s revision
+
+#### Scenario: A git crate held at another revision
+
+- **WHEN** the test reads a hashes file whose `weir-capture` revision is not the one headwater's `Cargo.lock` names at the tag
+- **THEN** it fails, naming `weir-capture`
+
+### Requirement: headwater's Boomdrive plugin is headwater's, at headwater's tag
+
+The set's `headwater-boomdrive-plugin` SHALL be headwater's Boomdrive plugin at the tag `flake.nix` names, at the set's headwater's version: headwater's flake's own package of the plugin where that tag's flake gives one, unchanged, and otherwise `plugins/boomdrive` of headwater's source at the tag, copied whole, nothing in it rewritten (plugins-come-from-the-tools-flake; a-boomdrive-plugin-is-one-flake-across-the-tools).
+
+#### Scenario: The plugin at headwater's tag
+
+- **WHEN** the flake's packages are evaluated for each system
+- **THEN** `headwater-boomdrive-plugin` holds the adapter's declaration `adapter.toml` beside its schema, and the kind `bump` in its kinds folder, each as headwater's tree holds it at the tag, and its version is the set's `headwater`'s
+
+#### Scenario: A plugin other than its headwater
+
+- **WHEN** the check runs on a plugin at `0.2.1` and a headwater at `0.3.0`
+- **THEN** it fails, naming `headwater-boomdrive-plugin`, `0.2.1` and `0.3.0`

@@ -31,7 +31,8 @@ same way.
 The flake at the root, `flake.nix` and `flake.lock`, with everything
 else of it under `nix/`, gives Flume, sluice, timber and boom, with
 boom's Claude Code plugin, pinned together, with herdr, its plugins,
-Rex, Ghostty, worktrunk and millpond, and the set's marketplace of every
+Rex, Ghostty, worktrunk, millpond and headwater, with headwater's
+Boomdrive plugin, and the set's marketplace of every
 Claude Code plugin its tools ship, each tool's own module re-exported
 beside the set's module, `services.boomdrive`, as nix-darwin and NixOS
 modules. The set runs no runner (`a-host-has-no-runner`) and holds
@@ -84,7 +85,12 @@ With the set's switch, the modules install herdr, Rex, Ghostty,
 worktrunk, timber, millpond, whose host configuration they write from
 `services.boomdrive.millpond.settings` and each inbox of which the
 service manager ticks once a minute in the job
-`boomdrive-millpond-tick` (`the-service-manager-ticks-millpond`), and
+`boomdrive-millpond-tick`, the system profile's programs first on its
+`PATH` (`the-service-manager-ticks-millpond`), headwater, by
+`services.boomdrive.headwater.enable`, whose plugin's adapter they name
+in millpond's declarations and whose plugin's kinds they give Flume as
+the source `headwater`, locking no kind
+(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`), and
 the set's own Boomdrive launcher, a menu-bar app on macOS and a desktop
 entry on Linux, with the one entry `Default stream`, that runs
 `flume open`, a host making its own entries by the launcher's override,

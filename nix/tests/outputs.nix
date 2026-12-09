@@ -7,7 +7,7 @@ let
   inherit (t) lib outputs systems;
   given = builtins.attrNames outputs.packages;
 
-  # The seventeen packages of each system, and `default`.
+  # The nineteen packages of each system, and `default`.
   named = [
     "boom"
     "boom-claude-plugin"
@@ -18,6 +18,8 @@ let
     "flume"
     "flume-herdr-plugin"
     "ghostty"
+    "headwater"
+    "headwater-boomdrive-plugin"
     "herdr"
     "herdr-plugins"
     "millpond"

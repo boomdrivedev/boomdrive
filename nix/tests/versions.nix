@@ -14,6 +14,7 @@ let
     "boom"
     "flume"
     "ghostty"
+    "headwater"
     "herdr"
     "millpond"
     "rex"
