@@ -411,8 +411,10 @@ fn find(git: &Git, data: &Path, say: &mut dyn FnMut(String)) -> Option<Vec<Found
 /// joins `standing`. The runner's status in `data` is read before the
 /// repository is kept, its entry set to the view it leaves or removed
 /// after, its entry of a clone not made set where the clone could not be
-/// made and removed where it stands, and written where it differs, its
-/// entries in `config`'s order of kept repositories.
+/// made and removed where it stands, its entry of a folder left set where
+/// the folder at its container is left and removed where its clone is
+/// found, made or not made, and written where it differs, its entries in
+/// `config`'s order of kept repositories.
 #[allow(clippy::too_many_arguments)]
 fn keep_configured(
     git: &Git,
@@ -448,7 +450,8 @@ fn keep_configured(
         say,
     );
     let after = with_entry(config, read, address, entry);
-    let after = with_not_cloned(config, after, address, cloned);
+    let after = with_not_cloned(config, after, address, &cloned);
+    let after = with_folder_left(config, after, address, &cloned);
     kept.and(write_status(data, &after, say))
 }
 
@@ -482,61 +485,104 @@ fn names(written: &str, address: &Address) -> bool {
     Address::parse(written).is_ok_and(|of| of == *address)
 }
 
-/// What a keep found of a repository's clone, for the status's entry of a
-/// clone not made.
+/// What a keep found of a repository's clone, for the status's entries of
+/// a clone not made and of a folder left.
 #[derive(Clone, Debug, PartialEq, Eq)]
 enum Cloned {
     /// The clone stands: made or fetched.
     Stands,
+    /// The clone was found, and its fetch failed.
+    NotFetched,
     /// The clone could not be made, for the words its line gives.
     NotMade(String),
-    /// Neither is known: a fetch failed, or the folder is no clone the
-    /// runner made. The entry is left as it was.
+    /// The folder at the container is no clone the runner made of the
+    /// repository, and is left
+    /// (the-runner-reports-each-repository-it-leaves-and-why).
+    FolderLeft(FolderLeft),
+    /// Nothing is known: the keep found nothing of the clone. Each entry
+    /// is left as it was.
     AsItWas,
 }
 
 /// `read` with the entry of a clone not made of `address` set where
-/// `cloned` says it could not be made, removed where it stands, and left
-/// otherwise, its entries in `config`'s order of kept repositories.
-fn with_not_cloned(config: &Config, mut read: Status, address: &Address, cloned: Cloned) -> Status {
+/// `cloned` says it could not be made, removed where it stands or its
+/// folder is left, and left otherwise, its entries in `config`'s order of
+/// kept repositories.
+fn with_not_cloned(
+    config: &Config,
+    mut read: Status,
+    address: &Address,
+    cloned: &Cloned,
+) -> Status {
     let entry = match cloned {
-        Cloned::AsItWas => return read,
-        Cloned::Stands => None,
+        Cloned::AsItWas | Cloned::NotFetched => return read,
+        Cloned::Stands | Cloned::FolderLeft(_) => None,
         Cloned::NotMade(why) => Some(NotCloned {
             address: address.to_string(),
-            why,
+            why: why.clone(),
         }),
     };
-    read.not_cloned
-        .retain(|not_cloned| !names(&not_cloned.address, address));
-    read.not_cloned.extend(entry);
-    read.not_cloned.sort_by_key(|not_cloned| {
-        config
-            .repositories()
-            .position(|kept| names(&not_cloned.address, kept))
-            .unwrap_or(usize::MAX)
+    set_entry(config, &mut read.not_cloned, address, entry, |entry| {
+        &entry.address
     });
     read
+}
+
+/// `read` with the entry of a folder left of `address` set where `cloned`
+/// says its folder is left, removed where its clone is found, made or not
+/// made, whatever its fetch's outcome, and left otherwise, its entries in
+/// `config`'s order of kept repositories
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+fn with_folder_left(
+    config: &Config,
+    mut read: Status,
+    address: &Address,
+    cloned: &Cloned,
+) -> Status {
+    let entry = match cloned {
+        Cloned::AsItWas => return read,
+        Cloned::Stands | Cloned::NotFetched | Cloned::NotMade(_) => None,
+        Cloned::FolderLeft(left) => Some(left.clone()),
+    };
+    set_entry(config, &mut read.folders_left, address, entry, |entry| {
+        &entry.address
+    });
+    read
+}
+
+/// `entries` with the entry of `address` set to `entry`, or removed where
+/// none, in `config`'s order of kept repositories, and an entry of a
+/// repository `config` does not keep after them, as it stood. `of` gives
+/// an entry's address.
+fn set_entry<T>(
+    config: &Config,
+    entries: &mut Vec<T>,
+    address: &Address,
+    entry: Option<T>,
+    of: impl Fn(&T) -> &str,
+) {
+    entries.retain(|held| !names(of(held), address));
+    entries.extend(entry);
+    entries.sort_by_key(|held| {
+        config
+            .repositories()
+            .position(|kept| names(of(held), kept))
+            .unwrap_or(usize::MAX)
+    });
 }
 
 /// `read` with the entry of `address` set to `entry`, or removed where
 /// none, its entries in `config`'s order of kept repositories, and an
 /// entry of a repository `config` does not keep after them, as it stood.
 fn with_entry(config: &Config, mut read: Status, address: &Address, entry: Option<Left>) -> Status {
-    read.left.retain(|left| !is_of(left, address));
-    read.left.extend(entry);
-    read.left.sort_by_key(|left| {
-        config
-            .repositories()
-            .position(|kept| is_of(left, kept))
-            .unwrap_or(usize::MAX)
-    });
+    set_entry(config, &mut read.left, address, entry, |left| &left.address);
     read
 }
 
 /// Removes from the runner's status in `data` the entries of each
 /// repository `config` no longer keeps, its view's whether or not its view
-/// is removed, and its clone's not made, and writes it where it differs:
+/// is removed, its clone's not made and its folder's left, and writes it
+/// where it differs:
 /// at the end of a pass that was not stopped and whose configuration's
 /// layers were read, as the workspaces are kept.
 fn forget_dropped(data: &Path, config: &Config, say: &mut dyn FnMut(String)) -> Outcome {
@@ -548,6 +594,8 @@ fn forget_dropped(data: &Path, config: &Config, say: &mut dyn FnMut(String)) -> 
             .repositories()
             .any(|kept| names(&not_cloned.address, kept))
     });
+    read.folders_left
+        .retain(|left| config.repositories().any(|kept| names(&left.address, kept)));
     write_status(data, &read, say)
 }
 
@@ -804,8 +852,10 @@ fn take_workspace(file: &Path, drive: &str, say: &mut dyn FnMut(String)) -> Outc
 /// entry before, where the fetch or a read failed; none where it has no
 /// clone, origin names no default branch, or no view is kept at `view`;
 /// and else the view's own, as [`keep_view`] gives it. `cloned` is set
-/// to what it found of the clone: standing once made or fetched, not made
-/// with its line's words, and else left.
+/// to what it found of the clone: standing once made or fetched, not
+/// fetched where its fetch failed, not made with its line's words, and
+/// its folder left where the container holds a folder that is no clone
+/// the runner made of it.
 #[allow(clippy::too_many_arguments)]
 fn keep(
     git: &Git,
@@ -840,6 +890,7 @@ fn keep(
                     "{address}: not fetched: {failure}{}",
                     no_token(asked)
                 ));
+                *cloned = Cloned::NotFetched;
                 return (Outcome::Failed, before.cloned());
             }
             *cloned = Cloned::Stands;
@@ -862,6 +913,7 @@ fn keep(
                     clone_of: clone_of.map(|other| other.to_string()),
                 };
                 say(status::folder_left_line(&left));
+                *cloned = Cloned::FolderLeft(left);
                 return (Outcome::Kept, None);
             }
             match clone::make(git, data, address, &asked.credential) {
