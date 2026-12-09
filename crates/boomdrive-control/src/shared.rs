@@ -146,6 +146,7 @@ pub fn hello(report: &Report) -> Hello {
         draining: vec![],
         drives: BTreeMap::new(),
         targets: BTreeMap::new(),
+        unkept: BTreeMap::new(),
         repository_statuses: BTreeMap::new(),
         capacity: Capacity::Printed(HostPart {
             running: "0".to_string(),

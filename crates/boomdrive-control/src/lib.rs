@@ -165,6 +165,13 @@ pub struct Hello {
     /// Read as none where a hello lacks it.
     #[serde(default)]
     pub targets: BTreeMap<String, String>,
+    /// Each drive of the configuration, by its name, with each repository
+    /// it names that the runner does not keep, and why, in the
+    /// configuration's order. A drive that names none is named with none.
+    /// Read as none where a hello lacks it
+    /// (the-runner-reports-each-repository-it-leaves-and-why).
+    #[serde(default)]
+    pub unkept: BTreeMap<String, Vec<UnkeptRepository>>,
     /// Flume's status of each repository of `repositories`, by its
     /// address, as Flume's status gives it for the repository's clone.
     /// Read as none where a hello lacks it.
@@ -184,6 +191,17 @@ pub struct KeptRepository {
     /// Its clone's container, the folder `flume launch --repository`
     /// names.
     pub container_dir: String,
+}
+
+/// A repository a drive names that the runner does not keep, and why
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UnkeptRepository {
+    /// Its address, `owner/name`, as the configuration writes it.
+    pub address: String,
+    /// Why the runner does not keep it, in the words its status names it
+    /// with after the address.
+    pub why: String,
 }
 
 /// A tool's version as the runner read it.

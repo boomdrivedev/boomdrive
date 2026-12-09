@@ -646,6 +646,7 @@ pub fn hello_of(drives: &[(&str, &[&str])], room: &str) -> Hello {
             .iter()
             .map(|(name, _)| (name.to_string(), "local".to_string()))
             .collect(),
+        unkept: BTreeMap::new(),
         repository_statuses: BTreeMap::new(),
         capacity: Capacity::Printed(HostPart {
             running: "0".to_string(),
