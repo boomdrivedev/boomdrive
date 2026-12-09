@@ -339,4 +339,25 @@ in
     ++ t.expect (
       serviceOf nixosOn != null
     ) "NixOS without the set's switch, millpond on, declares no ${tick}";
+
+  # The tick runs with the system profile's programs first on its PATH, so
+  # an adapter's bare command starts the program the host installs
+  # (the-service-manager-ticks-millpond).
+  "The tick's PATH on nix-darwin" =
+    let
+      given = ((agentOf darwin).serviceConfig or { }).EnvironmentVariables.PATH or null;
+      expected = "/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin";
+    in
+    t.expect (
+      given == expected
+    ) "${tick}'s PATH is ${builtins.toJSON given}, not ${expected}";
+
+  "The tick's PATH on NixOS" =
+    let
+      given = (serviceOf nixos).environment.PATH or "";
+      first = builtins.head (lib.splitString ":" (builtins.unsafeDiscardStringContext given));
+    in
+    t.expect (
+      first == "/run/current-system/sw/bin"
+    ) "${tick}'s PATH starts with ${first}, not /run/current-system/sw/bin: ${builtins.unsafeDiscardStringContext given}";
 }

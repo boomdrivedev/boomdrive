@@ -20,6 +20,14 @@
 # load, whose line waits for /nix/store; on NixOS (`platform` "nixos") a
 # oneshot user service of `services.boomdrive.user`, started by a user
 # timer of its own every 60 seconds (the-service-manager-ticks-millpond).
+# The job runs with the system profile's programs,
+# `/run/current-system/sw/bin`, first on its `PATH`, ahead of the service
+# manager's own, on both platforms and whatever adapters the configuration
+# declares: millpond starts an adapter by its declaration's command, found
+# on millpond's own `PATH`, and a declaration names a bare command, as
+# headwater's names `headwater`, so the tick starts the program the host
+# installs (the-service-manager-ticks-millpond; design Decision 6,
+# the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind).
 # Each run is ended at its bound, by interval.nix's lines on nix-darwin
 # and by systemd's own limit on NixOS
 # (each-interval-job-of-the-set-ends-a-run-at-its-bound).
@@ -87,6 +95,19 @@ let
     seconds = 600;
     grace = 10;
   };
+  # The tick's PATH: the system profile's programs, then launchd's own on
+  # nix-darwin; on NixOS, the profile's folder ahead of the service's
+  # default path, which NixOS appends after it. The bound's lines name each
+  # program by its full path, so the PATH changes none of them.
+  profile = "/run/current-system/sw";
+  darwinPath = lib.concatStringsSep ":" [
+    "${profile}/bin"
+    "/usr/bin"
+    "/bin"
+    "/usr/sbin"
+    "/sbin"
+  ];
+
   program = lib.escapeShellArgs (
     [
       "exec"
@@ -196,6 +217,7 @@ in
                 inherit bound;
                 line = "/bin/wait4path /nix/store && ${program}";
               };
+              EnvironmentVariables.PATH = darwinPath;
               StartInterval = every;
               RunAtLoad = false;
               KeepAlive = false;
@@ -209,6 +231,7 @@ in
             services.${tick} = {
               description = "Boomdrive's tick of each inbox millpond's host configuration names";
               unitConfig.ConditionUser = cfg.user;
+              path = [ profile ];
               script = program;
               serviceConfig = {
                 Type = "oneshot";

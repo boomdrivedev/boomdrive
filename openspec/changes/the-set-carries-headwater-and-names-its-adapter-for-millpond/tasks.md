@@ -26,7 +26,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The tick's PATH
 
-- [ ] 4.1 `nix/modules/millpond.nix` gives the tick's job the system profile's programs first on its `PATH`: on nix-darwin the agent's `EnvironmentVariables.PATH`, `/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin`, and on NixOS the service's `path`, `[ "/run/current-system/sw" ]`. Its header says why and cites `the-service-manager-ticks-millpond` (design Decision 6). `nix/tests/millpond.nix` gains the cases *The tick's PATH on nix-darwin*, which reads the agent's `EnvironmentVariables.PATH`, and *The tick's PATH on NixOS*, which reads the first folder of the service's `environment.PATH`. True when `sluice exec main -- moon run nix:test` passes, proving "The tick's PATH on nix-darwin", "The tick's PATH on NixOS" and every case of the tick that held before.
+- [x] 4.1 `nix/modules/millpond.nix` gives the tick's job the system profile's programs first on its `PATH`: on nix-darwin the agent's `EnvironmentVariables.PATH`, `/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin`, and on NixOS the service's `path`, `[ "/run/current-system/sw" ]`. Its header says why and cites `the-service-manager-ticks-millpond` (design Decision 6). `nix/tests/millpond.nix` gains the cases *The tick's PATH on nix-darwin*, which reads the agent's `EnvironmentVariables.PATH`, and *The tick's PATH on NixOS*, which reads the first folder of the service's `environment.PATH`. True when `sluice exec main -- moon run nix:test` passes, proving "The tick's PATH on nix-darwin", "The tick's PATH on NixOS" and every case of the tick that held before.
 
 ## 5. The boot
 
