@@ -42,6 +42,12 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # sluice stays at v0.116.8: its flake cannot build its package from
+    # v0.117.0 through v0.119.1, as its cargoLock.outputHashes keeps weir
+    # fb6e9003's hash for weir-delivery while its Cargo.toml names weir
+    # 184d9747. sluice's fix its-flake-builds-its-package-again mends it on
+    # sluice's main, and a release cut from main after f4d79a9db is under
+    # the hold on sluice releases.
     sluice = {
       url = "github:boomdrivedev/sluice/v0.116.8";
       inputs = {
