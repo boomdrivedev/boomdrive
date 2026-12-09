@@ -43,9 +43,10 @@ serde_json = { version = "1", features = ["raw_value"] }
 # reads the drives each account's host.toml names, the one reader of the
 # file each tool of the host reads it through
 # (a-hosts-attachment-lies-in-flumes-configuration-folder). The revision
-# is e1109212, the one Flume v0.48.0 takes, the set's Flume and the
-# runner's least Flume, so the runner reads host.toml, its drives and each
-# drive's registered repositories, in the form that Flume writes.
+# is e1109212, the one Flume v0.48.0, the runner's least Flume, and
+# v0.49.0, the set's Flume, each take, so the runner reads host.toml, its
+# drives and each drive's registered repositories, in the form that Flume
+# writes.
 weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }

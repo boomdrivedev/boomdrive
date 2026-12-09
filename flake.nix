@@ -50,8 +50,17 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
+    # Flume at v0.49.0: a prompt sent through Rex reaches the agent as one
+    # paste, whatever its length; a prompt that quotes a paste tag reads as
+    # received, as Claude Code escapes it; a late terminal answer still
+    # waits for the receipt, so a stage under load is not reported as never
+    # begun; and no test names a tool outside a profile. Its store, where
+    # it speaks version 3, holds each place's stream, priority and waits
+    # for room, and its host sends each account's capacity, with its
+    # waiting stages, at version 4 where the cloud speaks it. Its settings
+    # are v0.48.0's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.48.0";
+      url = "github:boomdrivedev/flume/v0.49.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
