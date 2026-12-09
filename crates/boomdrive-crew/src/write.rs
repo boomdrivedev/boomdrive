@@ -6,14 +6,17 @@
 //! repository the partition's drive keeps with its clone's folder, at every
 //! write of the branch; `drive.rec`, under the descriptor this repository
 //! proposes for crew to hold, naming the partition's drive with the drive
-//! its launches go to, at every write of the branch; and, where a preview
-//! is or was answered,
+//! its launches go to, at every write of the branch; `unkept.rec`, under
+//! the descriptor this repository proposes for crew to hold, naming each
+//! repository of the partition's drive that the runner does not keep, and
+//! why, at every write of the branch; and, where a preview is or was
+//! answered,
 //! `previews.rec`, under the descriptor this repository proposes for crew
 //! to hold; and, where a place the partition did not lease is or was given
 //! in its drive's repositories, `unleased.rec`, under the descriptor this
 //! repository proposes for crew to hold; each formed from the runner's
-//! report, the claims standing and the drives and targets of the latest
-//! hello alone.
+//! report, the claims standing and the drives, targets and unkept
+//! repositories of the latest hello alone.
 //! Nothing is written when the files' text equals the tip's, and no ref but
 //! the runner's branch is ever pushed, never with force.
 
@@ -21,7 +24,7 @@ use crate::ids::{self, Named};
 use crate::read::{self, runner_branch, Main, Store};
 use crate::records::{self, under, whole};
 use crate::roles;
-use boomdrive_control::{Answer, Id, KeptRepository, Outcome, Previewed, Report};
+use boomdrive_control::{Answer, Id, KeptRepository, Outcome, Previewed, Report, UnkeptRepository};
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
 use time::OffsetDateTime;
@@ -115,12 +118,24 @@ pub const DRIVE: &str = "\
 %allowed: Drive Target
 ";
 
+/// The descriptor of `unkept.rec`, as this repository proposes it for crew
+/// to hold: each repository of the drive the branch's label names that the
+/// runner does not keep, with why, in the runner's words
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+pub const UNKEPT: &str = "\
+%rec: Unkept
+%doc: A repository of the drive the branch's label names that the runner does not keep on its host, and why, in the words the runner said it with.
+%key: Repository
+%mandatory: Repository Why
+%allowed: Repository Why
+";
+
 /// The age past which another writer's lock on the cache is stale.
 const STALE_AFTER: Duration = Duration::from_secs(5 * 60);
 
 /// The runner's files' text: its four, every write holding
-/// `repositories.rec` and `drive.rec`, and `previews.rec` and
-/// `unleased.rec` where the branch is to hold each.
+/// `repositories.rec`, `drive.rec` and `unkept.rec`, and `previews.rec`
+/// and `unleased.rec` where the branch is to hold each.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Texts {
     pub runner: String,
@@ -128,6 +143,7 @@ pub struct Texts {
     pub places: String,
     pub repositories: String,
     pub drive: String,
+    pub unkept: String,
     pub previews: Option<String>,
     pub unleased: Option<String>,
 }
@@ -140,6 +156,7 @@ impl Texts {
             ("places.rec", &self.places),
             ("repositories.rec", &self.repositories),
             ("drive.rec", &self.drive),
+            ("unkept.rec", &self.unkept),
         ];
         if let Some(previews) = &self.previews {
             paths.push(("previews.rec", previews));
@@ -246,6 +263,26 @@ pub fn drive_text(label: &str, targets: &BTreeMap<String, String>) -> String {
     under(DRIVE, &records)
 }
 
+/// `unkept.rec` of the drive `label` names: one `Unkept` for each
+/// repository `unkept` names in that drive, in its order, its address as
+/// `Repository` and its why as `Why`; the descriptor alone where it names
+/// none, or no drive `label`
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+pub fn unkept_text(label: &str, unkept: &BTreeMap<String, Vec<UnkeptRepository>>) -> String {
+    let records: Vec<Record> = unkept
+        .get(label)
+        .into_iter()
+        .flatten()
+        .map(|unkept| {
+            let mut record = Record::new();
+            record.push("Repository", unkept.address.as_str());
+            record.push("Why", unkept.why.as_str());
+            record
+        })
+        .collect();
+    under(UNKEPT, &records)
+}
+
 /// `previews.rec` of `previews`, by request.
 pub fn previews_text(previews: &BTreeMap<u64, Record>) -> String {
     under(PREVIEWS, &previews.values().cloned().collect::<Vec<_>>())
@@ -324,7 +361,9 @@ pub fn statuses_held(label: &str, report: &Report) -> BTreeSet<Id> {
 /// with a status, and one `Run` per role for its latest run, by its address
 /// in `addresses`; `repositories.rec` of `kept`, the repositories of the
 /// partition's drive the runner keeps; `drive.rec` of the target that
-/// `targets` gives the partition's drive; and `previews.rec`, one `Preview`
+/// `targets` gives the partition's drive; `unkept.rec` of the repositories
+/// `unkept` names unkept in the partition's drive; and `previews.rec`, one
+/// `Preview`
 /// per preview request the report answers, where the report holds one, or
 /// the descriptor alone where it holds none and the tip, as `previews_held`
 /// says, holds the file; and `unleased.rec` of each unleased place in
@@ -341,6 +380,7 @@ pub fn texts(
     addresses: &BTreeMap<String, String>,
     kept: &[KeptRepository],
     targets: &BTreeMap<String, String>,
+    unkept: &BTreeMap<String, Vec<UnkeptRepository>>,
     previews_held: bool,
     unleased_held: bool,
 ) -> Texts {
@@ -417,6 +457,7 @@ pub fn texts(
         places: places_text(&places, &runs),
         repositories: repositories_text(kept),
         drive: drive_text(label, targets),
+        unkept: unkept_text(label, unkept),
         previews: (!previews.is_empty() || previews_held).then(|| previews_text(&previews)),
         unleased: {
             let text = unleased_text(report, kept);
@@ -440,7 +481,8 @@ pub fn files_at(tip: Option<&Tip>) -> Result<read::RunnerFiles, String> {
 
 /// What a write changes, as its commit names it: `runner`, then
 /// `answers <n>…`, `places <n>…`, `runs <address>…`, `repositories
-/// <address>…`, `drive <label>`, `previews <n>…` and `unleased <place>…`,
+/// <address>…`, `drive <label>`, `unkept <address>…`, `previews <n>…` and
+/// `unleased <place>…`,
 /// each naming the records added, changed or removed; none where every
 /// file's text is the tip's.
 pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
@@ -466,6 +508,7 @@ pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
             "repositories",
         ),
         ("drive.rec", "Drive", "Drive", "drive"),
+        ("unkept.rec", "Unkept", "Repository", "unkept"),
         ("previews.rec", "Preview", "Request", "previews"),
         ("unleased.rec", "Unleased", "Place", "unleased"),
     ] {
@@ -477,6 +520,7 @@ pub fn what(old: &read::RunnerFiles, new: &Texts) -> Option<String> {
                 "answers.rec" => Some(&new.answers),
                 "repositories.rec" => Some(&new.repositories),
                 "drive.rec" => Some(&new.drive),
+                "unkept.rec" => Some(&new.unkept),
                 "previews.rec" => new.previews.as_ref(),
                 "unleased.rec" => new.unleased.as_ref(),
                 _ => Some(&new.places),
@@ -756,6 +800,7 @@ mod tests {
             places: text,
             repositories: String::new(),
             drive: String::new(),
+            unkept: String::new(),
             previews: None,
             unleased: None,
         }
@@ -795,6 +840,7 @@ mod tests {
                 container_dir: "/data/repositories/example/crew".to_string(),
             }]),
             drive: drive_text("home", &targets(&[("home", "local")])),
+            unkept: UNKEPT.to_string(),
             previews: None,
             unleased: None,
         };
@@ -809,6 +855,74 @@ mod tests {
         };
         assert_eq!(what(&old, &before), None);
         assert_eq!(what(&old, &after), Some("drive home".to_string()));
+        assert!(!places_changed(&old, &after));
+    }
+
+    /// Each drive by its name with its unkept repositories, each an
+    /// address and why.
+    fn unkept_of(drives: &[(&str, &[(&str, &str)])]) -> BTreeMap<String, Vec<UnkeptRepository>> {
+        drives
+            .iter()
+            .map(|(drive, unkept)| {
+                let unkept = unkept
+                    .iter()
+                    .map(|(address, why)| UnkeptRepository {
+                        address: address.to_string(),
+                        why: why.to_string(),
+                    })
+                    .collect();
+                (drive.to_string(), unkept)
+            })
+            .collect()
+    }
+
+    #[test]
+    fn an_unkept_text() {
+        let text = unkept_text(
+            "home",
+            &unkept_of(&[
+                ("home", &[("example/app", "w")]),
+                ("work", &[("example/kit", "v")]),
+            ]),
+        );
+        assert_eq!(text, format!("{UNKEPT}\nRepository: example/app\nWhy: w\n"));
+        assert!(text.starts_with(UNKEPT));
+        assert!(!text.contains("example/kit"), "{text}");
+    }
+
+    #[test]
+    fn a_label_with_no_unkept_repository_is_the_descriptor_alone() {
+        assert_eq!(unkept_text("home", &unkept_of(&[("home", &[])])), UNKEPT);
+        assert_eq!(
+            unkept_text("home", &unkept_of(&[("work", &[("example/kit", "v")])])),
+            UNKEPT
+        );
+        assert_eq!(unkept_text("home", &BTreeMap::new()), UNKEPT);
+    }
+
+    #[test]
+    fn a_repository_kept_again_is_named_unkept() {
+        let before = Texts {
+            runner: runner_text("host-a", "boomdrive 0.0.0", "2026-12-03T10:00:00Z"),
+            answers: answers_text(&BTreeMap::new()),
+            places: places(&[place(12, "code")], &[]),
+            repositories: repositories_text(&[]),
+            drive: drive_text("home", &targets(&[("home", "local")])),
+            unkept: unkept_text("home", &unkept_of(&[("home", &[("example/app", "w")])])),
+            previews: None,
+            unleased: None,
+        };
+        let old: read::RunnerFiles = before
+            .by_path()
+            .into_iter()
+            .map(|(path, text)| (path, Some(text.clone())))
+            .collect();
+        let after = Texts {
+            unkept: unkept_text("home", &unkept_of(&[("home", &[])])),
+            ..before.clone()
+        };
+        assert_eq!(what(&old, &before), None);
+        assert_eq!(what(&old, &after), Some("unkept example/app".to_string()));
         assert!(!places_changed(&old, &after));
     }
 
