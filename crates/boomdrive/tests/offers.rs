@@ -1,7 +1,8 @@
 //! Offers taken, left or refused for their repository and clone, and
 //! launched into one `flume launch` whose answer is Flume's. The hello
-//! names the repositories kept, their drives, statuses and tools, and
-//! each drive's target. A pull that cannot be read launches nothing, a
+//! names the repositories kept, their drives, statuses and tools, each
+//! drive's target, and each drive's repositories the runner does not
+//! keep. A pull that cannot be read launches nothing, a
 //! report not sent is sent at the next pass, and an offer's lease is kept
 //! with its answer. A clone's keep and a launch into it take turns on the
 //! clone's lock, and a launch finds its clone again under the lock. A
@@ -15,7 +16,7 @@ use boomdrive::flume::{Cli, Reply};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
     AgentSetting, Answer, At, Capacity, Command, CommandSort, Id, Inbox, KeptRepository, Launched,
-    Lease, Offer, Outcome, Report, RepositoryStatus, ToolVersion, Want,
+    Lease, Offer, Outcome, Report, RepositoryStatus, ToolVersion, UnkeptRepository, Want,
 };
 use fakes::{fixture, offer, place_of, Bench, Call, Stub, KEPT};
 use serde_json::json;
@@ -87,6 +88,28 @@ fn each_drives_repositories_with_their_folders() {
             .flatten()
             .all(|kept| kept.address != "example/kit" && kept.address != "example/crew"),
         "{drives:?}"
+    );
+}
+
+/// Each drive's unkept repositories, with carry.rs's
+/// `unkept_names_each_drives_repositories`: the hello names each drive
+/// with each repository the clones give unkept, with its words
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+#[test]
+fn each_drives_unkept_repositories_reach_the_hello() {
+    let bench = Bench::new();
+    bench.clones.unkept_in("home", "example/app", "w");
+    let mut plane = Fake::new();
+    bench.pass(&mut plane);
+    assert_eq!(
+        plane.hellos()[0].unkept,
+        BTreeMap::from([(
+            "home".to_string(),
+            vec![UnkeptRepository {
+                address: "example/app".to_string(),
+                why: "w".to_string(),
+            }],
+        )])
     );
 }
 

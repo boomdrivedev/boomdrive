@@ -69,13 +69,14 @@ use crate::locks::Locks;
 use crate::report::{self, ReportFile};
 use crate::run::Notices;
 use crate::sluice::{self, Asked, Sluice};
+use crate::status::{self, Status, Unkept};
 use crate::terminal::Relays;
 use crate::{clone, facts, inbox};
 use boomdrive_control::{
     Act, ActSort, Acted, Answer, At, Carried, Carrying, Command, CommandSort, Commanded,
     ControlPlane, EntryRefused, Id, Inbox, InboxCarried, InboxFile, KeptRepository, Launched,
-    Lease, Offer, Outcome, Preview, Previewed, Report, Reported, ToolVersion, Unleased, Unread,
-    Unsent, Want,
+    Lease, Offer, Outcome, Preview, Previewed, Report, Reported, ToolVersion, UnkeptRepository,
+    Unleased, Unread, Unsent, Want,
 };
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
@@ -121,6 +122,13 @@ pub trait Clones {
     /// clones is made is given with none, and an address no drive names
     /// is given in none.
     fn drives(&self) -> BTreeMap<String, Vec<KeptRepository>>;
+    /// Each drive of the configuration, by its name, with each address it
+    /// names whose clone is not made and that the runner's status names,
+    /// its folder left, else its clone not made, in the configuration's
+    /// order and as it writes each, with the words the status's line gives
+    /// after its address. A drive that names none is given with none
+    /// (the-runner-reports-each-repository-it-leaves-and-why).
+    fn unkept(&self) -> BTreeMap<String, Vec<UnkeptRepository>>;
     /// Each address whose clone stands, named or dropped, with its clone's
     /// container, as its clone is found.
     fn containers(&self) -> Vec<(String, PathBuf)>;
@@ -158,6 +166,9 @@ pub struct Configured {
     /// cloud it names.
     drives: Vec<Drive>,
     clones: Vec<(Address, PathBuf)>,
+    /// The runner's status, as the control pass read it, which names each
+    /// repository the runner does not keep: none where it was not read.
+    status: Status,
 }
 
 impl Configured {
@@ -174,7 +185,40 @@ impl Configured {
                 .into_iter()
                 .map(|found| (found.address, found.container))
                 .collect(),
+            status: Status::default(),
         }
+    }
+
+    /// These clones with the runner's status in `data`, read once for the
+    /// control pass, from which [`Clones::unkept`] names each repository
+    /// the runner does not keep. A status that is missing or does not
+    /// read is taken as naming none, and no line is said of it: the
+    /// keeping pass names it, and writes it whole
+    /// (the-runner-reports-each-repository-it-leaves-and-why).
+    pub fn read_status(self, data: &Path) -> Configured {
+        Configured {
+            status: status::read(data).ok().flatten().unwrap_or_default(),
+            ..self
+        }
+    }
+
+    /// The status's entry naming `address` unkept: its folder left, else
+    /// its clone not made, compared as GitHub compares addresses.
+    fn unkept_entry(&self, address: &Address) -> Option<Unkept<'_>> {
+        let names = |written: &str| Address::parse(written).is_ok_and(|of| of == *address);
+        let left = self
+            .status
+            .folders_left
+            .iter()
+            .find(|entry| names(&entry.address));
+        let not_cloned = || {
+            self.status
+                .not_cloned
+                .iter()
+                .find(|entry| names(&entry.address))
+        };
+        left.map(Unkept::FolderLeft)
+            .or_else(|| not_cloned().map(Unkept::NotCloned))
     }
 
     fn container(&self, address: &Address) -> Option<&PathBuf> {
@@ -232,6 +276,25 @@ impl Clones for Configured {
                     })
                     .collect();
                 (drive.name.clone(), kept)
+            })
+            .collect()
+    }
+
+    fn unkept(&self) -> BTreeMap<String, Vec<UnkeptRepository>> {
+        self.drives
+            .iter()
+            .map(|drive| {
+                let unkept = drive
+                    .kept()
+                    .filter(|address| self.container(address).is_none())
+                    .filter_map(|address| {
+                        self.unkept_entry(address).map(|entry| UnkeptRepository {
+                            address: address.to_string(),
+                            why: status::words(entry),
+                        })
+                    })
+                    .collect();
+                (drive.name.clone(), unkept)
             })
             .collect()
     }
@@ -608,6 +671,7 @@ impl Carrier<'_> {
         hello.draining = hello::draining(self.clones.dropped(), &saved);
         hello.repository_statuses = hello::repository_statuses(&status, &drives);
         hello.drives = drives;
+        hello.unkept = self.clones.unkept();
         // Each configured drive's target, read as a launch reads it, over
         // the attachments read once for the pull; no line of an unattached
         // `cloud_id` is said here, but at a launch alone
@@ -3151,5 +3215,122 @@ mod tests {
         assert_eq!(clones.keeping("agentplot/sluice"), Keeping::NotNamed);
         assert_eq!(clones.made(), ["example/crew"]);
         assert_eq!(clones.dropped(), ["agentplot/flume"]);
+    }
+
+    /// A configuration whose drives each name their addresses, in order.
+    fn drives_config(drives: &[(&str, &[&str])]) -> Config {
+        let address = |text: &str| Address::parse(text).unwrap();
+        Config {
+            accounts: vec![Account {
+                name: "own".to_string(),
+                control_plane: None,
+                drives: drives
+                    .iter()
+                    .map(|(name, repositories)| Drive {
+                        name: name.to_string(),
+                        repositories: repositories.iter().copied().map(address).collect(),
+                        cloud_id: None,
+                        registered: Vec::new(),
+                        registered_cloud_id: None,
+                        tied: Vec::new(),
+                    })
+                    .collect(),
+            }],
+            ..config(&[])
+        }
+    }
+
+    /// A data directory of its own whose runner's status holds `held`.
+    fn data_holding(held: &str) -> tempfile::TempDir {
+        let data = tempfile::tempdir().unwrap();
+        std::fs::write(status::file(data.path()), held).unwrap();
+        data
+    }
+
+    fn unkept(address: &str, why: &str) -> UnkeptRepository {
+        UnkeptRepository {
+            address: address.to_string(),
+            why: why.to_string(),
+        }
+    }
+
+    /// Each drive's unkept repositories: each drive is given with each
+    /// address it names whose clone is not made and that the status names,
+    /// its folder left or its clone not made, in the configuration's
+    /// order, with the words of the status's line, and a drive that names
+    /// none is given with none.
+    #[test]
+    fn unkept_names_each_drives_repositories() {
+        let address = |text: &str| Address::parse(text).unwrap();
+        let data = data_holding(
+            r#"{"left":[],"not_cloned":[{"address":"example/crew","why":"w"}],"folders_left":[{"address":"example/app","folder":"/d/repositories/example/app","clone_of":"elsewhere/app"}]}"#,
+        );
+        let clones = Configured::new(
+            &drives_config(&[
+                ("home", &["agentplot/flume", "example/app", "example/crew"]),
+                ("work", &["example/kit"]),
+            ]),
+            vec![
+                found(
+                    address("agentplot/flume"),
+                    "/d/repositories/agentplot/flume",
+                ),
+                found(address("example/kit"), "/d/repositories/example/kit"),
+            ],
+        )
+        .read_status(data.path());
+        assert_eq!(
+            clones.unkept(),
+            BTreeMap::from([
+                (
+                    "home".to_string(),
+                    vec![
+                        unkept(
+                            "example/app",
+                            "left: /d/repositories/example/app is a clone the runner made of \
+                             elsewhere/app, so none is made",
+                        ),
+                        unkept("example/crew", "not cloned: w"),
+                    ],
+                ),
+                ("work".to_string(), vec![]),
+            ])
+        );
+    }
+
+    /// A clone made since the status was written: a repository whose clone
+    /// is made is never given unkept, nor one no drive names, whatever the
+    /// status names of it.
+    #[test]
+    fn unkept_names_no_clone_made_since_the_status() {
+        let address = |text: &str| Address::parse(text).unwrap();
+        let data = data_holding(
+            r#"{"left":[],"not_cloned":[{"address":"example/kit","why":"w"}],"folders_left":[{"address":"example/app","folder":"/d/repositories/example/app"}]}"#,
+        );
+        let clones = Configured::new(
+            &drives_config(&[("home", &["example/app"])]),
+            vec![found(address("example/app"), "/d/repositories/example/app")],
+        )
+        .read_status(data.path());
+        assert_eq!(
+            clones.unkept(),
+            BTreeMap::from([("home".to_string(), vec![])])
+        );
+    }
+
+    /// A status that cannot be read names no repository unkept: each drive
+    /// is given with none.
+    #[test]
+    fn unkept_from_a_status_that_cannot_be_read() {
+        let data = data_holding("not json");
+        let clones = Configured::new(
+            &drives_config(&[("home", &["example/app"]), ("work", &["example/kit"])]),
+            vec![],
+        )
+        .read_status(data.path());
+        assert_eq!(
+            clones.unkept(),
+            BTreeMap::from([("home".to_string(), vec![]), ("work".to_string(), vec![])])
+        );
     }
 }

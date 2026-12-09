@@ -1319,7 +1319,10 @@ impl Host<'_> {
             Err(why) => return unread(why),
         };
         let clones = match self.keeper.found() {
-            Ok(clones) => Configured::new(&config, clones),
+            // The runner's status, read once for the pass, names each
+            // repository the hello names unkept
+            // (the-runner-reports-each-repository-it-leaves-and-why).
+            Ok(clones) => Configured::new(&config, clones).read_status(self.data),
             Err(error) => {
                 let repositories = clone::repositories(self.data);
                 return unread(format!(
