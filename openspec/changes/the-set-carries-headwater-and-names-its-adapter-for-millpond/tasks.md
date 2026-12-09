@@ -45,6 +45,10 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 - [x] 8.1 The change's delta passes OpenSpec's strict check and archives cleanly. True when `sluice exec main -- moon run root:changes` passes.
 
+## 9. The whole checks
+
+- [ ] 9.1 The repository's whole checks pass in one run, `nix:test` among them, so every case of `nix/tests` that the tasks above name holds in it. This change changes no runner code and no runner test to get there. True when `devenv shell -- sluice exec main -- moon run :#check-static :#check-fast` passes.
+
 ## Workflow follow-up
 
 - Archive the change with `devenv shell -- openspec archive the-set-carries-headwater-and-names-its-adapter-for-millpond --yes` once its tasks are done, and hold the archived specs to `sluice exec main -- moon run root:specs`.
