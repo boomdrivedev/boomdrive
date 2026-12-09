@@ -7,7 +7,8 @@
 #![allow(dead_code)]
 
 use boomdrive_control::{
-    Capacity, Hello, HostPart, KeptRepository, Part, Pulled, Report, Want, INTERFACE_VERSION,
+    Capacity, Hello, HostPart, KeptRepository, Part, Pulled, Report, UnkeptRepository, Want,
+    INTERFACE_VERSION,
 };
 use boomdrive_crew::config::{Config, Partition, StateRepository};
 use boomdrive_crew::Crew;
@@ -656,6 +657,21 @@ pub fn hello_of(drives: &[(&str, &[&str])], room: &str) -> Hello {
         }),
         leases: BTreeMap::new(),
     }
+}
+
+/// `hello` naming, in the drive `drive`, `address` unkept for the words
+/// `why`, after each it names unkept there already
+/// (the-runner-reports-each-repository-it-leaves-and-why).
+pub fn unkept(mut hello: Hello, drive: &str, address: &str, why: &str) -> Hello {
+    hello
+        .unkept
+        .entry(drive.to_string())
+        .or_default()
+        .push(UnkeptRepository {
+            address: address.to_string(),
+            why: why.to_string(),
+        });
+    hello
 }
 
 /// The ids of a pull's wants, in order.
