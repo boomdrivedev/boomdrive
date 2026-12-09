@@ -187,10 +187,19 @@
             inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
-            # (nix/packages/millpond.nix).
-            millpond = pkgs.callPackage ./nix/packages/millpond.nix {
+            # (nix/packages/with-git-crates.nix).
+            millpond = pkgs.callPackage ./nix/packages/with-git-crates.nix {
               package = inputs.millpond.packages.${system}.millpond;
               src = inputs.millpond;
+              crates = import ./nix/packages/millpond-git-crates.nix;
+            };
+            # headwater's own flake's package, its tagged tree carrying its
+            # version, its git crates fetched by their hashes, as millpond's
+            # are (nix/packages/with-git-crates.nix).
+            headwater = pkgs.callPackage ./nix/packages/with-git-crates.nix {
+              package = inputs.headwater.packages.${system}.headwater;
+              src = inputs.headwater;
+              crates = import ./nix/packages/headwater-git-crates.nix;
             };
             # sluice's own flake's package, unchanged: its tagged tree
             # carries its version (a-build-takes-its-version-from-its-tree).
