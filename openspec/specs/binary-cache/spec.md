@@ -31,7 +31,7 @@ The workflow `cache` SHALL run on a push of a tag `v*` and by hand, and on no pu
 #### Scenario: The runner is pushed with its tools
 
 - **WHEN** a commit lands on `main` and is released as a tag
-- **THEN** the workflow runs once, at the tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `herdr-plugins` and the three herdr plugins of that commit, of the tag, and pushes them to the cache
+- **THEN** the workflow runs once, at the tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `headwater`, `headwater-boomdrive-plugin`, `herdr-plugins` and the three herdr plugins of that commit, of the tag, and pushes them to the cache
 
 #### Scenario: A package that does not build
 

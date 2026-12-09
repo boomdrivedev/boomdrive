@@ -49,7 +49,7 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 #### Scenario: Each tool's answer
 
 - **WHEN** the boot is evaluated
-- **THEN** its answers are `flume`, `sluice`, `timber`, `millpond`, `herdr`, `rex`, `wt` and `ghostty`, each with its command and the version of the flake's `aarch64-linux` package of that tool, and its script runs each answer
+- **THEN** its answers are `flume`, `sluice`, `timber`, `millpond`, `headwater`, `herdr`, `rex`, `wt` and `ghostty`, each with its command and the version of the flake's `aarch64-linux` package of that tool, and its script runs each answer
 
 #### Scenario: Every tool installed answers
 
