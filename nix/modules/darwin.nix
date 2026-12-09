@@ -160,6 +160,7 @@ in
       inherit packages;
       platform = "darwin";
     })
+    (import ./headwater.nix { inherit packages; })
     ./collector.nix
     claudeCode.module
     # The check caches, from the primary user's home and the caches' folder
