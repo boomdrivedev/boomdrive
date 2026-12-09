@@ -53,8 +53,7 @@ let
 
   # Whether the module gives millpond and Flume the plugin: headwater on
   # with a package and a plugin.
-  giving =
-    cfg.headwater.enable && cfg.headwater.package != null && cfg.headwater.plugin != null;
+  giving = cfg.headwater.enable && cfg.headwater.package != null && cfg.headwater.plugin != null;
 in
 {
   options.services.boomdrive.headwater = {
