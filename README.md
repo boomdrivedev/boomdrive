@@ -300,13 +300,28 @@ the mint's where a mint was refused. An entry leaves once the clone is
 made or the repository is no longer kept; a fetch that fails leaves it
 as it was.
 
+A pass makes no clone over a folder at a repository's container that is
+not the runner's clone of that repository: it leaves the folder as it
+is, follows no move, and names it in one line. Where the folder's bare
+repository records, under `boomdrive.address`, another repository's
+address, as a clone of a repository that moved on GitHub does, the line
+is `<owner>/<name>: left: <folder> is a clone the runner made of <other>,
+so none is made`; otherwise it is `<owner>/<name>: left: <folder> is not
+a clone the runner made, so none is made`. The status names each such
+folder in `folders_left`, with the container's path and, where its clone
+records another repository, that repository's address. An entry leaves
+once the repository's clone is found, made or not made, or the
+repository is no longer kept.
+
 `boomdrive status` prints the runner's status, one line for each view
 the runner leaves, in the pass's words, with the count as of its last
 pass, then one line for each repository not cloned,
-`<owner>/<name>: not cloned: <why>`; `boomdrive status --json` prints it
-as one JSON object,
-`{"left":[{"address":…,"view":…,"at":…,"behind":…,"default":…}],"not_cloned":[{"address":…,"why":…}]}`,
-with no `not_cloned` where none is. It
+`<owner>/<name>: not cloned: <why>`, then one line for each folder left,
+in the pass's words; `boomdrive status --json` prints it as one JSON
+object,
+`{"left":[{"address":…,"view":…,"at":…,"behind":…,"default":…}],"not_cloned":[{"address":…,"why":…}],"folders_left":[{"address":…,"folder":…,"clone_of":…}]}`,
+with no `not_cloned` and no `folders_left` where none is, and no
+`clone_of` where the folder's clone records no other repository. It
 reads the status alone, never git or the forge, takes no lock and writes
 nothing, so it answers while the runner runs. It exits 0 where it
 printed the status, 1 where the runner has written no status it can
