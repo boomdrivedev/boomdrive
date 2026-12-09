@@ -39,7 +39,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 7. The words
 
-- [ ] 7.1 The README's **Installing with nix** says what design Decision 10 lists, `CLAUDE.md`'s description of the flake names headwater beside millpond, and `flake.nix`'s `description` names headwater. True when `sluice exec main -- moon run root:format` passes.
+- [x] 7.1 The README's **Installing with nix** says what design Decision 10 lists, `CLAUDE.md`'s description of the flake names headwater beside millpond, and `flake.nix`'s `description` names headwater. True when `sluice exec main -- moon run root:format` passes.
 
 ## 8. The specs
 

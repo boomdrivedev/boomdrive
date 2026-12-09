@@ -595,6 +595,11 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   its own flake at its release tag, with its Claude Code plugin,
   `boom-claude-plugin`, from the same tag at boom's version;
 - millpond, through its own flake at its release tag;
+- headwater, which sees each release newer than what a repository pins,
+  through its own flake at its release tag, with its Boomdrive plugin,
+  `headwater-boomdrive-plugin`, `plugins/boomdrive` of the same tag at
+  headwater's version: millpond's adapter `headwater` and Flume's kind
+  `headwater/bump`;
 - Ghostty, from the flake's nixpkgs at the release Flume's window
   profile was checked against: built from source on Linux, and on
   macOS, where nothing builds its app from source, Ghostty's own
@@ -635,8 +640,9 @@ same line may add `github:boomdrivedev/boomdrive#ghostty`,
 `github:boomdrivedev/boomdrive#rex`,
 `github:boomdrivedev/boomdrive#worktrunk`,
 `github:boomdrivedev/boomdrive#timber`,
-`github:boomdrivedev/boomdrive#boom` and
-`github:boomdrivedev/boomdrive#millpond`.
+`github:boomdrivedev/boomdrive#boom`,
+`github:boomdrivedev/boomdrive#millpond` and
+`github:boomdrivedev/boomdrive#headwater`.
 
 An older nix spells it `nix profile install`. nix asks whether to
 accept the flake's `nixConfig`, which names the family's cache,
@@ -760,8 +766,9 @@ It turns on, by default, Flume's module, whose service runs
 `flume host`, Flume's resident, sluice's module with its daemon,
 `services.sluice.daemon.enable`, so sluice's own module keeps
 `sluice daemon` running, timber's module, and each switch of the
-Boomdrive module's own: herdr, Ghostty, Rex, worktrunk, millpond and the
-launcher. Each tool keeps its own switch, and a host's own value wins.
+Boomdrive module's own: herdr, Ghostty, Rex, worktrunk, millpond,
+headwater and the launcher. Each tool keeps its own switch, and a host's
+own value wins.
 `flume host` and sluice's daemon are services of the set's user: the
 launchd agents `flume-host` and `sluice` of `system.primaryUser`'s login
 on nix-darwin, and the systemd user units `flume-host.service` and
@@ -845,8 +852,9 @@ installs the tool itself: a host that keeps its own
 Each of the other tools of the set has a switch of its own, which the
 set's switch turns on: `services.boomdrive.herdr.enable`,
 `services.boomdrive.rex.enable`, `services.boomdrive.ghostty.enable`,
-`services.boomdrive.worktrunk.enable`, `services.boomdrive.millpond.enable`
-and `services.boomdrive.launcher.enable` are each on by default where
+`services.boomdrive.worktrunk.enable`, `services.boomdrive.millpond.enable`,
+`services.boomdrive.headwater.enable` and
+`services.boomdrive.launcher.enable` are each on by default where
 `services.boomdrive.enable` is, and a host's own value wins, with the
 set's switch or without. Where a switch is on, its tool's `package` is
 installed; where it is off, none of it is. So a host with the set's
@@ -897,25 +905,46 @@ switch gets every one of them, and a way to see its agents:
   agent on nix-darwin that launchd starts every 60 seconds, logging to
   `~/Library/Logs/boomdrive-millpond-tick.log`, and a oneshot systemd
   user service on NixOS that a user timer starts every 60 seconds
-  (`the-service-manager-ticks-millpond`). A tick millpond refuses is
-  said in one line, naming the inbox and millpond's words, and stops no
-  tick after it. A tick that runs past 600 seconds is ended, as each
-  interval job of the set's is, below.
+  (`the-service-manager-ticks-millpond`). The job runs with the system
+  profile's programs, `/run/current-system/sw/bin`, first on its `PATH`,
+  so an adapter whose declaration names a bare command, as headwater's
+  names `headwater`, starts the one the host installs. A tick millpond
+  refuses is said in one line, naming the inbox and millpond's words,
+  and stops no tick after it. A tick that runs past 600 seconds is
+  ended, as each interval job of the set's is, below.
+- It installs headwater, `services.boomdrive.headwater.package`, and
+  gives its plugin, `services.boomdrive.headwater.plugin`, to millpond
+  and to Flume: millpond's `declarations` name the plugin's
+  `adapter.toml`, so millpond's host configuration declares the adapter
+  `headwater`, and Flume's source `headwater`,
+  `services.flume.sources.headwater`, names the plugin's kinds folder,
+  so Flume finds `headwater/bump@<version>` there. Each is a default, and
+  a host's own `services.boomdrive.millpond.settings.declarations` or
+  `services.flume.sources.headwater.kinds_dir` wins. The plugin is the
+  set's `headwater-boomdrive-plugin` only beside the set's own
+  headwater: a host that gives its own headwater gets no plugin of the
+  set's, and gives its own plugin where it wants one, or `null` for
+  none. The set locks no kind: a kind of headwater's runs only once a
+  repository records `headwater/bump` in its `.config/flume.lock`, in
+  one chore, or a person records it in the host's lock with
+  `flume kinds lock --host`, as the act of trust
+  (`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`).
 - It turns on timber's module, which installs timber,
   `services.timber.package`, and links timber's file, and timber's herdr
   plugin is linked with Flume's and sluice's.
 
 Each of the apps it installs by its own options, herdr, Rex, Ghostty,
-worktrunk and the launcher, is the set's by default, and each may name
-the host's own package instead, or `null` for none, or turn its switch
-off, `services.boomdrive.ghostty.enable = false`, which also leaves
-Flume's `host.terminal_app` the host's:
+worktrunk, headwater and the launcher, is the set's by default, and each
+may name the host's own package instead, or `null` for none, or turn its
+switch off, `services.boomdrive.ghostty.enable = false`, which also
+leaves Flume's `host.terminal_app` the host's:
 
 ```nix
 services.boomdrive.herdr.package = null;
 services.boomdrive.rex.package = null;
 services.boomdrive.ghostty.package = null;
 services.boomdrive.worktrunk.package = null;
+services.boomdrive.headwater.package = null;
 services.boomdrive.launcher.package = null;
 ```
 

@@ -1,7 +1,8 @@
 # The family's host tools, pinned together and built from source: Flume,
-# sluice, timber, boom, herdr and worktrunk each at a release tag through
-# its own flake, and timber's herdr plugin and boom's Claude Code plugin
-# each from its tool's same tag (boomdrive-is-the-familys-distribution,
+# sluice, timber, boom, herdr, worktrunk, millpond and headwater each at a
+# release tag through its own flake, and timber's herdr plugin, boom's
+# Claude Code plugin and headwater's Boomdrive plugin each from its tool's
+# same tag (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the release
 # Flume's tree locks. The set's marketplace holds every Claude Code plugin
@@ -21,7 +22,7 @@
 # repository's own development shell is devenv's (devenv.nix). Everything
 # else of the flake's is under nix/, the moon project `nix`.
 {
-  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty and worktrunk";
+  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty, worktrunk, millpond and headwater";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
