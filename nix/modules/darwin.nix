@@ -10,7 +10,10 @@
 # (the-service-manager-starts-each-resident). collector.nix turns Flume's
 # and sluice's telemetry on to the collector the host names for its Claude
 # Code sessions, with the set's switch on
-# (the-module-gives-each-tool-the-settings-the-set-knows). As the primary
+# (the-module-gives-each-tool-the-settings-the-set-knows), and
+# drive-variables.nix gives Flume's agents boom's drive variable,
+# `BOOM_DRIVE`, where boom is on, with the set's switch or without
+# (flumes-agents-take-booms-drive-variable-where-boom-is-on). As the primary
 # user, the set's user, with the set's switch or without, the activation
 # links millpond's host configuration where millpond is turned on, and the
 # herdr plugins apps.nix lists with herdr's own command where herdr is
@@ -162,6 +165,7 @@ in
     })
     (import ./headwater.nix { inherit packages; })
     ./collector.nix
+    ./drive-variables.nix
     claudeCode.module
     # The check caches, from the primary user's home and the caches' folder
     # under it; a primary user with no home fails evaluation by the

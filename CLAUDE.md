@@ -57,8 +57,13 @@ as the set's user (`each-tool-of-the-set-has-a-switch-of-its-own`);
 boom's, `services.boom.enable`, is the host's alone, with the set's
 switch or without, and boom's own module loads its plugin on each
 login's `CLAUDE_CODE_PLUGIN_DIRS`, which the set's marketplace does not
-list. A host that sets an option of the runner's, `accounts` or
-`settings` among them, fails evaluation, since the set declares none.
+list, and where a host turns it on the modules give Flume's agents
+`BOOM_DRIVE` in `services.flume.settings.agents.drive_variables`, so
+each agent Flume starts reads and writes boom's records of its place's
+drive, a host's own list winning whole
+(`flumes-agents-take-booms-drive-variable-where-boom-is-on`). A host
+that sets an option of the runner's, `accounts` or `settings` among
+them, fails evaluation, since the set declares none.
 With the set's switch and sluice, the modules keep the host's check caches,
 `services.boomdrive.caches.enable`, a host's `false` winning: two
 compiler cache servers over one sccache folder under the set's user's

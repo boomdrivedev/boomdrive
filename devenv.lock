@@ -3,16 +3,16 @@
     "crew": {
       "flake": false,
       "locked": {
-        "lastModified": 1796425268,
-        "narHash": "sha256-sWe8FhBG3FHVdBtt/b/osi3gHXOy+BLTrtwjNi/b/vo=",
+        "lastModified": 1796745305,
+        "narHash": "sha256-S66/m4RidVyxaUNXZ1MtpCDVVBvS+mxxp+/c3MGb/cU=",
         "owner": "boomdrivedev",
         "repo": "crew",
-        "rev": "f828a8f1bdd6fb8ecbb04f4d08536dc425faed5a",
+        "rev": "316bbad0e703ef2f8c9c01bdd2a3c587cc6579d5",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.69.0",
+        "ref": "v0.73.0",
         "repo": "crew",
         "type": "github"
       }
