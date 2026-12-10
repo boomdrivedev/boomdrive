@@ -240,7 +240,7 @@ After the section `Moving a host`, `release.sh notes` SHALL print a section `Too
 
 ### Requirement: release.sh notes refuses a versions file it cannot read
 
-`release.sh notes` SHALL exit 2 with its usage where it is not given a tag and a versions file. It SHALL exit 1 where the versions file is missing, is not a JSON object, names no tool, or has a tool whose `version` or `least` is not a string. It SHALL name the file, and SHALL print no notes.
+`release.sh notes` SHALL exit 2 with its usage where it is not given a tag and a versions file. It SHALL exit 1 where the versions file is missing, is not a JSON object, names no tool, has a tool whose `version` or `least` is not a string, or has a tool whose `held` is neither absent, null, nor an object whose `version` and `why` are strings. It SHALL name the file, and SHALL print no notes.
 
 #### Scenario: No versions file
 
@@ -252,6 +252,11 @@ After the section `Moving a host`, `release.sh notes` SHALL print a section `Too
 - **WHEN** `release.sh notes v0.2.0` runs with a file that holds `[]`, then with a file that holds `{}`, then with a file that holds `{"crew": {"version": "0.68.1"}}`
 - **THEN** each run exits 1, names the file on standard error, and prints no notes
 
+#### Scenario: A hold it cannot read
+
+- **WHEN** `release.sh notes v0.2.0` runs with a file that holds `{"boom": {"version": "0.39.0", "least": "0.38.0", "held": "0.42.0"}}`, then with a file that holds `{"boom": {"version": "0.39.0", "least": "0.38.0", "held": {"version": "0.42.0"}}}`
+- **THEN** each run exits 1, names the file on standard error, and prints no notes
+
 ### Requirement: release-preview shows the next release's notes
 
 `release-preview`, the devenv shell's script, SHALL print the notes that `release.sh notes` makes for the tag that git-cliff bumps to. It SHALL give `release.sh notes` the versions that the shell evaluates from the flake's `lib.versions` for the shell's own system. It SHALL write nothing.
@@ -260,3 +265,17 @@ After the section `Moving a host`, `release.sh notes` SHALL print a section `Too
 
 - **WHEN** the newest release tag is `v0.1.0`, a `feat:` commit follows it, and `release-preview` runs in the devenv shell
 - **THEN** it prints the notes that `release.sh notes v0.2.0` prints with the shell's versions file, its heading `## v0.2.0` but for its date, and `git status` is as it was before it ran
+
+### Requirement: The notes name each release the set holds back
+
+After the section `Tools`, `release.sh notes` SHALL print a section `Held back`. It holds one line for each tool of the versions file whose `held` is an object, in the order of the tools' names, giving the tool, the held release's `version` and its `why`. Where no tool's `held` is an object, the section SHALL hold one line that says the set holds back no release.
+
+#### Scenario: A held release
+
+- **WHEN** the versions file is `{"boom": {"version": "0.39.0", "least": "0.38.0", "held": {"version": "0.42.0", "why": "https://app.boomdrive.dev, at boomdrive-cloud 8454a0b, does not speak version 2 of boom's store"}}, "flume": {"version": "0.51.0", "least": "0.48.0", "held": null}}`, and `release.sh notes v0.2.0` runs with it
+- **THEN** the section `Held back` follows `Tools`, and holds one line that gives boom, `0.42.0` and `https://app.boomdrive.dev, at boomdrive-cloud 8454a0b, does not speak version 2 of boom's store`, and no line of flume
+
+#### Scenario: No held release
+
+- **WHEN** the versions file is `{"flume": {"version": "0.51.0", "least": "0.48.0", "held": null}, "herdr": {"version": "0.9.5", "least": "0.9.5"}}`, and `release.sh notes v0.2.0` runs with it
+- **THEN** the section `Held back` follows `Tools`, and holds one line that says the set holds back no release
