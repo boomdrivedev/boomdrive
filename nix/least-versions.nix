@@ -9,14 +9,14 @@
 # that release adds, and keeps it otherwise. nix:test holds each least
 # version to be a version no newer than the set's (nix/tests/versions.nix).
 {
-  boom = "0.37.0";
+  boom = "0.38.0";
   flume = "0.48.0";
   ghostty = "1.4.0";
   headwater = "0.4.0";
   herdr = "0.9.5";
-  millpond = "0.1.0";
+  millpond = "0.2.0";
   rex = "0.1.0-preview.14";
   sluice = "0.115.3";
-  timber = "0.9.0";
+  timber = "0.12.0";
   worktrunk = "0.82.0";
 }

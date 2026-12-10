@@ -100,9 +100,12 @@
     };
     # timber through its own flake at its release tag, its CLI, its module
     # and both its plugins, herdr's and Claude Code's, from this one pin
-    # (plugins-come-from-the-tools-flake).
+    # (plugins-come-from-the-tools-flake). At v0.12.0 timber keeps its
+    # records in its store for each drive, which it speaks at version 1,
+    # and its module fails evaluation on a host's `settings.gate` or
+    # `settings.ledger`, which bind nothing now.
     timber = {
-      url = "github:boomdrivedev/timber/v0.9.0";
+      url = "github:boomdrivedev/timber/v0.12.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -113,9 +116,13 @@
     # Code plugin from this one pin at one version, following the set's
     # nixpkgs, rust-overlay and nix-darwin, so the paths are the ones the
     # family's cache holds (the-flakes-set-is-each-tool-at-a-release-tag;
-    # plugins-come-from-the-tools-flake).
+    # plugins-come-from-the-tools-flake). At v0.39.0 boom speaks version 1
+    # of its store as the cloud's pin has it, which v0.40.0 changes and
+    # v0.41.0 joins with a version 2 no cloud speaks yet, and gives
+    # `boom sends`, which millpond reads, and the person's round that
+    # Flume's claims profile `boom` waits on.
     boom = {
-      url = "github:boomdrivedev/boom/v0.37.0";
+      url = "github:boomdrivedev/boom/v0.39.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -123,10 +130,12 @@
       };
     };
     # millpond through its own flake at its release tag, whose tick the
-    # service manager runs each minute for each inbox the host keeps
-    # (the-service-manager-ticks-millpond).
+    # service manager runs each minute for each drive the host names
+    # (the-service-manager-ticks-millpond). At v0.2.0 a drive's inbox is
+    # millpond's store for the drive, which it speaks at version 1, and its
+    # host configuration names no inbox.
     millpond = {
-      url = "github:boomdrivedev/millpond/v0.1.0";
+      url = "github:boomdrivedev/millpond/v0.2.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";

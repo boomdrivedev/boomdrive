@@ -130,7 +130,7 @@ let
   home = if user == null then null else config.users.users.${user}.home or null;
 
   # Whether millpond's host configuration is linked: where its switch is on
-  # with a package and an inbox named (millpond.nix).
+  # with a package and a drive named (millpond.nix).
   millponding = cfg.millpond.file != null;
 
   # The profiles, then the operating system's folders: never a package's

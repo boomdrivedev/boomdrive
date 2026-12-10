@@ -880,41 +880,18 @@ Wherever `services.boomdrive.millpond.enable` is on, by default where `services.
 
 #### Scenario: No millpond
 
-- **WHEN** a system sets `services.boomdrive.millpond.package = null` and names inboxes
+- **WHEN** a system sets `services.boomdrive.millpond.package = null` and names drives
 - **THEN** no millpond is installed, no configuration of millpond's is rendered, and no job `boomdrive-millpond-tick` is declared
 
 #### Scenario: millpond without the runner
 
-- **WHEN** a system leaves `services.boomdrive` off and names inboxes, first leaving `services.boomdrive.millpond.enable` as it is, then turning it on, with `services.boomdrive.user = "alice"` on NixOS
+- **WHEN** a system leaves `services.boomdrive` off and names drives, first leaving `services.boomdrive.millpond.enable` as it is, then turning it on, with `services.boomdrive.user = "alice"` on NixOS
 - **THEN** the first installs no millpond and renders no configuration of millpond's; the second installs the set's millpond, renders its configuration, links it as the set's user and declares the job `boomdrive-millpond-tick`, failing no assertion, on nix-darwin and on NixOS
 
 #### Scenario: millpond's switch off with the runner
 
-- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.millpond.enable = false` and names inboxes
+- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.millpond.enable = false` and names drives
 - **THEN** no millpond is installed, no configuration of millpond's is rendered or linked, and no job `boomdrive-millpond-tick` is declared
-
-### Requirement: The modules write millpond's host configuration from one place
-
-With millpond's switch on and its package, and `services.boomdrive.millpond.settings.inbox` naming any inbox, the modules SHALL render millpond's host configuration from `services.boomdrive.millpond.settings` at evaluation, each key as millpond names it, and link it at each activation at `~/.config/millpond/config.toml`. With no inbox, they SHALL render and link nothing of millpond's (record 0033).
-
-#### Scenario: Two inboxes
-
-- **WHEN** a system names the inboxes `home`, of `boomdrivedev/strategy`, and `work`, of `/Users/alice/Code/work` on the branch `signals`, with the host `deneb` and a secrets folder
-- **THEN** millpond's configuration renders the host, the secrets folder and both inboxes, `home` on the branch `inbox`, and the activation links it at millpond's own path, on nix-darwin and on NixOS
-
-#### Scenario: No inbox
-
-- **WHEN** a system turns on `services.boomdrive` and names no inbox
-- **THEN** no configuration of millpond's is rendered or linked
-
-### Requirement: An inbox named twice or secrets in the store fail evaluation
-
-An inbox `services.boomdrive.millpond.settings.inbox` names more than once, or a `secrets` folder in the Nix store, SHALL fail evaluation, naming it (record 0033; core.4).
-
-#### Scenario: An inbox named twice
-
-- **WHEN** a system names the inbox `home` twice
-- **THEN** its evaluation fails, saying an inbox is named more than once
 
 ### Requirement: Flume's resident runs with the set's switch
 
@@ -1210,39 +1187,6 @@ With `services.boomdrive.enable`, the NixOS module SHALL make `services.boomdriv
 - **WHEN** a NixOS system leaves `services.boomdrive` off, sets `services.boomdrive.user = "alice"`, and turns on Flume's module and `services.boomdrive.herdr.enable`
 - **THEN** `users.users.alice.linger` is not true
 
-### Requirement: The service manager ticks each inbox millpond's configuration names
-
-With millpond's switch on, its package, and an inbox named, the modules SHALL declare one job of the set's user, `boomdrive-millpond-tick`, which the service manager starts every 60 seconds and never twice at once, with a bound of 600 seconds and a grace of 10: a launchd user agent on nix-darwin, a oneshot user service with a user timer on NixOS. Each start SHALL run `millpond tick --inbox <name> --json` once for each inbox, in order (the-service-manager-ticks-millpond).
-
-#### Scenario: The tick on nix-darwin
-
-- **WHEN** a nix-darwin system turns on `services.boomdrive` and names the inboxes `home` and `work`
-- **THEN** it declares the launchd user agent `boomdrive-millpond-tick`, started every 60 seconds, neither kept alive nor run at load, whose line, run by the bound's lines with its name, `600` and `10`, waits for `/nix/store` and ticks `home`, then `work`, with the installed millpond
-
-#### Scenario: The tick on NixOS
-
-- **WHEN** a NixOS system turns on `services.boomdrive` for `alice` and names the inboxes `home` and `work`
-- **THEN** it declares the systemd user service `boomdrive-millpond-tick` of type `oneshot`, for `alice` alone, with `TimeoutStartSec` `600s` and `TimeoutStopSec` `10s`, ticking `home`, then `work`, and the user timer `boomdrive-millpond-tick`, wanted by `timers.target`, for `alice` alone, every `60s`
-
-#### Scenario: No inbox, no tick
-
-- **WHEN** a system turns on `services.boomdrive` and names no inbox, or sets `services.boomdrive.millpond.enable = false` and names inboxes
-- **THEN** it declares no job `boomdrive-millpond-tick`, on nix-darwin and on NixOS
-
-### Requirement: A tick refused stops no other tick
-
-Each tick that millpond refuses, or that gives no answer, SHALL be said in one line naming the inbox and millpond's words, and SHALL stop no tick after it. The job SHALL exit 0. It SHALL read nothing of a tick's answer but its exit.
-
-#### Scenario: The first inbox's tick refused
-
-- **WHEN** the job runs for the inboxes `home` and `work`, and millpond exits 1 for `home`, saying `no such inbox`
-- **THEN** one line names `home` and `no such inbox`, `work` is ticked after it, and the job exits 0
-
-#### Scenario: Every tick held
-
-- **WHEN** millpond exits 0 for each inbox
-- **THEN** the job says nothing and exits 0
-
 ### Requirement: The launcher is the set's own
 
 With `services.boomdrive.launcher.enable` on and its package not given, the modules SHALL install the set's own `boomdrive-launcher`, with the one entry `Default stream`. They SHALL make no entry of their own. A host SHALL make its own entries by the launcher's override, given as `services.boomdrive.launcher.package`.
@@ -1352,7 +1296,7 @@ Each job of the set's that the service manager starts on a timer SHALL end a run
 
 #### Scenario: Each interval job of the set ends a run at its bound
 
-- **WHEN** a system turns on `services.boomdrive`, its check caches and an inbox
+- **WHEN** a system turns on `services.boomdrive`, its check caches and a drive millpond ticks
 - **THEN** on nix-darwin each launchd job named `boomdrive-*` that launchd starts on a timer, the refresh and the tick among them, runs `/bin/sh -c` with interval-bound.sh's lines, its name, its bound, its grace and its line; and on NixOS each service that a timer named `boomdrive-*` starts sets `TimeoutStartSec` and `TimeoutStopSec` in seconds
 
 #### Scenario: A run that hangs is ended at its bound, and the next interval runs
@@ -1386,17 +1330,17 @@ Wherever `services.boomdrive.headwater.enable` is on, by default where `services
 
 #### Scenario: headwater without the set's switch
 
-- **WHEN** a system leaves `services.boomdrive` off and names an inbox with millpond's switch on, first leaving `services.boomdrive.headwater.enable` as it is, then turning it on, with `services.boomdrive.user = "alice"` on NixOS
+- **WHEN** a system leaves `services.boomdrive` off and names a drive with millpond's switch on, first leaving `services.boomdrive.headwater.enable` as it is, then turning it on, with `services.boomdrive.user = "alice"` on NixOS
 - **THEN** the first installs no headwater and gives millpond and Flume nothing of headwater's; the second installs the set's `headwater`, failing no assertion, on nix-darwin and on NixOS
 
 #### Scenario: headwater's switch off with the set's
 
-- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.headwater.enable = false` and names an inbox
+- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.headwater.enable = false` and names a drive
 - **THEN** no headwater is installed, millpond's configuration declares no adapter of headwater's, and Flume's sources name no `headwater`, on nix-darwin and on NixOS
 
 #### Scenario: No headwater
 
-- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.headwater.package = null` and names an inbox
+- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.headwater.package = null` and names a drive
 - **THEN** no headwater is installed, millpond's configuration declares no adapter of headwater's, and Flume's sources name no `headwater`, on nix-darwin and on NixOS
 
 ### Requirement: headwater's plugin is the set's only beside the set's headwater
@@ -1415,7 +1359,7 @@ Wherever `services.boomdrive.headwater.enable` is on, by default where `services
 
 #### Scenario: A host's own plugin
 
-- **WHEN** a system turns on `services.boomdrive`, names a headwater of its own and a plugin of its own, and names an inbox
+- **WHEN** a system turns on `services.boomdrive`, names a headwater of its own and a plugin of its own, and names a drive
 - **THEN** millpond's configuration declares the host's plugin's `adapter.toml`, and Flume's source `headwater` names the host's plugin's kinds folder, on nix-darwin and on NixOS
 
 ### Requirement: millpond's declarations name headwater's adapter by default
@@ -1424,12 +1368,12 @@ Where headwater's switch is on with a plugin, `services.boomdrive.millpond.setti
 
 #### Scenario: The set's adapter declared
 
-- **WHEN** a system turns on `services.boomdrive` and names the inbox `home`
+- **WHEN** a system turns on `services.boomdrive` and names the drive `home`
 - **THEN** millpond's configuration renders `declarations` holding the set's plugin's `adapter.toml` alone, a file that declares the adapter `headwater`, on nix-darwin and on NixOS
 
 #### Scenario: A host's own declarations
 
-- **WHEN** a system turns on `services.boomdrive`, names the inbox `home` and sets `services.boomdrive.millpond.settings.declarations = [ "/srv/adapters/acme.toml" ]`
+- **WHEN** a system turns on `services.boomdrive`, names the drive `home` and sets `services.boomdrive.millpond.settings.declarations = [ "/srv/adapters/acme.toml" ]`
 - **THEN** millpond's configuration renders `declarations` holding `/srv/adapters/acme.toml` alone, on nix-darwin and on NixOS
 
 ### Requirement: Flume reads headwater's kinds from the plugin
@@ -1461,12 +1405,12 @@ The job `boomdrive-millpond-tick` SHALL run with the system profile's programs, 
 
 #### Scenario: The tick's PATH on nix-darwin
 
-- **WHEN** a nix-darwin system turns on `services.boomdrive` and names the inbox `home`
+- **WHEN** a nix-darwin system turns on `services.boomdrive` and names the drive `home`
 - **THEN** the launchd user agent `boomdrive-millpond-tick` sets `PATH` to `/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin`
 
 #### Scenario: The tick's PATH on NixOS
 
-- **WHEN** a NixOS system turns on `services.boomdrive` for `alice` and names the inbox `home`
+- **WHEN** a NixOS system turns on `services.boomdrive` for `alice` and names the drive `home`
 - **THEN** the systemd user service `boomdrive-millpond-tick` sets a `PATH` whose first folder is `/run/current-system/sw/bin`
 
 ### Requirement: Where boom is turned on, Flume's agents take BOOM_DRIVE as a drive variable
@@ -1519,3 +1463,64 @@ The README's install with nix SHALL say that where boom is on, the set names `BO
 
 - **WHEN** the README's install with nix is read
 - **THEN** its words name `services.flume.settings.agents.drive_variables` and `BOOM_DRIVE`, say that a host's own list replaces the set's whole, and say that an account whose `env` gives `BOOM_DRIVE` has its stages refused
+
+### Requirement: The modules write millpond's host configuration where a drive is named
+
+With millpond's switch on and its package, and `services.boomdrive.millpond.drives` naming any drive, the modules SHALL render millpond's host configuration from `services.boomdrive.millpond.settings` at evaluation, each key as millpond names it, and link it at each activation at `~/.config/millpond/config.toml`. The configuration SHALL name no inbox. With no drive named, they SHALL render and link nothing of millpond's (record 0033).
+
+#### Scenario: Two drives
+
+- **WHEN** a system names the drives `home` and `work`, with the host `deneb` and a secrets folder
+- **THEN** millpond's configuration renders the host, the secrets folder and the declarations, and no inbox, and the activation links it at millpond's own path, on nix-darwin and on NixOS
+
+#### Scenario: No drive
+
+- **WHEN** a system turns on `services.boomdrive` and names no drive
+- **THEN** no configuration of millpond's is rendered or linked
+
+### Requirement: A drive named twice, an inbox, or secrets in the store fail evaluation
+
+A drive `services.boomdrive.millpond.drives` names more than once, a `services.boomdrive.millpond.settings.inbox`, or a `secrets` folder in the Nix store, SHALL fail evaluation, naming it (record 0033; core.4). The failure of an inbox SHALL name `services.boomdrive.millpond.drives` as the place of each drive the host ticks, since millpond refuses a host configuration that names an inbox.
+
+#### Scenario: A drive named twice
+
+- **WHEN** a system names the drive `home` twice
+- **THEN** its evaluation fails, saying a drive is named more than once
+
+#### Scenario: An inbox in millpond's settings
+
+- **WHEN** a system names the drives `home` and `work` and sets `services.boomdrive.millpond.settings.inbox` to one inbox
+- **THEN** its evaluation fails, naming `services.boomdrive.millpond.settings.inbox` and `services.boomdrive.millpond.drives`
+
+### Requirement: The service manager ticks each drive the host names
+
+With millpond's switch on, its package, and a drive named, the modules SHALL declare one job of the set's user, `boomdrive-millpond-tick`, which the service manager starts every 60 seconds and never twice at once, with a bound of 600 seconds and a grace of 10: a launchd user agent on nix-darwin, a oneshot user service with a user timer on NixOS. Each start SHALL run `millpond tick --drive <drive>` for each drive named, in order (the-service-manager-ticks-millpond).
+
+#### Scenario: The tick on nix-darwin
+
+- **WHEN** a nix-darwin system turns on `services.boomdrive` and names the drives `home` and `work`
+- **THEN** it declares the launchd user agent `boomdrive-millpond-tick`, started every 60 seconds, neither kept alive nor run at load, whose line, run by the bound's lines with its name, `600` and `10`, waits for `/nix/store` and ticks `home`, then `work`, with the installed millpond
+
+#### Scenario: The tick on NixOS
+
+- **WHEN** a NixOS system turns on `services.boomdrive` for `alice` and names the drives `home` and `work`
+- **THEN** it declares the systemd user service `boomdrive-millpond-tick` of type `oneshot`, for `alice` alone, with `TimeoutStartSec` `600s` and `TimeoutStopSec` `10s`, ticking `home`, then `work`, and the user timer `boomdrive-millpond-tick`, wanted by `timers.target`, for `alice` alone, every `60s`
+
+#### Scenario: No drive, no tick
+
+- **WHEN** a system turns on `services.boomdrive` and names no drive, or sets `services.boomdrive.millpond.enable = false` and names drives
+- **THEN** it declares no job `boomdrive-millpond-tick`, on nix-darwin and on NixOS
+
+### Requirement: A refused tick of a drive stops no other tick
+
+Each tick that millpond refuses, or that gives no answer, SHALL be said in one line naming the drive and millpond's words, and SHALL stop no tick after it. The job SHALL exit 0. It SHALL read nothing of a tick's answer but its exit.
+
+#### Scenario: The first drive's tick refused
+
+- **WHEN** the job runs for the drives `home` and `work`, and millpond exits 1 for `home`, saying `no such drive`
+- **THEN** one line names `home` and `no such drive`, `work` is ticked after it, and the job exits 0
+
+#### Scenario: Every tick held
+
+- **WHEN** millpond exits 0 for each drive
+- **THEN** the job says nothing and exits 0

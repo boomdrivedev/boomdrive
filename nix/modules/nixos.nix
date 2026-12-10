@@ -78,7 +78,7 @@ let
   inherit (account) home;
 
   # Whether millpond's host configuration is linked: where its switch is on
-  # with a package and an inbox named (millpond.nix).
+  # with a package and a drive named (millpond.nix).
   millponding = cfg.millpond.file != null;
 
   # The set's user's steps, in order: millpond's host configuration's link,

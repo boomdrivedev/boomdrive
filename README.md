@@ -912,12 +912,15 @@ switch gets every one of them, and a way to see its agents:
   `services.flume.settings`, and it starts no Rex server: Flume's Rex
   profile starts its own.
 - It installs millpond, `services.boomdrive.millpond.package`, and,
-  where `services.boomdrive.millpond.settings.inbox` names an inbox,
-  writes millpond's host configuration from
+  where `services.boomdrive.millpond.drives` names a drive, writes
+  millpond's host configuration from
   `services.boomdrive.millpond.settings`, each key as millpond names it,
-  and links it at `~/.config/millpond/config.toml`. The service manager
-  then ticks each inbox it names once a minute, in order, by
-  `millpond tick --inbox <name> --json`, in one job of the set's user,
+  and links it at `~/.config/millpond/config.toml`. The configuration
+  names no inbox: a drive's inbox is millpond's store for the drive, and
+  a `services.boomdrive.millpond.settings.inbox` fails evaluation, naming
+  `drives`. The service manager then ticks each drive `drives` names
+  once a minute, in order, by `millpond tick --drive <drive>`, in one
+  job of the set's user,
   `boomdrive-millpond-tick`, never run twice at once: a launchd user
   agent on nix-darwin that launchd starts every 60 seconds, logging to
   `~/Library/Logs/boomdrive-millpond-tick.log`, and a oneshot systemd
@@ -926,7 +929,7 @@ switch gets every one of them, and a way to see its agents:
   profile's programs, `/run/current-system/sw/bin`, first on its `PATH`,
   so an adapter whose declaration names a bare command, as headwater's
   names `headwater`, starts the one the host installs. A tick millpond
-  refuses is said in one line, naming the inbox and millpond's words,
+  refuses is said in one line, naming the drive and millpond's words,
   and stops no tick after it. A tick that runs past 600 seconds is
   ended, as each interval job of the set's is, below.
 - It installs headwater, `services.boomdrive.headwater.package`, and

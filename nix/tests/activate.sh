@@ -33,7 +33,7 @@ fresh() {
   aside=$target.before-nix
   calls=$dir/calls
   mkdir -p "$home" "$dir/store" "$dir/bin"
-  echo 'inbox = []' >"$file"
+  echo 'declarations = []' >"$file"
   echo alice >"$dir/user"
   echo "$uid" >"$dir/uid"
   cat >"$dir/bin/id" <<STUB
@@ -108,12 +108,12 @@ quiet "$named"
 named="A person's own millpond file"
 fresh
 mkdir -p "$(dirname "$target")"
-echo 'inbox = [{ name = "own" }]' >"$target"
+echo 'host = "own"' >"$target"
 run millpond "$file"
 expect "$named" "millpond exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "$target is no link to $file" linked
 expect "$named" "$aside does not hold the person's file" \
-  holds "$aside" 'inbox = [{ name = "own" }]'
+  holds "$aside" 'host = "own"'
 expect "$named" "millpond says \"$out\", not both paths" \
   [ "$out" = "boomdrive: moved $target to $aside
 boomdrive: linked $target to $file" ]
@@ -154,12 +154,12 @@ quiet "$named"
 named="A millpond file moved aside before"
 fresh
 mkdir -p "$(dirname "$target")"
-echo 'inbox = [{ name = "own" }]' >"$target"
-echo 'inbox = [{ name = "older" }]' >"$aside"
+echo 'host = "own"' >"$target"
+echo 'host = "older"' >"$aside"
 run millpond "$file"
 expect "$named" "millpond exits $status, not 1" [ "$status" -eq 1 ]
-expect "$named" "millpond changed $target" holds "$target" 'inbox = [{ name = "own" }]'
-expect "$named" "millpond changed $aside" holds "$aside" 'inbox = [{ name = "older" }]'
+expect "$named" "millpond changed $target" holds "$target" 'host = "own"'
+expect "$named" "millpond changed $aside" holds "$aside" 'host = "older"'
 expect "$named" "millpond's refusal \"$err\" names not both paths" \
   names "$err" "$target" "$aside"
 expect "$named" "millpond says \"$out\"" [ -z "$out" ]

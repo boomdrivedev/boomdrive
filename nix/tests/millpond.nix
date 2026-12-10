@@ -3,8 +3,9 @@
 # (the-flakes-set-is-each-tool-at-a-release-tag); the module installs it
 # with the set's switch, renders millpond's host configuration from
 # services.boomdrive.millpond.settings and links it at millpond's own path
-# at each activation, on nix-darwin and on NixOS; with no inbox it writes
-# no configuration, and with no package it installs nothing. millpond is
+# at each activation, on nix-darwin and on NixOS; with no drive it writes
+# no configuration and ticks nothing, a `settings.inbox` fails evaluation,
+# and with no package it installs nothing. millpond is
 # turned on by a switch of its own, services.boomdrive.millpond.enable, on
 # by default with the set's switch, so a host without the set's switch
 # takes it by that switch and a host with the set's switch leaves it off
@@ -15,22 +16,17 @@ let
 
   each = check: lib.concatMap (system: check system outputs.packages.${system}) t.systems;
 
-  # Two inboxes, `home` and `work`, with the host and its secrets.
+  # The host and its secrets, and two drives, `home` and `work`, ticked in
+  # that order.
   settings = {
     host = "deneb";
     secrets = "/Users/alice/.local/share/millpond/secrets";
-    inbox = [
-      {
-        name = "home";
-        repository = "boomdrivedev/strategy";
-      }
-      {
-        name = "work";
-        repository = "/Users/alice/Code/work";
-        branch = "signals";
-      }
-    ];
   };
+  drives = [
+    "home"
+    "work"
+  ];
+  millpond = { inherit settings drives; };
 
   # The text the module renders for `settings`, with `declarations` as
   # given: none where headwater is off, and with the set's switch the set's
@@ -40,16 +36,6 @@ let
     declarations = ${declarations}
     host = "deneb"
     secrets = "/Users/alice/.local/share/millpond/secrets"
-
-    [[inbox]]
-    branch = "inbox"
-    name = "home"
-    repository = "boomdrivedev/strategy"
-
-    [[inbox]]
-    branch = "signals"
-    name = "work"
-    repository = "/Users/alice/Code/work"
   '';
   expected = expectedOf "[]";
   declared =
@@ -58,13 +44,12 @@ let
       builtins.unsafeDiscardStringContext (toString outputs.packages.${system}.headwater-boomdrive-plugin)
     }/adapter.toml"]'';
 
-  darwin = t.darwinSystem { services.boomdrive.millpond.settings = settings; };
-  nixos = t.nixosSystem { services.boomdrive.millpond.settings = settings; };
+  darwin = t.darwinSystem { services.boomdrive = { inherit millpond; }; };
+  nixos = t.nixosSystem { services.boomdrive = { inherit millpond; }; };
   bare = t.darwinSystem { };
   none = t.darwinSystem {
-    services.boomdrive.millpond = {
+    services.boomdrive.millpond = millpond // {
       package = null;
-      inherit settings;
     };
   };
 
@@ -83,23 +68,20 @@ let
       { services.boomdrive.user = "alice"; }
       given
     ];
-  offWithout = darwinWithout { services.boomdrive.millpond.settings = settings; };
+  offWithout = darwinWithout { services.boomdrive = { inherit millpond; }; };
   darwinOn = darwinWithout {
-    services.boomdrive.millpond = {
+    services.boomdrive.millpond = millpond // {
       enable = true;
-      inherit settings;
     };
   };
   nixosOn = nixosWithout {
-    services.boomdrive.millpond = {
+    services.boomdrive.millpond = millpond // {
       enable = true;
-      inherit settings;
     };
   };
   offWith = t.darwinSystem {
-    services.boomdrive.millpond = {
+    services.boomdrive.millpond = millpond // {
       enable = false;
-      inherit settings;
     };
   };
 
@@ -115,7 +97,7 @@ let
 
   # The tick's job on each platform, or null where none is declared, and
   # its program: millpond-tick.sh run by /bin/sh with the installed
-  # millpond and the inboxes `home` and `work`, in order
+  # millpond and the drives `home` and `work`, in order
   # (the-service-manager-ticks-millpond).
   tick = "boomdrive-millpond-tick";
   agentOf = system: system.config.launchd.user.agents.${tick} or null;
@@ -185,13 +167,13 @@ in
     t.expect (lib.hasInfix "activate.sh millpond ${named darwin}" (darwinSteps darwin)) "nix-darwin's activation links no millpond configuration: ${darwinSteps darwin}"
     ++ t.expect (lib.hasInfix "activate.sh millpond ${named nixos}" (nixosSteps nixos)) "NixOS's activation links no millpond configuration: ${nixosSteps nixos}";
 
-  "No inbox, no configuration" =
+  "No drive, no configuration" =
     t.expect (
       (cfgOf bare).millpond.file == null
-    ) "a system naming no inbox renders millpond's configuration"
+    ) "a system naming no drive renders millpond's configuration"
     ++ t.expect (
       !(lib.hasInfix "activate.sh millpond" (darwinSteps bare))
-    ) "a system naming no inbox links millpond's configuration"
+    ) "a system naming no drive links millpond's configuration"
     ++ t.expect (installs bare (millpondOf "aarch64-darwin")) "the set's system does not install the set's millpond";
 
   "No millpond, nothing of it" =
@@ -229,22 +211,44 @@ in
       && !(lib.hasInfix "activate.sh millpond" (darwinSteps offWith))
     ) "a system with the runner and millpond's switch off installs, writes or links millpond";
 
-  "An inbox named twice" =
+  "A drive named twice" =
     let
       twice = t.darwinSystem {
-        services.boomdrive.millpond.settings.inbox = [
-          {
-            name = "home";
-            repository = "a/b";
-          }
-          {
-            name = "home";
-            repository = "c/d";
-          }
+        services.boomdrive.millpond.drives = [
+          "home"
+          "home"
         ];
       };
     in
-    t.expect (lib.any (lib.hasInfix "names an inbox more than once") (t.failures twice)) "an inbox named twice fails nothing: ${toString (t.failures twice)}";
+    t.expect (lib.any (lib.hasInfix "names a drive more than once") (t.failures twice)) "a drive named twice fails nothing: ${toString (t.failures twice)}";
+
+  # millpond's host configuration names no inbox, which millpond refuses,
+  # so a host's `settings.inbox` fails evaluation naming the move to
+  # `drives`.
+  "An inbox in millpond's settings" =
+    let
+      named = t.darwinSystem {
+        services.boomdrive.millpond = millpond // {
+          settings = settings // {
+            inbox = [
+              {
+                name = "home";
+                repository = "boomdrivedev/strategy";
+              }
+            ];
+          };
+        };
+      };
+      failures = t.failures named;
+    in
+    t.expect (lib.any
+      (
+        failure:
+        lib.hasInfix "services.boomdrive.millpond.settings.inbox" failure
+        && lib.hasInfix "services.boomdrive.millpond.drives" failure
+      )
+      failures
+    ) "an inbox in millpond's settings fails nothing naming the move to drives: ${toString failures}";
 
   "The tick on nix-darwin" =
     let
@@ -263,9 +267,9 @@ in
         "${tick}'s program is ${
           builtins.toJSON (agent.ProgramArguments or null)
         }, not /bin/sh -c and its line"
-    ++ t.expect (
-      line == "/bin/wait4path /nix/store && ${ticking darwin}"
-    ) "${tick}'s line is ${line}, not one that waits for /nix/store and ticks home, then work"
+    ++
+      t.expect (line == "/bin/wait4path /nix/store && ${ticking darwin}")
+        "${tick}'s line is ${line}, not one that waits for /nix/store and ticks the drives home, then work"
     ++
       t.expect
         (
@@ -319,15 +323,14 @@ in
       && (timer.timerConfig.OnActiveSec or null) == "60s"
     ) "${tick}'s timer is ${builtins.toJSON (timer.timerConfig or null)}, not every 60s";
 
-  "No inbox, no tick" =
-    noTick "a nix-darwin system naming no inbox" bare
-    ++ noTick "a NixOS system naming no inbox" (t.nixosSystem { })
+  "No drive, no tick" =
+    noTick "a nix-darwin system naming no drive" bare
+    ++ noTick "a NixOS system naming no drive" (t.nixosSystem { })
     ++ noTick "a nix-darwin system with millpond's switch off" offWith
     ++ noTick "a NixOS system with millpond's switch off" (
       t.nixosSystem {
-        services.boomdrive.millpond = {
+        services.boomdrive.millpond = millpond // {
           enable = false;
-          inherit settings;
         };
       }
     )
