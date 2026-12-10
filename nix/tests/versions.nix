@@ -134,6 +134,19 @@ in
       ) (lib.intersectLists tools (builtins.attrNames versions))
     );
 
+  # No release is held back at the tree's records
+  # (the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
+  "The tree's holds" = each (
+    system: versions:
+    lib.concatMap (
+      tool:
+      let
+        held = versions.${tool}.held or "absent";
+      in
+      t.expect (held == null) "lib.versions.${system}.${tool}.held is ${builtins.toJSON held}, not null"
+    ) (builtins.attrNames versions)
+  );
+
   "The runner and the plugins are not tools of the versions" = each (
     system: versions:
     let

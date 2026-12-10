@@ -327,20 +327,32 @@
         }
         // lib.genAttrs tools toolOf;
       nixosModules = modulesOf "nixos" ./nix/modules/nixos.nix;
+
+      # Each release the set holds back and why, from its records of the
+      # clouds its hosts sync with and of what each tool's release offers
+      # (the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
+      held = (import ./nix/store-versions.nix { inherit lib; }).heldOf {
+        clouds = import ./nix/clouds.nix;
+        stores = import ./nix/stores.nix;
+      };
     in
     {
       inherit packages nixosModules;
 
       # Each tool's version in the set and the least version the set runs
       # with, for each system: `version` the system's package's, or null
-      # where the set holds no package of that name, and `least` the one
-      # nix/least-versions.nix names. A release's notes name them
-      # (each-release-names-each-tools-least-version).
+      # where the set holds no package of that name, `least` the one
+      # nix/least-versions.nix names, and `held` null, or the release
+      # nix/stores.nix holds back, as `version`, and why, as `why`. A
+      # release's notes name them
+      # (each-release-names-each-tools-least-version;
+      # the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
       lib.versions = lib.genAttrs systems (
         system:
         builtins.mapAttrs (tool: least: {
           version = packages.${system}.${tool}.version or null;
           inherit least;
+          held = held.${tool} or null;
         }) (import ./nix/least-versions.nix)
       );
 

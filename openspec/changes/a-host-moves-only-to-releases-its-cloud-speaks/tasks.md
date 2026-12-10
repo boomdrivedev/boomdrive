@@ -21,7 +21,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 3. The set says what it holds back
 
-- [ ] 3.1 `flake.nix`'s `lib.versions.<system>.<tool>` gives `held` from `nix/store-versions.nix`: null, or `{ version, why }` for a tool that `nix/stores.nix` holds back. `nix/tests/versions.nix` gains the case "The tree's holds", each tool's `held` null on every system, and "Every system's versions" holds as before. True when `sluice exec main -- moon run nix:test` passes, proving those cases.
+- [x] 3.1 `flake.nix`'s `lib.versions.<system>.<tool>` gives `held` from `nix/store-versions.nix`: null, or `{ version, why }` for a tool that `nix/stores.nix` holds back. `nix/tests/versions.nix` gains the case "The tree's holds", each tool's `held` null on every system, and "Every system's versions" holds as before. True when `sluice exec main -- moon run nix:test` passes, proving those cases.
 - [ ] 3.2 `release.sh notes` refuses a versions file with a tool whose `held` is neither absent, null, nor an object whose `version` and `why` are strings, and sets git-cliff's `extra.held` to each held release, `{ name, version, why }`, sorted by name. `cliff.toml` prints the section `Held back` after `Tools`: one line for each, or one line that says the set holds back no release. `check-releases.sh` proves "A held release", "No held release" and "A hold it cannot read", and every case it held before. True when `sluice exec main -- moon run root:releases` passes.
 
 ## 4. The words
