@@ -16,15 +16,20 @@
 #                                      from HEAD, tagged <tag>
 #
 # notes names each tool of the set, its version and its least version,
-# from <versions>: a JSON object of each tool's `version` and `least`, as
+# and each release the set holds back and why, from <versions>: a JSON
+# object of each tool's `version`, `least` and `held`, as
 # `nix eval --json .#lib.versions.<system>` prints it. It asks git-cliff
 # for its context of the release, sets the release's extra.tools to an
-# array of { name, version, least } sorted by name with jq, and has
-# git-cliff render that context under cliff.toml, so the notes stay
-# git-cliff's (each-release-names-each-tools-least-version). It refuses a
-# versions file that is missing, is not a JSON object, names no tool, or
-# has a tool whose version or least is not a string (exit 1), naming it
-# and printing no notes.
+# array of { name, version, least } and its extra.held to an array of
+# { name, version, why } of each tool whose `held` is an object, each
+# sorted by name with jq, and has git-cliff render that context under
+# cliff.toml, so the notes stay git-cliff's
+# (each-release-names-each-tools-least-version;
+# the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
+# It refuses a versions file that is missing, is not a JSON object, names
+# no tool, has a tool whose version or least is not a string, or has a
+# tool whose held is neither absent, null, nor an object whose version
+# and why are strings (exit 1), naming it and printing no notes.
 #
 # next and notes ask with --unreleased. A release's tag names its release
 # commit, cut from a commit of main, off main's history, so git-cliff's
@@ -61,16 +66,20 @@ release_notes() {
   fi
   if ! jq -e -s '
     length == 1 and (.[0] | type == "object" and length > 0 and all(.[];
-      type == "object" and (.version | type) == "string" and (.least | type) == "string"))
+      type == "object" and (.version | type) == "string" and (.least | type) == "string"
+      and (.held == null or (.held | type == "object"
+        and (.version | type) == "string" and (.why | type) == "string"))))
   ' "$versions" >/dev/null 2>&1; then
-    echo "release: $versions is not a versions file: a JSON object of each tool's version and least, each a string" >&2
+    echo "release: $versions is not a versions file: a JSON object of each tool's version and least, each a string, and its held, null or the version and why of the release the set holds back" >&2
     exit 1
   fi
   context=$(git-cliff --unreleased --tag "$tag" --context)
   context=$(printf '%s\n' "$context" | jq --slurpfile versions "$versions" '
-    ($versions[0] | to_entries | sort_by(.key)
-      | map({ name: .key, version: .value.version, least: .value.least })) as $tools
-    | map(.extra = ((.extra // {}) + { tools: $tools }))
+    ($versions[0] | to_entries | sort_by(.key)) as $entries
+    | ($entries | map({ name: .key, version: .value.version, least: .value.least })) as $tools
+    | ($entries | map(select(.value.held | type == "object")
+      | { name: .key, version: .value.held.version, why: .value.held.why })) as $held
+    | map(.extra = ((.extra // {}) + { tools: $tools, held: $held }))
   ')
   printf '%s\n' "$context" | git-cliff --from-context - --strip all
 }

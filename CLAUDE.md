@@ -158,7 +158,20 @@ naming the reset that release asks
 (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder of
 that state by name as the README gives them, and each tool of the set, its version and its least version,
 from the flake's `lib.versions` and `nix/least-versions.nix`
-(`each-release-names-each-tools-least-version`). The
+(`each-release-names-each-tools-least-version`), and each release that
+the set holds back, and why, under `Held back`, from each tool's `held`
+in `lib.versions`. The set holds each tool to the clouds that
+`nix/clouds.nix` names, each by its host's origin, with the commit of
+boomdrive-cloud's main it runs and each store version that commit speaks
+at its tree: `nix:typecheck` fails a tool whose release, as
+`nix/stores.nix` records it, offers a store version that a cloud does
+not speak at the same tree
+(`a-host-takes-a-release-only-once-its-cloud-speaks-its-versions`;
+`the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with`).
+A change that moves a tool's tag restates its record in
+`nix/stores.nix`, naming under `held` a release that a cloud cannot take
+yet, and a change of a cloud's deploy sets its record in
+`nix/clouds.nix`. The
 install, `install.sh` at the root, adds the set at its release's tag,
 flume, sluice, herdr with its plugins and git, with no runner and no
 crew, to a Mac's Nix profile, installing Nix at the person's asking,

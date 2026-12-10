@@ -23,10 +23,15 @@
 # commit's type
 # (a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes).
 #
-# Then the notes end with `### Tools`: a table of each tool of the set,
-# its version and its least version, by name, from the release's
-# extra.tools, which `release.sh notes` sets in git-cliff's context from
-# the flake's lib.versions (each-release-names-each-tools-least-version).
+# Then the notes hold `### Tools`: a table of each tool of the set, its
+# version and its least version, by name, from the release's extra.tools,
+# which `release.sh notes` sets in git-cliff's context from the flake's
+# lib.versions (each-release-names-each-tools-least-version). They end
+# with `### Held back`: one line for each release the set holds back, by
+# its tool's name, with its version and why, from the release's
+# extra.held, which `release.sh notes` sets from each tool's held, or a
+# line that says the set holds back no release
+# (the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
 
 [changelog]
 header = ""
@@ -67,7 +72,14 @@ A host takes no step by hand to move to this release.
 | --- | --- | --- |
 {% for tool in extra.tools %}\
 | {{ tool.name }} | {{ tool.version }} | {{ tool.least }} |
-{% endfor %}\
+{% endfor %}
+### Held back
+{% for release in extra.held %}
+- {{ release.name }} {{ release.version }}: {{ release.why }}\
+{% endfor %}
+{% if not extra.held %}\
+The set holds back no release.
+{% endif %}\
 {% endif %}\
 """
 footer = ""

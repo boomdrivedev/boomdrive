@@ -10,9 +10,13 @@
 # way in's, nix/tests/way-in.sh, the login lines' of the check caches,
 # nix/tests/caches.sh, the places' compiler cache server's refresh's,
 # nix/tests/caches-refresh.sh, millpond's tick's,
-# nix/tests/millpond-tick.sh, and the bound's of each interval job,
-# nix/tests/interval-bound.sh, by sh in scratch folders. Each failure is
-# one line, nix: <case>: <what>.
+# nix/tests/millpond-tick.sh, the bound's of each interval job,
+# nix/tests/interval-bound.sh, and the store trees' check's,
+# nix/tests/store-trees.sh, by sh in scratch folders. The type check also
+# runs nix/store-trees.sh on nix/tests' `trees`, each store version that
+# nix/stores.nix offers, so the gate holds each recorded tree to the
+# tool's own folder at its tag. Each failure is one line,
+# nix: <case>: <what>.
 set -eu
 
 case ${1:-} in
@@ -41,10 +45,20 @@ XDG_STATE_HOME="$scratch/state"
 export NIX_CONF_DIR NIX_USER_CONF_FILES XDG_CACHE_HOME XDG_CONFIG_HOME \
   XDG_DATA_HOME XDG_STATE_HOME
 
-failures=$(nix eval --raw --offline --read-only --impure \
-  --store 'dummy://?store=/boomdrive-check/store' \
-  --extra-experimental-features nix-command \
-  --file nix/tests "$check")
+# The attribute `$1` of nix/tests, evaluated as a string.
+evaluated() {
+  nix eval --raw --offline --read-only --impure \
+    --store 'dummy://?store=/boomdrive-check/store' \
+    --extra-experimental-features nix-command \
+    --file nix/tests "$1"
+}
+
+failures=$(evaluated "$check")
+if [ "$check" = typecheck ]; then
+  offered=$(evaluated trees)
+  trees=$(printf '%s\n' "$offered" | sh nix/store-trees.sh)
+  failures=$(printf '%s\n%s\n' "$failures" "$trees" | sed '/^$/d')
+fi
 if [ "$check" = test ]; then
   activation=$(sh nix/tests/activate.sh)
   wayIn=$(sh nix/tests/way-in.sh)
@@ -52,7 +66,8 @@ if [ "$check" = test ]; then
   refresh=$(sh nix/tests/caches-refresh.sh)
   tick=$(sh nix/tests/millpond-tick.sh)
   bound=$(sh nix/tests/interval-bound.sh)
-  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" | sed '/^$/d')
+  trees=$(sh nix/tests/store-trees.sh)
+  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" "$trees" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then
