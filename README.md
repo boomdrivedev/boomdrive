@@ -729,6 +729,28 @@ version is the one the set's package reports, from the flake's
 the tool that the set runs with, from `nix/least-versions.nix`, which
 the change that moves the tool's tag sets.
 
+The set moves a host to a tool's release only once each cloud that its
+hosts sync with speaks each store version that the release offers, at
+the same tree
+(`a-host-takes-a-release-only-once-its-cloud-speaks-its-versions`).
+`nix/clouds.nix` names each such cloud by the origin a host's
+`host.toml` gives it, `https://app.boomdrive.dev` alone, with the commit
+of boomdrive-cloud's main that it runs and each store version that
+commit speaks, with its git tree. `nix/stores.nix` names each tool of
+the set that keeps a store, the set's release of it, and each store
+version that release offers, with its tree. The gate's `nix:typecheck`
+holds each tool to every cloud, each record's release to the set's, and
+each recorded tree to the tool's own folder at its tag
+(`the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with`).
+So a change that moves a tool's tag restates the tool's record in
+`nix/stores.nix`, and a change that deploys a cloud at another commit
+sets its record in `nix/clouds.nix`. A tool whose newer release a cloud
+cannot take yet keeps its tag, and the change names that release under
+the tool's `held` in `nix/stores.nix`. `lib.versions.<system>` gives each
+tool's `held`, null or the release held back and why, and each release's
+notes name each release the set holds back, and why, under **Held
+back**, after **Tools**, or say that the set holds back no release.
+
 A host's configuration imports its platform's module,
 `darwinModules.default` for nix-darwin or `nixosModules.default` for
 NixOS, and turns on the set's switch, `services.boomdrive.enable`:

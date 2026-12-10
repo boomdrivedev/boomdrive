@@ -26,4 +26,4 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The words
 
-- [ ] 4.1 `CLAUDE.md` and `README.md` say that the set holds each tool to the clouds that `nix/clouds.nix` names, that a change that moves a tool's tag restates its record in `nix/stores.nix`, that a change of a cloud's deploy sets its record, and that a release names each release it holds back. True when `sluice exec main -- moon run root:format` passes.
+- [x] 4.1 `CLAUDE.md` and `README.md` say that the set holds each tool to the clouds that `nix/clouds.nix` names, that a change that moves a tool's tag restates its record in `nix/stores.nix`, that a change of a cloud's deploy sets its record, and that a release names each release it holds back. True when `sluice exec main -- moon run root:format` passes.
