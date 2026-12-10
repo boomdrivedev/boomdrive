@@ -3,7 +3,7 @@
 # nix/check.sh test runs beside the evaluated ones: each runs
 # nix/modules/millpond-tick.sh by sh in a scratch folder of its own, with a
 # stand-in millpond that records each call, prints an answer on standard
-# output, and exits 1 for the inbox `refuse` names, saying its second line
+# output, and exits 1 for the drive `refuse` names, saying its second line
 # on standard error. It prints each failure as one line, nix: <case>:
 # <what>, and nothing where every case holds.
 set -eu
@@ -62,18 +62,18 @@ fresh
 run "$millpond" home work
 expect "$named" "the tick exits $status, not 0" [ "$status" -eq 0 ]
 expect "$named" "the tick called $(called), not millpond tick of home, then of work" \
-  [ "$(called)" = "millpond tick --inbox home --json;millpond tick --inbox work --json" ]
+  [ "$(called)" = "millpond tick --drive home;millpond tick --drive work" ]
 expect "$named" "the tick says \"$out$err\"" [ -z "$out$err" ]
 
-named="The first inbox's tick refused"
+named="The first drive's tick refused"
 fresh
-printf '%s\n%s\n' home "no such inbox" >"$dir/refuse"
+printf '%s\n%s\n' home "no such drive" >"$dir/refuse"
 run "$millpond" home work
 expect "$named" "the tick exits $status, not 0" [ "$status" -eq 0 ]
 expect "$named" "the tick called $(called), not millpond tick of home, then of work" \
-  [ "$(called)" = "millpond tick --inbox home --json;millpond tick --inbox work --json" ]
+  [ "$(called)" = "millpond tick --drive home;millpond tick --drive work" ]
 expect "$named" "the tick says \"$err\", not one line naming home and millpond's words" \
-  [ "$err" = "boomdrive: millpond did not tick the inbox home: no such inbox" ]
+  [ "$err" = "boomdrive: millpond did not tick the drive home: no such drive" ]
 expect "$named" "the tick says \"$out\" on standard output" [ -z "$out" ]
 
 named="A tick that says nothing"
@@ -82,7 +82,7 @@ printf '%s\n%s\n' work "" >"$dir/refuse"
 run "$millpond" home work
 expect "$named" "the tick exits $status, not 0" [ "$status" -eq 0 ]
 expect "$named" "the tick says \"$err\", not one line naming work and its exit" \
-  [ "$err" = "boomdrive: millpond did not tick the inbox work: it exited 1" ]
+  [ "$err" = "boomdrive: millpond did not tick the drive work: it exited 1" ]
 
 named="No millpond to run"
 fresh
@@ -90,7 +90,7 @@ run "$dir/bin/nothing" home
 expect "$named" "the tick exits $status, not 0" [ "$status" -eq 0 ]
 expect "$named" "the tick says \"$err\", not one line naming home" \
   [ "$(printf '%s\n' "$err" | wc -l | tr -d ' ')" -eq 1 ]
-case $err in *"inbox home: "*) ;; *) echo "nix: $named: the tick says \"$err\", naming no inbox home" ;; esac
+case $err in *"drive home: "*) ;; *) echo "nix: $named: the tick says \"$err\", naming no drive home" ;; esac
 
 named="millpond-tick.sh's usage"
 fresh

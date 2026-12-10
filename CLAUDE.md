@@ -83,10 +83,11 @@ of macOS's `/bin/sh` held in its plist, which run no program from the
 Nix store (`each-interval-job-of-the-set-ends-a-run-at-its-bound`).
 With the set's switch, the modules install herdr, Rex, Ghostty,
 worktrunk, timber, millpond, whose host configuration they write from
-`services.boomdrive.millpond.settings` and each inbox of which the
-service manager ticks once a minute in the job
-`boomdrive-millpond-tick`, the system profile's programs first on its
-`PATH` (`the-service-manager-ticks-millpond`), headwater, by
+`services.boomdrive.millpond.settings` and whose tick of each drive
+`services.boomdrive.millpond.drives` names the service manager runs
+once a minute in the job `boomdrive-millpond-tick`, the system
+profile's programs first on its `PATH`
+(`the-service-manager-ticks-millpond`), headwater, by
 `services.boomdrive.headwater.enable`, whose plugin's adapter they name
 in millpond's declarations and whose plugin's kinds they give Flume as
 the source `headwater`, locking no kind

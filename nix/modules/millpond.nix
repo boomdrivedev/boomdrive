@@ -2,17 +2,21 @@
 # which the set's switch turns on by default
 # (each-tool-of-the-set-has-a-switch-of-its-own): the Boomdrive module
 # installs millpond and writes millpond's host configuration from
-# `services.boomdrive.millpond.settings`, so each inbox is named once,
-# here. millpond gives no module of its own. Its package is the set's for
-# the host's system by default, so it is the path the family's cache holds
+# `services.boomdrive.millpond.settings`. millpond gives no module of its
+# own. Its package is the set's for the host's system by default, so it is
+# the path the family's cache holds
 # (the-set-reaches-a-host-from-the-familys-cache); a host's own replaces
-# it, and `null` installs none and writes no configuration. The
-# configuration file is rendered at evaluation (toml.nix), and darwin.nix
-# and nixos.nix link it at millpond's own path,
+# it, and `null` installs none and writes no configuration. A drive's
+# inbox is millpond's store for the drive, which a command names by
+# `--drive`, and millpond's host configuration names no inbox, so the
+# host names each drive it ticks in `services.boomdrive.millpond.drives`,
+# and a `settings.inbox` fails evaluation naming the move. Where a drive
+# is named, the configuration file is rendered at evaluation (toml.nix),
+# and darwin.nix and nixos.nix link it at millpond's own path,
 # `~/.config/millpond/config.toml`, at each activation (activate.sh
 # `millpond`). It holds no secret: `secrets` names the folder millpond
 # reads them from. Wherever the configuration is written, the service
-# manager ticks each inbox it names once a minute, in order, by
+# manager ticks each drive `drives` names once a minute, in order, by
 # millpond-tick.sh, in one job of the set's user,
 # `boomdrive-millpond-tick`, never run twice at once: on nix-darwin
 # (`platform` "darwin") a launchd user agent of the primary user's login
@@ -49,31 +53,13 @@ let
   toml = (pkgs.formats.toml { }).type;
   interval = import ./interval.nix;
 
-  inbox = types.submodule {
-    options = {
-      name = mkOption {
-        type = types.strMatching ".+";
-        description = "The inbox's name, which millpond's commands name it by.";
-      };
-      repository = mkOption {
-        type = types.strMatching ".+";
-        description = "The inbox's repository: a local repository's path, or a remote's address.";
-      };
-      branch = mkOption {
-        type = types.strMatching ".+";
-        default = "inbox";
-        description = "The inbox's branch, millpond's `inbox` by default.";
-      };
-    };
-  };
-
   render = import ./toml.nix {
     inherit lib;
     root = "services.boomdrive.millpond.settings";
     header = "# Written by the boomdrive flake's module from services.boomdrive.millpond.settings; a change goes there.";
   };
 
-  names = map (entry: entry.name) cfg.millpond.settings.inbox;
+  inherit (cfg.millpond) drives;
   writing = cfg.millpond.enable && cfg.millpond.package != null;
 
   # The tick's job, by its name, every `every` seconds, and its program.
@@ -81,16 +67,14 @@ let
   every = 60;
 
   # The tick's bound (interval.nix): ten minutes, far above an ordinary
-  # tick, each of whose calls to a remote weir-bounded ends at thirty
-  # seconds (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds),
-  # and below millpond's default stale age of a lock, an hour. Ending a
-  # tick is safe by millpond's own contract: every write to an inbox is
-  # one commit, landed only on the tip it was formed on; the per-host
-  # state is written whole by replacing it; a run that is not complete
-  # moves no cursor and keeps what it took; and a lock its holder left
-  # is broken once stale. TERM first, as weir-bounded asks git, which
-  # then removes the lock files it holds in the repository, with the
-  # grace for it.
+  # tick, which waits up to thirty seconds for the events of the drive's
+  # copy to reach the cloud, and below millpond's default stale age of a
+  # lock, an hour. Ending a tick is safe by millpond's own contract: each
+  # act is one event of the drive's store, committed whole or not at all;
+  # the per-host state is written whole by replacing it; a run that is
+  # not complete moves no cursor and keeps what it took; and a lock its
+  # holder left is broken once stale. TERM first, with the grace for the
+  # tick to end its act.
   bound = {
     seconds = 600;
     grace = 10;
@@ -115,7 +99,7 @@ let
       "${./millpond-tick.sh}"
       (lib.getExe' cfg.millpond.package "millpond")
     ]
-    ++ names
+    ++ drives
   );
 in
 {
@@ -155,24 +139,25 @@ in
             default = [ ];
             description = "The adapters' declaration files this host can run.";
           };
-          inbox = mkOption {
-            type = types.listOf inbox;
-            default = [ ];
-            description = "Each inbox this host keeps, in order: its name, repository and branch.";
-          };
         };
       };
       default = { };
-      description = "millpond's host configuration, `~/.config/millpond/config.toml`, each key named as millpond names it, rendered at evaluation.";
+      description = "millpond's host configuration, `~/.config/millpond/config.toml`, each key named as millpond names it, rendered at evaluation where `drives` names a drive. It names no inbox: a drive's inbox is millpond's store for the drive.";
+    };
+
+    drives = mkOption {
+      type = types.listOf (types.strMatching "[A-Za-z0-9_-]+");
+      default = [ ];
+      example = [ "family" ];
+      description = "Each drive whose inbox, millpond's store for the drive, the service manager ticks once a minute, in order, by `millpond tick --drive <drive>`; a drive's id is as weir names it. Where none is named, the modules write no configuration of millpond's and declare no tick.";
     };
 
     text = mkOption {
       type = types.nullOr types.str;
       readOnly = true;
       internal = true;
-      default =
-        if writing && cfg.millpond.settings.inbox != [ ] then render cfg.millpond.settings else null;
-      description = "millpond's host configuration's text as the module renders it at evaluation; none where millpond is not installed or no inbox is named.";
+      default = if writing && drives != [ ] then render cfg.millpond.settings else null;
+      description = "millpond's host configuration's text as the module renders it at evaluation; none where millpond is not installed or no drive is named.";
     };
 
     file = mkOption {
@@ -181,7 +166,7 @@ in
       internal = true;
       default =
         if cfg.millpond.text == null then null else pkgs.writeText "millpond-config.toml" cfg.millpond.text;
-      description = "millpond's host configuration as the module renders it, which each activation links at millpond's own path; none where millpond is not installed or no inbox is named.";
+      description = "millpond's host configuration as the module renders it, which each activation links at millpond's own path; none where millpond is not installed or no drive is named.";
     };
   };
 
@@ -189,8 +174,12 @@ in
     (lib.mkIf writing {
       assertions = [
         {
-          assertion = lib.unique names == names;
-          message = "services.boomdrive.millpond.settings.inbox names an inbox more than once: ${lib.concatStringsSep ", " names}.";
+          assertion = lib.unique drives == drives;
+          message = "services.boomdrive.millpond.drives names a drive more than once: ${lib.concatStringsSep ", " drives}.";
+        }
+        {
+          assertion = !(cfg.millpond.settings ? inbox);
+          message = "services.boomdrive.millpond.settings.inbox names an inbox, which millpond's host configuration no longer holds: a drive's inbox is millpond's store for the drive. Remove it, and name each drive the service manager ticks in services.boomdrive.millpond.drives.";
         }
         {
           assertion = !lib.hasPrefix builtins.storeDir (toString cfg.millpond.settings.secrets);
@@ -200,7 +189,7 @@ in
       environment.systemPackages = [ cfg.millpond.package ];
     })
 
-    # The tick of each inbox, where the configuration is written. Each
+    # The tick of each drive, where the configuration is written. Each
     # platform's job is declared only on its platform, whose module system
     # declares its options.
     (lib.mkIf (cfg.millpond.file != null) (
@@ -229,7 +218,7 @@ in
         {
           systemd.user = {
             services.${tick} = {
-              description = "Boomdrive's tick of each inbox millpond's host configuration names";
+              description = "Boomdrive's tick of each drive services.boomdrive.millpond.drives names";
               unitConfig.ConditionUser = cfg.user;
               path = [ profile ];
               script = program;

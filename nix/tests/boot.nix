@@ -146,9 +146,19 @@ let
     command = if name == "rex" then "rex version" else "${programOf name} --version";
     version = heldOf name;
   }) tools;
-  # The version a tool's answer holds: its package's, but millpond's,
-  # whose `--version` names the revision it was built from.
-  heldOf = name: if name == "millpond" then set.millpond.src.rev else set.${name}.version;
+  # The version a tool's answer holds: its package's, but millpond's and
+  # timber's, whose `--version` names the revision each was built from.
+  heldOf =
+    name:
+    if
+      lib.elem name [
+        "millpond"
+        "timber"
+      ]
+    then
+      set.${name}.src.rev
+    else
+      set.${name}.version;
   answers = boot.answers or [ ];
   answersLine = "answers = json.loads(${builtins.toJSON (builtins.toJSON answers)})";
 

@@ -20,9 +20,9 @@
 let
   # Each tool of the set the modules install, its command and the set's
   # version of it, which its answer holds: its program's `--version`, and
-  # Rex's `version`, since Rex takes no `--version`. millpond's
-  # `--version` names the revision it was built from and no release, so
-  # its answer holds the revision of the set's tag.
+  # Rex's `version`, since Rex takes no `--version`. millpond's and
+  # timber's `--version` name the revision each was built from and no
+  # release, so each one's answer holds the revision of the set's tag.
   tools = [
     "flume"
     "sluice"
@@ -41,7 +41,16 @@ let
     in
     {
       command = if name == "rex" then "rex version" else "${package.meta.mainProgram} --version";
-      version = if name == "millpond" then package.src.rev else package.version;
+      version =
+        if
+          pkgs.lib.elem name [
+            "millpond"
+            "timber"
+          ]
+        then
+          package.src.rev
+        else
+          package.version;
     };
   answers = map answerOf tools;
 

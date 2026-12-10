@@ -61,6 +61,11 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 - **WHEN** the booted system's millpond is asked `millpond --version`
 - **THEN** its answer holds the revision of millpond's tag the set names, since millpond's `--version` names the revision it was built from and no release
 
+#### Scenario: timber's answer is its revision
+
+- **WHEN** the booted system's timber is asked `timber --version`
+- **THEN** its answer holds the revision of timber's tag the set names, since timber's `--version` names the revision it was built from and its build, and no release
+
 ### Requirement: The workflow boots every commit a box may take
 
 The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow builds `.#checks.aarch64-linux.boot`, printing its log. Its check on a commit SHALL be what a box's pin reads: a box takes only a commit whose `boot (aarch64-linux)` passed (afterthought/swancloud record 0059, decision 3).

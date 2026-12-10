@@ -86,14 +86,9 @@ let
       value = check platform host;
     }) platforms;
 
-  # The inbox `home`, which millpond's configuration is written for.
-  inbox = {
-    services.boomdrive.millpond.settings.inbox = [
-      {
-        name = "home";
-        repository = "boomdrivedev/strategy";
-      }
-    ];
+  # The drive `home`, which millpond's configuration is written for.
+  drive = {
+    services.boomdrive.millpond.drives = [ "home" ];
   };
 
   cfgOf = evaluated: evaluated.config.services.boomdrive.headwater;
@@ -240,11 +235,11 @@ in
   { withoutOf, set, ... }:
   let
     untouched = withoutOf {
-      imports = [ inbox ];
+      imports = [ drive ];
       services.boomdrive.millpond.enable = true;
     };
     on = withoutOf {
-      imports = [ inbox ];
+      imports = [ drive ];
       services.boomdrive = {
         millpond.enable = true;
         headwater.enable = true;
@@ -261,7 +256,7 @@ in
   { system, set, ... }:
   let
     evaluated = system {
-      imports = [ inbox ];
+      imports = [ drive ];
       services.boomdrive.headwater.enable = false;
     };
   in
@@ -273,7 +268,7 @@ in
   { system, set, ... }:
   let
     evaluated = system {
-      imports = [ inbox ];
+      imports = [ drive ];
       services.boomdrive.headwater.package = null;
     };
   in
@@ -316,12 +311,12 @@ in
   platform:
   { system, set, ... }:
   let
-    evaluated = system inbox;
+    evaluated = system drive;
     plugin = set.headwater-boomdrive-plugin;
     declared = declarationsOf evaluated;
     adapters = (builtins.fromTOML (builtins.readFile "${plugin.src}/adapter.toml")).adapter or { };
   in
-  noFailure platform "naming the inbox home" evaluated
+  noFailure platform "naming the drive home" evaluated
   ++
     t.expect (declared == [ (adapterOf plugin) ])
       "millpond's configuration on a ${platform} system declares ${builtins.toJSON declared}, not the set's plugin's adapter.toml alone"
@@ -334,7 +329,7 @@ in
   { system, ... }:
   let
     evaluated = system {
-      imports = [ inbox ];
+      imports = [ drive ];
       services.boomdrive.millpond.settings.declarations = [ "/srv/adapters/acme.toml" ];
     };
     declared = declarationsOf evaluated;
@@ -388,7 +383,7 @@ in
   let
     plugin = own "headwater-boomdrive-plugin";
     evaluated = system {
-      imports = [ inbox ];
+      imports = [ drive ];
       services.boomdrive.headwater = {
         package = own "headwater";
         inherit plugin;

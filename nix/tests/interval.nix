@@ -12,15 +12,10 @@ t:
 let
   inherit (t) lib;
 
-  # A system with the set's switch, its check caches and an inbox, so it
-  # declares each interval job the set has.
+  # A system with the set's switch, its check caches and a drive millpond
+  # ticks, so it declares each interval job the set has.
   given = {
-    services.boomdrive.millpond.settings.inbox = [
-      {
-        name = "home";
-        repository = "boomdrivedev/strategy";
-      }
-    ];
+    services.boomdrive.millpond.drives = [ "home" ];
   };
   darwin = t.darwinSystem given;
   nixos = t.nixosSystem given;
