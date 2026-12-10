@@ -43,31 +43,22 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice stays at v0.116.8: its flake cannot build its package from
-    # v0.117.0 through v0.119.1, as its cargoLock.outputHashes keeps weir
-    # fb6e9003's hash for weir-delivery while its Cargo.toml names weir
-    # 184d9747. sluice's fix its-flake-builds-its-package-again mends it on
-    # sluice's main, and a release cut from main after f4d79a9db is under
-    # the hold on sluice releases.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.116.8";
+      url = "github:boomdrivedev/sluice/v0.121.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.49.0: a prompt sent through Rex reaches the agent as one
-    # paste, whatever its length; a prompt that quotes a paste tag reads as
-    # received, as Claude Code escapes it; a late terminal answer still
-    # waits for the receipt, so a stage under load is not reported as never
-    # begun; and no test names a tool outside a profile. Its store, where
-    # it speaks version 3, holds each place's stream, priority and waits
-    # for room, and its host sends each account's capacity, with its
-    # waiting stages, at version 4 where the cloud speaks it. Its settings
-    # are v0.48.0's.
+    # Flume at v0.50.0: each host delivers its ends as events of its
+    # drive's store, which it speaks at versions 1, 2 and 4; each agent's
+    # processes end with the agent, held on Linux in a systemd user scope
+    # of its own; and a stage that proposes waits on the person's round in
+    # Boom, by the claims profile `boom`, which needs boom 0.38.0 or later.
+    # Its settings are v0.48.0's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.49.0";
+      url = "github:boomdrivedev/flume/v0.50.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
