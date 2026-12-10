@@ -5,6 +5,7 @@ let
   inherit (t) lib outputs systems;
   inherit (lib) concatLists mapAttrsToList;
   tags = import ./tags.nix { inherit lib; };
+  storeVersions = import ../store-versions.nix { inherit lib; };
 
   # The set's packages, for each system.
   set = [
@@ -84,6 +85,26 @@ in
   ) systems;
 
   "Each tag is the lock's" = tags t.flake.inputs t.lock;
+
+  # The tree's records of the clouds and of what each tool's release
+  # offers, against each system's versions and each tool's source at its
+  # tag (the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
+  "Each tool offers only what its clouds speak" = lib.unique (
+    lib.concatMap (
+      system:
+      let
+        versions = outputs.lib.versions.${system};
+      in
+      storeVersions.check {
+        clouds = import ../clouds.nix;
+        stores = import ../stores.nix;
+        versions = builtins.mapAttrs (_: given: given.version) versions;
+        sources = builtins.mapAttrs (tool: _: t.inputs.${tool}) (
+          lib.filterAttrs (tool: _: t.inputs ? ${tool}) versions
+        );
+      }
+    ) systems
+  );
 
   # Each system's shell, whose derivation's path evaluates.
   "Every system's shell" = lib.concatMap (
