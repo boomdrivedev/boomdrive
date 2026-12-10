@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 20,
+  "branch": "bolt/a-host-takes-only-releases-its-cloud-speaks",
+  "head": "6e0e52ca7761d91ad02db687feb9cfa2a918df78",
+  "from": {
+    "agent": "change/a-host-moves-only-to-releases-its-cloud-speaks",
+    "worktree": "change/a-host-moves-only-to-releases-its-cloud-speaks",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--a-host-moves-only-to-releases-its-cloud-speaks",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-10T19:16:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "4e3e4ea596f5453da48dbe2746b643fb8248a739",
+    "on": "a8ecf95444bb5837507b3c639b316829483b79e5",
+    "submissions": [
+      20
+    ]
+  },
+  "result": "passed",
+  "landed_as": "691e9294e19dd74bd5a7e8d2ce59c63cfb6fc437",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 47000
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/a-host-takes-only-releases-its-cloud-speaks",
+  "log": "sluice/log@1",
+  "base": "691e9294e19dd74bd5a7e8d2ce59c63cfb6fc437",
+  "verified": true,
+  "covered_by": {
+    "at": "691e9294e19dd74bd5a7e8d2ce59c63cfb6fc437",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 19
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "691e9294e19dd74bd5a7e8d2ce59c63cfb6fc437",
+  "kept": "2026-12-10T19:17:52Z"
+}
