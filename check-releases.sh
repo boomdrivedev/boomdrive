@@ -235,11 +235,36 @@ want_tools="| Tool | Version | Least version |
 | crew | 0.68.1 | 0.68.0 |
 | flume | 0.38.3 | 0.38.3 |"
 if [ "$(section "$notes" Tools)" = "$want_tools" ] &&
-  [ "$(headings "$notes")" = "### Features|### Fixes|### Documentation|### Moving a host|### Tools|" ]; then
+  [ "$(headings "$notes")" = "### Features|### Fixes|### Documentation|### Moving a host|### Tools|### Held back|" ]; then
   pass "the notes' Tools follows Moving a host, its table holding crew's row, then flume's, and no other"
 else
   fail "the notes' Tools does not follow Moving a host, or its table does not hold crew's row, then flume's, and no other:
 $notes"
+fi
+
+# Scenario: A held release
+# (the-set-holds-each-tool-to-its-record-of-the-clouds-its-hosts-sync-with).
+held_versions="$scratch/held.json"
+printf '%s\n' '{"boom": {"version": "0.39.0", "least": "0.38.0", "held": {"version": "0.42.0", "why": "https://app.boomdrive.dev, at boomdrive-cloud 8454a0b, does not speak version 2 of boom'"'"'s store"}}, "flume": {"version": "0.51.0", "least": "0.48.0", "held": null}}' >"$held_versions"
+held_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$held_versions" 2>>"$dir.log")
+if [ "$(section "$held_notes" "Held back")" = "- boom 0.42.0: https://app.boomdrive.dev, at boomdrive-cloud 8454a0b, does not speak version 2 of boom's store" ] &&
+  [ "$(headings "$held_notes")" = "### Features|### Fixes|### Documentation|### Moving a host|### Tools|### Held back|" ]; then
+  pass "the notes' Held back follows Tools, holding boom's held release and why, and no line of flume"
+else
+  fail "the notes' Held back does not follow Tools, or does not hold boom's held release and why alone:
+$held_notes"
+fi
+
+# Scenario: No held release.
+unheld_versions="$scratch/unheld.json"
+printf '%s\n' '{"flume": {"version": "0.51.0", "least": "0.48.0", "held": null}, "herdr": {"version": "0.9.5", "least": "0.9.5"}}' >"$unheld_versions"
+unheld_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$unheld_versions" 2>>"$dir.log")
+if [ "$(section "$unheld_notes" "Held back")" = "The set holds back no release." ] &&
+  [ "$(headings "$unheld_notes")" = "### Features|### Fixes|### Documentation|### Moving a host|### Tools|### Held back|" ]; then
+  pass "the notes' Held back follows Tools, and says the set holds back no release, where no tool's held is an object"
+else
+  fail "the notes' Held back does not follow Tools, or does not say the set holds back no release, where no tool's held is an object:
+$unheld_notes"
 fi
 
 # Scenario: No versions file.
@@ -251,8 +276,12 @@ else
   fail "release.sh notes v0.2.0 with no versions file exits $code, prints no usage, or prints notes: $said$(cat "$dir.err")"
 fi
 
-# Scenario: What is not a versions file, and one that is missing.
-for held in '[]' '{}' '{"crew": {"version": "0.68.1"}}' missing; do
+# Scenarios: What is not a versions file, A hold it cannot read, and a
+# versions file that is missing.
+for held in '[]' '{}' '{"crew": {"version": "0.68.1"}}' \
+  '{"boom": {"version": "0.39.0", "least": "0.38.0", "held": "0.42.0"}}' \
+  '{"boom": {"version": "0.39.0", "least": "0.38.0", "held": {"version": "0.42.0"}}}' \
+  missing; do
   unreadable="$scratch/unreadable.json"
   rm -f "$unreadable"
   [ "$held" = missing ] || printf '%s\n' "$held" >"$unreadable"
@@ -295,7 +324,7 @@ steps_notes=$(cd "$dir" && sh release.sh notes v0.2.0 "$versions" 2>>"$dir.log")
 want_steps="- Run flume host attach again. $(link HEAD~1)
 - Remove the old socket. $(link HEAD)"
 if [ "$(section "$steps_notes" "Moving a host")" = "$want_steps" ] &&
-  [ "$(headings "$steps_notes")" = "### Features|### Fixes|### Moving a host|### Tools|" ]; then
+  [ "$(headings "$steps_notes")" = "### Features|### Fixes|### Moving a host|### Tools|### Held back|" ]; then
   pass "the notes' Moving a host follows the groups, holding both steps in the commits' order, each with its commit's link"
 else
   fail "the notes' Moving a host does not follow the groups, or does not hold both steps in the commits' order, each with its commit's link:
@@ -324,7 +353,7 @@ got=$(next)
 chore_notes=$(cd "$dir" && sh release.sh notes v0.1.1 "$versions" 2>>"$dir.log")
 if [ "$got" = v0.1.1 ] &&
   [ "$(section "$chore_notes" "Moving a host")" = "- Restart the host. $(link HEAD)" ] &&
-  [ "$(headings "$chore_notes")" = "### Moving a host|### Tools|" ] &&
+  [ "$(headings "$chore_notes")" = "### Moving a host|### Tools|### Held back|" ] &&
   ! printf '%s\n' "$chore_notes" | grep -q -i 'a chore'; then
   pass "a chore that names a step after v0.1.0 releases v0.1.1, its step under Moving a host and its subject in no group"
 else
