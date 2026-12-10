@@ -54,17 +54,18 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.51.0: flume host claims each place's worktree in sluice
+    # Flume at v0.51.1: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; and its guard acts only
     # in a place's own session. Each host delivers its ends as events of its
     # drive's store, which it speaks at versions 1, 2 and 4; each agent's
     # processes end with the agent, held on Linux in a systemd user scope
-    # of its own; and a stage that proposes waits on the person's round in
-    # Boom, by the claims profile `boom`, which needs boom 0.38.0 or later.
-    # Its settings are v0.48.0's.
+    # of its own, under the PATH a start with no hold has; `flume confirm`
+    # takes every key `flume inbox` gives; and a stage that proposes waits
+    # on the person's round in Boom, by the claims profile `boom`, which
+    # needs boom 0.38.0 or later. Its settings are v0.48.0's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.51.0";
+      url = "github:boomdrivedev/flume/v0.51.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
