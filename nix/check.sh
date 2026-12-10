@@ -10,9 +10,10 @@
 # way in's, nix/tests/way-in.sh, the login lines' of the check caches,
 # nix/tests/caches.sh, the places' compiler cache server's refresh's,
 # nix/tests/caches-refresh.sh, millpond's tick's,
-# nix/tests/millpond-tick.sh, and the bound's of each interval job,
-# nix/tests/interval-bound.sh, by sh in scratch folders. Each failure is
-# one line, nix: <case>: <what>.
+# nix/tests/millpond-tick.sh, the bound's of each interval job,
+# nix/tests/interval-bound.sh, and the store trees' check's,
+# nix/tests/store-trees.sh, by sh in scratch folders. Each failure is one
+# line, nix: <case>: <what>.
 set -eu
 
 case ${1:-} in
@@ -52,7 +53,8 @@ if [ "$check" = test ]; then
   refresh=$(sh nix/tests/caches-refresh.sh)
   tick=$(sh nix/tests/millpond-tick.sh)
   bound=$(sh nix/tests/interval-bound.sh)
-  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" | sed '/^$/d')
+  trees=$(sh nix/tests/store-trees.sh)
+  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" "$trees" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then
