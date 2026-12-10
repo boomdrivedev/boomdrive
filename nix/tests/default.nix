@@ -35,6 +35,7 @@ let
         "timber"
         "boom"
         "versions"
+        "store-versions"
         "millpond"
         "headwater"
         "flume-host"
