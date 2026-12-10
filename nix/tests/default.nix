@@ -1,5 +1,6 @@
 # The nix project's cases, which nix/check.sh evaluates against no store:
-# `typecheck` and `test`, one for each task, read the flake's inputs from
+# `typecheck` and `test`, one for each task, and `trees`, the type check's
+# lines for nix/store-trees.sh, read the flake's inputs from
 # BOOMDRIVE_FLAKE_INPUTS, the devenv shell's JSON of their store paths.
 # Each case is a list of what fails, empty where it holds, so one failing
 # case never stops the rest. A check's result is one line for each
@@ -70,6 +71,26 @@ let
 in
 {
   typecheck = lines (import ./typecheck.nix t);
+
+  # One line for each store version that nix/stores.nix offers, for
+  # nix/store-trees.sh, which nix/check.sh typecheck runs on them: the tool,
+  # the version, the folder's name and its path in the source of the set's
+  # tool, and the recorded tree. A record of a tool the set does not hold
+  # is typecheck's to name.
+  trees = concatStringsSep "\n" (
+    concatLists (
+      mapAttrsToList (
+        tool: record:
+        mapAttrsToList (
+          version: tree:
+          let
+            name = "${record.schema}/v${version}";
+          in
+          "${tool} ${version} ${name} ${t.inputs.${tool}}/${name} ${tree}"
+        ) record.offers
+      ) (filterAttrs (tool: _: t.inputs ? ${tool}) (import ../stores.nix))
+    )
+  );
   test = lines (
     foldl' (cases: file: cases // file.cases) { } files
     // {

@@ -16,7 +16,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 ## 2. The trees
 
 - [x] 2.1 `nix/store-trees.sh` reads one line for each offered version, `<tool> <version> <folder name> <folder path> <tree>`, computes the folder's git tree in a scratch repository whose git reads no configuration of the host's and reaches no remote, and prints one line for each missing folder or other tree, naming the tool, the version, the folder name and both trees (design Decision 4). `nix/tests/store-trees.sh`, which `nix/check.sh test` runs as it runs the other scripts' cases, proves "A tree other than the folder's", "A missing folder" and "The folder's own tree" on scratch folders. True when `sluice exec main -- moon run nix:test` passes, proving those cases.
-- [ ] 2.2 `nix/tests/default.nix` gives `trees`, one line for each version that `nix/stores.nix` offers, with the folder's path in the source of the set's tool, and `nix/check.sh typecheck` evaluates it and runs `nix/store-trees.sh` on it, adding its lines to the failures. True when `sluice exec main -- moon run nix:typecheck` passes, proving the trees of "The tree's records".
+- [x] 2.2 `nix/tests/default.nix` gives `trees`, one line for each version that `nix/stores.nix` offers, with the folder's path in the source of the set's tool, and `nix/check.sh typecheck` evaluates it and runs `nix/store-trees.sh` on it, adding its lines to the failures. True when `sluice exec main -- moon run nix:typecheck` passes, proving the trees of "The tree's records".
 - [ ] 2.3 `nix/store-trees.sh`, `nix/tests/store-trees.sh` and `nix/check.sh` pass shellcheck and shfmt. True when `sluice exec main -- moon run root:format` passes.
 
 ## 3. The set says what it holds back
