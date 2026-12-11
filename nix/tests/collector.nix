@@ -260,9 +260,9 @@ let
   );
   linesOf = text: lib.filter (line: line != "") (lib.splitString "\n" text);
 
-  # nix-darwin's activation, as text, less the plugins' links, the install
-  # into Claude Code's homes and the managed telemetry and transcripts
-  # documents' steps.
+  # nix-darwin's activation, as text, less herdr's configuration, the
+  # plugins' links, the install into Claude Code's homes and the managed
+  # telemetry and transcripts documents' steps.
   darwinActivation =
     evaluated:
     builtins.unsafeDiscardStringContext evaluated.config.system.activationScripts.postActivation.text;
@@ -275,6 +275,7 @@ let
   dropped =
     line:
     lib.hasInfix "-activate.sh plugins " line
+    || lib.hasInfix "-activate.sh herdr " line
     || lib.hasInfix "-activate.sh claude " line
     || managedStep "10-boomdrive-telemetry.json" line
     || managedStep "10-boomdrive-transcripts.json" line;
@@ -309,7 +310,7 @@ onEach "The host's collector reaches Flume and sluice" reaches
     ++ failsNone "the nix-darwin system of the tools' own modules with their telemetry" darwinOwn
     ++
       t.expect (darwinRest == darwinTools)
-        "the nix-darwin activation with a collector, less the plugins', activate.sh claude's and the managed telemetry and transcripts documents' steps, is ${builtins.toJSON darwinRest}, not the tools' own given the same telemetry ${builtins.toJSON darwinTools}";
+        "the nix-darwin activation with a collector, less herdr's configuration's, the plugins', activate.sh claude's and the managed telemetry and transcripts documents' steps, is ${builtins.toJSON darwinRest}, not the tools' own given the same telemetry ${builtins.toJSON darwinTools}";
 
   "The tools' telemetry is their own on NixOS" =
     failsNone "the NixOS system of the set with a collector" nixosRunner

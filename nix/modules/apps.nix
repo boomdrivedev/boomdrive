@@ -15,9 +15,13 @@
 # the ones it turns on and nothing else
 # (each-tool-of-the-set-has-a-switch-of-its-own).
 # The plugins are linked by the platform's activation, darwin.nix's and
-# nixos.nix's, with herdr's own command. Where herdr is turned on, Flume's
-# module is told herdr, its `host.multiplexer`, and where Ghostty is,
-# Ghostty, its `host.terminal_app`, each by default, so a host's own wins,
+# nixos.nix's, with herdr's own command, after it writes herdr's
+# configuration, which starts each pane's shell in login mode, as the
+# set's user, where their home has none
+# (the-set-starts-herdrs-pane-shells-in-login-mode). Where herdr is
+# turned on, Flume's module is told herdr, its `host.multiplexer`, and
+# where Ghostty is, Ghostty, its `host.terminal_app`, each by default, so
+# a host's own wins,
 # with the set's switch or without, and whether or not the host keeps the set's
 # herdr and Ghostty. The plugins' default is the set's plugin of each tool
 # the set installs, each only beside the set's own build of it: Flume's,
@@ -94,8 +98,8 @@ in
 {
   options.services.boomdrive = {
     herdr = {
-      enable = switch "herdr and link its plugins";
-      package = installed "herdr" "herdr, the multiplexer Flume's terminal profile runs, installed where `services.boomdrive.herdr.enable` is on and running each plugin's link; a host's own replaces it, and `null` installs none and links no plugin.";
+      enable = switch "herdr, write its configuration where the set's user has none, and link its plugins";
+      package = installed "herdr" "herdr, the multiplexer Flume's terminal profile runs, installed where `services.boomdrive.herdr.enable` is on, with the set's herdr configuration, `[terminal] shell_mode = \"login\"`, written to the set's user's `~/.config/herdr/config.toml` where they have none, and running each plugin's link; a host's own replaces it, and `null` installs none, writes no configuration and links no plugin.";
       plugins = mkOption {
         type = types.listOf types.package;
         # The set's plugin of each tool the set installs, beside the set's own

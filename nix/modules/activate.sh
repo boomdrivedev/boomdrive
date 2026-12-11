@@ -3,6 +3,7 @@
 #
 #   activate.sh millpond <file>
 #   activate.sh plugins <herdr> <plugin>...
+#   activate.sh herdr <source>
 #   activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]
 #   activate.sh managed <path> [<source>]
 #   activate.sh sign <keychain> <folder> <program>
@@ -21,6 +22,19 @@
 # own herdr home and no server's. herdr's answer is left unsaid where the
 # link holds; a link herdr refuses is said in one line naming the plugin
 # and herdr's words, and stops no other. It exits 0.
+#
+# herdr writes <source>, the set's herdr configuration, which starts each
+# pane's shell in login mode, to herdr's own file,
+# ~/.config/herdr/config.toml, under XDG_CONFIG_HOME where it is set, and
+# only where nothing stands at that path: a file, a link, even one to
+# nothing, or a folder there is the home's own, and it changes none of
+# them (the-set-starts-herdrs-pane-shells-in-login-mode). It writes a
+# temporary file beside the path, of mode 0644, and links it there, which
+# fails where anything came there meanwhile, so it never writes over a
+# file it did not make. It reads and sets no HERDR_CONFIG_PATH. It says
+# one line naming the path where it wrote the file, and nothing where
+# something stood there; a write that fails is said in one line naming
+# the path and why. It exits 0.
 #
 # claude installs the set's marketplace of Claude Code plugins,
 # <marketplace>, into every Claude Code home of Flume's accounts and Claude
@@ -90,6 +104,7 @@ set -eu
 usage() {
   echo "usage: activate.sh millpond <file>" >&2
   echo "       activate.sh plugins <herdr> <plugin>..." >&2
+  echo "       activate.sh herdr <source>" >&2
   echo "       activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]" >&2
   echo "       activate.sh managed <path> [<source>]" >&2
   echo "       activate.sh sign <keychain> <folder> <program>" >&2
@@ -156,6 +171,38 @@ plugins() {
       echo "boomdrive: herdr did not link $plugin: ${words% }" >&2
     fi
   done
+}
+
+# herdr's own file, written from `$1` only where nothing stands there.
+herdrConfig() {
+  source=$1
+  folder=${XDG_CONFIG_HOME:-$HOME/.config}/herdr
+  path=$folder/config.toml
+  if [ -e "$path" ] || [ -L "$path" ]; then
+    return
+  fi
+  if ! words=$(fresh "$source" "$folder" "$path" 2>&1); then
+    echo "boomdrive: did not write $path: $(oneline "$words")" >&2
+    return
+  fi
+  echo "boomdrive: wrote $path"
+}
+
+# <source> made the file <path> in <folder>, 0644: written beside it and
+# hard-linked there, which fails where anything stands at the path, so it
+# never replaces one.
+fresh() {
+  source=$1
+  folder=$2
+  path=$3
+  mkdir -p "$folder" || return 1
+  temporary=$(mktemp "$path.XXXXXX") || return 1
+  if ! cat "$source" >"$temporary" || ! chmod 0644 "$temporary" ||
+    ! ln "$temporary" "$path"; then
+    rm -f "$temporary"
+    return 1
+  fi
+  rm -f "$temporary"
 }
 
 # Claude Code's command `claude $@` in the home $home, its default where
@@ -477,6 +524,10 @@ plugins)
   [ $# -ge 3 ] || usage
   shift
   plugins "$@"
+  ;;
+herdr)
+  [ $# -eq 2 ] || usage
+  herdrConfig "$2"
   ;;
 claude)
   [ $# -ge 5 ] || usage

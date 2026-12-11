@@ -95,7 +95,11 @@ the source `headwater`, locking no kind
 the set's own Boomdrive launcher, a menu-bar app on macOS and a desktop
 entry on Linux, with the one entry `Default stream`, that runs
 `flume open`, a host making its own entries by the launcher's override,
-and link the set's herdr plugins with herdr's own command. With the
+write herdr's configuration, `[terminal] shell_mode = "login"`, as
+the set's user only where their home has none, so a pane Flume opens
+runs Flume's pane shell on Linux as on macOS
+(`the-set-starts-herdrs-pane-shells-in-login-mode`), and link the set's
+herdr plugins with herdr's own command. With the
 set's switch and a
 collector the host names in `services.boomdrive.claude-code.telemetry`,
 they write Claude Code's managed telemetry document,

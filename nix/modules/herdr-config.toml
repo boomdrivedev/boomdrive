@@ -1,0 +1,8 @@
+# herdr's configuration, written by Boomdrive's set once, where this home
+# had none. The set never writes it again: it is this host's own to change.
+#
+# Login mode starts each new pane's shell as the program the pane's SHELL
+# names, so a pane that Flume opens runs Flume's pane shell, on Linux as on
+# macOS. herdr's default, "auto", does so on macOS alone.
+[terminal]
+shell_mode = "login"
