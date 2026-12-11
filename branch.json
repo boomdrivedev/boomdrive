@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-set-runs-timber-v0-16-0",
+  "log": "sluice/log@1",
+  "base": "41e41d2a3682f21c47d9193524aff63932598833",
+  "verified": true,
+  "covered_by": {
+    "at": "41e41d2a3682f21c47d9193524aff63932598833",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 19
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "41e41d2a3682f21c47d9193524aff63932598833",
+  "kept": "2026-12-11T21:04:49Z"
+}

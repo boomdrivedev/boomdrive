@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 21,
+  "branch": "bolt/the-set-runs-timber-v0-16-0",
+  "head": "ecba3de5c5568fed583b55906db2fbdd38698d07",
+  "from": {
+    "agent": "chore/the-set-takes-timber-v0-16-0",
+    "worktree": "chore/the-set-takes-timber-v0-16-0",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--the-set-takes-timber-v0-16-0",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-11T21:03:32Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "9ca676b02540d1024dd5d39e979be4478696969f",
+    "on": "bcdfd3f6522e752fcd46fcde20d3f4dd066aa030",
+    "submissions": [
+      21
+    ]
+  },
+  "result": "passed",
+  "landed_as": "41e41d2a3682f21c47d9193524aff63932598833",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 53000,
+  "span": "00-1afb1d4eb867b6a88cebb159e8506536-274b5442f997ef69-01"
+}
