@@ -17,6 +17,6 @@
   millpond = "0.2.0";
   rex = "0.1.0-preview.14";
   sluice = "0.115.3";
-  timber = "0.12.0";
+  timber = "0.15.0";
   worktrunk = "0.82.0";
 }

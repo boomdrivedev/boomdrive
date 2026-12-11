@@ -104,16 +104,23 @@
     };
     # timber through its own flake at its release tag, its CLI, its module
     # and both its plugins, herdr's and Claude Code's, from this one pin
-    # (plugins-come-from-the-tools-flake). At v0.12.0 timber keeps its
-    # records in its store for each drive, which it speaks at version 1,
-    # and its module fails evaluation on a host's `settings.gate` or
-    # `settings.ledger`, which bind nothing now.
+    # (plugins-come-from-the-tools-flake). At v0.16.0 timber keeps its
+    # records in its store for each drive, which it speaks at version 1 as
+    # the cloud's pin has it from boomdrive-cloud's main 3ac9db7, naming
+    # what follows a channel an installation; a repository's policy
+    # declares `[installations]`, and a person's move counts only through
+    # a member's signature. Its module fails evaluation on a host's
+    # `settings.gate` or `settings.ledger`, which bind nothing. Its flake's
+    # `sluice`, sluice's source for timber's own gate, which none of its
+    # outputs reads, follows the set's sluice, so the lock holds no second
+    # sluice.
     timber = {
-      url = "github:boomdrivedev/timber/v0.12.0";
+      url = "github:boomdrivedev/timber/v0.16.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
         nix-darwin.follows = "nix-darwin";
+        sluice.follows = "sluice";
       };
     };
     # boom through its own flake at its release tag, boom and its Claude
