@@ -43,32 +43,37 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.124.0: sluice host records each worktree's claim in its
+    # sluice at v0.125.0: sluice host records each worktree's claim in its
     # store, which it speaks at versions 1 to 5, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
     # it answers a change, it sends its client a `stderr` line every ten
     # seconds, which Flume's submit passes over, and a submit asked again
-    # at its live entry's head gives that entry back.
+    # at its live entry's head gives that entry back. On a host attached to
+    # the cloud whose settings name no `[forge]`, it pushes as the cloud's
+    # app, asking the cloud for each repository's token; a `[forge]` wins.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.124.0";
+      url = "github:boomdrivedev/sluice/v0.125.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.51.1: flume host claims each place's worktree in sluice
+    # Flume at v0.51.4: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
-    # command, so it is each place's one submitter; and its guard acts only
-    # in a place's own session. Each host delivers its ends as events of its
-    # drive's store, which it speaks at versions 1, 2 and 4; each agent's
-    # processes end with the agent, held on Linux in a systemd user scope
-    # of its own, under the PATH a start with no hold has; `flume confirm`
-    # takes every key `flume inbox` gives; and a stage that proposes waits
-    # on the person's round in Boom, by the claims profile `boom`, which
-    # needs boom 0.38.0 or later. Its settings are v0.48.0's.
+    # command, so it is each place's one submitter; its guard acts only in
+    # a place's own session; and a submit reads its base's records first,
+    # so a landed place is never submitted again. Each host delivers its
+    # ends as events of its drive's store, which it speaks at versions 1, 2
+    # and 4; each agent's processes end with the agent, held on Linux in a
+    # systemd user scope of its own, under the PATH a start with no hold
+    # has; `flume confirm` takes every key `flume inbox` gives; and a stage
+    # that proposes waits on the person's round in Boom, by the claims
+    # profile `boom`, which needs boom 0.38.0 or later. flume host's
+    # service PATH ends with the user's ~/.local/bin, where Claude Code's
+    # own installer puts `claude`. Its settings are v0.48.0's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.51.1";
+      url = "github:boomdrivedev/flume/v0.51.4";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
