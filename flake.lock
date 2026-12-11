@@ -300,19 +300,22 @@
         ],
         "rust-overlay": [
           "rust-overlay"
+        ],
+        "sluice": [
+          "sluice"
         ]
       },
       "locked": {
-        "lastModified": 1796861062,
-        "narHash": "sha256-VzijkzzE+Q9RNuF5jITytc+uTM+Ds1IirkXbFFkO/RY=",
+        "lastModified": 1796991528,
+        "narHash": "sha256-3T3sOVK8iw4/StYuxjRCIlsO33m//5jj1xm7aGiAhiY=",
         "owner": "boomdrivedev",
         "repo": "timber",
-        "rev": "1cb3e864157acd43f67425eacbe2e0595936e69b",
+        "rev": "794b6b389d282d83ff7abd2b6db9f459d28a6c4b",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.12.0",
+        "ref": "v0.16.0",
         "repo": "timber",
         "type": "github"
       }
