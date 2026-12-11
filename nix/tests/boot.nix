@@ -285,7 +285,7 @@ let
     "def work():"
     "    answer = json.loads(box.succeed(\"su -l alice -c \" + shlex.quote(\"flume --json status\")))"
     "    for place in answer.get(\"status\", {}).get(\"places\", []):"
-    "        if place.get(\"place\") == \"boot--first\":"
+    "        if place.get(\"line\", {}).get(\"name\") == \"boot--first\":"
     "            for stage in place.get(\"stages\", []):"
     "                if stage.get(\"name\") == \"work\":"
     "                    return stage, stage"
