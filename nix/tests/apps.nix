@@ -1,5 +1,6 @@
 # The cases on the apps the modules install with the set's switch
-# (apps.nix): herdr and the plugins the activation links, Ghostty and the
+# (apps.nix): herdr, the configuration the activation writes for it and
+# the plugins it links, Ghostty and the
 # launcher, the set's own, and Flume's terminal and window. Each case
 # runs on nix-darwin and on NixOS, unless it names a platform. The cases
 # on worktrunk, timber, Rex and boom are here too, and those on the
@@ -1285,12 +1286,20 @@ let
       ) "the ${platform} system profile ${what} holds the set's ${name}"
     ) left;
 
+  # herdr's configuration is written as the set's user, so NixOS names
+  # them (the-set-starts-herdrs-pane-shells-in-login-mode).
   wayInWithout =
     platform:
-    { withoutOf, set, ... }:
+    {
+      withoutOf,
+      users,
+      set,
+      ...
+    }:
     profileHolds platform "with herdr, Ghostty and the launcher turned on without the runner" set (
       withoutOf
         {
+          imports = [ (users [ ]) ];
           services.boomdrive = {
             herdr.enable = true;
             ghostty.enable = true;
@@ -1322,6 +1331,115 @@ let
       steps == [ ]
     ) "the ${platform} activation with herdr turned off links plugins: ${builtins.toJSON steps}";
 
+  # herdr's configuration, the set's file with login mode, written as the
+  # set's user where their home has none, wherever the module installs
+  # herdr, with the set's switch or without, and before the plugins'
+  # links (the-set-starts-herdrs-pane-shells-in-login-mode).
+  herdrConfig = builtins.unsafeDiscardStringContext "${../modules/herdr-config.toml}";
+  configSteps =
+    platform: evaluated:
+    map lib.trim (
+      lib.filter (lib.hasInfix "-activate.sh herdr ") (
+        lib.splitString "\n" (activationOf platform evaluated)
+      )
+    );
+  configStepOf =
+    platform: evaluated:
+    let
+      step = "${activate} herdr ${herdrConfig} || true";
+    in
+    if platform == "nix-darwin" then
+      "sudo --user=alice -- /usr/bin/env HOME=/Users/alice /bin/sh ${step}"
+    else
+      "${builtins.unsafeDiscardStringContext evaluated.pkgs.runtimeShell} ${step}";
+  # The system `evaluated` writes herdr's configuration once, as alice,
+  # before any plugin's link, and names no HERDR_CONFIG_PATH.
+  configures =
+    platform: what: evaluated:
+    let
+      text = activationOf platform evaluated;
+      steps = configSteps platform evaluated;
+      expected = configStepOf platform evaluated;
+      before = builtins.head (lib.splitString "-activate.sh plugins " text);
+      variables =
+        evaluated.config.environment.variables // evaluated.config.environment.sessionVariables or { };
+    in
+    t.expect (
+      t.failures evaluated == [ ]
+    ) "a ${platform} system ${what} fails: ${toString (t.failures evaluated)}"
+    ++
+      t.expect (steps == [ expected ])
+        "the ${platform} activation ${what} writes herdr's configuration by ${builtins.toJSON steps}, not ${expected}"
+    ++ t.expect (lib.hasInfix expected before) "the ${platform} activation ${what} links a plugin before it writes herdr's configuration: ${text}"
+    ++
+      t.expect
+        (
+          platform == "nix-darwin"
+          ||
+            builtins.length (lib.splitString "if [ \"$(id -un)\" = alice ]; then" text) == 2
+            && lib.hasInfix expected (
+              builtins.elemAt (lib.splitString "if [ \"$(id -un)\" = alice ]; then" text) 1
+            )
+        )
+        "the NixOS user activation ${what} writes herdr's configuration outside its test of alice: ${text}"
+    ++ t.expect (
+      !variables ? HERDR_CONFIG_PATH && !lib.hasInfix "HERDR_CONFIG_PATH" text
+    ) "the ${platform} system ${what} names HERDR_CONFIG_PATH";
+  configuresNot =
+    platform: what: evaluated:
+    let
+      steps = configSteps platform evaluated;
+    in
+    t.expect (
+      steps == [ ]
+    ) "the ${platform} activation ${what} writes herdr's configuration by ${builtins.toJSON steps}";
+
+  herdrsConfig =
+    platform:
+    { system, ... }:
+    configures platform "with the runner" (system { })
+    ++ configures platform "with no plugin" (system {
+      services.boomdrive.herdr.plugins = [ ];
+    })
+    ++ configures platform "with the host's own herdr" (system ownHerdr)
+    ++ configuresNot platform "with herdr turned off" (system {
+      services.boomdrive.herdr.enable = false;
+    })
+    ++ configuresNot platform "with no herdr of the set's" (system {
+      services.boomdrive.herdr.package = null;
+    });
+
+  herdrsConfigWithout =
+    platform:
+    {
+      withoutOf,
+      users,
+      without,
+      ...
+    }:
+    configures platform "with herdr alone turned on without the runner" (withoutOf {
+      imports = [ (users [ ]) ];
+      services.boomdrive.herdr.enable = true;
+    })
+    ++ configuresNot platform "with nothing turned on" without;
+
+  # A system that writes herdr's configuration as a user it has not been
+  # given fails, naming herdr's switch.
+  herdrsConfigNoUser =
+    platform: _:
+    let
+      evaluated =
+        if platform == "nix-darwin" then
+          platforms."nix-darwin".withoutOf {
+            services.boomdrive.herdr.enable = true;
+            system.primaryUser = lib.mkForce null;
+          }
+        else
+          platforms.NixOS.withoutOf { services.boomdrive.herdr.enable = true; };
+      failures = toString (t.failures evaluated);
+    in
+    t.expect (lib.hasInfix "services.boomdrive.herdr.enable" failures) "a ${platform} system with no user that writes herdr's configuration fails naming no services.boomdrive.herdr.enable: ${failures}";
+
   worktrunkWithout =
     platform:
     { withoutOf, set, ... }:
@@ -1343,6 +1461,9 @@ onEach "The way in with the runner" withRunner
 // onEach "The way in without the runner" wayInWithout
 // onEach "Ghostty turned off with the runner" ghosttyOff
 // onEach "herdr turned off" herdrOff
+// onEach "herdr's configuration" herdrsConfig
+// onEach "herdr's configuration without the runner" herdrsConfigWithout
+// onEach "herdr's configuration with no user" herdrsConfigNoUser
 // onEach "Flume's terminal and window" flumesTerminal
 // onEach "A host's own window" hostsWindow
 // onEach "The word of before" wordOfBefore

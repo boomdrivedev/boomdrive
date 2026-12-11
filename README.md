@@ -884,6 +884,18 @@ switch gets every one of them, and a way to see its agents:
   the default stream's own session, and shows Flume's words where Flume
   refuses. On macOS a click puts `Boomdrive` in the menu bar, and its
   menu holds `Default stream` and `Quit Boomdrive`.
+- Wherever herdr is on, at each switch it writes herdr's configuration
+  as the set's user, `~/.config/herdr/config.toml`, or under
+  `XDG_CONFIG_HOME` where it is set, holding `[terminal] shell_mode =
+  "login"`, but only where the set's user has no file there. Login mode
+  starts each new pane's shell as the program the pane's `SHELL` names,
+  so a pane Flume opens runs Flume's pane shell on Linux as on macOS,
+  where herdr's default, `auto`, does so on macOS alone. A file, or a
+  link, already there is yours: the set changes none, never writes the
+  file again, and sets no `HERDR_CONFIG_PATH`. A host that writes its own
+  file sets `shell_mode = "login"` in it for Flume's agents to start. A
+  herdr server already running reads the file again at
+  `herdr server reload-config`, or at its next start.
 - Wherever herdr is on, at each switch it links each plugin of
   `services.boomdrive.herdr.plugins` into the set's user's herdr with
   herdr's own `herdr plugin link`, which starts no server. A relink
@@ -1014,9 +1026,10 @@ your own. A command Claude Code refuses is said in one line, and stops
 nothing. A session already running loads the plugins at its next start,
 or after `/reload-plugins`.
 
-With no herdr package, or no plugin, nothing is linked. A host with a
+With no herdr package, no configuration is written and nothing is
+linked; with no plugin, nothing is linked. A host with a
 herdr of its own may give it as `services.boomdrive.herdr.package`, and
-the plugins are linked with it. A host with no display sets Ghostty and
+its configuration is written and the plugins are linked with it. A host with no display sets Ghostty and
 the launcher `null`, and Flume's `host.terminal_app` its own. A Mac that
 keeps a Ghostty of its own in `/Applications` sets the set's `null`, so
 macOS opens one Ghostty. A host with a `wt` of its own, in a user's
@@ -1033,7 +1046,8 @@ the tools it turns on, each already built: Flume's, sluice's and
 timber's by their own modules' `enable`, and the others by their
 switches. Each tool's own module writes and links its file as it does
 with the set's switch. herdr's plugins follow the tools turned on, and
-are linked wherever herdr is on, as the set's user: on nix-darwin
+herdr's configuration is written and its plugins linked wherever herdr
+is on, as the set's user: on nix-darwin
 `system.primaryUser`, under their home, and on NixOS
 `services.boomdrive.user`, which is also Flume's, sluice's and timber's
 `user` by default wherever the host names it, with the set's switch or
@@ -1056,7 +1070,8 @@ with their panes and worktrunk:
 }
 ```
 
-It installs the set's Flume, sluice, herdr and worktrunk, links Flume's
+It installs the set's Flume, sluice, herdr and worktrunk, writes alice's
+herdr configuration where alice has none, links Flume's
 and sluice's herdr plugins into alice's herdr, and tells Flume herdr is
 its multiplexer. A host that imports the module and turns nothing on
 gets nothing of the set's.

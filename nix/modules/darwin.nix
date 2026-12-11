@@ -15,9 +15,12 @@
 # `BOOM_DRIVE`, where boom is on, with the set's switch or without
 # (flumes-agents-take-booms-drive-variable-where-boom-is-on). As the primary
 # user, the set's user, with the set's switch or without, the activation
-# links millpond's host configuration where millpond is turned on, and the
-# herdr plugins apps.nix lists with herdr's own command where herdr is
-# turned on; without the set's switch no other step runs as them. Where
+# links millpond's host configuration where millpond is turned on, writes
+# herdr's configuration, which starts each pane's shell in login mode,
+# where herdr is turned on and their home has none
+# (the-set-starts-herdrs-pane-shells-in-login-mode), and links the herdr
+# plugins apps.nix lists with herdr's own command where herdr is turned
+# on; without the set's switch no other step runs as them. Where
 # the set's switch and Flume, with a package, are on, the activation then
 # runs, as the primary user, after Flume's own step and herdr's links,
 # activate.sh's `claude` with what sessions.nix gives it, which installs
@@ -91,6 +94,12 @@ let
       "/bin/sh ${./activate.sh} managed ${transcriptsPath} ${transcripts} || true\n"
     else
       "/bin/sh ${./activate.sh} managed ${transcriptsPath} || true\n";
+
+  # herdr's configuration, the set's file with login mode, where the module
+  # installs herdr: written only where the primary user has none, so a
+  # host's own file stays as it is
+  # (the-set-starts-herdrs-pane-shells-in-login-mode).
+  configuring = cfg.herdr.enable && cfg.herdr.package != null;
 
   # herdr's own link of each plugin, where herdr is turned on and a herdr
   # and a plugin are given (apps.nix).
@@ -185,7 +194,7 @@ in
 
     # The primary user's home, wherever a step of the set's runs as them,
     # with the set's switch or without.
-    (lib.mkIf (cfg.enable || millponding || linking) {
+    (lib.mkIf (cfg.enable || millponding || configuring) {
       assertions = [
         {
           assertion = user == null || home != null;
@@ -217,18 +226,22 @@ in
     # The set's user's steps, wherever each one's tool is on, with the set's
     # switch or without. Each runs as the primary user under their own
     # home, since activation runs as root, with root's HOME. millpond's host
-    # configuration is linked first, then the plugins, each refusal said
-    # and stopping none.
-    (lib.mkIf (millponding || linking) {
+    # configuration is linked first, then herdr's configuration is written
+    # where the home has none, then the plugins are linked, each refusal
+    # said and stopping none.
+    (lib.mkIf (millponding || configuring) {
       system = {
         requiresPrimaryUser =
           lib.optional millponding "services.boomdrive.millpond.enable"
-          ++ lib.optional linking "services.boomdrive.herdr.enable";
+          ++ lib.optional configuring "services.boomdrive.herdr.enable";
 
         activationScripts.postActivation.text =
           lib.optionalString millponding ''
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} \
               /bin/sh ${./activate.sh} millpond ${cfg.millpond.file} || true
+          ''
+          + lib.optionalString configuring ''
+            sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} herdr ${./herdr-config.toml} || true
           ''
           + lib.optionalString linking ''
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} ${plugins} || true

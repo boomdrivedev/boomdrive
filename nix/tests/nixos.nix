@@ -58,11 +58,13 @@ let
     "/nix/var/nix/profiles/default/bin"
     "/home/alice/.local/bin"
   ];
-  # alice's alone: the set's herdr plugins' links with the set's herdr
-  # (apps.nix), then the install into Claude Code's homes of every plugin
-  # of the set's marketplace (sessions.nix).
+  # alice's alone: herdr's configuration, where alice's home has none, and the
+  # set's herdr plugins' links with the set's herdr (apps.nix), then the
+  # install into Claude Code's homes of every plugin of the set's
+  # marketplace (sessions.nix).
   steps = builtins.unsafeDiscardStringContext ''
     if [ "$(id -un)" = alice ]; then
+      ${runtimeShell} ${activate} herdr ${../modules/herdr-config.toml} || true
       ${runtimeShell} ${activate} plugins ${set.herdr}/bin/herdr ${set.flume-herdr-plugin} ${set.sluice-herdr-plugin} ${set.timber-herdr-plugin} || true
       PATH=${claudePath} ${runtimeShell} ${activate} claude ${set.flume}/bin/flume ${lib.getExe base.pkgs.jq} ${set.boomdrive-claude-plugins} timber flume sluice sluice-board worktrunk -- || true
     fi

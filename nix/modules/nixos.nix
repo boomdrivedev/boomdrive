@@ -20,8 +20,11 @@
 # `BOOM_DRIVE`, where boom is on, with the set's switch or without
 # (flumes-agents-take-booms-drive-variable-where-boom-is-on). The
 # set's user's activation links millpond's host configuration where
-# millpond is turned on, links the herdr plugins apps.nix lists with
-# herdr's own command where herdr is turned on, and runs activate.sh's
+# millpond is turned on, writes herdr's configuration, which starts each
+# pane's shell in login mode, where herdr is turned on and their home has
+# none (the-set-starts-herdrs-pane-shells-in-login-mode), links the herdr
+# plugins apps.nix lists with herdr's own command where herdr is turned
+# on, and runs activate.sh's
 # `claude` with what sessions.nix gives it where the set's switch and
 # Flume, with a package, are on, after Flume's own user snippet, which
 # installs the set's marketplace and the plugins of the tools the host
@@ -61,6 +64,13 @@ let
   interval = import ./interval.nix;
   telemetry = cfg.claude-code.telemetry;
 
+  # herdr's configuration, the set's file with login mode, where the module
+  # installs herdr: written only where the set's user has none, so a
+  # host's own file stays as it is
+  # (the-set-starts-herdrs-pane-shells-in-login-mode).
+  configuring = cfg.herdr.enable && cfg.herdr.package != null;
+  configure = "${pkgs.runtimeShell} ${./activate.sh} herdr ${./herdr-config.toml} || true";
+
   # herdr's own link of each plugin, where herdr is turned on and a herdr
   # and a plugin are given (apps.nix).
   linking = cfg.herdr.enable && cfg.herdr.package != null && cfg.herdr.plugins != [ ];
@@ -82,11 +92,12 @@ let
   millponding = cfg.millpond.file != null;
 
   # The set's user's steps, in order: millpond's host configuration's link,
-  # then herdr's links of the plugins, each wherever its tool is on, with
-  # the set's switch or without; then, with the set's switch and Flume, the
-  # install into Claude Code's homes.
+  # then herdr's configuration, then herdr's links of the plugins, each
+  # wherever its tool is on, with the set's switch or without; then, with
+  # the set's switch and Flume, the install into Claude Code's homes.
   steps =
     lib.optional millponding "${pkgs.runtimeShell} ${./activate.sh} millpond ${cfg.millpond.file} || true"
+    ++ lib.optional configuring configure
     ++ lib.optional linking "${pkgs.runtimeShell} ${./activate.sh} ${plugins} || true"
     ++ lib.optional installing "PATH=${lib.escapeShellArg claudePath} ${pkgs.runtimeShell} ${./activate.sh} ${claude} || true";
 
@@ -102,7 +113,7 @@ let
   needing =
     lib.optional cfg.enable "services.boomdrive.enable"
     ++ lib.optional millponding "services.boomdrive.millpond.enable"
-    ++ lib.optional linking "services.boomdrive.herdr.enable";
+    ++ lib.optional configuring "services.boomdrive.herdr.enable";
 
   # The profiles: never a package's own folder, so the set's steps, what
   # Flume launches and a person's shell run one copy of each tool.
@@ -138,7 +149,7 @@ in
   options.services.boomdrive.user = lib.mkOption {
     type = lib.types.str;
     example = "alice";
-    description = "The user the set is set up for, with the set's switch or without: the one who lingers where `services.boomdrive.enable` is on, so that user's manager runs `flume host` and sluice's daemon from boot, and as whom herdr's plugins are linked wherever `services.boomdrive.herdr.enable` is on. Without the set's switch, nothing else runs as that user.";
+    description = "The user the set is set up for, with the set's switch or without: the one who lingers where `services.boomdrive.enable` is on, so that user's manager runs `flume host` and sluice's daemon from boot, and as whom herdr's configuration is written, where they have none, and herdr's plugins are linked, wherever `services.boomdrive.herdr.enable` is on. Without the set's switch, nothing else runs as that user.";
   };
 
   config = lib.mkMerge [

@@ -7,8 +7,10 @@
 # and its uid, the system's own unless `uid` says another. The plugins'
 # cases add a stub of herdr, run by its path as the modules run
 # it, that records its arguments and the HERDR_* variables it sees, and
-# refuses the plugin `refuse` names, saying `manifest not found`. The
-# managed document's cases write in a scratch folder standing for Claude
+# refuses the plugin `refuse` names, saying `manifest not found`. herdr's
+# configuration's cases write the set's file, the modules' own, copied to
+# the case's store, into the case's home, or under an XDG_CONFIG_HOME of
+# the case's. The managed document's cases write in a scratch folder standing for Claude
 # Code's managed-settings.d, as the case's own user. The signing's cases
 # add stubs of security, codesign and openssl, described at freshSign, and
 # a keychain that is a word they take, never a keychain. Each case runs
@@ -221,6 +223,143 @@ expect "$named" "plugins with no plugin called $(called)" missing "$calls"
 moded() {
   [ -n "$(find "$1" -prune -perm "$2")" ]
 }
+
+# A case of herdr's configuration
+# (the-set-starts-herdrs-pane-shells-in-login-mode): the set's file in the
+# case's store, the modules' own, and herdr's file in the case's home,
+# where herdr reads it with no XDG_CONFIG_HOME.
+freshHerdr() {
+  fresh
+  setsFile=$dir/store/herdr-config.toml
+  cp "$(dirname "$activate")/herdr-config.toml" "$setsFile" 2>/dev/null || : >"$setsFile"
+  herdrs=$home/.config/herdr
+  herdrsFile=$herdrs/config.toml
+}
+# activate.sh with `$@` as run gives it, with XDG_CONFIG_HOME `$xdg`.
+runXdg() {
+  status=0
+  mkdir -p "$dir/tmp"
+  (
+    XDG_CONFIG_HOME=$xdg
+    export XDG_CONFIG_HOME
+    HOME=$home TMPDIR=$dir/tmp PATH=$dir/bin:$PATH sh "$activate" "$@" >"$dir/out" 2>"$dir/err"
+  ) || status=$?
+  out=$(cat "$dir/out")
+  err=$(cat "$dir/err")
+}
+# `$1` is a regular file whose bytes are `$2`'s.
+same() {
+  [ -f "$1" ] && [ ! -L "$1" ] && cmp -s "$1" "$2"
+}
+# The names in the folder `$1`, on one line.
+entries() {
+  find "$1" -mindepth 1 -maxdepth 1 -exec basename {} \; 2>/dev/null | sort | paste -s -d ' ' -
+}
+# The folder `$1` holds the one entry config.toml.
+alone() {
+  [ "$(entries "$1")" = config.toml ]
+}
+
+named="The set's file holds login mode"
+freshHerdr
+expect "$named" "the set's file is not [terminal] shell_mode = \"login\": $(cat "$setsFile")" \
+  [ "$(sed -e 's/#.*//' -e '/^[[:space:]]*$/d' "$setsFile")" = '[terminal]
+shell_mode = "login"' ]
+
+named="herdr's file in a home with none"
+freshHerdr
+run herdr "$setsFile"
+expect "$named" "herdr exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$herdrsFile is not the set's file, byte for byte" same "$herdrsFile" "$setsFile"
+expect "$named" "$herdrsFile does not have the mode 0644" moded "$herdrsFile" 0644
+expect "$named" "$herdrs holds $(entries "$herdrs"), not config.toml alone" \
+  alone "$herdrs"
+expect "$named" "herdr says \"$out\", not that it wrote $herdrsFile" \
+  [ "$out" = "boomdrive: wrote $herdrsFile" ]
+expect "$named" "herdr says \"$err\"" [ -z "$err" ]
+quiet "$named"
+
+named="herdr's file under XDG_CONFIG_HOME"
+freshHerdr
+xdg=$dir/xdg
+xdgFile=$xdg/herdr/config.toml
+runXdg herdr "$setsFile"
+expect "$named" "herdr exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$xdgFile is not the set's file, byte for byte" same "$xdgFile" "$setsFile"
+expect "$named" "herdr wrote $herdrsFile, outside XDG_CONFIG_HOME" missing "$herdrsFile"
+expect "$named" "herdr says \"$out\", not that it wrote $xdgFile" \
+  [ "$out" = "boomdrive: wrote $xdgFile" ]
+quiet "$named"
+
+named="A home's own herdr file"
+freshHerdr
+mkdir -p "$herdrs"
+printf '%s\n' '[terminal]' 'shell_mode = "non_login"' '' '[theme]' 'name = "own"' >"$herdrsFile"
+chmod 0600 "$herdrsFile"
+cp -p "$herdrsFile" "$dir/own.toml"
+run herdr "$setsFile"
+expect "$named" "herdr exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "herdr changed $herdrsFile, the home's own" same "$herdrsFile" "$dir/own.toml"
+expect "$named" "herdr changed the mode of $herdrsFile" moded "$herdrsFile" 0600
+expect "$named" "$herdrs holds $(entries "$herdrs"), not config.toml alone" \
+  alone "$herdrs"
+expect "$named" "herdr says \"$out$err\"" [ -z "$out$err" ]
+quiet "$named"
+
+freshHerdr
+mkdir -p "$herdrs"
+: >"$herdrsFile"
+run herdr "$setsFile"
+expect "$named" "herdr wrote over an empty $herdrsFile" [ ! -s "$herdrsFile" ]
+expect "$named" "herdr of an empty file says \"$out$err\"" [ -z "$out$err" ]
+
+named="A home's own herdr link"
+freshHerdr
+mkdir -p "$herdrs"
+echo '[terminal]' >"$dir/store/own-herdr.toml"
+ln -s "$dir/store/own-herdr.toml" "$herdrsFile"
+run herdr "$setsFile"
+expect "$named" "herdr exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$herdrsFile is no longer the home's link" \
+  [ "$(readlink "$herdrsFile")" = "$dir/store/own-herdr.toml" ]
+expect "$named" "herdr changed the file the home's link names" \
+  holds "$dir/store/own-herdr.toml" '[terminal]'
+expect "$named" "herdr says \"$out$err\"" [ -z "$out$err" ]
+
+freshHerdr
+mkdir -p "$herdrs"
+ln -s "$dir/store/gone.toml" "$herdrsFile"
+run herdr "$setsFile"
+expect "$named" "$herdrsFile is no longer the home's link to nothing" \
+  [ "$(readlink "$herdrsFile")" = "$dir/store/gone.toml" ]
+expect "$named" "herdr wrote through the home's link to nothing" missing "$dir/store/gone.toml"
+expect "$named" "herdr of a link to nothing says \"$out$err\"" [ -z "$out$err" ]
+
+named="A folder where herdr's file goes"
+freshHerdr
+mkdir -p "$herdrsFile"
+run herdr "$setsFile"
+expect "$named" "herdr exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "herdr changed the folder $herdrsFile" [ -z "$(entries "$herdrsFile")" ]
+expect "$named" "herdr says \"$out$err\"" [ -z "$out$err" ]
+
+named="herdr's file it cannot write"
+freshHerdr
+: >"$home/.config"
+run herdr "$setsFile"
+expect "$named" "herdr exits $status, not 0" [ "$status" -eq 0 ]
+expect "$named" "herdr's refusal \"$err\" does not name $herdrsFile" \
+  names "$err" "boomdrive: did not write $herdrsFile: " ""
+expect "$named" "herdr says \"$out\"" [ -z "$out" ]
+
+named="herdr's usage"
+freshHerdr
+run herdr
+expect "$named" "herdr with no file exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "herdr with no file wrote $herdrsFile" missing "$herdrsFile"
+run herdr "$setsFile" "$setsFile"
+expect "$named" "herdr with two files exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "herdr with two files wrote $herdrsFile" missing "$herdrsFile"
 
 # A case of the install into Claude Code's homes
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
