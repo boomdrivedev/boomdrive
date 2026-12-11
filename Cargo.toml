@@ -44,7 +44,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 # file each tool of the host reads it through
 # (a-hosts-attachment-lies-in-flumes-configuration-folder). The revision
 # is e1109212, the one Flume v0.48.0, the runner's least Flume, takes.
-# v0.51.1, the set's Flume, takes 47487cc3, whose weir-attach reads and
+# v0.51.4, the set's Flume, takes 47487cc3, whose weir-attach reads and
 # writes host.toml as e1109212's does, so the runner reads host.toml, its
 # drives and each drive's registered repositories, in the form that Flume
 # writes.
