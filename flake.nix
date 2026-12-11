@@ -43,11 +43,14 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.122.0: sluice host records each worktree's claim in its
+    # sluice at v0.124.0: sluice host records each worktree's claim in its
     # store, which it speaks at versions 1 to 5, and takes a claimed
-    # worktree's submission only from the process that claimed it.
+    # worktree's submission only from the process that claimed it. Until
+    # it answers a change, it sends its client a `stderr` line every ten
+    # seconds, which Flume's submit passes over, and a submit asked again
+    # at its live entry's head gives that entry back.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.122.0";
+      url = "github:boomdrivedev/sluice/v0.124.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
