@@ -50,6 +50,7 @@ let
         "sessions"
         "collector"
         "drive-variables"
+        "host-set"
         "caches"
         "interval"
         "boot"

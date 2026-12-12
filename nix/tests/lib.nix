@@ -52,17 +52,30 @@ let
       ++ given;
     };
 
+  # The set's versions in Flume's `host.set` on `system`, as
+  # host-set.nix gives them: `v` and the tree's workspace version, and each
+  # tool of lib.versions with a version
+  # (the-set-gives-flume-its-versions-in-host-set).
+  hostSetOf = system: {
+    version = "v" + (builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package.version;
+    tools = lib.filterAttrs (_: version: version != null) (
+      builtins.mapAttrs (_: given: given.version) outputs.lib.versions.${system}
+    );
+  };
+
   # Flume's, sluice's and timber's own modules alone, each from its own
-  # flake, turned on with the set's packages, Flume's terminal and window
-  # as the Boomdrive module gives them (apps.nix), Flume's source
+  # flake, turned on with the set's packages of `system`, Flume's terminal
+  # and window as the Boomdrive module gives them (apps.nix), the set's
+  # versions as host-set.nix gives them, Flume's source
   # `headwater` as headwater.nix gives it with the set's switch, the set's
   # headwater plugin's kinds folder, sluice's caches as caches.nix gives
   # them with the set's switch, under alice's home, and on NixOS the user
   # alice.
   caches = import ../modules/caches.nix { inherit lib; };
   toolsOf =
-    platform: set: extra:
+    platform: system: extra:
     let
+      set = outputs.packages.${system};
       home = if platform == "darwin" then "/Users/alice" else "/home/alice";
     in
     map (tool: inputs.${tool}."${platform}Modules".${tool}) [
@@ -92,6 +105,7 @@ let
             settings.host = {
               multiplexer = "herdr";
               terminal_app = "ghostty";
+              set = hostSetOf system;
             };
             sources.headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
           };
@@ -113,11 +127,11 @@ let
 
   # A system of darwinOf's and one of nixosOf's of the tools' own modules
   # alone, each with the module `extra` of more settings beside them.
-  toolsDarwinOf = extra: darwinOf (toolsOf "darwin" outputs.packages.aarch64-darwin extra);
+  toolsDarwinOf = extra: darwinOf (toolsOf "darwin" "aarch64-darwin" extra);
   toolsNixosOf =
     extra:
     nixosOf (
-      toolsOf "nixos" outputs.packages.x86_64-linux {
+      toolsOf "nixos" "x86_64-linux" {
         imports = [ extra ];
         services = {
           flume.user = "alice";
@@ -131,6 +145,7 @@ in
   inherit
     darwinOf
     flake
+    hostSetOf
     inputs
     lib
     nixosOf

@@ -2,12 +2,12 @@
 
 ### Requirement: Wherever the set installs Flume, the modules give Flume's configuration the set's versions
 
-Where `services.flume.enable` is on, with the set's switch or without, the modules SHALL set `services.flume.settings.host.set` to a table of two keys: `version`, the set's version, and `tools`, a table with one key for each tool the set carries, each that tool's version. Flume's own module writes it into Flume's managed file as `[host.set]`, so flume host can tell the cloud what the machine runs. The modules SHALL give no other key of Flume's `[host]`.
+Where `services.flume.enable` is on, with the set's switch or without, the modules SHALL set `services.flume.settings.host.set`, which Flume's own module writes as `[host.set]` for flume host to tell the cloud, to two keys: `version`, the set's version, and `tools`, one key for each tool the set carries, each that tool's version. They SHALL give the set's versions in no other key of Flume's `[host]`.
 
 #### Scenario: The set's versions with the set's switch
 
 - **WHEN** a system turns on `services.boomdrive` and sets no key of Flume's `host`
-- **THEN** Flume's `settings.host`, less its `null` keys, is `{ set = { version = <the set's version>; tools = <each tool's version>; }; }`, and the system fails no assertion, on nix-darwin and on NixOS
+- **THEN** Flume's `settings.host`, less its `null` keys, is `{ multiplexer = "herdr"; set = { version = <the set's version>; tools = <each tool's version>; }; terminal_app = "ghostty"; }`, the terminal and the window being those that the modules give where herdr and Ghostty are on, and the system fails no assertion, on nix-darwin and on NixOS
 
 #### Scenario: The set's versions without the set's switch
 
@@ -34,12 +34,12 @@ The `tools` that the modules give SHALL name each tool of the flake's `lib.versi
 
 ### Requirement: Without Flume, the modules give no set's versions
 
-Where `services.flume.enable` is off, the modules SHALL give no key of `services.flume.settings.host`, with the set's switch or without.
+Where `services.flume.enable` is off, the modules SHALL give no `set` of `services.flume.settings.host`, with the set's switch or without.
 
 #### Scenario: No set's versions without Flume
 
 - **WHEN** a system turns on `services.boomdrive`, sets `services.flume.enable = false`, and sets no key of Flume's `host`
-- **THEN** Flume's `settings.host` is `null`, on nix-darwin and on NixOS
+- **THEN** Flume's `settings.host` holds no `set`, on nix-darwin and on NixOS
 
 ### Requirement: A host's other keys of the host table stay beside the set's versions
 
@@ -48,7 +48,7 @@ A key that a host sets in Flume's `host` SHALL be kept beside the modules' `set`
 #### Scenario: A host's other key of the host table
 
 - **WHEN** a system turns on `services.boomdrive` and sets `services.flume.settings.host.agents = 4`
-- **THEN** Flume's `settings.host`, less its `null` keys, is `{ agents = 4; set = { version = <the set's version>; tools = <each tool's version>; }; }`, on nix-darwin and on NixOS
+- **THEN** Flume's `settings.host`, less its `null` keys, is `{ agents = 4; multiplexer = "herdr"; set = { version = <the set's version>; tools = <each tool's version>; }; terminal_app = "ghostty"; }`, on nix-darwin and on NixOS
 
 ### Requirement: A host does not restate the set's versions
 
