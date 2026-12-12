@@ -113,10 +113,13 @@ let
       '';
 
   # The box's repository, made as alice by the boot's script: a git
-  # identity of the boot's own, no person's; the bare ~/boot/origin.git;
-  # and ~/boot/repo on main, its one commit binding the place profile
-  # git-worktree alone, its origin that bare repository, a path on the
-  # box, no forge and no cloud.
+  # identity of the boot's own, no person's; the bare ~/boot/origin.git,
+  # a path on the box, no forge and no cloud, holding main, its one
+  # commit binding the place profile git-worktree alone, pushed from a
+  # copy the script then removes; and ~/boot/repo, alice's clone of it,
+  # as a host's copy is a clone. git's clone names origin's default
+  # branch in the copy, refs/remotes/origin/HEAD, which Flume reads
+  # from the copy alone and never asks origin for.
   binding = (pkgs.formats.toml { }).generate "flume.toml" { profiles.place = "git-worktree"; };
   repository = pkgs.writeShellApplication {
     name = "boot-repository";
@@ -125,13 +128,15 @@ let
       git config --global user.name "The boot"
       git config --global user.email boot@example.invalid
       git init --quiet --bare --initial-branch=main ~/boot/origin.git
-      git init --quiet --initial-branch=main ~/boot/repo
-      mkdir ~/boot/repo/.config
-      cp ${binding} ~/boot/repo/.config/flume.toml
-      git -C ~/boot/repo add .config/flume.toml
-      git -C ~/boot/repo commit --quiet -m "the boot's repository"
-      git -C ~/boot/repo remote add origin ~/boot/origin.git
-      git -C ~/boot/repo push --quiet --set-upstream origin main
+      seed="$(mktemp -d)"
+      git init --quiet --initial-branch=main "$seed"
+      mkdir "$seed/.config"
+      cp ${binding} "$seed/.config/flume.toml"
+      git -C "$seed" add .config/flume.toml
+      git -C "$seed" commit --quiet -m "the boot's repository"
+      git -C "$seed" push --quiet ~/boot/origin.git main
+      rm -rf "$seed"
+      git clone --quiet ~/boot/origin.git ~/boot/repo
     '';
   };
 in

@@ -61,7 +61,13 @@ list, and where a host turns it on the modules give Flume's agents
 `BOOM_DRIVE` in `services.flume.settings.agents.drive_variables`, so
 each agent Flume starts reads and writes boom's records of its place's
 drive, a host's own list winning whole
-(`flumes-agents-take-booms-drive-variable-where-boom-is-on`). A host
+(`flumes-agents-take-booms-drive-variable-where-boom-is-on`). Wherever
+the modules install Flume, with the set's switch or without, they give
+Flume's configuration the set's version, from the tree's `Cargo.toml`,
+and each tool's version, from `nix/versions.nix`, which `lib.versions`
+reads too, in `[set]`, by `services.flume.settings.set`, for flume host
+to tell the cloud
+(`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
 that sets an option of the runner's, `accounts` or `settings` among
 them, fails evaluation, since the set declares none.
 With the set's switch and sluice, the modules keep the host's check caches,
@@ -251,14 +257,16 @@ Boom. No one writes a rule or a decision as a file.
 Every tool runs through the shell, one command at a time:
 `devenv shell -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers each
-branch requires. No test, and no cargo, nix or site build, runs in any
-gate (the user, 2026-12-03): every branch requires `check-static` alone,
-for the projects a candidate affects, and `check-fast` is for agents and
-people to run by hand.
+branch requires. Every branch requires `check-static` alone, for the
+projects a candidate affects (the user, 2026-12-03), and `check-fast` is
+for agents and people to run by hand. No test, and no nix or site build,
+runs in any gate but `boomdrive:count`, the count of a crew part's passes
+on a paused clock, `crates/boomdrive/tests/parts.rs`, which each landing
+runs (`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint) and the license of each crate the workspace's build resolves (cargo-deny); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium) | main, `bolt/*` |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint) and the license of each crate the workspace's build resolves (cargo-deny); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
 | `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under

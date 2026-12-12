@@ -4,8 +4,11 @@
 //! `{"ask":"subscribe","repositories":[…]}`, naming the folder of each
 //! clone the passes read, and keeps the latest document, which each pass
 //! reads as Flume's status; a document that differs from the one held
-//! wakes every part (one-subscription-per-plugin). A read that names other
-//! folders than the subscription asked makes it ask again, naming them.
+//! tells every part a change was heard, which makes its next pass due at
+//! its implementation's floor (one-subscription-per-plugin;
+//! sluice-host-alone-fetches-and-only-when-an-act-asks). A read that names
+//! other folders than the subscription asked makes it ask again, naming
+//! them.
 //! `boomdrive run --once` asks `{"ask":"status"}` once for each read,
 //! naming the folders it reads, and holds no subscription. An ask that
 //! names no folder names no `repositories`.
@@ -633,8 +636,8 @@ impl Flume for Resident<'_> {
         }
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        self.cli.status_of(container_dir, place)
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.cli.status_of(place)
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {

@@ -556,6 +556,7 @@ impl Carrier<'_> {
             report: kept,
             room: Room::read(None),
             listing,
+            listing_text: None,
             below_least: None,
             ran: false,
             now: At::now(),
@@ -661,6 +662,7 @@ impl Carrier<'_> {
             report,
             room,
             listing,
+            listing_text: given(&status),
             below_least,
             ran: false,
             now,
@@ -690,9 +692,10 @@ impl Carrier<'_> {
         if work.ran {
             status = self.flume.status(&folders);
             work.listing = listing_of(&status, self.label, say);
+            work.listing_text = given(&status);
         }
         carrying.keep(work.wants, work.listing.as_ref());
-        work.carry_statuses(say);
+        work.carry_statuses();
         work.carry_entries(say);
         work.carry_previews(say);
         // Every place in a kept repository the part did not launch goes
@@ -748,6 +751,9 @@ struct Work<'p> {
     /// statuses are carried where the pass took the answer of a launch or
     /// an act of Flume's.
     listing: Option<Value>,
+    /// The text of the status reply the pass read last, where Flume gave
+    /// one, from which each place's entry is sliced as Flume printed it.
+    listing_text: Option<String>,
     room: Room,
     /// Why no offer is launched this pass, where Flume is older than the
     /// least the runner launches with.
@@ -1719,30 +1725,37 @@ impl Work<'_> {
         true
     }
 
-    /// Carries Flume's status of each launch's place: the place's own
-    /// status of `flume --json status --repository <container> <place>`'s
-    /// answer, on one line, `{"status":{"places":<places>}}`, `<places>`
-    /// its `status.places` as Flume printed them and no part of the host's,
-    /// or the line Flume printed where it holds no `status.places`
-    /// (the-runners-report-holds-each-places-own-status). A place is
-    /// followed only through its repository's clone, named or dropped,
-    /// which the keeper drains while the place has not ended; where no
-    /// clone stands, Flume is asked nothing, and the status last carried
-    /// stands. No old name of a repository is matched to a new one. Flume's
-    /// listing as it stands once the wants are answered decides when it is
-    /// read again: only where the place's entry there, the place standing
-    /// or else its tidied record `<location>@<at>`, differs, as JSON, from
-    /// its entry in the answer carried. A place the listing no longer holds
-    /// is asked for once a pass, and where Flume refuses, the last status
-    /// carried stands, not listed. The first status carried that reads the
-    /// place landed tells the keeper, where the configuration names the
+    /// Carries Flume's status of each launch's place, cut from the
+    /// statuses' listing as it stands once the wants are answered, whose
+    /// entries the pass reads once: `{"status":{"places":[<entry>,…]}}`,
+    /// each `<entry>` as Flume printed it in the listing, the place
+    /// standing at its location, else each record Flume keeps of it
+    /// tidied, `<location>@<at>`, and no part of the host's
+    /// (the-runners-pass-carries-each-places-status-from-its-one-listing,
+    /// the-runners-report-holds-each-places-own-status). The cut is carried,
+    /// listed, with the pass's time, only where its entries differ, as
+    /// JSON, from those of the status carried; else the status carried is
+    /// relisted, its time kept. A place the listing no longer holds keeps
+    /// its last status, not listed. No place's status is asked of Flume,
+    /// and none is said. A place is followed only through its repository's
+    /// clone, named or dropped, which the keeper drains while the place has
+    /// not ended; where no clone stands, nothing new is carried of it, and
+    /// the status last carried stands. No old name of a repository is
+    /// matched to a new one. The first status carried that reads the place
+    /// landed tells the keeper, where the configuration names the
     /// repository, so it is fetched at once; a dropped repository is
-    /// fetched no more. Only the places the report holds are read, and
-    /// only for launches the pull gives, whose repositories it names.
-    fn carry_statuses(&mut self, say: &mut dyn FnMut(String)) {
-        let Some(listing) = self.listing.take() else {
+    /// fetched no more. Only the places the report holds are carried, and
+    /// only for launches the pull gives, whose repositories it names. A
+    /// listing that is unread carries nothing.
+    fn carry_statuses(&mut self) {
+        if self.listing.is_none() {
             return;
-        };
+        }
+        let entries = self
+            .listing_text
+            .as_deref()
+            .map(facts::raw_places)
+            .unwrap_or_default();
         for offer in offers(self.wants) {
             let id = &offer.id;
             let Some(launched) = self.report.launches.get(id) else {
@@ -1753,34 +1766,22 @@ impl Work<'_> {
             else {
                 continue;
             };
-            let (container, named) = match self.carrier.clones.keeping(&offer.launch.repository) {
-                Keeping::Ready(container) => (container, true),
-                Keeping::Dropped(container) => (container, false),
+            let named = match self.carrier.clones.keeping(&offer.launch.repository) {
+                Keeping::Ready(_) => true,
+                Keeping::Dropped(_) => false,
                 Keeping::NotYet | Keeping::NotNamed => continue,
             };
-            let was = carried_entry(launched, &place);
-            let listed = facts::entry(&listing, &place);
-            if listed.is_some() && listed == was.as_ref() {
+            let Some(cut) = facts::own_status_in(&entries, &place) else {
+                self.relist(id, Carrying::Status, false);
+                continue;
+            };
+            if same_places(&cut, launched.status.as_ref()) {
                 self.relist(id, Carrying::Status, true);
                 continue;
             }
-            match self.carrier.flume.status_of(Some(&container), &place) {
-                Ok(Reply::Given(text)) => {
-                    let line = text.strip_suffix('\n').unwrap_or(&text);
-                    let own = facts::own_status(line);
-                    let carried = own.as_deref().unwrap_or(line);
-                    self.report
-                        .carry(id, Carrying::Status, carried, listed.is_some(), At::now());
-                }
-                Ok(Reply::Refused(_)) => {
-                    self.relist(id, Carrying::Status, listed.is_some());
-                }
-                Err(Unrun(words)) => {
-                    say(format!(
-                        "{id}: Flume's status of {place} could not be read: {words}"
-                    ));
-                }
-            }
+            let was = carried_entry(launched, &place);
+            self.report
+                .carry(id, Carrying::Status, &cut, true, At::now());
             let now = carried_entry(&self.report.launches[id], &place);
             if named && !reads_landed(was.as_ref()) && reads_landed(now.as_ref()) {
                 if let Ok(address) = Address::parse(&offer.launch.repository) {
@@ -1788,7 +1789,6 @@ impl Work<'_> {
                 }
             }
         }
-        self.listing = Some(listing);
     }
 
     /// Carries sluice's entry of each launch's submission: of
@@ -2362,6 +2362,15 @@ fn listing_of(
     }
 }
 
+/// The text of Flume's answer to `flume --json status`, where it gave
+/// one.
+fn given(status: &Result<Reply, Unrun>) -> Option<String> {
+    match status {
+        Ok(Reply::Given(text)) => Some(text.clone()),
+        _ => None,
+    }
+}
+
 /// The offers among `wants`, in the control plane's order.
 fn offers(wants: &[Want]) -> impl Iterator<Item = &Offer> {
     wants.iter().filter_map(|want| match want {
@@ -2404,6 +2413,18 @@ fn carried_entry(launched: &Launched, place: &str) -> Option<Value> {
     let text = &launched.status.as_ref()?.text;
     let answer = serde_json::from_str::<Value>(text).ok()?;
     facts::entry(&answer, place).cloned()
+}
+
+/// Whether the places of the status `cut` are, read as JSON, the places
+/// of the status `carried`: a status held by an earlier release, printed
+/// by `flume status <place>`, can give an entry's members in another
+/// order than the listing, and is the same status still.
+fn same_places(cut: &str, carried: Option<&Carried>) -> bool {
+    let read = |text: &str| serde_json::from_str::<Value>(text).ok();
+    let (Some(cut), Some(held)) = (read(cut), carried.and_then(|held| read(&held.text))) else {
+        return false;
+    };
+    facts::places(&cut) == facts::places(&held)
 }
 
 /// Why a drop Flume refused as its agent not quiet was not asked again

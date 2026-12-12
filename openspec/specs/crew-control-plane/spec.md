@@ -867,7 +867,7 @@ crew's implementation SHALL say one line for each cause of a failed run, `crew: 
 
 ### Requirement: crew's command runs beside the partition's pass
 
-crew's implementation SHALL run crew's command on a thread of the partition's own, so no report, pull, launch or act of the partition waits on it, nor any of another partition. A partition SHALL have one run going at most. A report that asks for a run while one goes SHALL be answered at once, and one more run SHALL follow the run in hand, however many reports asked. When a partition's crew is dropped, it SHALL begin no further run, and SHALL wait for the run in hand to end.
+crew's implementation SHALL run crew's command on a thread of the partition's own, so no report, pull, launch or act of the partition waits on it, nor any of another partition. A partition SHALL have one run going at most. A report that asks for a run while one goes SHALL be answered at once, and one more run SHALL follow the run in hand, however many reports asked. A dropped crew SHALL still make a run a report asked for, unless the runner's halt is set, begin none after, and wait for each run.
 
 #### Scenario: A report while a run goes
 
@@ -878,6 +878,11 @@ crew's implementation SHALL run crew's command on a thread of the partition's ow
 
 - **WHEN** host-a's crew serves `home` and `work`, crew's command for `home` holds until the test lets it go, and `work` reports a place's status
 - **THEN** `crew _reported work` runs while `crew _reported home` still holds
+
+#### Scenario: A run asked for when the crew is dropped
+
+- **WHEN** crew's command runs after home's report and holds until the test lets it go, home reports a place's new status meanwhile, and home's crew is dropped before the run is let go
+- **THEN** once the run is let go, crew's command runs one more time, and the drop ends once that run has
 
 ### Requirement: crew's command is bounded as the runner's calls are
 
@@ -930,3 +935,12 @@ Where the hello names no drive by the partition's label, crew's implementation S
 
 - **WHEN** crew's table serves the partition `home` on host `host-a`, and the hello names the drives `family` and `work` alone
 - **THEN** `home/runner/host-a`'s `drive.rec` is the descriptor of a `Drive` alone, and the one line that says this host's configuration names no drive `home` is the only line naming `home`'s drive
+
+### Requirement: A crew part's wake by a change of Flume's status keeps a floor of 15 seconds
+
+Each crew part SHALL name 15 seconds as the floor of a pass that a change of Flume's status wakes, `STATUS_WAKE_FLOOR`, since each of its passes calls the remote of its partition's state repository. A burst of changes SHALL make one pass of the part in each 15 seconds at most (sluice-host-alone-fetches-and-only-when-an-act-asks).
+
+#### Scenario: Crew's floor
+
+- **WHEN** crew's part is open
+- **THEN** its floor is 15 seconds, and equals `STATUS_WAKE_FLOOR`

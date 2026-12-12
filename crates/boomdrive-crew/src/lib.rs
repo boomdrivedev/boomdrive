@@ -34,12 +34,21 @@ use reported::{Program, Runs, Saying};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::time::Duration;
 use weir_bounded::Halt;
 use weir_capture::rec::Record;
 
 /// Where every state repository is reached: GitHub, over https, through the
 /// host's own git credential helper (no-credential-in-the-repository).
 pub const GITHUB: &str = "https://github.com/";
+
+/// The least time from the start of a crew part's pass to the start of a
+/// pass that a change of Flume's status wakes: each pass reads and writes
+/// the partition's branches of the state repository, a call to its remote
+/// for each, so a burst of changes makes one pass in each 15 seconds at
+/// most, and the last change of the burst is read by the pass that ends
+/// it (sluice-host-alone-fetches-and-only-when-an-act-asks).
+pub const STATUS_WAKE_FLOOR: Duration = Duration::from_secs(15);
 
 /// Where crew's implementation says what it did and could not do, one
 /// line each.
@@ -1219,5 +1228,10 @@ impl ControlPlane for Crew {
     /// recipient has the answerer behind its stream by Flume's default.
     fn read_through_the_runner(&self) -> bool {
         false
+    }
+
+    /// [`STATUS_WAKE_FLOOR`].
+    fn status_wake_floor(&self) -> Duration {
+        STATUS_WAKE_FLOOR
     }
 }

@@ -9,7 +9,8 @@
 //! format, lint, type-check and test it, one task per check, each taking
 //! the sources of every crate it builds (each-part-is-a-moon-project,
 //! one-task-per-check). Every branch's gate requires check-static alone,
-//! the tasks tagged so each project's format, lint and type check. No
+//! the tasks tagged so each project's format, lint and type check, and
+//! the count of a crew part's passes, the one test the gate runs. No
 //! crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
@@ -420,14 +421,19 @@ fn each_check_is_one_task() {
     }
 }
 
-/// Each check-fast task takes as inputs the sources of every crate it
-/// builds: its own, and each it depends on by path.
+/// Each task in a layer, check-fast or check-static, takes as inputs the
+/// sources of every crate it builds: its own, and each it depends on by
+/// path.
 #[test]
 fn each_task_takes_the_sources_of_every_crate_it_builds() {
     for name in crates() {
         let built = built(&name);
         for (check, task) in project(&name).tasks {
-            if !task.tags.iter().any(|tag| tag == "check-fast") {
+            if !task
+                .tags
+                .iter()
+                .any(|tag| tag == "check-fast" || tag == "check-static")
+            {
                 continue;
             }
             assert!(!task.inputs.is_empty(), "{name}:{check} reads no inputs");
@@ -466,12 +472,17 @@ fn every_branch_requires_check_static_alone() {
 }
 
 /// Every branch's gate requires check-static alone: the tasks tagged
-/// check-static are each project's format, lint and type check and no
-/// other, so no test and no build runs in a gate, and each keeps its
-/// layer's tag, check-fast, to be run by hand.
+/// check-static are each project's format, lint and type check, and
+/// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
+/// part's passes (a-host-fetches-only-for-an-act-even-under-load), and no
+/// other, so no other test runs in a gate. Each but the count keeps its
+/// layer's tag, check-fast, to be run by hand. The count is in
+/// check-static alone: `boomdrive:test` runs every test of the crate, its
+/// own among them, in check-fast.
 #[test]
 fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
+        "boomdrive:count",
         "root:format",
         "root:workflow",
         "root:licenses",
@@ -497,15 +508,29 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     for (name, path) in workspace_projects() {
         for (check, task) in project_at(&path).tasks {
             if task.tags.iter().any(|tag| tag == "check-static") {
-                assert!(
-                    task.tags.iter().any(|tag| tag == "check-fast"),
-                    "{name}:{check} is in check-static and not in check-fast"
-                );
-                tagged.insert(format!("{name}:{check}"));
+                let named = format!("{name}:{check}");
+                if named == "boomdrive:count" {
+                    assert_eq!(task.tags, ["check-static"], "{named}");
+                } else {
+                    assert!(
+                        task.tags.iter().any(|tag| tag == "check-fast"),
+                        "{named} is in check-static and not in check-fast"
+                    );
+                }
+                tagged.insert(named);
             }
         }
     }
     assert_eq!(tagged, expected);
+    let boomdrive = project("boomdrive");
+    assert_eq!(
+        boomdrive.tasks["count"].command,
+        "cargo nextest run -p boomdrive --test parts"
+    );
+    assert_eq!(
+        boomdrive.tasks["test"].command,
+        "cargo nextest run -p boomdrive"
+    );
 }
 
 /// No `.rs` file under any crate's `src` holds the argument list of
@@ -578,7 +603,7 @@ fn moons_files_are_read() {
     let project = project("boomdrive");
     assert_eq!(
         project.tasks.keys().collect::<Vec<_>>(),
-        ["format", "lint", "test", "test-files", "typecheck"]
+        ["count", "format", "lint", "test", "test-files", "typecheck"]
     );
     assert!(project.tasks["test"]
         .inputs

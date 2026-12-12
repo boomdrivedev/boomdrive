@@ -277,6 +277,22 @@ fn a_hosted_control_plane_is_read_through_the_runner() {
     }
 }
 
+/// A hosted part's wake by a change of Flume's status keeps no floor: its
+/// pass calls no git remote, so each change is carried at once.
+#[test]
+fn a_hosted_parts_wake_keeps_no_floor() {
+    let fake = Fake::start();
+    let parts = Parts::open(&fake);
+    for part in &parts.parts {
+        assert_eq!(
+            part.plane.status_wake_floor(),
+            std::time::Duration::ZERO,
+            "{}",
+            part.label
+        );
+    }
+}
+
 /// The hosted ids by partition: each part owns its own launch `l-1`, and
 /// not the other's.
 #[test]
