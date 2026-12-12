@@ -131,12 +131,11 @@ fn the_status_byte_for_byte() {
 /// recipient, from a control plane read through the runner, is launched
 /// with the runner alone as its recipient, and the question its place
 /// stops short on, `status-answer.json`'s, reaches the report the control
-/// plane takes, in the place's own status of Flume's answer.
+/// plane takes, in the place's own status cut from the listing.
 #[test]
 fn a_launch_read_through_the_runner_alone() {
     let bench = Bench::new();
     let stub = Stub::new();
-    stub.answers("status-of", "status-answer.json", 0);
     // Flume lists no place of `scratch/4` until it launches it, and its
     // launch answers with `tabs`'s entry.
     let mut listing: Value = serde_json::from_str(&fixture("status.json")).unwrap();
@@ -184,20 +183,20 @@ fn a_launch_read_through_the_runner_alone() {
 }
 
 /// Only the host changed: where `status.json` and `status-bounded.json`
-/// differ only in Flume's host part, no place is read again and the report
-/// stays as it was.
+/// differ only in Flume's host part, no `flume status <place>` is run and
+/// the report stays as it was.
 #[test]
 fn only_the_host_changed() {
     let bench = Bench::new();
     let stub = Stub::new();
-    stub.answers("status-of", "status-answer.json", 0);
     let flume = Cli::new(stub.program());
     let mut plane = Fake::holding(vec![Want::Offer(offer("scratch/4", "tabs"))]);
     bench.pass_over(&flume, &mut plane);
+    assert_eq!(statuses_of(&stub), 0, "no status <place> is run");
     let held = fs::read(bench.report_file()).unwrap();
     stub.answers("status", "status-bounded.json", 0);
     let (_, lines) = bench.pass_over(&flume, &mut plane);
-    assert_eq!(statuses_of(&stub), 1, "no status <place> is run");
+    assert_eq!(statuses_of(&stub), 0, "no status <place> is run");
     assert_eq!(fs::read(bench.report_file()).unwrap(), held);
     assert_eq!(lines, [] as [String; 0]);
 }
