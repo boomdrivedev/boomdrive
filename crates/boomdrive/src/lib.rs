@@ -6,6 +6,7 @@
 
 pub mod attached;
 pub mod carry;
+pub mod children;
 pub mod clone;
 pub mod code_workspace;
 pub mod config;
