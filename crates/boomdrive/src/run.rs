@@ -148,9 +148,13 @@ impl Edge {
     }
 }
 
-/// A part's own wake, the answers of its commands coming back, and the
-/// runner's stop as that part's thread waits for them: what the part's
-/// thread waits on between its passes.
+/// A part's own wake, a change of Flume's status heard, the answers of
+/// its commands coming back, and the runner's stop as that part's thread
+/// waits for them: what the part's thread waits on between its passes. A
+/// change heard makes the part's next pass due once its floor has passed
+/// since its last pass began, its implementation's, so every change heard
+/// within the floor joins that one pass, and the last of them is read by
+/// it (sluice-host-alone-fetches-and-only-when-an-act-asks).
 #[derive(Debug, Default)]
 pub struct Bell {
     rung: Mutex<Rung>,
@@ -161,6 +165,14 @@ pub struct Bell {
 struct Rung {
     /// Woken since the part's pass under way began.
     woken: bool,
+    /// A change of Flume's status heard since the part's pass under way
+    /// began.
+    heard: bool,
+    /// When the part's last pass began, none before its first.
+    began: Option<Instant>,
+    /// The least time from the start of the part's last pass to a pass
+    /// that a change heard makes due, its implementation's.
+    floor: Duration,
     /// An answer of a command of the part's came back since the part last
     /// took them.
     answered: bool,
@@ -191,6 +203,20 @@ impl Bell {
         self.changed.notify_waiters();
     }
 
+    /// Tells the part a change of Flume's status was heard: its next pass
+    /// is due once its floor has passed since its last pass began, at once
+    /// where it has.
+    pub fn heard(&self) {
+        self.rung().heard = true;
+        self.changed.notify_waiters();
+    }
+
+    /// Keeps the part's passes that a change heard makes due `floor` from
+    /// the start of the pass before.
+    pub fn keep_a_floor(&self, floor: Duration) {
+        self.rung().floor = floor;
+    }
+
     /// Tells the part an answer of a command of its came back.
     pub fn answered(&self) {
         self.rung().answered = true;
@@ -214,35 +240,46 @@ impl Bell {
         self.rung().stopped
     }
 
-    /// Takes the wake, and the answers, that a pass beginning now takes.
-    pub fn begin_pass(&self) {
+    /// Takes the wake, the changes heard, and the answers, that a pass
+    /// beginning at `began` takes.
+    pub fn begin_pass(&self, began: Instant) {
         let mut rung = self.rung();
         rung.woken = false;
+        rung.heard = false;
         rung.answered = false;
+        rung.began = Some(began);
     }
 
-    /// Waits until `due`, or until the part is woken, an answer of its
-    /// comes back, or it is stopped. A pass due is told before an answer,
-    /// which the pass takes; an answer told is taken.
+    /// Waits until `due`, or until the part is woken, a change heard makes
+    /// its pass due, an answer of its comes back, or it is stopped. A pass
+    /// due is told before an answer, which the pass takes; an answer told
+    /// is taken.
     pub fn wait(&self, edge: &Edge, due: Instant) -> Rang {
         loop {
             let changed = self.changed.notified();
             let mut changed = std::pin::pin!(changed);
             changed.as_mut().enable();
-            {
+            let until = {
                 let mut rung = self.rung();
                 if rung.stopped {
                     return Rang::Stopped;
                 }
-                if rung.woken || edge.now() >= due {
+                let now = edge.now();
+                let until = match (rung.heard, rung.began) {
+                    (true, Some(began)) => due.min(began + rung.floor),
+                    (true, None) => now,
+                    (false, _) => due,
+                };
+                if rung.woken || now >= until {
                     return Rang::Due;
                 }
                 if rung.answered {
                     rung.answered = false;
                     return Rang::Answered;
                 }
-            }
-            edge.wait(due, changed);
+                until
+            };
+            edge.wait(until, changed);
         }
     }
 }
@@ -269,10 +306,10 @@ impl Bells {
         Box::new(move || bell.wake())
     }
 
-    /// Wakes every part, as a change of Flume's status heard does.
-    fn wake_all(&self) {
+    /// Tells every part a change of Flume's status was heard.
+    fn heard(&self) {
         for bell in self.bells().values() {
-            bell.wake();
+            bell.heard();
         }
     }
 
@@ -281,6 +318,20 @@ impl Bells {
         for bell in self.bells().values() {
             bell.stop();
         }
+    }
+}
+
+/// Tells every part of a change of Flume's status heard, as the runner's
+/// subscription to flume host does at each document that differs from
+/// the one it holds.
+#[derive(Clone, Debug)]
+pub struct Changes(Bells);
+
+impl Changes {
+    /// A change of Flume's status heard: each part's next pass is due
+    /// once its floor has passed since its last pass began.
+    pub fn heard(&self) {
+        self.0.heard();
     }
 }
 
@@ -745,6 +796,11 @@ impl Runner {
         self.notices.clone()
     }
 
+    /// What tells every part of a change of Flume's status heard.
+    pub fn changes(&self) -> Changes {
+        Changes(self.bells.clone())
+    }
+
     /// What stops the runner.
     pub fn stopper(&self) -> Stopper {
         Stopper {
@@ -945,7 +1001,11 @@ impl Runner {
         let mut parts = self.take_parts();
         let bells: Vec<Arc<Bell>> = parts
             .iter()
-            .map(|part| self.bells.of(&part.label))
+            .map(|part| {
+                let bell = self.bells.of(&part.label);
+                bell.keep_a_floor(part.plane.status_wake_floor());
+                bell
+            })
             .collect();
         let this = &*self;
         // One subscription to flume host for every part, held while the
@@ -965,7 +1025,7 @@ impl Runner {
                     subscription.hold(
                         stop,
                         &|wait| edge.pause(wait, stop, told),
-                        &|| bells.wake_all(),
+                        &|| bells.heard(),
                         &|line| say(line),
                     );
                 });
@@ -1226,7 +1286,7 @@ impl Host<'_> {
                         }
                         Rang::Due => {
                             let began = self.edge.now();
-                            bell.begin_pass();
+                            bell.begin_pass(began);
                             let read = self.read();
                             let poll_interval = self.poll_interval;
                             let passed = self.carry(
@@ -1510,7 +1570,7 @@ mod tests {
         assert!(!work.woken());
         let later = edge.now() + Duration::from_secs(3600);
         assert_eq!(home.wait(&edge, later), Rang::Due);
-        home.begin_pass();
+        home.begin_pass(edge.now());
         assert!(!home.woken());
     }
 

@@ -35,6 +35,8 @@ pub struct Fake {
     owning: Option<String>,
     /// Whether its readers reach the host only through the runner.
     through_the_runner: bool,
+    /// The floor of a pass that a change of Flume's status wakes.
+    status_wake_floor: Duration,
 }
 
 impl Fake {
@@ -65,6 +67,15 @@ impl Fake {
     pub fn reading_through_the_runner(self) -> Fake {
         Fake {
             through_the_runner: true,
+            ..self
+        }
+    }
+
+    /// This control plane, a pass that a change of Flume's status wakes
+    /// kept `floor` from the start of the pass before it, as crew's is.
+    pub fn keeping_a_floor(self, floor: Duration) -> Fake {
+        Fake {
+            status_wake_floor: floor,
             ..self
         }
     }
@@ -228,6 +239,10 @@ impl ControlPlane for Fake {
 
     fn read_through_the_runner(&self) -> bool {
         self.through_the_runner
+    }
+
+    fn status_wake_floor(&self) -> Duration {
+        self.status_wake_floor
     }
 }
 

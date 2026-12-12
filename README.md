@@ -1471,9 +1471,12 @@ the places it did not lease.
 A control pass runs after the first keeping pass, then each
 `poll_interval` after the start of the one before, sooner, after a pass
 that reported, where a lease not yet lapsed would lapse first, at
-once when the control plane wakes the runner, and at once when Flume's
-status changes. The runner says once that its control plane could not
-be read, and once that it is read again.
+once when the control plane wakes the runner, and when Flume's status
+changes, once the part's floor has passed since its last pass began: a
+crew part's is 15 seconds, so a burst of changes makes one of its
+passes, which reads the last change, and a hosted part's is none. The
+runner says once that its control plane could not be read, and once
+that it is read again.
 
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
@@ -1481,8 +1484,9 @@ subscription to flume host, Flume's resident, on its socket,
 speaking with it the protocol of flume host at Flume 0.46.0, number 4,
 and takes its answer only where it names that protocol; it keeps the
 latest status flume host sends; it runs no `flume --json status` of its
-own. Each status that differs from the one held wakes
-every part. `--once` asks flume host for the status once for each read.
+own. Each status that differs from the one held tells every part a
+change was heard. `--once` asks flume host for the status once for each
+read.
 Where no flume host answers, Flume's status cannot be read, and a pass
 launches nothing; the runner tries again after a second, doubling up to
 a minute, and says `boomdrive: flume host does not answer: <why>` once

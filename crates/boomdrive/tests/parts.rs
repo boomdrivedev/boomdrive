@@ -10,7 +10,12 @@
 //! poll interval changed while running, a keeping pass under way, and the
 //! leases that hasten a pass, or set none sooner where the control plane
 //! cannot be reached
-//! (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff). The
+//! (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff), and
+//! the floor of a part that a change of Flume's status wakes, crew's 15
+//! seconds, under a burst of changes and a minute of them, the last change
+//! of each read by a pass
+//! (sluice-host-alone-fetches-and-only-when-an-act-asks;
+//! a-host-fetches-only-for-an-act-even-under-load). The
 //! runner starts over a keeper and tools held in memory, so no test starts
 //! a process, git or a socket, and its clock moves only when a test moves
 //! it (logic-is-tested-as-units-and-few-tests-run-the-binary;
@@ -22,13 +27,15 @@ mod held;
 use boomdrive::report;
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{At, Id, Outcome};
+use boomdrive_crew::STATUS_WAKE_FLOOR;
 use fakes::{FakeFlume, KEPT};
 use held::{
-    carrying, holding, launch, part_holding, patiently, slow, told, Clock, Running, HOUR, QUIET,
-    SECOND,
+    carrying, holding, launch, part_holding, patiently, slow, told, Clock, Heard, Running, HOUR,
+    QUIET, SECOND,
 };
 use std::thread;
 use std::time::Duration;
+use tokio::time::Instant;
 
 /// On the control timer, over a part: `home`'s first control pass follows
 /// the first keeping pass, and the next come each `poll_interval`, a
@@ -543,4 +550,143 @@ fn each_part_on_its_own_timer() {
     assert!(home_quiet, "home's pass is not hastened by work's lease");
     assert_eq!(home_second - home_first, 2 * HOUR, "home's own timer");
     running.stop();
+}
+
+/// Each pull of `heard`'s part made while the clock stands, as offsets
+/// from `from`.
+fn pulls_while_the_clock_stands(heard: &Heard, from: Instant) -> Vec<Duration> {
+    std::iter::from_fn(|| heard.pulls.recv_timeout(QUIET).ok())
+        .map(|at| at - from)
+        .collect()
+}
+
+/// A burst of changes heard makes one pass at the floor: with
+/// `poll_interval` an hour, 100 changes of Flume's status heard while the
+/// clock stands, once `home`'s first pass has ended, make no pass until
+/// crew's floor, 15 seconds, after the first pass began; then one pass,
+/// which reads the last of them, and none after it while the clock stands
+/// (sluice-host-alone-fetches-and-only-when-an-act-asks).
+#[test]
+fn a_burst_of_changes_heard_makes_one_pass_at_the_floor() {
+    let clock = Clock::paused();
+    let crews = Fake::owning("home/").keeping_a_floor(STATUS_WAKE_FLOOR);
+    let (home, heard) = told(&clock, crews, 0);
+    let running = Running::carrying(clock, "1h", vec![("home", home)], FakeFlume::new());
+    let first = heard.pull();
+    heard.report();
+
+    for _ in 0..100 {
+        running.change_heard();
+    }
+    let at_once = pulls_while_the_clock_stands(&heard, first);
+    assert_eq!(
+        at_once,
+        [] as [Duration; 0],
+        "passes of one burst within the floor, after the first pass"
+    );
+    running.advance(STATUS_WAKE_FLOOR - SECOND);
+    let before_the_floor = pulls_while_the_clock_stands(&heard, first);
+    running.advance(SECOND);
+    let at_the_floor = heard.pull();
+    heard.report();
+    let after = pulls_while_the_clock_stands(&heard, first);
+    running.stop();
+
+    assert_eq!(before_the_floor, [] as [Duration; 0]);
+    assert_eq!(at_the_floor - first, STATUS_WAKE_FLOOR);
+    assert_eq!(after, [] as [Duration; 0], "a second pass for one burst");
+}
+
+/// A minute of changes heard makes four passes at most, and the last is
+/// never missed: with `poll_interval` an hour, 100 changes of Flume's
+/// status heard over one minute after `home`'s first pass, one each 600
+/// milliseconds of the clock, make four passes at most within that
+/// minute, the first among them; a pass begins after the last change, and
+/// none follows it while the clock stands
+/// (a-host-fetches-only-for-an-act-even-under-load). At each tenth change
+/// the clock stands while the part takes it, so a part that a change
+/// wakes at once passes then, each run. Between them the clock moves on
+/// while a pass may be under way, so a pull's time is its pass's start or
+/// later, and the spacing of the passes is the burst's test's.
+#[test]
+fn a_minute_of_changes_heard_makes_four_passes_at_most() {
+    let clock = Clock::paused();
+    let crews = Fake::owning("home/").keeping_a_floor(STATUS_WAKE_FLOOR);
+    let (home, heard) = told(&clock, crews, 0);
+    let running = Running::carrying(clock, "1h", vec![("home", home)], FakeFlume::new());
+    let first = heard.pull();
+    let step = Duration::from_millis(600);
+
+    let mut pulls = vec![first];
+    for change in 0..100 {
+        running.change_heard();
+        if change % 10 == 0 {
+            pulls.extend(std::iter::from_fn(|| heard.pulls.recv_timeout(QUIET).ok()));
+        }
+        running.advance(step);
+    }
+    // The last change was heard at the clock's 59.4 seconds, and a pass
+    // that begins after it began after the change, by the clock that
+    // only the test moves.
+    let last_change = first + 99 * step;
+    running.advance(STATUS_WAKE_FLOOR);
+    while pulls.last().is_some_and(|at| *at <= last_change) {
+        pulls.push(heard.pull());
+    }
+    let after = pulls_while_the_clock_stands(&heard, first);
+    running.stop();
+
+    let from_first: Vec<Duration> = pulls.iter().map(|at| *at - first).collect();
+    let in_the_minute = pulls
+        .iter()
+        .filter(|at| **at < first + Duration::from_secs(60))
+        .count();
+    assert!(
+        in_the_minute <= 4,
+        "{in_the_minute} passes in the minute: {from_first:?}"
+    );
+    assert_eq!(after, [] as [Duration; 0], "a pass after the last change's");
+}
+
+/// The control plane's own wake keeps no floor, and a part whose
+/// implementation names none passes at once on a change heard: `home`,
+/// with crew's floor, is woken by its control plane and passes at once;
+/// `work`, with none, passes at once on a change heard, as a hosted
+/// part does.
+#[test]
+fn the_control_planes_wake_and_a_part_with_no_floor_pass_at_once() {
+    let clock = Clock::paused();
+    let crews = Fake::owning("home/").keeping_a_floor(STATUS_WAKE_FLOOR);
+    let (home, home_heard) = told(&clock, crews, 0);
+    let (work, work_heard) = told(&clock, Fake::owning("work/"), 0);
+    let running = Running::carrying(
+        clock,
+        "1h",
+        vec![("home", home), ("work", work)],
+        FakeFlume::new(),
+    );
+    let home_first = home_heard.pull();
+    home_heard.report();
+    let work_first = work_heard.pull();
+    work_heard.report();
+
+    running.wake("home");
+    let home_woken = home_heard.pull();
+    home_heard.report();
+    running.change_heard();
+    let work_woken = work_heard.pull();
+    work_heard.report();
+    let home_held = pulls_while_the_clock_stands(&home_heard, home_first);
+    running.stop();
+
+    assert_eq!(home_woken, home_first, "the control plane's wake at once");
+    assert_eq!(
+        work_woken, work_first,
+        "a change heard at once with no floor"
+    );
+    assert_eq!(
+        home_held,
+        [] as [Duration; 0],
+        "home's change within its floor"
+    );
 }

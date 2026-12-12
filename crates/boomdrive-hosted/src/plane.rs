@@ -568,6 +568,12 @@ impl ControlPlane for Hosted {
     fn read_through_the_runner(&self) -> bool {
         true
     }
+
+    /// None: a hosted part's pass calls no git remote, and the control
+    /// plane takes Flume's statuses as soon as they change.
+    fn status_wake_floor(&self) -> Duration {
+        Duration::ZERO
+    }
 }
 
 impl Drop for Hosted {
