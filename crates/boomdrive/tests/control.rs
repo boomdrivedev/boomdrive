@@ -511,6 +511,10 @@ impl ControlPlane for Told {
     fn read_through_the_runner(&self) -> bool {
         self.fake.read_through_the_runner()
     }
+
+    fn status_wake_floor(&self) -> Duration {
+        self.fake.status_wake_floor()
+    }
 }
 
 /// What a test hears of one part's control plane.

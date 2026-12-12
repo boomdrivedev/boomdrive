@@ -17,6 +17,7 @@ use fakes::{act, fixture, offer, own_status, place_of, printed, Bench, Call, Stu
 use serde_json::{json, Value};
 use std::fs;
 use std::slice;
+use std::time::Duration;
 
 /// The status the report file carries for `launch`.
 fn carried(bench: &Bench, launch: &str) -> Carried {
@@ -1015,6 +1016,10 @@ impl ControlPlane for Forgetting<'_> {
     fn read_through_the_runner(&self) -> bool {
         self.plane.read_through_the_runner()
     }
+
+    fn status_wake_floor(&self) -> Duration {
+        self.plane.status_wake_floor()
+    }
 }
 
 /// A record Flume forgot before the confirm: the pass carries `P@<at>`
@@ -1086,6 +1091,10 @@ impl ControlPlane for Unlisting<'_> {
 
     fn read_through_the_runner(&self) -> bool {
         self.plane.read_through_the_runner()
+    }
+
+    fn status_wake_floor(&self) -> Duration {
+        self.plane.status_wake_floor()
     }
 }
 

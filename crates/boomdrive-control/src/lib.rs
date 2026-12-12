@@ -52,6 +52,14 @@ pub trait ControlPlane {
     /// no recipient then names the runner alone, so Flume takes the
     /// launch and holds each end of the place for the runner.
     fn read_through_the_runner(&self) -> bool;
+    /// The least time from the start of one of this part's passes to the
+    /// start of a pass that a change of Flume's status wakes: a change
+    /// heard sooner makes its pass once that time has passed, and every
+    /// change heard meanwhile joins that one pass. Zero makes the pass at
+    /// once. An implementation whose pass calls a remote names the floor
+    /// that its calls keep, as crew's does
+    /// (sluice-host-alone-fetches-and-only-when-an-act-asks).
+    fn status_wake_floor(&self) -> std::time::Duration;
 }
 
 /// A part of the control plane, which the runner carries on its own: its
