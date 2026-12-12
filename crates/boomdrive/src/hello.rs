@@ -217,3 +217,52 @@ pub fn draining(dropped: Vec<String>, report: &Report) -> Vec<String> {
         })
         .collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// Each tool's version goes through the child call: `<tool> --version`
+    /// runs as the child named by the tool, by the program given for it or
+    /// by its name on the host's `PATH`, its first line read, and a tool the
+    /// call cannot run named missing.
+    #[test]
+    fn each_tools_version_goes_through_the_child_call() {
+        let scripted = Scripted::default();
+        scripted.script(
+            "/bin/flume",
+            &["--version"],
+            Answer::code(0).stdout("flume 0.52.0\nbuilt 78cf178\n"),
+        );
+        scripted.script(
+            "git",
+            &["--version"],
+            Answer::code(0).stdout("git version 2.50.1\n"),
+        );
+        let cli = Cli::on_path(Arc::new(scripted.clone())).with("flume", "/bin/flume");
+        assert!(
+            matches!(cli.version("flume"), ToolVersion::Printed(line) if line == "flume 0.52.0")
+        );
+        assert!(
+            matches!(cli.version("git"), ToolVersion::Printed(line) if line == "git version 2.50.1")
+        );
+        assert!(
+            matches!(cli.version("sluice"), ToolVersion::Missing(words) if words.starts_with("sluice could not run: "))
+        );
+        let called: Vec<(String, String, Vec<String>)> = scripted
+            .calls()
+            .into_iter()
+            .map(|call| (call.what, call.program, call.arguments))
+            .collect();
+        let version = || vec!["--version".to_string()];
+        assert_eq!(
+            called,
+            [
+                ("flume".into(), "/bin/flume".into(), version()),
+                ("git".into(), "git".into(), version()),
+                ("sluice".into(), "sluice".into(), version()),
+            ]
+        );
+    }
+}

@@ -1845,6 +1845,10 @@ fi
 if [ -e "$dir/usage" ]; then cat "$dir/usage" >&2; exit 2; fi
 place=
 for arg in "$@"; do place=$arg; done
+if [ -e "$dir/linger" ]; then
+  sleep 600 </dev/null >/dev/null 2>&1 &
+  echo $! > "$dir/lingering-$n"
+fi
 exec 3<&0
 {
   while IFS= read -r line; do printf '%s\n' "$line" >> "$dir/input-$n"; done
@@ -1905,6 +1909,21 @@ impl RelayStub {
         read.lines()
             .map(|line| serde_json::from_str(line).expect("a line of JSON"))
             .collect()
+    }
+
+    /// Each run from now starts a process of its own that never ends, its
+    /// pid in `lingering-<n>`.
+    pub fn linger(&self) {
+        fs::write(self.dir.path().join("linger"), "").expect("the stub's linger");
+    }
+
+    /// The pid of the process the `n`th run started, where it started one.
+    pub fn lingering(&self, n: usize) -> Option<u32> {
+        fs::read_to_string(self.dir.path().join(format!("lingering-{n}")))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
     }
 
     /// Whether the `n`th run's standard input has closed.

@@ -520,6 +520,53 @@ fn escaped(mark: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// Flume's commands go through the child call: each runs as the child
+    /// `flume`, `--json` first, with `FLUME_RECIPIENT` taken from its
+    /// environment and no input, and its answer is read from what the
+    /// child call gives.
+    #[test]
+    fn flumes_commands_go_through_the_child_call() {
+        let scripted = Scripted::default();
+        let given = Answer::code(0).stdout("{}");
+        scripted.script("/bin/flume", &["--json", "status"], given.clone());
+        scripted.script(
+            "/bin/flume",
+            &["--json", "confirm", "--recipient=boomdrive", "--", "k1"],
+            given,
+        );
+        scripted.script(
+            "/bin/flume",
+            &["--json", "done", "/places/P"],
+            Answer::code(1).stdout(r#"{"refused":{"refusal":{"reason":"not done"}}}"#),
+        );
+        let cli = Cli::new("/bin/flume", Arc::new(scripted.clone()));
+        assert_eq!(cli.status(&[]), Ok(Reply::Given("{}".into())));
+        assert_eq!(
+            cli.confirm(RECIPIENT, &["k1".to_string()]),
+            Ok(Reply::Given("{}".into()))
+        );
+        assert_eq!(
+            cli.act("/places/P", &Act::Done),
+            Ok(Reply::Refused("not done".into()))
+        );
+        let calls = scripted.calls();
+        assert_eq!(calls.len(), 3);
+        for call in &calls {
+            assert_eq!(call.what, "flume");
+            assert_eq!(call.program, "/bin/flume");
+            assert_eq!(call.arguments[0], "--json");
+            assert_eq!(call.input, None);
+        }
+        let command = cli.command(vec!["status".into()]);
+        assert!(
+            command
+                .get_envs()
+                .any(|(name, value)| name == "FLUME_RECIPIENT" && value.is_none()),
+            "FLUME_RECIPIENT is not removed"
+        );
+    }
 
     fn named(recipients: &[&str]) -> Vec<String> {
         recipients.iter().map(|named| named.to_string()).collect()

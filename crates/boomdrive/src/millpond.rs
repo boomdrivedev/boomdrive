@@ -142,6 +142,38 @@ impl Ticks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// A tick goes through the child call: `millpond tick --inbox <inbox>
+    /// --json` runs as the child `millpond`, with no input, its answer read
+    /// from what the child call gives.
+    #[test]
+    fn a_tick_goes_through_the_child_call() {
+        let scripted = Scripted::default();
+        scripted.script(
+            "/bin/millpond",
+            &["tick", "--inbox", "home", "--json"],
+            Answer::code(0).stdout("{}"),
+        );
+        scripted.script(
+            "/bin/millpond",
+            &["tick", "--inbox", "work", "--json"],
+            Answer::code(2).stderr("millpond: no inbox `work`\n"),
+        );
+        let cli = Cli::new("/bin/millpond", Arc::new(scripted.clone()));
+        assert_eq!(cli.tick("home"), Ok(Reply::Given("{}".into())));
+        assert_eq!(
+            cli.tick("work"),
+            Ok(Reply::Refused("no inbox `work`".into()))
+        );
+        let calls = scripted.calls();
+        assert_eq!(calls.len(), 2);
+        for call in &calls {
+            assert_eq!(call.what, "millpond");
+            assert_eq!(call.program, "/bin/millpond");
+            assert_eq!(call.input, None);
+        }
+    }
 
     /// Each tick's lines, said in turn, each of `(inbox, answer)`.
     fn said(answers: Vec<(&str, Result<Reply, Unrun>)>) -> Vec<Vec<String>> {
