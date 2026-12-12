@@ -52,8 +52,8 @@
 
 ## 7. The hosted implementation's key store
 
-- [ ] 7.1 `Keychain` takes a `Run`, and each `security` call runs as `Call::new("security", …)`, the key's bytes on `Call::with_input`. `store_for_host`, `forge_tokens`, `enroll` and the hosted opener take the `Run` that they hand to the store. The test passes: `devenv shell -- cargo test -p boomdrive-hosted --test key kept_in_the_keychain`
-- [ ] 7.2 `SystemdCreds` takes a `Run`, and each `systemd-creds` call runs as `Call::new("systemd-creds", …)`, the key's bytes on `Call::with_input`. The test passes: `devenv shell -- cargo test -p boomdrive-hosted --test key kept_by_systemd_creds`
+- [x] 7.1 `Keychain` takes a `Run`, and each `security` call runs as `Call::new("security", …)`, the key's bytes on `Call::with_input`. `store_for_host`, `forge_tokens`, `enroll` and the hosted opener take the `Run` that they hand to the store. The test passes: `devenv shell -- cargo test -p boomdrive-hosted --test key kept_in_the_keychain`
+- [x] 7.2 `SystemdCreds` takes a `Run`, and each `systemd-creds` call runs as `Call::new("systemd-creds", …)`, the key's bytes on `Call::with_input`. The test passes: `devenv shell -- cargo test -p boomdrive-hosted --test key kept_by_systemd_creds`
 
 ## 8. The commands with no runtime
 
