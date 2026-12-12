@@ -41,6 +41,7 @@
 - [x] 5.5 A preview waiting at sluice's bound is still answered as the previews spec gives. The test passes: `devenv shell -- cargo test -p boomdrive --test previews a_preview_waiting_at_sluices_bound`
 - [x] 5.6 `millpond::Cli` takes the runner's `Run`, and its tick runs as `Call::new("millpond", …)`. The unit test over `Scripted` passes: `devenv shell -- cargo test -p boomdrive --lib millpond::tests::a_tick_goes_through_the_child_call`
 - [x] 5.7 `hello::Cli` takes the runner's `Run`, and each tool's `--version` runs as `Call::new(<tool>, …)`. The unit test over `Scripted` passes: `devenv shell -- cargo test -p boomdrive --lib hello::tests::each_tools_version_goes_through_the_child_call`
+- [x] 5.8 The noting process of 5.4's test, `sluice::tests::a_process_that_notes_sigint`, gives `libc::signal` its handler cast first to a pointer, `interrupted as *const () as libc::sighandler_t`, so Rust 1.99.1's `function_casts_as_integer` holds no direct cast of a function item into an integer. boomdrive's lint passes: `sluice exec main -- moon run boomdrive:lint`
 
 ## 6. crew's implementation
 
