@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 22,
+  "branch": "bolt/the-set-names-its-versions",
+  "head": "e8fa2a219d69f75fa4da5e93328467f1981c479d",
+  "from": {
+    "agent": "change/the-set-tells-flume-host-its-version-and-each-tools",
+    "worktree": "change/the-set-tells-flume-host-its-version-and-each-tools",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-set-tells-flume-host-its-version-and-each-tools",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T03:27:28Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "492e6d5908b964fd4fb592f92947ed570a39ca14",
+    "on": "b0e59252bf35ae77f6a6916a4636a58cf8d8b09e",
+    "submissions": [
+      22
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5d686989031647252608ebc5454e2e43ebc7367f",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 94000,
+  "span": "00-b0114da31cc3e4803cac4763372ce780-19d9562344227a9d-01"
+}
