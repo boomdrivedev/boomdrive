@@ -247,15 +247,17 @@ let
     "git config --global user.name \"The boot\""
     "git config --global user.email boot@example.invalid"
     "git init --quiet --bare --initial-branch=main ~/boot/origin.git"
-    "git init --quiet --initial-branch=main ~/boot/repo"
-    "mkdir ~/boot/repo/.config"
+    "seed=\"$(mktemp -d)\""
+    "git init --quiet --initial-branch=main \"$seed\""
+    "mkdir \"$seed/.config\""
     "cp ${
       (pkgs.formats.toml { }).generate "flume.toml" { profiles.place = "git-worktree"; }
-    } ~/boot/repo/.config/flume.toml"
-    "git -C ~/boot/repo add .config/flume.toml"
-    "git -C ~/boot/repo commit --quiet -m \"the boot's repository\""
-    "git -C ~/boot/repo remote add origin ~/boot/origin.git"
-    "git -C ~/boot/repo push --quiet --set-upstream origin main"
+    } \"$seed/.config/flume.toml\""
+    "git -C \"$seed\" add .config/flume.toml"
+    "git -C \"$seed\" commit --quiet -m \"the boot's repository\""
+    "git -C \"$seed\" push --quiet ~/boot/origin.git main"
+    "rm -rf \"$seed\""
+    "git clone --quiet ~/boot/origin.git ~/boot/repo"
   ];
   making = lib.splitString "\n" (bare (repository.text or ""));
   makingLine = "box.succeed(\"su -l alice -c \" + shlex.quote(\"${bare (lib.getExe repository)}\"))";
@@ -618,7 +620,7 @@ in
           lib.all (line: lib.elem line making) (map bare makes)
           && lib.length (lib.filter (lib.hasPrefix "git ") making) == 8
         )
-        "the boot's making of its repository is not the identity under example.invalid, the bare ~/boot/origin.git as origin of ~/boot/repo on main, its upstream, and the binding of place = \"git-worktree\" alone: ${builtins.toJSON making}"
+        "the boot's making of its repository is not the identity under example.invalid, the bare ~/boot/origin.git holding main, its one commit the binding of place = \"git-worktree\" alone, and ~/boot/repo a clone of it: ${builtins.toJSON making}"
     ++ t.expect (lib.elem makingLine lines) "the script does not run the boot's making of its repository as alice: no line ${makingLine}"
     ++ t.expect (inOrder [
       lastAnswer
