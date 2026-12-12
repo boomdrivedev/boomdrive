@@ -14,9 +14,9 @@
 # drive-variables.nix gives Flume's agents boom's drive variable,
 # `BOOM_DRIVE`, where boom is on, with the set's switch or without
 # (flumes-agents-take-booms-drive-variable-where-boom-is-on), and
-# host-set.nix gives Flume's configuration the set's version and each
-# tool's version in `[host.set]` wherever Flume is on, with the set's
-# switch or without (the-set-gives-flume-its-versions-in-host-set). As the primary
+# set-versions.nix gives Flume's configuration the set's version and each
+# tool's version in `[set]` wherever Flume is on, with the set's switch or
+# without (flume-reads-the-sets-versions-from-its-managed-layers-set-table). As the primary
 # user, the set's user, with the set's switch or without, the activation
 # links millpond's host configuration where millpond is turned on, writes
 # herdr's configuration, which starts each pane's shell in login mode,
@@ -178,7 +178,7 @@ in
     (import ./headwater.nix { inherit packages; })
     ./collector.nix
     ./drive-variables.nix
-    (import ./host-set.nix { inherit packages; })
+    (import ./set-versions.nix { inherit packages; })
     claudeCode.module
     # The check caches, from the primary user's home and the caches' folder
     # under it; a primary user with no home fails evaluation by the

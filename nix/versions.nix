@@ -5,7 +5,7 @@
 # the one least-versions.nix names. A release's notes name them
 # (each-release-names-each-tools-least-version). It is one file because
 # two read it: flake.nix's lib.versions, for each system, and the modules'
-# host-set.nix, for the host's, which gives Flume each tool's version, so
+# set-versions.nix, for the host's, which gives Flume each tool's version, so
 # the two never differ, and a tool that joins the set joins both in one
 # change (design Decision 3 of the change
 # the-set-tells-flume-host-its-version-and-each-tools). The system's

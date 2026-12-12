@@ -52,12 +52,12 @@ let
       ++ given;
     };
 
-  # The set's versions in Flume's `host.set` on `system`, as
-  # host-set.nix gives them: `v` and the tree's workspace version, and each
-  # tool of lib.versions with a version
-  # (the-set-gives-flume-its-versions-in-host-set).
-  hostSetOf = system: {
-    version = "v" + (builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package.version;
+  # The set's versions in Flume's `set` on `system`, as set-versions.nix
+  # gives them: the tree's workspace version, and each tool of lib.versions
+  # with a version
+  # (flume-reads-the-sets-versions-from-its-managed-layers-set-table).
+  setVersionsOf = system: {
+    inherit ((builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package) version;
     tools = lib.filterAttrs (_: version: version != null) (
       builtins.mapAttrs (_: given: given.version) outputs.lib.versions.${system}
     );
@@ -66,7 +66,7 @@ let
   # Flume's, sluice's and timber's own modules alone, each from its own
   # flake, turned on with the set's packages of `system`, Flume's terminal
   # and window as the Boomdrive module gives them (apps.nix), the set's
-  # versions as host-set.nix gives them, Flume's source
+  # versions as set-versions.nix gives them, Flume's source
   # `headwater` as headwater.nix gives it with the set's switch, the set's
   # headwater plugin's kinds folder, sluice's caches as caches.nix gives
   # them with the set's switch, under alice's home, and on NixOS the user
@@ -102,10 +102,12 @@ let
           flume = {
             enable = true;
             package = set.flume;
-            settings.host = {
-              multiplexer = "herdr";
-              terminal_app = "ghostty";
-              set = hostSetOf system;
+            settings = {
+              host = {
+                multiplexer = "herdr";
+                terminal_app = "ghostty";
+              };
+              set = setVersionsOf system;
             };
             sources.headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
           };
@@ -145,7 +147,7 @@ in
   inherit
     darwinOf
     flake
-    hostSetOf
+    setVersionsOf
     inputs
     lib
     nixosOf
