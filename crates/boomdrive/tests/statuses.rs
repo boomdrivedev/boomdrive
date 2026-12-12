@@ -1159,7 +1159,8 @@ fn launched_in(repository: &str) -> (Bench, Fake) {
     (bench, plane)
 }
 
-/// The `status <place>` calls made of the fake Flume since last asked.
+/// The `status <place>` calls made of the fake Flume since last asked:
+/// none of a pass's, which carries each place's status from its listing.
 fn asked(bench: &Bench) -> Vec<Call> {
     bench
         .flume
@@ -1172,11 +1173,11 @@ fn asked(bench: &Bench) -> Vec<Call> {
 /// A place in a repository drained, and a landing in a repository not
 /// kept: a launch's place is followed to its end through its repository's
 /// clone, which the runner drains once the configuration drops it, its
-/// landing and its tidied record carried, and no keeper told.
+/// landing and its tidied record carried from the listing, no
+/// `flume status <place>` run, and no keeper told.
 #[test]
 fn a_place_in_a_repository_drained() {
     let (bench, mut plane) = launched_in(KIT);
-    let container = bench.container(KIT);
     bench.clones.drop_named(KIT);
     bench.flume.take_calls();
     let place = place_of("a");
@@ -1184,11 +1185,13 @@ fn a_place_in_a_repository_drained() {
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(lines, [] as [String; 0]);
     assert_eq!(plane.hellos()[1].draining, [KIT]);
-    assert_eq!(
-        asked(&bench),
-        [Call::StatusOf(Some(container.clone()), place.clone())]
-    );
+    assert_eq!(asked(&bench), [] as [Call; 0]);
     let landed: Value = serde_json::from_str(&carried(&bench, "a").text).unwrap();
+    assert_eq!(
+        landed["status"]["places"],
+        json!([bench.flume.entry(&place).expect("Flume lists it")]),
+        "the place's entry in the listing"
+    );
     assert_eq!(
         landed["status"]["places"][0]["phase"]["over"]["over"],
         json!({ "landed": { "commit": "c0ffee" } })
@@ -1197,13 +1200,15 @@ fn a_place_in_a_repository_drained() {
 
     bench.flume.tidy_pending(&place, 1793559694);
     bench.pass(&mut plane);
-    assert_eq!(
-        asked(&bench),
-        [Call::StatusOf(Some(container), place.clone())]
-    );
+    assert_eq!(asked(&bench), [] as [Call; 0]);
     let tidied = carried(&bench, "a");
     assert!(tidied.listed);
     let tidied: Value = serde_json::from_str(&tidied.text).unwrap();
+    assert_eq!(
+        tidied["status"]["places"],
+        json!([bench.flume.entry(&place).expect("Flume keeps its record")]),
+        "the record's entry in the listing"
+    );
     let entry = &tidied["status"]["places"][0];
     assert_eq!(entry["place"], format!("{place}@1793559694"));
     assert_eq!(
@@ -1225,8 +1230,9 @@ fn a_place_in_a_repository_drained() {
 }
 
 /// A place in a repository with no clone: once the runner has no clone of
-/// its repository, a launch's place is asked of Flume no more, and its
-/// last status stands.
+/// its repository, nothing new of a launch's place is carried from the
+/// listing, though its entry there changes, no `flume status <place>` is
+/// run, and its last status stands.
 #[test]
 fn a_place_in_a_repository_with_no_clone() {
     let (bench, mut plane) = launched_in("example/old-kit");
