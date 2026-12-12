@@ -1,9 +1,11 @@
-//! Flume's status of each place the runner launched, carried as Flume
-//! gave it and read again only when the place's entry in the pass's
-//! listing changes; a place the listing no longer holds keeping its last
-//! status; a landing told to the keeper once; no place but the runner's
-//! own acted on or carried; and each act said in one line, a quiet pass
-//! saying nothing (the-runners-report-holds-each-places-own-status).
+//! Flume's status of each place the runner launched, cut from the pass's
+//! one listing as Flume printed it and carried anew only when the place's
+//! entries there change; a place the listing no longer holds keeping its
+//! last status, asked of Flume no more; a landing told to the keeper once;
+//! no place but the runner's own acted on or carried; and each act said
+//! in one line, a quiet pass saying nothing
+//! (the-runners-pass-carries-each-places-status-from-its-one-listing,
+//! the-runners-report-holds-each-places-own-status).
 
 mod fakes;
 
@@ -82,64 +84,47 @@ fn stalled(answer: &str) -> String {
     printed(&value)
 }
 
-/// The status carried byte for byte, and a carried place read again only
-/// when its entry changes, over Flume 0.4.1's own answers:
-/// `status-answer.json` is `fix--tabs`'s status, whose entry `status.json`
-/// holds as it stands. The status carried is the place's own, the
-/// answer's `status.places` as Flume printed them, with no host part
-/// (the-runners-report-holds-each-places-own-status).
+/// The status byte for byte: a launched place's status is cut from the
+/// listing, over Flume 0.4.1's own answers: `status.json` is the listing,
+/// and `status-answer.json` is `fix--tabs`'s status, whose entry
+/// `status.json` holds as it stands. The status carried is the place's
+/// own, its entry as the listing printed it, with no host part, and is
+/// carried anew only when the entry changes; no `flume status <place>` is
+/// run
+/// (the-runners-pass-carries-each-places-status-from-its-one-listing,
+/// the-runners-report-holds-each-places-own-status).
 #[test]
 fn the_status_byte_for_byte() {
     let bench = Bench::new();
     let stub = Stub::new();
-    stub.answers("status-of", "status-answer.json", 0);
     let flume = Cli::new(stub.program());
     let mut plane = Fake::holding(vec![Want::Offer(offer("scratch/4", "tabs"))]);
     let before = At::now();
     bench.pass_over(&flume, &mut plane);
     let status = carried(&bench, "scratch/4");
-    let printed = fixture("status-answer.json");
-    assert_eq!(status.text, own_status(&printed));
+    assert_eq!(status.text, own_status(&fixture("status-answer.json")));
     assert!(!status.text.contains(r#""host""#), "no host part");
     assert_eq!(status.text.lines().count(), 1, "on one line");
     assert!(status.at >= before && status.listed);
-    assert_eq!(statuses_of(&stub), 1);
-    let call = stub
-        .calls()
-        .into_iter()
-        .find(|call| call.len() > 2 && call[1] == "status");
-    let container = bench.container(KEPT);
-    let tabs = bench.report().launches[&Id::new("scratch/4")]
-        .answer
-        .place_dir
-        .clone()
-        .unwrap();
-    assert_eq!(
-        call.unwrap(),
-        [
-            "--json",
-            "status",
-            "--repository",
-            container.to_str().unwrap(),
-            &tabs
-        ]
-    );
+    assert_eq!(statuses_of(&stub), 0);
 
     let (_, lines) = bench.pass_over(&flume, &mut plane);
-    assert_eq!(statuses_of(&stub), 1, "the entry has not changed");
-    assert_eq!(carried(&bench, "scratch/4"), status);
+    assert_eq!(statuses_of(&stub), 0);
+    assert_eq!(
+        carried(&bench, "scratch/4"),
+        status,
+        "the entry has not changed"
+    );
     assert_eq!(lines, [] as [String; 0]);
 
     stub.answers_text("status", &stalled("status.json"), 0);
-    let changed = stalled("status-answer.json");
-    stub.answers_text("status-of", &changed, 0);
     let before = At::now();
     bench.pass_over(&flume, &mut plane);
-    assert_eq!(statuses_of(&stub), 2);
+    assert_eq!(statuses_of(&stub), 0);
     let status = carried(&bench, "scratch/4");
-    assert_eq!(status.text, own_status(&changed));
+    assert_eq!(status.text, own_status(&stalled("status-answer.json")));
     assert!(!status.text.contains(r#""host""#), "no host part");
-    assert!(status.at >= before);
+    assert!(status.at >= before && status.listed);
 }
 
 /// A launch read through the runner alone: an offer that names no
@@ -346,8 +331,8 @@ fn a_pass_that_answers_a_command_reads_the_listing_once() {
 /// tidied between two passes, its record held for the runner alone, is
 /// carried as `<location>@<at>`, tidied and landed, reported, and, once
 /// the control plane's answer names its status taken, its landing
-/// confirmed once as the runner, after its status is read and with no
-/// inbox; and at the pass after, Flume refusing the place's status, that
+/// confirmed once as the runner, with no read of the place and no inbox;
+/// and at the pass after, the listing holding the record no more, that
 /// status stands, not listed, and nothing is confirmed.
 #[test]
 fn a_landing_held_for_the_runner() {
@@ -373,10 +358,6 @@ fn a_landing_held_for_the_runner() {
         json!(["boomdrive"])
     );
     assert!(status.listed);
-    let read = calls
-        .iter()
-        .position(|call| matches!(call, Call::StatusOf(..)))
-        .expect("the place's status read");
     let confirms: Vec<_> = calls
         .iter()
         .enumerate()
@@ -387,12 +368,11 @@ fn a_landing_held_for_the_runner() {
         confirms[0].1,
         &Call::Confirm("boomdrive".into(), vec![LANDING.into()])
     );
-    assert!(read < confirms[0].0, "confirmed after its status is read");
     assert!(
         calls
             .iter()
-            .all(|call| matches!(call, Call::Status | Call::StatusOf(..) | Call::Confirm(..))),
-        "no inbox: {calls:?}"
+            .all(|call| matches!(call, Call::Status | Call::Confirm(..))),
+        "no read of the place and no inbox: {calls:?}"
     );
     assert_eq!(lines, [] as [String; 0]);
     let sent = plane.reports().last().expect("the report sent");
@@ -401,7 +381,7 @@ fn a_landing_held_for_the_runner() {
     let (_, lines) = bench.pass(&mut plane);
     let after = carried(&bench, "a");
     assert_eq!((&after.text, after.at), (&status.text, status.at));
-    assert!(!after.listed, "Flume refuses the place's status");
+    assert!(!after.listed, "the listing holds the record no more");
     assert_eq!(confirmed(&bench), [] as [Vec<String>; 0]);
     assert_eq!(lines, [] as [String; 0]);
 }
