@@ -246,14 +246,16 @@ Boom. No one writes a rule or a decision as a file.
 Every tool runs through the shell, one command at a time:
 `devenv shell -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers each
-branch requires. No test, and no cargo, nix or site build, runs in any
-gate (the user, 2026-12-03): every branch requires `check-static` alone,
-for the projects a candidate affects, and `check-fast` is for agents and
-people to run by hand.
+branch requires. Every branch requires `check-static` alone, for the
+projects a candidate affects (the user, 2026-12-03), and `check-fast` is
+for agents and people to run by hand. No test, and no nix or site build,
+runs in any gate but `boomdrive:count`, the count of a crew part's passes
+on a paused clock, `crates/boomdrive/tests/parts.rs`, which each landing
+runs (`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium) | main, `bolt/*` |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
 | `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
