@@ -25,6 +25,11 @@ impl Home {
         }
     }
 
+    /// The child call of a command with no runtime, on the scratch home.
+    fn run(&self) -> weir_resident::children::Direct {
+        weir_resident::children::Direct::new(self.dir.path()).expect("the child call")
+    }
+
     fn env(&self) -> Env {
         Env {
             home: self.dir.path().to_path_buf(),
@@ -512,7 +517,14 @@ fn launchctl(home: &Home, print_exit: i32) -> (PathBuf, PathBuf) {
 fn no_agent_loaded() {
     let home = Home::new();
     let (program, calls) = launchctl(&home, 1);
-    let service = setup::load_agent(home.dir.path(), &home.managed(), &program, true).unwrap();
+    let service = setup::load_agent(
+        home.dir.path(),
+        &home.managed(),
+        &program,
+        true,
+        &home.run(),
+    )
+    .unwrap();
     assert_eq!(service["outcome"], "loaded");
     let calls = std::fs::read_to_string(calls).unwrap();
     assert!(calls.contains("bootstrap gui/"), "{calls}");
@@ -532,7 +544,14 @@ fn the_agent_running() {
     home.write(&plist, &setup::agent(home.dir.path(), &home.managed()));
     let (program, calls) = launchctl(&home, 0);
 
-    let service = setup::load_agent(home.dir.path(), &home.managed(), &program, true).unwrap();
+    let service = setup::load_agent(
+        home.dir.path(),
+        &home.managed(),
+        &program,
+        true,
+        &home.run(),
+    )
+    .unwrap();
     assert_eq!(service["outcome"], "restarted");
     let said = std::fs::read_to_string(&calls).unwrap();
     assert!(
@@ -542,7 +561,14 @@ fn the_agent_running() {
     assert!(!said.contains("bootstrap"), "{said}");
 
     std::fs::remove_file(&calls).unwrap();
-    let service = setup::load_agent(home.dir.path(), &home.managed(), &program, false).unwrap();
+    let service = setup::load_agent(
+        home.dir.path(),
+        &home.managed(),
+        &program,
+        false,
+        &home.run(),
+    )
+    .unwrap();
     assert_eq!(service["outcome"], "running");
     assert!(!std::fs::read_to_string(&calls)
         .unwrap()

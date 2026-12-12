@@ -6,6 +6,34 @@
 # `fetchgit { url; rev; sha256 = lib.fakeHash; }` and reading the hash nix
 # got.
 {
+  "livestore-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
+  "livestore-core-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
+  "livestore-macros-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
+  "livestore-schema-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
+  "livestore-sqlite-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
+  "livestore-sync-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
+  "livestore-sync-cf-0.0.0" = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
+  };
   "weir-attach-0.0.0" = {
     rev = "e11092127c0bb0e299916b708240f92cf3fd63b6";
     hash = "sha256-oWMnkdpI5CYhfYZu23YqI3hrVp5nih0GFdfjEkRMusk=";
@@ -31,6 +59,10 @@
     hash = "sha256-oWMnkdpI5CYhfYZu23YqI3hrVp5nih0GFdfjEkRMusk=";
   };
   "weir-policy-0.0.0" = {
+    rev = "e11092127c0bb0e299916b708240f92cf3fd63b6";
+    hash = "sha256-oWMnkdpI5CYhfYZu23YqI3hrVp5nih0GFdfjEkRMusk=";
+  };
+  "weir-resident-0.0.0" = {
     rev = "e11092127c0bb0e299916b708240f92cf3fd63b6";
     hash = "sha256-oWMnkdpI5CYhfYZu23YqI3hrVp5nih0GFdfjEkRMusk=";
   };

@@ -12,25 +12,23 @@
 //! patience, and carries of a preview no output of its command
 //! (sluice-starts-a-preview-only-at-the-clouds-asking).
 
+use crate::children::OnEdge;
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::ffi::OsStr;
 use std::fmt;
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::process::{Command, Output, Stdio};
+use std::sync::Arc;
+use std::time::Duration;
+use weir_resident::children::{Call, Run};
 
 /// How long the runner awaits sluice's ask of a preview before it
 /// interrupts it, which ends sluice's wait at the host's bound and
 /// nothing else, so no launch and no other drive's work waits on that
 /// bound behind it (no-drive-delays-another-drives-work).
 pub const PREVIEW_PATIENCE: Duration = Duration::from_secs(20);
-
-/// How often an ask is looked at while the runner awaits it.
-const LOOK_INTERVAL: Duration = Duration::from_millis(25);
 
 /// The states after which a submission's entry no longer changes.
 pub const FINAL: [&str; 4] = ["landed", "failed", "conflict", "withdrawn"];
@@ -101,21 +99,39 @@ pub trait Sluice: Sync {
 }
 
 /// sluice's command line, by the program at `program`: `sluice` on the
-/// host's `PATH` in the binary, a stub in a test.
-#[derive(Clone, Debug)]
+/// host's `PATH` in the binary, a stub in a test. Each command runs
+/// through the runner's child call, `run`, and the ask of a preview
+/// through the runner's children on its edge, `edge`, which the runner
+/// interrupts at its patience
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Cli {
     program: PathBuf,
     /// How long a preview's ask is awaited before it is interrupted.
     patience: Duration,
+    run: Arc<dyn Run>,
+    edge: OnEdge,
+}
+
+impl fmt::Debug for Cli {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Cli")
+            .field("program", &self.program)
+            .field("patience", &self.patience)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Cli {
-    /// sluice by the program at `program`, a preview's ask awaited for
-    /// [`PREVIEW_PATIENCE`].
-    pub fn new(program: impl Into<PathBuf>) -> Cli {
+    /// sluice by the program at `program`, each command run through `run`,
+    /// a preview's ask started through the children on `edge` and awaited
+    /// for [`PREVIEW_PATIENCE`].
+    pub fn new(program: impl Into<PathBuf>, run: Arc<dyn Run>, edge: OnEdge) -> Cli {
         Cli {
             program: program.into(),
             patience: PREVIEW_PATIENCE,
+            run,
+            edge,
         }
     }
 
@@ -125,66 +141,82 @@ impl Cli {
         Cli { patience, ..self }
     }
 
-    /// sluice's output from `args`, run in `dir`, awaited for the
-    /// patience, then sent SIGINT and awaited, and whether it was. Its
-    /// standard output and error are read on threads of their own while
-    /// it runs, so neither pipe fills.
+    /// sluice's output from `args`, run in `dir` through the runner's
+    /// children on its edge, awaited for the patience, then, where it has
+    /// given no exit, sent SIGINT, its leader alone, and awaited whole,
+    /// and whether it was. Its output and its errors are written to two
+    /// unnamed temporary files, read once its group has ended, so a
+    /// process that leaves the group and keeps a copy of either holds a
+    /// file, never the ask.
     fn run_patiently(&self, dir: &Path, args: &[&str]) -> Result<(Output, bool), Unrun> {
-        let mut child = Command::new(&self.program)
+        let unmade = |error: std::io::Error| Unrun(format!("sluice could not run: {error}"));
+        let (mut out, mut err) = (
+            tempfile::tempfile().map_err(unmade)?,
+            tempfile::tempfile().map_err(unmade)?,
+        );
+        let mut command = Command::new(&self.program);
+        command
             .args(args)
             .current_dir(dir)
             .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| Unrun(format!("sluice could not run: {error}")))?;
-        let stdout = drain(child.stdout.take());
-        let stderr = drain(child.stderr.take());
-        let (status, interrupted) = self.await_patiently(&mut child)?;
+            .stdout(Stdio::from(out.try_clone().map_err(unmade)?))
+            .stderr(Stdio::from(err.try_clone().map_err(unmade)?));
+        let mut child = self
+            .edge
+            .start(Call::new("sluice", command))
+            .map_err(unmade)?;
+        let patience = self.patience;
+        let unawaited =
+            |error: std::io::Error| Unrun(format!("sluice could not be awaited: {error}"));
+        let (exit, interrupted) = self
+            .edge
+            .block_on(async {
+                match tokio::time::timeout(patience, child.wait()).await {
+                    Ok(exit) => Ok((exit?, false)),
+                    Err(_) => {
+                        if let Ok(pid) = libc::pid_t::try_from(child.pid()) {
+                            // SAFETY: `kill` reads only its two integer
+                            // arguments, and `pid` is the leader of our own
+                            // child, which has given no exit, so its owner
+                            // has not reaped it and its pid is not reused.
+                            unsafe { libc::kill(pid, libc::SIGINT) };
+                        }
+                        Ok((child.wait().await?, true))
+                    }
+                }
+            })
+            .map_err(unawaited)?;
+        let (stdout, _) = weir_bounded::taken(&mut out, u64::MAX).map_err(unawaited)?;
+        let (stderr, _) = weir_bounded::taken(&mut err, u64::MAX).map_err(unawaited)?;
         let output = Output {
-            status,
-            stdout: stdout.join().unwrap_or_default(),
-            stderr: stderr.join().unwrap_or_default(),
+            status: exit.status,
+            stdout,
+            stderr,
         };
         Ok((output, interrupted))
     }
 
-    /// `child`'s exit, awaited for the patience, then, sent SIGINT, awaited
-    /// whole, and whether it was interrupted.
-    fn await_patiently(&self, child: &mut Child) -> Result<(ExitStatus, bool), Unrun> {
-        let deadline = Instant::now() + self.patience;
-        let unawaited =
-            |error: std::io::Error| Unrun(format!("sluice could not be awaited: {error}"));
-        loop {
-            if let Some(status) = child.try_wait().map_err(unawaited)? {
-                return Ok((status, false));
-            }
-            if Instant::now() >= deadline {
-                break;
-            }
-            thread::sleep(LOOK_INTERVAL);
-        }
-        if let Ok(pid) = libc::pid_t::try_from(child.id()) {
-            // SAFETY: `kill` reads only its two integer arguments, and
-            // `pid` is our own child's, not yet awaited, so not reused.
-            unsafe { libc::kill(pid, libc::SIGINT) };
-        }
-        let status = child.wait().map_err(unawaited)?;
-        Ok((status, true))
-    }
-
-    /// sluice's output from `args`, run in `dir`.
+    /// sluice's output from `args`, run in `dir` through the runner's
+    /// child call, its standard input closed.
     fn run<I, S>(&self, dir: &Path, args: I) -> Result<Output, Unrun>
     where
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        Command::new(&self.program)
-            .args(args)
-            .current_dir(dir)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|error| Unrun(format!("sluice could not run: {error}")))
+        let mut command = Command::new(&self.program);
+        command.args(args).current_dir(dir);
+        let ended = self
+            .run
+            .output(Call::new("sluice", command))
+            .map_err(|error| Unrun(format!("sluice could not run: {error}")))?;
+        let status = ended
+            .status
+            .ok_or_else(|| Unrun("sluice could not run: it gave no exit".to_string()))?;
+        Ok(Output {
+            status,
+            stdout: ended.stdout,
+            stderr: ended.stderr,
+        })
     }
 }
 
@@ -210,17 +242,6 @@ impl Sluice for Cli {
     fn release(&self, container_dir: &Path, name: &str) -> Result<Reply, Unrun> {
         read(&self.run(container_dir, ["release", name, "--json"])?)
     }
-}
-
-/// A thread reading `pipe` to its end, giving what it read.
-fn drain(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<Vec<u8>> {
-    thread::spawn(move || {
-        let mut read = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut read);
-        }
-        read
-    })
 }
 
 /// Whether sluice printed a JSON document on standard output.
@@ -500,6 +521,202 @@ impl<'de> Deserialize<'de> for Members<'de> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::fd::IntoRawFd;
+    use std::sync::atomic::{AtomicI32, Ordering};
+    use std::sync::Mutex;
+    use weir_resident::children::Ended;
+    use weir_resident::kit::{self, Answer, Scripted, Setup};
+
+    /// A child call that keeps each call's folder, then answers it as
+    /// `scripted` does, starting no process.
+    #[derive(Default)]
+    struct Folders {
+        scripted: Scripted,
+        kept: Mutex<Vec<Option<PathBuf>>>,
+    }
+
+    impl Run for Folders {
+        fn output(&self, call: Call) -> std::io::Result<Ended> {
+            self.kept
+                .lock()
+                .unwrap()
+                .push(call.command().get_current_dir().map(Path::to_path_buf));
+            self.scripted.output(call)
+        }
+    }
+
+    /// sluice's commands go through the child call: each of `entry`,
+    /// `previews` and `release` runs as the child `sluice` in the clone's
+    /// folder, with no input, its answer read from what the child call
+    /// gives.
+    #[test]
+    fn sluices_commands_go_through_the_child_call() {
+        kit::run(Setup::default(), |kit| async move {
+            let folders = Arc::new(Folders::default());
+            let scripted = folders.scripted.clone();
+            scripted.script(
+                "/bin/sluice",
+                &["status", "412", "--branch", "main", "--json"],
+                Answer::code(0).stdout(r#"{"id":412}"#),
+            );
+            scripted.script(
+                "/bin/sluice",
+                &["previews", "--json"],
+                Answer::code(0).stdout("[]"),
+            );
+            scripted.script(
+                "/bin/sluice",
+                &["release", "preview/x", "--json"],
+                Answer::code(1).stdout(r#"{"error":{"message":"no preview/x"}}"#),
+            );
+            let edge = OnEdge::new(kit.children().await, tokio::runtime::Handle::current());
+            let cli = Cli::new("/bin/sluice", folders.clone(), edge);
+            let clone = Path::new("/d/repositories/example/crew");
+            assert_eq!(
+                cli.entry(clone, "412", "main"),
+                Ok(Reply::Given(r#"{"id":412}"#.into()))
+            );
+            assert_eq!(cli.previews(clone), Ok(Reply::Given("[]".into())));
+            assert_eq!(
+                cli.release(clone, "preview/x"),
+                Ok(Reply::Refused("no preview/x".into()))
+            );
+            let calls = scripted.calls();
+            assert_eq!(calls.len(), 3);
+            for call in &calls {
+                assert_eq!(call.what, "sluice");
+                assert_eq!(call.program, "/bin/sluice");
+                assert_eq!(call.input, None);
+            }
+            assert_eq!(
+                *folders.kept.lock().unwrap(),
+                vec![Some(clone.to_path_buf()); 3]
+            );
+        });
+    }
+
+    /// The variable that has this test binary, run as a stand-in's own
+    /// process, note each `SIGINT` in the file it names.
+    const NOTE: &str = "BOOMDRIVE_TEST_NOTE_SIGINT";
+
+    /// The open file the noting process notes each `SIGINT` in.
+    static NOTED: AtomicI32 = AtomicI32::new(-1);
+
+    extern "C" fn interrupted(_: libc::c_int) {
+        let fd = NOTED.load(Ordering::SeqCst);
+        // SAFETY: write(2) is async-signal-safe, and `fd` stays open for
+        // the process's life.
+        unsafe { libc::write(fd, b"interrupted".as_ptr().cast(), 11) };
+    }
+
+    /// The process a stand-in ask starts of its own, run as this test
+    /// binary: it opens the file [`NOTE`] names, notes each `SIGINT` in it
+    /// as the signal comes, says it listens once its handler is in place,
+    /// and never ends. It runs only where a test starts it so.
+    #[test]
+    #[ignore]
+    fn a_process_that_notes_sigint() {
+        let Some(note) = std::env::var_os(NOTE) else {
+            return;
+        };
+        let note = PathBuf::from(note);
+        let file = std::fs::File::create(&note).unwrap();
+        NOTED.store(file.into_raw_fd(), Ordering::SeqCst);
+        // SAFETY: the handler only writes to an open file, which is
+        // async-signal-safe.
+        unsafe { libc::signal(libc::SIGINT, interrupted as *const () as libc::sighandler_t) };
+        std::fs::write(note.with_extension("listening"), "").unwrap();
+        loop {
+            std::thread::sleep(Duration::from_secs(1));
+        }
+    }
+
+    /// An ask held past the patience: a stand-in ask that starts a process
+    /// of its own and holds is awaited under a patience of 300 ms that the
+    /// test gives; at the patience only the stand-in is sent `SIGINT`, and
+    /// once it exits, the process it started is ended and the ask's record
+    /// is gone. The test moves the paused clock, which stands still while
+    /// the ask runs.
+    #[test]
+    fn an_ask_held_past_the_patience_is_interrupted_and_its_group_ended() {
+        kit::run(Setup::default(), |kit| async move {
+            let state = kit.state().to_path_buf();
+            let (note, pid) = (state.join("note"), state.join("pid"));
+            let exe = std::env::current_exe().unwrap();
+            let program = state.join("sluice");
+            std::fs::write(
+                &program,
+                format!(
+                    "#!/bin/sh\n\
+                     trap 'touch \"{dir}/asked-interrupted\"; exit 130' INT\n\
+                     {NOTE}='{note}' '{exe}' --exact \
+                     sluice::tests::a_process_that_notes_sigint --ignored \
+                     --test-threads=1 >/dev/null 2>&1 &\n\
+                     echo $! > '{pid}'\n\
+                     while [ ! -e '{listening}' ]; do sleep 0.01; done\n\
+                     touch '{dir}/holding'\n\
+                     while :; do sleep 0.01; done\n",
+                    dir = state.display(),
+                    note = note.display(),
+                    exe = exe.display(),
+                    pid = pid.display(),
+                    listening = note.with_extension("listening").display(),
+                ),
+            )
+            .unwrap();
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+            let children = kit.children().await;
+            let folder = children.folder().to_path_buf();
+            let edge = OnEdge::new(children, tokio::runtime::Handle::current());
+            let cli = Cli::new(&program, Arc::new(Scripted::default()), edge)
+                .patient(Duration::from_millis(300));
+            let (tasks, dir) = (kit.tasks().clone(), state.clone());
+            let asking =
+                tokio::spawn(
+                    async move { tasks.core(move || cli.preview(&dir, "main", "R1")).await },
+                );
+            let holding = state.join("holding");
+            while !holding.exists() {
+                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(10)))
+                    .await
+                    .unwrap();
+            }
+            while !asking.is_finished() {
+                tokio::time::advance(Duration::from_millis(100)).await;
+                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(10)))
+                    .await
+                    .unwrap();
+            }
+            assert_eq!(asking.await.unwrap(), Ok(Asked::Waiting));
+            assert!(
+                state.join("asked-interrupted").exists(),
+                "the ask was not interrupted"
+            );
+            assert_eq!(
+                std::fs::read_to_string(&note).unwrap(),
+                "",
+                "the ask's own process was sent SIGINT"
+            );
+            let pid: libc::pid_t = std::fs::read_to_string(&pid)
+                .unwrap()
+                .trim()
+                .parse()
+                .unwrap();
+            loop {
+                // SAFETY: kill(2) with signal 0 takes plain integers and
+                // sends nothing.
+                if unsafe { libc::kill(pid, 0) } != 0 {
+                    break;
+                }
+                tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(10)))
+                    .await
+                    .unwrap();
+            }
+            let records: Vec<_> = std::fs::read_dir(&folder).unwrap().collect();
+            assert!(records.is_empty(), "{records:?}");
+        });
+    }
 
     #[test]
     fn the_fields_carried_and_no_others() {

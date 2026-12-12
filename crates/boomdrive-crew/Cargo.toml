@@ -20,9 +20,16 @@ weir-capture.workspace = true
 # group of its own, by weir's crate, which weir-branch's fetch and push
 # take too (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 weir-bounded.workspace = true
+# The child call, through which crew's command and a state repository's
+# listing run, the runner's, which ends each at the runner's halt
+# (the-runners-processes-go-through-weir-residents-child-call).
+weir-resident.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
 # Whether a process a run of crew's command started is gone, in its
 # tests (a-leaked-child-fails-its-test).
 libc.workspace = true
+# The runner's children and its halting call, as the tests stand them in,
+# on a runtime of the tests' own.
+tokio.workspace = true

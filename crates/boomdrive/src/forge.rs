@@ -33,11 +33,12 @@ use std::fmt;
 use std::io::Read;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
 use time::format_description::well_known::Rfc3339;
 use time::OffsetDateTime;
 use ureq::tls::{RootCerts, TlsConfig};
+use weir_resident::children::Run;
 
 /// GitHub's API, which [`Forge::new`] calls.
 pub const API: &str = "https://api.github.com";
@@ -203,9 +204,10 @@ impl Forge {
     /// asking the control plane's forge tokens for each repository of the
     /// accounts that name a plane that holds the App, or the words saying
     /// why they could not be opened, and minting every other from the
-    /// App's key `[forge]` names, calling GitHub's API.
-    pub fn of(config: &Config, file: &Path) -> Result<Forge, String> {
-        match planes::forge_tokens(config, file) {
+    /// App's key `[forge]` names, calling GitHub's API. Each process the
+    /// control plane's forge tokens start runs through `run`.
+    pub fn of(config: &Config, file: &Path, run: &Arc<dyn Run>) -> Result<Forge, String> {
+        match planes::forge_tokens(config, file, run) {
             Some((tokens, repositories)) => Ok(Forge::asking_for(tokens?, repositories)),
             None => Ok(Forge::new()),
         }
@@ -216,10 +218,10 @@ impl Forge {
     /// opened, one whose every ask is refused with the open's words, so
     /// each fetch goes with no credential and a failed one's line names
     /// them.
-    pub fn for_runner(config: &Config, file: &Path) -> Forge {
-        Forge::of(config, file).unwrap_or_else(|words| {
+    pub fn for_runner(config: &Config, file: &Path, run: &Arc<dyn Run>) -> Forge {
+        Forge::of(config, file, run).unwrap_or_else(|words| {
             let mut forge = Forge::new();
-            forge.asks = planes::forge_tokens(config, file).map(|(_, repositories)| Asks {
+            forge.asks = planes::forge_tokens(config, file, run).map(|(_, repositories)| Asks {
                 tokens: Box::new(Unopened(words)),
                 repositories: Some(repositories),
             });

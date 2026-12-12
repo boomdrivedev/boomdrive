@@ -1214,11 +1214,16 @@ mod workspaces {
         }
 
         /// One pass over `config`, stopped from its start where `stop`.
-        /// It keeps no repository, so it runs no git.
+        /// It keeps no repository, so it runs no git: its git's child call
+        /// is the kit's scripted one, which starts no process.
         fn pass(&self, config: &Config, stop: bool) -> (Outcome, Vec<String>) {
             let mut lines = Vec::new();
+            let git = Git::new(
+                std::sync::Arc::new(weir_resident::kit::Scripted::default()),
+                Vec::new(),
+            );
             let outcome = pass(
-                &Git::default(),
+                &git,
                 &Forge::new(),
                 &self.path().join(".local/share/boomdrive"),
                 config,
@@ -1813,8 +1818,12 @@ mod landings {
         let data = home.path().join(".local/share/boomdrive");
         let mut lines = Vec::new();
 
+        let git = Git::new(
+            std::sync::Arc::new(weir_resident::kit::Scripted::default()),
+            Vec::new(),
+        );
         let outcome = keep_one(
-            &Git::default(),
+            &git,
             &Forge::new(),
             &data,
             &config,

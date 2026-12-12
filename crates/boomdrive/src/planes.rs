@@ -9,11 +9,13 @@
 //! gives the forge tokens of its accounts' repositories through
 //! [`forge_tokens`].
 
+use crate::children::Calls;
 use crate::config::{Address, Config, ControlPlaneTable};
 use boomdrive_control::{ForgeTokens, Part, Wake};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
-use weir_bounded::Halt;
+use weir_resident::children::Run;
 
 /// Where an implementation says what it did and could not do, one line
 /// each.
@@ -33,9 +35,12 @@ pub type WakeFor<'a> = &'a dyn Fn(&str) -> Wake;
 /// `poll_interval`, as its parts: at least one, each label once, in its
 /// table's order, each handed the say and the wake made for its label, so
 /// each part runs on its own (no-drive-delays-another-drives-work), and
-/// given `halt`, the runner's, at which each call to a remote it makes for
-/// the runner ends, where it makes any
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
+/// given `calls`, the runner's child calls: the plain call, through which
+/// each process it starts runs, the halting call, through which each call
+/// to a remote it makes for the runner runs and ends at the runner's halt,
+/// and the halt, where it makes any
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
+/// the-runners-processes-go-through-weir-residents-child-call).
 pub type Opener = fn(
     table: &toml::Table,
     file: &Path,
@@ -43,18 +48,20 @@ pub type Opener = fn(
     poll_interval: Duration,
     say_for: SayFor<'_>,
     wake_for: WakeFor<'_>,
-    halt: &Halt,
+    calls: &Calls,
 ) -> Result<Vec<Part>, String>;
 
 /// Enrolls the partition `label` of an implementation's own table, of the
 /// configuration file `file`, with the one-time token `token` gives, or
-/// words saying why it could not be read. The implementation asks for the
-/// token only once it has found what it refuses before it.
+/// words saying why it could not be read, each process it starts run
+/// through `run`. The implementation asks for the token only once it has
+/// found what it refuses before it.
 pub type Enroller = fn(
     table: &toml::Table,
     file: &Path,
     label: &str,
     token: Token<'_>,
+    run: Arc<dyn Run>,
 ) -> Result<Enrolled, Refusal>;
 
 /// What gives an enrollment's one-time token when it is asked for, or
@@ -63,9 +70,10 @@ pub type Token<'a> = Box<dyn FnOnce() -> Result<String, String> + 'a>;
 
 /// Opens the forge tokens of an implementation whose control plane holds
 /// the Boomdrive App, from its own table, `[control_plane.<type>]`, of the
-/// configuration file `file`, reading that table alone.
+/// configuration file `file`, reading that table alone, each process its
+/// tokens start run through `run`.
 pub type TokensOpener =
-    fn(table: &toml::Table, file: &Path) -> Result<Box<dyn ForgeTokens>, String>;
+    fn(table: &toml::Table, file: &Path, run: Arc<dyn Run>) -> Result<Box<dyn ForgeTokens>, String>;
 
 /// Reads an implementation's own table, `[control_plane.<type>]`, of the
 /// configuration file `file`, opening nothing and asking nothing of the
@@ -143,13 +151,16 @@ pub struct SetUp {
     /// before any program runs; refused as the host's to fix.
     pub settle: fn(asked: &Asked, held: &Held, repositories: &[String]) -> Result<Settled, Refusal>,
     /// The programs it runs, each found by `find` on setup's `PATH`, and
-    /// what it reads of the host before it writes anything.
-    pub prepare: fn(find: Find<'_>) -> Result<Prepared, Refusal>,
-    /// The drive set up, a tool's refusal carried with its words.
+    /// what it reads of the host before it writes anything, each program
+    /// run through `run`.
+    pub prepare: fn(find: Find<'_>, run: &dyn Run) -> Result<Prepared, Refusal>,
+    /// The drive set up, each program run through `run`, a tool's refusal
+    /// carried with its words.
     pub set_up: fn(
         prepared: &Prepared,
         settled: &Settled,
         drive: &Drive<'_>,
+        run: &dyn Run,
     ) -> Result<DriveSetUp, Refusal>,
 }
 
@@ -295,8 +306,9 @@ pub struct Refusal {
 /// crew's implementation, a part for each partition, which never wakes
 /// the runner: crew's control plane pushes nothing, its records are read
 /// at each pull, and nothing of it waits on `poll_interval`. It is given
-/// the runner's halt, at which its listing and every read and write of a
-/// state repository end
+/// the runner's halt, at which every read and write of a state repository
+/// by weir-branch ends, and the runner's halting call, through which its
+/// listing and crew's command run and end at the halt
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 fn crew(
     table: &toml::Table,
@@ -305,17 +317,21 @@ fn crew(
     _poll_interval: Duration,
     say_for: SayFor<'_>,
     _wake_for: WakeFor<'_>,
-    halt: &Halt,
+    calls: &Calls,
 ) -> Result<Vec<Part>, String> {
-    boomdrive_crew::open(table, file, data_dir, say_for, halt)
+    boomdrive_crew::open(table, file, data_dir, say_for, &calls.halt, &calls.halting)
 }
 
 /// The hosted control plane's forge tokens, opened from its table, which
 /// ask it for each token under the key of a partition served the
-/// repository
+/// repository, the key read from the host's store through `run`
 /// (a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account).
-fn hosted_tokens(table: &toml::Table, file: &Path) -> Result<Box<dyn ForgeTokens>, String> {
-    boomdrive_hosted::forge_tokens(table, file)
+fn hosted_tokens(
+    table: &toml::Table,
+    file: &Path,
+    run: Arc<dyn Run>,
+) -> Result<Box<dyn ForgeTokens>, String> {
+    boomdrive_hosted::forge_tokens(table, file, run)
 }
 
 /// crew's reading of its table.
@@ -347,8 +363,8 @@ fn crew_settle(asked: &Asked, held: &Held, repositories: &[String]) -> Result<Se
 }
 
 /// crew's finding of `hostname`, `gh` and `crew`, and of this host's name.
-fn crew_prepare(find: Find<'_>) -> Result<Prepared, Refusal> {
-    boomdrive_crew::setup::prepare(find)
+fn crew_prepare(find: Find<'_>, run: &dyn Run) -> Result<Prepared, Refusal> {
+    boomdrive_crew::setup::prepare(find, run)
         .map(|prepared| Prepared(PreparedBy::Crew(prepared)))
         .map_err(crew_refusal)
 }
@@ -359,6 +375,7 @@ fn crew_set_up(
     prepared: &Prepared,
     settled: &Settled,
     drive: &Drive<'_>,
+    run: &dyn Run,
 ) -> Result<DriveSetUp, Refusal> {
     let PreparedBy::Crew(prepared) = &prepared.0;
     let SettledBy::Crew(settled) = &settled.0;
@@ -379,6 +396,7 @@ fn crew_set_up(
         drive.folder,
         &kept,
         drive.table,
+        run,
     )
     .map(|done| DriveSetUp {
         table: done.table,
@@ -405,8 +423,9 @@ fn hosted_read(table: &toml::Table, file: &Path) -> Result<(), String> {
 /// The hosted control plane's implementation, a part for each partition,
 /// whose connections' backoff stops at `poll_interval`
 /// (an-unreachable-control-plane-is-tried-again-on-a-bounded-backoff), and
-/// which keeps nothing under the data directory. It makes no git call, so
-/// the runner's halt is not given it.
+/// which keeps nothing under the data directory. It makes no call to a
+/// remote by a process, so the runner's halting call is not given it: its
+/// key store runs through the runner's plain call.
 fn hosted(
     table: &toml::Table,
     file: &Path,
@@ -414,9 +433,16 @@ fn hosted(
     poll_interval: Duration,
     say_for: SayFor<'_>,
     wake_for: WakeFor<'_>,
-    _halt: &Halt,
+    calls: &Calls,
 ) -> Result<Vec<Part>, String> {
-    boomdrive_hosted::open(table, file, poll_interval, say_for, wake_for)
+    boomdrive_hosted::open(
+        table,
+        file,
+        poll_interval,
+        say_for,
+        wake_for,
+        calls.run.clone(),
+    )
 }
 
 /// The hosted implementation's enrollment, its key kept in the host's own
@@ -427,8 +453,9 @@ fn hosted_enroll(
     file: &Path,
     label: &str,
     token: Token<'_>,
+    run: Arc<dyn Run>,
 ) -> Result<Enrolled, Refusal> {
-    boomdrive_hosted::enroll(table, file, label, token)
+    boomdrive_hosted::enroll(table, file, label, token, run)
         .map(|enrolled| Enrolled {
             host: enrolled.host,
         })
@@ -493,16 +520,17 @@ fn listed<'a>(entries: impl Iterator<Item = &'a Entry>) -> String {
 /// list's order, keeping what each keeps under `data_dir`, each part
 /// making a control pass each `poll_interval`, as one list of parts, each
 /// handed the say and the wake `say_for` and `wake_for` make for its
-/// label, and given `halt`, the runner's; or why one could not be opened.
-/// A label two parts give is refused, naming both implementations, since
-/// the report file keeps each part's share by its label.
+/// label, and given `calls`, the runner's child calls; or why one could not
+/// be opened. A label two parts give is refused, naming both
+/// implementations, since the report file keeps each part's share by its
+/// label.
 pub fn open(
     table: &ControlPlaneTable,
     file: &Path,
     data_dir: &Path,
     say_for: SayFor<'_>,
     wake_for: WakeFor<'_>,
-    halt: &Halt,
+    calls: &Calls,
 ) -> Result<Vec<Part>, String> {
     let mut parts: Vec<Part> = Vec::new();
     let mut words: Vec<&str> = Vec::new();
@@ -517,7 +545,7 @@ pub fn open(
             table.poll_interval,
             say_for,
             wake_for,
-            halt,
+            calls,
         )?;
         for part in opened {
             if let Some(at) = parts.iter().position(|kept| kept.label == part.label) {
@@ -544,8 +572,13 @@ pub type Opened = Result<Box<dyn ForgeTokens>, String>;
 /// `config`, read from the configuration file `file`, where an account
 /// names it: opened from its own table, or why they could not be, with the
 /// repositories of every account that names it, whose tokens are asked of
-/// it; none where no account names a plane that holds the App.
-pub fn forge_tokens(config: &Config, file: &Path) -> Option<(Opened, Vec<Address>)> {
+/// it, each process they start run through `run`; none where no account
+/// names a plane that holds the App.
+pub fn forge_tokens(
+    config: &Config,
+    file: &Path,
+    run: &Arc<dyn Run>,
+) -> Option<(Opened, Vec<Address>)> {
     let plane = config.control_plane.as_ref()?;
     PLANES.iter().find_map(|entry| {
         let opener = entry.holds_the_app?;
@@ -562,21 +595,26 @@ pub fn forge_tokens(config: &Config, file: &Path) -> Option<(Opened, Vec<Address
             .flat_map(|account| &account.drives)
             .flat_map(|drive| drive.repositories.iter().cloned())
             .collect();
-        Some((opener(plane.table(entry.word)?, file), repositories))
+        Some((
+            opener(plane.table(entry.word)?, file, run.clone()),
+            repositories,
+        ))
     })
 }
 
 /// Enrolls the partition `label` of the control plane whose implementation
 /// enrolls, from its own table in `table`, the configuration's
 /// `[control_plane]`, of the configuration file `file`, with the one-time
-/// token `token` gives, or words saying why it could not be read. Where
-/// `table` holds no table of an implementation that enrolls, it is refused
-/// as the host's to fix before the token is asked for.
+/// token `token` gives, or words saying why it could not be read, each
+/// process it starts run through `run`. Where `table` holds no table of an
+/// implementation that enrolls, it is refused as the host's to fix before
+/// the token is asked for.
 pub fn enroll(
     table: &ControlPlaneTable,
     file: &Path,
     label: &str,
     token: impl FnOnce() -> Result<String, String>,
+    run: Arc<dyn Run>,
 ) -> Result<Enrolled, Refusal> {
     let enrolling = PLANES.iter().find_map(|entry| {
         let enroller = entry.enrolling.as_ref()?.enroll;
@@ -593,13 +631,15 @@ pub fn enroll(
             host_to_fix: true,
         });
     };
-    enroller(own, file, label, Box::new(token))
+    enroller(own, file, label, Box::new(token), run)
 }
 
 #[cfg(test)]
 mod tests {
     use super::carried;
     use std::path::Path;
+    use std::sync::Arc;
+    use weir_resident::children::Run;
 
     /// crew's entry holds no App, and the hosted control plane's opens its
     /// forge tokens from a hosted table, reading that table alone, so
@@ -618,8 +658,9 @@ mod tests {
         )
         .expect("a hosted table");
         let file = Path::new("/h/.config/boomdrive/config.toml");
-        assert!(opener(&table, file).is_ok());
-        let unread = opener(&toml::Table::new(), file)
+        let run: Arc<dyn Run> = Arc::new(weir_resident::kit::Scripted::default());
+        assert!(opener(&table, file, run.clone()).is_ok());
+        let unread = opener(&toml::Table::new(), file, run)
             .err()
             .expect("a table with no url is refused");
         assert!(

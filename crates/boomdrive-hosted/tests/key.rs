@@ -10,6 +10,18 @@ use boomdrive_hosted::key::{self, KeyName, Keychain, Memory, Store, SystemdCreds
 use ed25519_dalek::SigningKey;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use weir_resident::children::{Direct, Run};
+
+/// The child call each store's program runs through: the one of a process
+/// with no runtime, on a state folder in `dir`, as the runner's commands
+/// with no runtime hand it
+/// (the-runners-processes-go-through-weir-residents-child-call).
+fn run(dir: &Path) -> Arc<dyn Run> {
+    let state = dir.join("state");
+    std::fs::create_dir_all(&state).expect("the state folder");
+    Arc::new(Direct::new(&state).expect("the child call"))
+}
 
 /// A stub of `systemd-creds`, the test's own, reporting systemd
 /// `version`. It writes each call's arguments as a line of `calls`, and
@@ -50,7 +62,8 @@ fn kept_by_systemd_creds() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
     let program = stub(scratch.path(), 256);
     let credstore_dir = scratch.path().join("config/credstore.encrypted");
-    let store = SystemdCreds::open(program, credstore_dir.clone()).expect("systemd 256 is taken");
+    let store = SystemdCreds::open(program, credstore_dir.clone(), run(scratch.path()))
+        .expect("systemd 256 is taken");
     let key = test_key();
 
     assert!(matches!(store.read(&home()), Ok(None)));
@@ -118,8 +131,12 @@ fn kept_by_systemd_creds() {
 fn an_old_systemd() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
     let program = stub(scratch.path(), 255);
-    let refusal = SystemdCreds::open(program, scratch.path().join("credstore.encrypted"))
-        .expect_err("systemd 255 is refused");
+    let refusal = SystemdCreds::open(
+        program,
+        scratch.path().join("credstore.encrypted"),
+        run(scratch.path()),
+    )
+    .expect_err("systemd 255 is refused");
     assert_eq!(
         refusal,
         "`systemd-creds` is systemd 255's: a partition's key is kept as a user's credential, \
@@ -135,6 +152,7 @@ fn no_systemd_creds() {
     let refusal = SystemdCreds::open(
         scratch.path().join("systemd-creds"),
         scratch.path().join("credstore.encrypted"),
+        run(scratch.path()),
     )
     .expect_err("a program that is not there is refused");
     assert!(
@@ -154,7 +172,8 @@ fn a_credential_that_is_no_key() {
         b"short",
     )
     .expect("a credential");
-    let store = SystemdCreds::open(program, credstore_dir).expect("systemd 257 is taken");
+    let store = SystemdCreds::open(program, credstore_dir, run(scratch.path()))
+        .expect("systemd 257 is taken");
     let refusal = store.read(&home()).expect_err("five bytes are no key");
     assert_eq!(refusal, "`home`'s credential holds 5 bytes, not a key's 32");
 }
@@ -194,7 +213,7 @@ fn security_stub(dir: &Path) -> PathBuf {
 #[test]
 fn kept_in_the_keychain() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
-    let keychain = Keychain::open(security_stub(scratch.path()));
+    let keychain = Keychain::open(security_stub(scratch.path()), run(scratch.path()));
     let key = test_key();
 
     assert!(matches!(keychain.read(&home()), Ok(None)));
@@ -244,7 +263,7 @@ fn kept_in_the_keychain() {
 #[test]
 fn a_key_replaced() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
-    let keychain = Keychain::open(security_stub(scratch.path()));
+    let keychain = Keychain::open(security_stub(scratch.path()), run(scratch.path()));
     keychain.write(&home(), &test_key()).expect("the key kept");
     let again = SigningKey::from_bytes(&[9u8; 32]);
     keychain.write(&home(), &again).expect("the key kept again");
@@ -258,7 +277,7 @@ fn a_key_replaced() {
 #[test]
 fn a_key_of_printable_bytes() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
-    let keychain = Keychain::open(security_stub(scratch.path()));
+    let keychain = Keychain::open(security_stub(scratch.path()), run(scratch.path()));
     for bytes in [*b"0123456789abcdef0123456789abcdef", [b'~'; 32]] {
         std::fs::write(scratch.path().join("item.home@control.example"), bytes).expect("an item");
         let read = keychain.read(&home()).unwrap().unwrap();
@@ -269,7 +288,7 @@ fn a_key_of_printable_bytes() {
 #[test]
 fn an_item_that_is_no_key() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
-    let keychain = Keychain::open(security_stub(scratch.path()));
+    let keychain = Keychain::open(security_stub(scratch.path()), run(scratch.path()));
     std::fs::write(scratch.path().join("item.home@control.example"), "0001ff").expect("an item");
     let refusal = keychain.read(&home()).expect_err("three bytes are no key");
     assert_eq!(
@@ -281,7 +300,7 @@ fn an_item_that_is_no_key() {
 #[test]
 fn the_keychain_refuses() {
     let scratch = tempfile::tempdir().expect("a scratch directory");
-    let keychain = Keychain::open(security_stub(scratch.path()));
+    let keychain = Keychain::open(security_stub(scratch.path()), run(scratch.path()));
     std::fs::write(scratch.path().join("deny"), "").expect("a denial");
     assert_eq!(
         keychain.read(&home()).expect_err("a refused read"),

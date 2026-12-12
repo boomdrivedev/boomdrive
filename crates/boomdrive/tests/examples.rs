@@ -125,7 +125,9 @@ fn the_control_plane_opens_crews_implementation() {
         Path::new("/nowhere/boomdrive"),
         &|_| Box::new(|line| panic!("said {line:?} at its opening")),
         &|_| Box::new(|| panic!("woken at its opening")),
-        &weir_bounded::Halt::default(),
+        &boomdrive::children::Calls::through(std::sync::Arc::new(
+            weir_resident::kit::Scripted::default(),
+        )),
     );
     assert!(opened.is_ok(), "{:?}", opened.err());
 }
@@ -163,7 +165,10 @@ fn the_hosted_table_reads() {
             );
         }
     }
-    let refusal = planes::enroll(&table, &file, "garden", || Ok(String::new())).unwrap_err();
+    let refusal = planes::enroll(&table, &file, "garden", || Ok(String::new()), {
+        std::sync::Arc::new(weir_resident::kit::Scripted::default())
+    })
+    .unwrap_err();
     assert_eq!(
         refusal.words,
         "[control_plane.hosted] names no partition `garden`: it names `home`, `work`"

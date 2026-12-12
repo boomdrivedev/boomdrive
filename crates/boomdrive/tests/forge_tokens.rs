@@ -1356,8 +1356,12 @@ fn crews_repository_and_a_clouds_side_by_side() {
                 repositories = [\"example/app\"]\n";
     let file = Path::new("/c/config.toml");
     let config = boomdrive::config::parse(text, file, Path::new("/h")).expect("a configuration");
-    let (opened, asked) =
-        boomdrive::planes::forge_tokens(&config, file).expect("the hosted plane holds the App");
+    let (opened, asked) = boomdrive::planes::forge_tokens(&config, file, &{
+        let run: std::sync::Arc<dyn weir_resident::children::Run> =
+            std::sync::Arc::new(weir_resident::kit::Scripted::default());
+        run
+    })
+    .expect("the hosted plane holds the App");
     assert!(opened.is_ok(), "{:?}", opened.err());
     let asked: Vec<String> = asked.iter().map(ToString::to_string).collect();
     assert_eq!(asked, ["example/app"]);

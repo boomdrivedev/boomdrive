@@ -14,8 +14,11 @@ use boomdrive_control::{
     INTERFACE_VERSION,
 };
 use std::collections::BTreeMap;
+use std::fmt;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::sync::Arc;
+use weir_resident::children::{Call, Run};
 
 /// The tools whose versions every hello names: the runner runs no
 /// multiplexer's `--version`, and names none.
@@ -29,16 +32,29 @@ pub trait Tools {
 }
 
 /// Each tool's `--version`, run by its name on the host's `PATH`, or by
-/// the program given for it.
-#[derive(Clone, Debug, Default)]
+/// the program given for it, through the runner's child call, `run`
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Cli {
     programs: BTreeMap<String, PathBuf>,
+    run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for Cli {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Cli")
+            .field("programs", &self.programs)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Cli {
-    /// Each tool by its name on the host's `PATH`.
-    pub fn on_path() -> Cli {
-        Cli::default()
+    /// Each tool by its name on the host's `PATH`, run through `run`.
+    pub fn on_path(run: Arc<dyn Run>) -> Cli {
+        Cli {
+            programs: BTreeMap::new(),
+            run,
+        }
     }
 
     /// `tool` run as `program`.
@@ -55,13 +71,14 @@ impl Tools for Cli {
             .get(tool)
             .cloned()
             .unwrap_or_else(|| PathBuf::from(tool));
-        let output = match Command::new(program)
-            .arg("--version")
-            .stdin(Stdio::null())
-            .output()
-        {
+        let mut command = Command::new(program);
+        command.arg("--version");
+        let output = match self.run.output(Call::new(tool, command)) {
             Ok(output) => output,
             Err(error) => return ToolVersion::Missing(format!("{tool} could not run: {error}")),
+        };
+        let Some(status) = output.status else {
+            return ToolVersion::Missing(format!("{tool} could not run: it gave no exit"));
         };
         let first = |bytes: &[u8]| {
             String::from_utf8_lossy(bytes)
@@ -70,10 +87,9 @@ impl Tools for Cli {
                 .unwrap_or_default()
                 .to_string()
         };
-        if !output.status.success() {
+        if !status.success() {
             return ToolVersion::Missing(format!(
-                "{tool} --version {}: {}",
-                output.status,
+                "{tool} --version {status}: {}",
                 first(&output.stderr)
             ));
         }
@@ -200,4 +216,53 @@ pub fn draining(dropped: Vec<String>, report: &Report) -> Vec<String> {
                 .is_ok_and(|address| !report::holding(report, &address).is_empty())
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// Each tool's version goes through the child call: `<tool> --version`
+    /// runs as the child named by the tool, by the program given for it or
+    /// by its name on the host's `PATH`, its first line read, and a tool the
+    /// call cannot run named missing.
+    #[test]
+    fn each_tools_version_goes_through_the_child_call() {
+        let scripted = Scripted::default();
+        scripted.script(
+            "/bin/flume",
+            &["--version"],
+            Answer::code(0).stdout("flume 0.52.0\nbuilt 78cf178\n"),
+        );
+        scripted.script(
+            "git",
+            &["--version"],
+            Answer::code(0).stdout("git version 2.50.1\n"),
+        );
+        let cli = Cli::on_path(Arc::new(scripted.clone())).with("flume", "/bin/flume");
+        assert!(
+            matches!(cli.version("flume"), ToolVersion::Printed(line) if line == "flume 0.52.0")
+        );
+        assert!(
+            matches!(cli.version("git"), ToolVersion::Printed(line) if line == "git version 2.50.1")
+        );
+        assert!(
+            matches!(cli.version("sluice"), ToolVersion::Missing(words) if words.starts_with("sluice could not run: "))
+        );
+        let called: Vec<(String, String, Vec<String>)> = scripted
+            .calls()
+            .into_iter()
+            .map(|call| (call.what, call.program, call.arguments))
+            .collect();
+        let version = || vec!["--version".to_string()];
+        assert_eq!(
+            called,
+            [
+                ("flume".into(), "/bin/flume".into(), version()),
+                ("git".into(), "git".into(), version()),
+                ("sluice".into(), "sluice".into(), version()),
+            ]
+        );
+    }
 }

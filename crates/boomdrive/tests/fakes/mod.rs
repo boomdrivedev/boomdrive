@@ -11,6 +11,8 @@
 
 #![allow(dead_code)]
 
+pub mod owned;
+
 use boomdrive::attached::{Attachments, Unattached};
 use boomdrive::carry::{
     Carrier, Clones, ConfiguredDrive, Elsewhere, Keeping, Least, Passed, Reach,
@@ -1053,6 +1055,9 @@ pub struct Bench {
     pub pauses: Arc<Pauses>,
     /// The runner's pause the bench's carriers take, over `pauses`.
     pause: Box<dyn Fn(Duration) -> bool + Send + Sync>,
+    /// The runner's children, which the terminals' relays and the stub
+    /// programs run through, dropped last.
+    pub children: owned::Owned,
 }
 
 /// The runner's pause as a bench gives it: each wait recorded and none
@@ -1088,13 +1093,18 @@ impl Pauses {
 impl Bench {
     pub fn new() -> Bench {
         let dir = tempfile::tempdir().expect("a temporary directory");
+        let children = owned::Owned::new(&dir.path().join("runner"));
         let (events, received) = mpsc::channel();
         let flume_relay = RelayStub::new();
         let relay_lines = Arc::new(Mutex::new(Vec::new()));
         let said = Arc::clone(&relay_lines);
-        let relays = Relays::new(flume::Cli::new(flume_relay.program()), move |line| {
-            said.lock().expect("the relay's lines").push(line);
-        });
+        let relays = Relays::new(
+            flume::Cli::new(flume_relay.program(), children.run()),
+            children.on_edge(),
+            move |line| {
+                said.lock().expect("the relay's lines").push(line);
+            },
+        );
         let report_file = ReportFile::new(&report::control_dir(&dir.path().join("data")));
         let pauses = Arc::new(Pauses::default());
         let paused = Arc::clone(&pauses);
@@ -1106,7 +1116,7 @@ impl Bench {
             dir,
             flume: FakeFlume::new(),
             sluice: FakeSluice::new(),
-            git: Git::default(),
+            git: Git::new(children.run(), Vec::new()),
             clones: FakeClones::default(),
             tools: FakeTools::default(),
             locks: Arc::new(Locks::new()),
@@ -1120,6 +1130,7 @@ impl Bench {
             events: received,
             pauses,
             pause: Box::new(move |wait| paused.pause(wait)),
+            children,
         };
         let container = bench.container(KEPT);
         fs::create_dir_all(&container).expect("the clone's container");
@@ -1130,6 +1141,12 @@ impl Bench {
     /// The data directory.
     pub fn data(&self) -> PathBuf {
         self.dir.path().join("data")
+    }
+
+    /// The runner's child call, which a tool's command line the bench
+    /// runs is given.
+    pub fn run(&self) -> Arc<dyn weir_resident::children::Run> {
+        self.children.run()
     }
 
     /// The control directory, `<data>/control`.
@@ -1706,6 +1723,8 @@ exit 0
 /// and third arguments is answered as its command on that branch where
 /// the test scripted one, else as its command.
 pub struct SluiceStub {
+    /// The runner's children, which the stub runs through, dropped first.
+    children: owned::Owned,
     pub dir: TempDir,
 }
 
@@ -1720,13 +1739,21 @@ impl SluiceStub {
 
     /// A stub not written: its program is not there.
     pub fn absent() -> SluiceStub {
+        let dir = tempfile::tempdir().expect("a temporary directory");
         SluiceStub {
-            dir: tempfile::tempdir().expect("a temporary directory"),
+            children: owned::Owned::new(&dir.path().join("runner")),
+            dir,
         }
     }
 
     pub fn program(&self) -> PathBuf {
         self.dir.path().join("sluice")
+    }
+
+    /// sluice's command line by the stub, run through the runner's
+    /// children.
+    pub fn cli(&self) -> sluice::Cli {
+        sluice::Cli::new(self.program(), self.children.run(), self.children.on_edge())
     }
 
     /// `what`, a command, answered with sluice's fixture `name` and the
@@ -1818,6 +1845,10 @@ fi
 if [ -e "$dir/usage" ]; then cat "$dir/usage" >&2; exit 2; fi
 place=
 for arg in "$@"; do place=$arg; done
+if [ -e "$dir/linger" ]; then
+  sleep 600 </dev/null >/dev/null 2>&1 &
+  echo $! > "$dir/lingering-$n"
+fi
 exec 3<&0
 {
   while IFS= read -r line; do printf '%s\n' "$line" >> "$dir/input-$n"; done
@@ -1878,6 +1909,21 @@ impl RelayStub {
         read.lines()
             .map(|line| serde_json::from_str(line).expect("a line of JSON"))
             .collect()
+    }
+
+    /// Each run from now starts a process of its own that never ends, its
+    /// pid in `lingering-<n>`.
+    pub fn linger(&self) {
+        fs::write(self.dir.path().join("linger"), "").expect("the stub's linger");
+    }
+
+    /// The pid of the process the `n`th run started, where it started one.
+    pub fn lingering(&self, n: usize) -> Option<u32> {
+        fs::read_to_string(self.dir.path().join(format!("lingering-{n}")))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
     }
 
     /// Whether the `n`th run's standard input has closed.

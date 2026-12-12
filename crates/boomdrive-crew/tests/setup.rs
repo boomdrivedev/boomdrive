@@ -12,6 +12,7 @@ use serde_json::json;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
 use tempfile::TempDir;
+use weir_resident::children::Direct;
 
 /// A stand-in program's script: its arguments appended to `<name>.calls`
 /// beside it, one call a line, and the answer put for its first two
@@ -99,6 +100,14 @@ impl Stand {
         }
     }
 
+    /// The child call setup hands crew's side: the one of a command with
+    /// no runtime, on a scratch state folder.
+    fn run(&self) -> Direct {
+        let state = self.dir.path().join("state");
+        std::fs::create_dir_all(&state).unwrap();
+        Direct::new(&state).expect("the child call")
+    }
+
     /// The finder setup hands crew's side: a program in the scratch `bin`
     /// alone.
     fn find(&self) -> impl Fn(&str) -> Option<PathBuf> {
@@ -122,7 +131,7 @@ impl Stand {
     }
 
     fn prepared(&self) -> Prepared {
-        setup::prepare(&self.find()).unwrap()
+        setup::prepare(&self.find(), &self.run()).unwrap()
     }
 
     /// The drive `drive` set up at the state repository `state`, keeping
@@ -143,6 +152,7 @@ impl Stand {
             &self.home().join("Code"),
             &self.kept(repositories),
             table,
+            &self.run(),
         )
     }
 }
@@ -317,7 +327,7 @@ fn crews_refusal_is_carried() {
 fn a_host_name_crew_refuses() {
     let stand = Stand::new();
     stand.answer("hostname", None, "Pats-MacBook-Air\n", "", 0);
-    let refusal = setup::prepare(&stand.find()).unwrap_err();
+    let refusal = setup::prepare(&stand.find(), &stand.run()).unwrap_err();
     assert!(refusal.host_to_fix);
     for words in ["Pats-MacBook-Air", "sudo scutil --set HostName"] {
         assert!(refusal.words.contains(words), "{}", refusal.words);
@@ -328,7 +338,7 @@ fn a_host_name_crew_refuses() {
 
     let stand = Stand::new();
     stand.remove("crew");
-    let refusal = setup::prepare(&stand.find()).unwrap_err();
+    let refusal = setup::prepare(&stand.find(), &stand.run()).unwrap_err();
     assert!(refusal.host_to_fix);
     for words in ["`crew`", "github:boomdrivedev/boomdrive#crew"] {
         assert!(refusal.words.contains(words), "{}", refusal.words);

@@ -6,7 +6,7 @@
 
 mod fakes;
 
-use boomdrive::sluice::{self, Asked, Cli, Reply, Sluice};
+use boomdrive::sluice::{self, Asked, Reply, Sluice};
 use fakes::{preview_fixture, preview_fixtures, sluice_fixture, sluice_fixtures, SluiceStub};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
@@ -69,7 +69,7 @@ fn an_entry_is_asked_for_in_the_clones_container() {
     let stub = SluiceStub::new();
     stub.answers("status", "status-landed.json", 0);
     let container = container();
-    let reply = Cli::new(stub.program()).entry(container.path(), "412", "main");
+    let reply = stub.cli().entry(container.path(), "412", "main");
     assert_eq!(
         reply,
         Ok(Reply::Given(sluice_fixture("status-landed.json")))
@@ -88,7 +88,7 @@ fn an_entry_is_asked_for_in_the_clones_container() {
 fn a_refusal_is_sluices_message() {
     let stub = SluiceStub::new();
     stub.answers("status", "status-missing.json", 1);
-    let reply = Cli::new(stub.program()).entry(container().path(), "99", "main");
+    let reply = stub.cli().entry(container().path(), "99", "main");
     assert_eq!(reply, Ok(Reply::Refused("no submission 99".to_string())));
 }
 
@@ -97,7 +97,7 @@ fn a_refusal_with_no_error_answer_is_sluices_standard_error() {
     let stub = SluiceStub::new();
     stub.answers_text("status", "", 2);
     stub.says("status", "error: unexpected argument '--jsn'\n");
-    let reply = Cli::new(stub.program()).entry(container().path(), "1", "main");
+    let reply = stub.cli().entry(container().path(), "1", "main");
     assert_eq!(
         reply,
         Ok(Reply::Refused(
@@ -111,7 +111,7 @@ fn an_answer_that_is_not_json_is_refused_with_sluices_standard_error() {
     let stub = SluiceStub::new();
     stub.answers_text("status", "submission 1: landed\n", 0);
     stub.says("status", "warning: no --json\n");
-    let reply = Cli::new(stub.program()).entry(container().path(), "1", "main");
+    let reply = stub.cli().entry(container().path(), "1", "main");
     assert_eq!(
         reply,
         Ok(Reply::Refused("warning: no --json\n".to_string()))
@@ -121,7 +121,8 @@ fn an_answer_that_is_not_json_is_refused_with_sluices_standard_error() {
 #[test]
 fn a_program_that_is_not_there_gives_no_answer() {
     let stub = SluiceStub::absent();
-    let failure = Cli::new(stub.program())
+    let failure = stub
+        .cli()
         .entry(container().path(), "1", "main")
         .expect_err("an answer from no program");
     assert!(failure.0.starts_with("sluice could not run: "), "{failure}");
@@ -256,7 +257,7 @@ fn a_preview_is_asked_in_the_clones_container() {
     let stub = SluiceStub::new();
     stub.answers_preview("preview", "preview-starting.json", 0);
     let container = container();
-    let reply = Cli::new(stub.program()).preview(container.path(), "main", "R1");
+    let reply = stub.cli().preview(container.path(), "main", "R1");
     assert_eq!(
         reply,
         Ok(Asked::Replied(Reply::Given(preview_fixture(
@@ -269,7 +270,7 @@ fn a_preview_is_asked_in_the_clones_container() {
         Some(container.path().canonicalize().unwrap())
     );
     stub.answers_preview("preview", "preview-no-table.json", 2);
-    let reply = Cli::new(stub.program()).preview(container.path(), "main", "R0");
+    let reply = stub.cli().preview(container.path(), "main", "R0");
     assert_eq!(
         reply,
         Ok(Asked::Replied(Reply::Refused(
@@ -285,9 +286,10 @@ fn an_ask_past_the_patience_is_interrupted_and_waits() {
     let stub = SluiceStub::new();
     stub.waits("preview");
     let began = Instant::now();
-    let reply = Cli::new(stub.program())
-        .patient(Duration::from_secs(1))
-        .preview(container().path(), "main", "R1");
+    let reply =
+        stub.cli()
+            .patient(Duration::from_secs(1))
+            .preview(container().path(), "main", "R1");
     let took = began.elapsed();
     assert_eq!(reply, Ok(Asked::Waiting));
     assert!(took >= Duration::from_secs(1), "{took:?}");
@@ -300,7 +302,7 @@ fn previews_are_listed_in_the_clones_container() {
     let stub = SluiceStub::new();
     stub.answers_preview("previews", "previews.json", 0);
     let container = container();
-    let reply = Cli::new(stub.program()).previews(container.path());
+    let reply = stub.cli().previews(container.path());
     assert_eq!(reply, Ok(Reply::Given(preview_fixture("previews.json"))));
     assert_eq!(stub.calls(), [["previews", "--json"]]);
     assert_eq!(
@@ -315,7 +317,7 @@ fn a_release_is_asked_by_name() {
     let stub = SluiceStub::new();
     stub.answers_preview("release", "release.json", 0);
     let container = container();
-    let reply = Cli::new(stub.program()).release(container.path(), "preview/c2b72605d2ad");
+    let reply = stub.cli().release(container.path(), "preview/c2b72605d2ad");
     assert_eq!(reply, Ok(Reply::Given(preview_fixture("release.json"))));
     assert_eq!(
         stub.calls(),
