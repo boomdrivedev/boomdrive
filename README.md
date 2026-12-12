@@ -849,6 +849,28 @@ host's own list:
 services.flume.settings.agents.drive_variables = [ ];    # a host whose agents get no drive variable
 ```
 
+Wherever the set installs Flume, with the set's switch or without, the
+set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
+`version`, the set's version, such as `0.55.9` for the release
+`v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
+each that tool's version, such as `boom = "0.39.0"`. Both come from the
+tree: the set's version from `Cargo.toml`, which each release commit
+writes, `0.0.0` on `main`, and each tool's version from the set's
+package of it, as `lib.versions` gives it, each in the form Flume's
+`[set]` takes. flume host tells the cloud both at each connection, so
+Machines shows the set's version and the machine's own page each tool's,
+from the Flume release that reads them; the set's Flume passes over
+`[set]` until then
+(`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A
+host does not give them: its own value that differs from the set's fails
+evaluation, and its `lib.mkForce` alone overrides it. A Mac set up by
+the install alone gives none, so its flume host tells Flume's version
+alone:
+
+```nix
+services.flume.settings.set.version = lib.mkForce "0.55.9";    # a host that names the set's version on purpose
+```
+
 Each tool's module puts its tool in the system profile, the set's unless
 the host gives its own. A host that installs its own Flume, sluice and
 timber says so in each tool's `package`, `services.flume.package`,

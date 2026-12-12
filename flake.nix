@@ -358,14 +358,11 @@
       # Each tool's version in the set and the least version the set runs
       # with, for each system: `version` the system's package's, or null
       # where the set holds no package of that name, and `least` the one
-      # nix/least-versions.nix names. A release's notes name them
+      # nix/least-versions.nix names, from nix/versions.nix, which the
+      # modules read too. A release's notes name them
       # (each-release-names-each-tools-least-version).
       lib.versions = lib.genAttrs systems (
-        system:
-        builtins.mapAttrs (tool: least: {
-          version = packages.${system}.${tool}.version or null;
-          inherit least;
-        }) (import ./nix/least-versions.nix)
+        system: import ./nix/versions.nix { inherit lib packages system; }
       );
 
       # The boot: a NixOS system with the module, booted on aarch64-linux,
