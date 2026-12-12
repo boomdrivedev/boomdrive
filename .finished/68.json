@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 68,
+  "branch": "main",
+  "head": "991f0c48fe41d41ffdfbe2053afb7c14360c5f40",
+  "from": {
+    "agent": "bolt/the-runner-reads-flumes-status-in-one-ask",
+    "worktree": "pull/280",
+    "head": "bolt/the-runner-reads-flumes-status-in-one-ask"
+  },
+  "submitted": "2026-12-12T19:22:09Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "beefb53e3a8da96967976a1adf6b05c925e3adb0",
+    "on": "8ef3740794999032e7ffb440211caf9e1468d004",
+    "submissions": [
+      68
+    ]
+  },
+  "result": "passed",
+  "landed_as": "003ff564cd7c7ed89ac2908a15b03f519e61be51",
+  "subject": "bolt/the-runner-reads-flumes-status-in-one-ask",
+  "under_test_ms": 89000,
+  "span": "00-52aa80f6216669a282950cbc29eac63b-e50b53352992d8c6-01"
+}

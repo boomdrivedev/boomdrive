@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 64,
+  "branch": "main",
+  "head": "b7c6f2b70442a66fc626918530e47c1550a2034d",
+  "from": {
+    "agent": "fix/main--the-boots-repository-names-its-default-branch",
+    "worktree": "pull/278",
+    "head": "fix/main--the-boots-repository-names-its-default-branch"
+  },
+  "submitted": "2026-12-12T14:01:36Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "2117a827ac50a35f0e8831d97de778765f80f22e",
+    "on": "e01586e079b44461dcf0a14f6a35309cbbeba234",
+    "submissions": [
+      64
+    ]
+  },
+  "result": "passed",
+  "landed_as": "0b6958e743b773b77e180db0dbdb143f1061362c",
+  "subject": "fix/main--the-boots-repository-names-its-default-branch",
+  "under_test_ms": 30000,
+  "span": "00-5a032306beca979b037f4ebc6a0ebc67-3ed7e1281b8200ef-01"
+}

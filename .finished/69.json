@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 69,
+  "branch": "main",
+  "head": "f014e09a2d6b8b00352a735b5c58a4e803465671",
+  "from": {
+    "agent": "bolt/the-gate-runs-the-wake-floors-tests",
+    "worktree": "pull/281",
+    "head": "bolt/the-gate-runs-the-wake-floors-tests"
+  },
+  "submitted": "2026-12-12T19:22:17Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "fae72063628f2679f64a07df6735951162de414b",
+    "on": "003ff564cd7c7ed89ac2908a15b03f519e61be51",
+    "submissions": [
+      69
+    ]
+  },
+  "result": "passed",
+  "landed_as": "39e40460ec9add08fcac60f78bf15b8dddaec121",
+  "subject": "bolt/the-gate-runs-the-wake-floors-tests",
+  "under_test_ms": 198000,
+  "span": "00-70570617cc0dfaf6d89c2ca49f047414-1b1a6d6d4fc03f8a-01"
+}

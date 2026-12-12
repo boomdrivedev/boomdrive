@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 48,
+  "branch": "main",
+  "head": "e49282dbe810b8395ea9791e38ed5428f28229b0",
+  "from": {
+    "agent": "bolt/the-quick-start-takes-repositories-from-the-drive",
+    "worktree": "pull/263",
+    "head": "bolt/the-quick-start-takes-repositories-from-the-drive"
+  },
+  "submitted": "2026-12-08T17:54:23Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "a7eb2e23f57ade8dceb3e738b9d6cef1c45f1e1d",
+    "on": "d787f7a4d887d085b0934c940f962fc85c1d3e1a",
+    "submissions": [
+      48
+    ]
+  },
+  "result": "passed",
+  "landed_as": "073c353af3932a20af20aca502319314367f23cd",
+  "subject": "bolt/the-quick-start-takes-repositories-from-the-drive",
+  "under_test_ms": 40000
+}

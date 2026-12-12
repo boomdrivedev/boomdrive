@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 62,
+  "branch": "main",
+  "head": "d2eb023e80a6ac9e588e03f44b3df7ccf4c13e5b",
+  "from": {
+    "agent": "fix/main--a-crew-parts-wake-keeps-a-floor",
+    "worktree": "pull/276",
+    "head": "fix/main--a-crew-parts-wake-keeps-a-floor"
+  },
+  "submitted": "2026-12-12T04:24:31Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7a3eeb420a5785ced66b22b0f6a7009df1563985",
+    "on": "b0e59252bf35ae77f6a6916a4636a58cf8d8b09e",
+    "submissions": [
+      62
+    ]
+  },
+  "result": "passed",
+  "landed_as": "54f02ca0364dbad95f6f28552850f1f434d65717",
+  "subject": "fix/main--a-crew-parts-wake-keeps-a-floor",
+  "under_test_ms": 29000,
+  "span": "00-04959805ee0a0c0ac399198bc764d9d7-7665b6c427147214-01"
+}

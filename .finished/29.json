@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 29,
+  "branch": "main",
+  "head": "03acd86aad12583f3f0428620970d563234e255e",
+  "from": {
+    "agent": "bolt/the-runner-links-each-drive-to-its-cloud-drive",
+    "worktree": "pull/248",
+    "head": "bolt/the-runner-links-each-drive-to-its-cloud-drive"
+  },
+  "submitted": "2026-12-05T23:54:39Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "c1c8a14974d841db05e9715ce7d8acc9194cba14",
+    "on": "9f951d61f1ab92cedc65bc46665da7a6adf0d04a",
+    "submissions": [
+      29
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9ae26b761296bfcc6992445234e2f985ab0ca6f3",
+  "subject": "bolt/the-runner-links-each-drive-to-its-cloud-drive",
+  "under_test_ms": 62000
+}

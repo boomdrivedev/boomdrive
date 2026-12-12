@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 46,
+  "branch": "main",
+  "head": "f65f1785ae3be1287c6a4f8b9dbe2deb54d507d1",
+  "from": {
+    "agent": "bolt/the-sets-agents-read-boom-from-their-drive",
+    "worktree": "pull/261",
+    "head": "bolt/the-sets-agents-read-boom-from-their-drive"
+  },
+  "submitted": "2026-12-08T04:23:25Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "775283418007a24412faa32b57daaf270a72953b",
+    "on": "3563e47092f9c5e66597deab048d0a9fa6346801",
+    "submissions": [
+      46
+    ]
+  },
+  "result": "passed",
+  "landed_as": "3e826c92f9865196b4c088d4ae2d4d27335115ba",
+  "subject": "bolt/the-sets-agents-read-boom-from-their-drive",
+  "under_test_ms": 38000
+}

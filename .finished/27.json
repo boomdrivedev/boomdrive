@@ -1,0 +1,37 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 27,
+  "branch": "main",
+  "head": "e8567782697c93f69be419ce053f9732bd34b78a",
+  "from": {
+    "agent": "bolt/the-runner-links-each-drive-to-its-cloud-drive",
+    "worktree": "pull/248",
+    "head": "bolt/the-runner-links-each-drive-to-its-cloud-drive"
+  },
+  "submitted": "2026-12-05T23:37:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "tested": {
+    "combination": "badb599bf4d0c77af807ea1bb9d8a3ad31f606f6",
+    "on": "9f951d61f1ab92cedc65bc46665da7a6adf0d04a",
+    "submissions": [
+      27
+    ]
+  },
+  "result": "failed",
+  "failed": [
+    {
+      "task": "nix:typecheck",
+      "hash": "67857e389cda6ad263cee19d0fc7802f7234ad109dcb3d05343afee6e228d0ec",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/main/c26/nix:typecheck.log"
+    }
+  ],
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-05T23:54:39Z"
+  },
+  "subject": "bolt/the-runner-links-each-drive-to-its-cloud-drive",
+  "under_test_ms": 52000
+}

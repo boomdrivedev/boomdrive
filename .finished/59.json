@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 59,
+  "branch": "main",
+  "head": "41e41d2a3682f21c47d9193524aff63932598833",
+  "from": {
+    "agent": "bolt/the-set-runs-timber-v0-16-0",
+    "worktree": "pull/273",
+    "head": "bolt/the-set-runs-timber-v0-16-0"
+  },
+  "submitted": "2026-12-11T21:11:49Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "0244bc6392f2c45d766e3030c0298006c330f6e3",
+    "on": "bcdfd3f6522e752fcd46fcde20d3f4dd066aa030",
+    "submissions": [
+      59
+    ]
+  },
+  "result": "passed",
+  "landed_as": "7939560f46dabd57a1881b9973d2d7cd9cf0eff8",
+  "subject": "bolt/the-set-runs-timber-v0-16-0",
+  "under_test_ms": 93000,
+  "span": "00-ba3cd39bd8c4a0f8d53ea63d8ccce611-e8012ea007ee1db0-01"
+}

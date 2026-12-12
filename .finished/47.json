@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 47,
+  "branch": "main",
+  "head": "7b37c63dfd2074d2c8c3689564e159c2d33380d5",
+  "from": {
+    "agent": "bolt/boomdrives-site-links-to-the-apps-pricing",
+    "worktree": "pull/262",
+    "head": "bolt/boomdrives-site-links-to-the-apps-pricing"
+  },
+  "submitted": "2026-12-08T15:52:41Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c8990e5bbccd0e1566148036d3b5b194cdc830cc",
+    "on": "3e826c92f9865196b4c088d4ae2d4d27335115ba",
+    "submissions": [
+      47
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d787f7a4d887d085b0934c940f962fc85c1d3e1a",
+  "subject": "bolt/boomdrives-site-links-to-the-apps-pricing",
+  "under_test_ms": 34000
+}
