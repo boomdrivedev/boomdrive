@@ -474,6 +474,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
         "root:format",
         "root:workflow",
+        "root:licenses",
         "nix:format",
         "nix:lint",
         "nix:typecheck",

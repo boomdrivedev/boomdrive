@@ -42,7 +42,8 @@ tasks:
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # rustc, cargo, clippy and rustfmt are the build .prototools pins, and
-  # git and OpenSpec the releases devenv.nix pins, on whichever host runs
+  # git, OpenSpec and cargo-deny the releases devenv.nix pins, on whichever
+  # host runs
   # the gate (tools-at-their-pinned-versions). It reads the tools it checks
   # from outside the tree, so it never replays.
   toolchain:
@@ -104,6 +105,19 @@ tasks:
     command: 'sh check-install.sh'
     inputs: ['/install.sh', '/check-install.sh', '/install-cases/**/*', '/devenv.nix', '/devenv.lock']
     tags: [check-fast]
+    options: {runFromWorkspaceRoot: true}
+  # The license of each crate the workspace's build resolves, for every
+  # target and every feature, dev-dependencies among them, by cargo-deny
+  # and the list deny.toml holds, with no network and Cargo.lock as it
+  # stands: a crate with no license, or only one off the list, fails it
+  # (a-tools-dependencies-leave-its-license-free). A task of its own, not a
+  # part of each crate's lint, since one task bundling clippy and
+  # cargo-deny would bundle two checks (one-task-per-check), and the
+  # workspace's lock is the root's.
+  licenses:
+    command: 'cargo deny --offline --locked --workspace --config deny.toml check licenses'
+    inputs: ['/deny.toml', '/Cargo.toml', '/Cargo.lock', '/crates/*/Cargo.toml', '/devenv.nix', '/devenv.lock']
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # actionlint over the workflow release, which the root owns; the nix
   # project lints the workflow cache (nix:lint).
