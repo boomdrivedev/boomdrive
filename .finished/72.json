@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 72,
+  "branch": "bolt/the-runner-starts-each-process-through-the-child-call",
+  "head": "d820c0e604771dd6c06033c23bc73a46071be3f2",
+  "from": {
+    "agent": "change/the-runners-processes-go-through-the-child-call",
+    "worktree": "change/the-runners-processes-go-through-the-child-call",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runners-processes-go-through-the-child-call",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T22:28:53Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7ba5ca1e260387f33e06d0e13013ba53fb0c8b41",
+    "on": "8ef3740794999032e7ffb440211caf9e1468d004",
+    "submissions": [
+      72
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d330709e82d96ef08f115f6566b2fe95a6eab191",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 37000,
+  "span": "00-5312200750754f6a95fa0eaceb133f19-938413895477a913-01"
+}

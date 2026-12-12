@@ -1,0 +1,17 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runner-starts-each-process-through-the-child-call",
+  "log": "sluice/log@1",
+  "base": "a9985edac61bf44b13b4a7226eeaf9568c5e0889",
+  "verified": false,
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "a9985edac61bf44b13b4a7226eeaf9568c5e0889",
+  "kept": "2026-12-12T22:52:02Z"
+}

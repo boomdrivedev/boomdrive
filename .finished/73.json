@@ -1,0 +1,48 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 73,
+  "branch": "bolt/the-runner-starts-each-process-through-the-child-call",
+  "head": "7eb9d8b64a0913d293549802208b37876c37eba3",
+  "from": {
+    "agent": "fix/the-runner-starts-each-process-through-the-child-call-1",
+    "worktree": "fix/the-runner-starts-each-process-through-the-child-call-1",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--the-runner-starts-each-process-through-the-child-call-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T22:44:53Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "tested": {
+    "combination": "c4a1603a1a1c7cb0af58a1d439fd870478fef77d",
+    "on": "d330709e82d96ef08f115f6566b2fe95a6eab191",
+    "submissions": [
+      73
+    ]
+  },
+  "result": "failed",
+  "failed": [
+    {
+      "task": "root:licenses",
+      "hash": "159ad6a0de2c6906eab2c36b98ac67854e4709a9a6aed55f63feaa821410954b",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/bolt/the-runner-starts-each-process-through-the-child-call/c2/root:licenses.log"
+    }
+  ],
+  "run_logs": [
+    {
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/bolt/the-runner-starts-each-process-through-the-child-call/c2/run.out"
+    }
+  ],
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-12T22:51:11Z"
+  },
+  "drive": "local",
+  "under_test_ms": 107000,
+  "span": "00-495e83af208970546182552aed969ac0-3e33947e3f872b33-01",
+  "sent_back": {
+    "name": "blamed",
+    "at": "2026-12-12T22:46:40Z"
+  }
+}
