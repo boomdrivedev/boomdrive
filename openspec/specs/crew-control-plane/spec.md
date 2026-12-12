@@ -886,7 +886,7 @@ crew's implementation SHALL run crew's command on a thread of the partition's ow
 
 ### Requirement: crew's command is bounded as the runner's calls are
 
-crew's command SHALL run by `weir-bounded`, in a process group of its own, to its limit, five minutes, or the runner's halt, whichever comes first. At the first of them, its group SHALL be asked to end, given two seconds, then killed, with everything it started. A run begun once the halt is set SHALL run nothing.
+crew's command SHALL run through the runner's child call, in a process group of its own with its record, to its limit, five minutes, or the runner's halt, whichever comes first. At the first of them, its group SHALL be asked to end, given two seconds, then killed, with everything it started. A run begun once the halt is set SHALL run nothing.
 
 #### Scenario: The limit is five minutes
 
@@ -907,6 +907,11 @@ crew's command SHALL run by `weir-bounded`, in a process group of its own, to it
 
 - **WHEN** `boomdrive run --once` carries crew's partition `home` over a scratch state repository holding a launch for this host, with a stand-in `crew` first on its `PATH`
 - **THEN** the stand-in is asked `_reported home` once the report is written
+
+#### Scenario: crew's command runs in a group of its own with its record
+
+- **WHEN** crew's command runs after home's report and holds until the test lets it go
+- **THEN** it runs as the leader of a process group of its own, its record in `children/` of the runner's data directory names the word `crew`, and once it has ended the record is gone
 
 ### Requirement: drive.rec names the drive the partition's launches go to
 
