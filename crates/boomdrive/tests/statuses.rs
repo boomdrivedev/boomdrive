@@ -1304,7 +1304,7 @@ fn the_users_own_place() {
     bench.pass(&mut plane);
     for call in bench.flume.calls() {
         let named = match &call {
-            Call::Act(place, _) | Call::StatusOf(_, place) => Some(place.as_str()),
+            Call::Act(place, _) | Call::StatusOf(place) => Some(place.as_str()),
             Call::Launch(_) | Call::Status | Call::Confirm(..) => None,
         };
         assert!(

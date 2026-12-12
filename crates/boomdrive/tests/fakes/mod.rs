@@ -101,8 +101,8 @@ pub enum Call {
     Launch(LaunchArgs),
     Act(String, Act),
     Status,
-    /// `status <place>`, in the clone's container where one was named.
-    StatusOf(Option<PathBuf>, String),
+    /// `status <place>`, by the place's location alone.
+    StatusOf(String),
     /// `confirm --recipient=<recipient> -- <key>…`: the recipient, then
     /// the keys in the order given.
     Confirm(String, Vec<String>),
@@ -730,8 +730,8 @@ impl Flume for FakeFlume {
         Ok(Reply::Given(printed(&json!({ "confirmed": confirmed }))))
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        let call = Call::StatusOf(container_dir.map(Path::to_path_buf), place.to_string());
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        let call = Call::StatusOf(place.to_string());
         if let Some(unrun) = self.call(call) {
             return Err(unrun);
         }

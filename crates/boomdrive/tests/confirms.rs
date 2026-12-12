@@ -182,7 +182,7 @@ fn a_place_the_listing_does_not_hold_is_held_to_its_status() {
     assert_eq!(
         commands[..2],
         [
-            Call::StatusOf(None, p.clone()),
+            Call::StatusOf(p.clone()),
             Call::Act(p.clone(), confirmed("scratch/planner", &[K1])),
         ]
     );

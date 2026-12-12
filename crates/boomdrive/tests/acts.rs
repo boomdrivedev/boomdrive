@@ -390,15 +390,12 @@ fn made(bench: &Bench) -> Vec<String> {
 }
 
 /// Each of `calls` that read the status of the place at `of`, as
-/// `status <place>`, with the container where one was named.
+/// `status <place>`.
 fn statuses_read(calls: &[Call], of: &str) -> Vec<String> {
     calls
         .iter()
         .filter_map(|call| match call {
-            Call::StatusOf(None, place) if place == of => Some(format!("status {place}")),
-            Call::StatusOf(Some(container), place) if place == of => {
-                Some(format!("status {place} in {}", container.display()))
-            }
+            Call::StatusOf(place) if place == of => Some(format!("status {place}")),
             _ => None,
         })
         .collect()
