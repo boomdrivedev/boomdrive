@@ -1901,11 +1901,27 @@ The rules and decisions every change keeps are claims in Boom, which
 `boom query --repository boomdrive` gives. The checks are moon tasks, run
 in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
 `.config/sluice.toml`, requires of every branch the tasks tagged
-`check-static` alone, each project's format, lint and type check, so no
-test and no build runs in it. Each crate
+`check-static` alone, each project's format, lint and type check,
+`root:licenses`, which reads the license of each crate the workspace's
+build resolves with cargo-deny against `deny.toml`, and
+`boomdrive:count`, the count of a crew part's passes on a paused clock,
+the one test it runs. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `site`, which holds the site, `site/`, and the workflow that publishes
 it, and `root`, which holds what spans the tree. The site's working rules
 are `site/CLAUDE.md`.
+
+## License
+
+Boomdrive is licensed under either of
+
+- the Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE)), or
+- the MIT license ([LICENSE-MIT](LICENSE-MIT)),
+
+at your option. Copyright (c) 2026 MadSwan LLC.
+
+A contribution comes in under the same two licenses, with a Developer
+Certificate of Origin sign-off on each of its commits
+([CONTRIBUTING.md](CONTRIBUTING.md)).

@@ -256,9 +256,15 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
             "host": before["status"]["host"],
         }
     }));
+    // Once it has launched, Flume's listing holds the launched place.
+    let mut after = before.clone();
+    after["status"]["places"]
+        .as_array_mut()
+        .unwrap()
+        .push(launched["launched"]["place"].clone());
     host.flume.answers_text("status", &printed(&before), 0);
+    host.flume.answers_once_launched("status", &printed(&after));
     host.flume.answers("launch", "launch.json", 0);
-    host.flume.answers_text("status-of", &status_of_launched, 0);
 
     let (passed, lines) = host.pass(&mut crew);
 
@@ -294,7 +300,8 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     let places = host.branch_file(BRANCH, "places.rec");
     let a_place = request(&places, 1);
     assert!(a_place.contains(&format!("Place: {place}")), "{a_place}");
-    // The place's own status of Flume's answer, with no host part.
+    // The place's own status, cut from the listing once launched, with no
+    // host part.
     assert!(
         a_place.contains(&format!("Status: {}", own_status(&status_of_launched))),
         "{a_place}"
@@ -310,8 +317,6 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     // Flume's status then lists a's place landed, and tidied with an end
     // pending, as status.json holds it.
     host.flume.answers("status", "status.json", 0);
-    host.flume
-        .answers("status-of", "status-landed-kept.json", 0);
 
     let (passed, lines) = host.pass(&mut crew);
 
@@ -342,4 +347,10 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     let answers = host.branch_file(BRANCH, "answers.rec");
     let b = request(&answers, 2);
     assert!(b.contains("Outcome: launched"), "{b}");
+    // a's status is cut from status.json's record of its place.
+    let record = facts::own_status_in(&facts::raw_places(&fixture("status.json")), &place)
+        .expect("status.json keeps a record of the place");
+    let places = host.branch_file(BRANCH, "places.rec");
+    let a_place = request(&places, 1);
+    assert!(a_place.contains(&format!("Status: {record}")), "{a_place}");
 }

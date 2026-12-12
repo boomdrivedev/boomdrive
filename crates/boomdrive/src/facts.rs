@@ -72,6 +72,34 @@ pub fn own_status(text: &str) -> Option<String> {
     ))
 }
 
+/// The own status of the place at `location`, cut from a listing's
+/// entries as `raw_places` slices them: `{"status":{"places":[<entry>,…]}}`,
+/// each `<entry>` an entry's text as Flume printed it in the listing. The
+/// entries are the place standing at `location` alone, where one stands,
+/// else each record Flume keeps of it tidied, `<location>@<at>`, in the
+/// listing's order: the entries Flume's one-place answer holds. None where
+/// the listing holds no entry of the place. The envelope and the commas
+/// are the runner's, and every byte of each entry is Flume's, so the cut
+/// is its own `own_status`
+/// (the-runners-pass-carries-each-places-status-from-its-one-listing).
+pub fn own_status_in(entries: &[(Value, String)], location: &str) -> Option<String> {
+    let own: Vec<&str> = match entries
+        .iter()
+        .find(|(entry, _)| self::location(entry) == Some(location))
+    {
+        Some((_, standing)) => vec![standing.as_str()],
+        None => entries
+            .iter()
+            .filter(|(entry, _)| of_place(entry, location))
+            .map(|(_, text)| text.as_str())
+            .collect(),
+    };
+    if own.is_empty() {
+        return None;
+    }
+    Some(format!(r#"{{"status":{{"places":[{}]}}}}"#, own.join(",")))
+}
+
 /// The entry of the place at `location` in `answer`: the place standing
 /// there, else the record Flume keeps of it once tidied while an end of
 /// it is pending, `<location>@<at>`, the latest where it keeps several.
@@ -771,6 +799,70 @@ mod tests {
             prop_assert_eq!(own_status(&answer[..answer.len() - 1]), None);
             let hosts_alone = serde_json::to_string(&json!({ "status": { "host": host } })).unwrap();
             prop_assert_eq!(own_status(&hosts_alone), None);
+        }
+
+        /// The own status of a place cut from any listing holds the place
+        /// standing alone where one stands, else every record of it in the
+        /// listing's order, each byte for byte as `serde_json` printed it,
+        /// and no entry of another place; the cut is its own `own_status`;
+        /// and a place the listing holds no entry of gives none.
+        #[test]
+        fn a_places_own_status_in_the_listing(
+            listed in prop::collection::vec(
+                (
+                    0..3usize,
+                    prop::option::of(any::<u32>()),
+                    prop::collection::vec((any::<String>(), a_value()), 0..3),
+                ),
+                0..8,
+            ),
+        ) {
+            const LOCATIONS: [&str; 3] = ["/p", "/p/q", "/pq"];
+            let mut stands = [false; 3];
+            let mut entries: Vec<(usize, bool, Value)> = Vec::new();
+            for (at, record, members) in listed {
+                let place = match record {
+                    Some(tidied) => format!("{}@{tidied}", LOCATIONS[at]),
+                    None if stands[at] => continue,
+                    None => {
+                        stands[at] = true;
+                        LOCATIONS[at].to_string()
+                    }
+                };
+                let mut entry: serde_json::Map<String, Value> = members.into_iter().collect();
+                entry.insert("place".into(), Value::String(place));
+                entries.push((at, record.is_none(), Value::Object(entry)));
+            }
+            let printed: Vec<&Value> = entries.iter().map(|(_, _, entry)| entry).collect();
+            let listing = serde_json::to_string(&json!({ "status": { "places": printed } })).unwrap();
+            let sliced = raw_places(&listing);
+            prop_assert_eq!(sliced.len(), entries.len());
+            for (at, location) in LOCATIONS.iter().enumerate() {
+                let of = |standing: bool| -> Vec<String> {
+                    entries
+                        .iter()
+                        .filter(|(each, stands, _)| *each == at && *stands == standing)
+                        .map(|(_, _, entry)| serde_json::to_string(entry).unwrap())
+                        .collect()
+                };
+                let mut own = of(true);
+                if own.is_empty() {
+                    own = of(false);
+                }
+                let cut = own_status_in(&sliced, location);
+                if own.is_empty() {
+                    prop_assert_eq!(cut, None);
+                    continue;
+                }
+                let cut = cut.expect("a place the listing holds has its own status");
+                prop_assert_eq!(&cut, &format!(r#"{{"status":{{"places":[{}]}}}}"#, own.join(",")));
+                let read: Value = serde_json::from_str(&cut).unwrap();
+                for entry in places(&read) {
+                    prop_assert!(of_place(entry, location), "{entry} is not of {location}");
+                }
+                prop_assert_eq!(own_status(&cut), Some(cut.clone()));
+            }
+            prop_assert_eq!(own_status_in(&sliced, "/q"), None);
         }
     }
 

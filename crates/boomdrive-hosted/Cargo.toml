@@ -2,6 +2,7 @@
 name = "boomdrive-hosted"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 description = "The hosted control plane's implementation of the control-plane interface, and the one crate that holds the runner's protocol with it: one JSON Schema per version, and the runner's types for its messages."
 publish = false
 

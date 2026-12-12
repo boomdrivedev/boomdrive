@@ -89,6 +89,14 @@ let
   # host that runs the gate runs the same (tools-at-their-pinned-versions).
   nextestVersion = "0.9.143";
 
+  # cargo-deny, which root:licenses runs over the license of each crate
+  # the workspace's build resolves, by deny.toml
+  # (a-tools-dependencies-leave-its-license-free;
+  # the-gates-use-cargo-deny-ast-grep-and-gitleaks): nixpkgs' build,
+  # pinned by devenv.lock and asserted to be this version, the one boom's
+  # tree pins, as git is.
+  cargoDenyVersion = "0.20.2";
+
   # The site's tools: bun, which installs its packages and runs Astro, and
   # Node.js, which runs Astro's bin under bun, nixpkgs' builds pinned by
   # devenv.lock and asserted to be these versions as git is; and Biome,
@@ -378,6 +386,12 @@ in
     (
       assert pkgs.cargo-nextest.version == nextestVersion;
       pkgs.cargo-nextest
+    )
+    # The license of each crate the workspace's build resolves
+    # (root:licenses; deny.toml).
+    (
+      assert pkgs.cargo-deny.version == cargoDenyVersion;
+      pkgs.cargo-deny
     )
     (
       assert pkgs.bun.version == bunVersion;

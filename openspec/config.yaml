@@ -91,9 +91,10 @@ context: |
   task runs is the version the tree pins (tools-at-their-pinned-versions).
   sluice gates every merge onto main and into a bolt on the tasks
   .config/sluice.toml requires, those tagged check-static alone, each
-  project's format, lint and type check: no test and no build runs in a
-  gate, and agents and people run the layers by hand (the merge-gate
-  spec).
+  project's format, lint and type check, and boomdrive:count, the count
+  of a crew part's passes on a paused clock: no other test and no nix or
+  site build runs in a gate, and agents and people run the layers by
+  hand (the merge-gate spec).
 
   The site is site/, the Method, its field notes and the fleet's
   measurements: an Astro site on bun, the moon project site, whose

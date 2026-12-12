@@ -2,6 +2,7 @@
 name = "boomdrive-control"
 version.workspace = true
 edition.workspace = true
+license.workspace = true
 description = "The one interface through which the runner reaches its control plane, a fake control plane, and the cases every implementation passes."
 publish = false
 
