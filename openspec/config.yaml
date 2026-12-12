@@ -48,6 +48,9 @@ context: |
   agent reads and writes boom's records of its place's drive, a host's
   own list winning whole
   (flumes-agents-take-booms-drive-variable-where-boom-is-on);
+  wherever they install Flume, they give Flume's configuration the set's
+  version and each tool's version in [host.set], for flume host to tell
+  the cloud (the-set-gives-flume-its-versions-in-host-set);
   with the set's switch they install herdr, Rex, Ghostty, worktrunk,
   timber, millpond, whose inboxes the service manager ticks once a
   minute (the-service-manager-ticks-millpond), and the set's own
