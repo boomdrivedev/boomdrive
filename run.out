@@ -1,0 +1,884 @@
+boomdrive-crew:lint |     Checking yoke v0.8.4
+        boomdrive-crew:lint |     Checking futures-channel v0.3.34
+        boomdrive-crew:lint |    Compiling zerovec-derive v0.11.7
+        boomdrive-crew:lint |    Compiling futures-macro v0.3.34
+        boomdrive-crew:lint |     Checking futures-io v0.3.34
+        boomdrive-crew:lint |    Compiling autocfg v1.5.1
+        boomdrive-crew:lint |     Checking zeroize v1.9.1
+        boomdrive-crew:lint |     Checking slab v0.4.12
+        boomdrive-crew:lint |     Checking futures-task v0.3.34
+        boomdrive-crew:lint |     Checking zerovec v0.11.9
+        boomdrive-crew:lint |    Compiling num-traits v0.2.19
+        boomdrive-crew:lint |     Checking futures-util v0.3.34
+        boomdrive-crew:lint |    Compiling displaydoc v0.2.7
+        boomdrive-crew:lint |    Compiling generic-array v0.14.7
+       site-address:install | bun install v1.4.2 (744846f84)
+       site-address:install | 
+       site-address:install | + @types/bun@1.4.2
+       site-address:install | + typescript@6.0.3
+       site-address:install | + @alchemy.run/cloudflare@2.0.0-beta.88
+       site-address:install | + @effect/platform-node@4.2.0
+       site-address:install | + alchemy@2.0.0-beta.88
+       site-address:install | + effect@4.2.0
+       site-address:install | 
+       site-address:install | 79 packages installed [1.79s]
+▮▮▮▮ site-address:install (11s 12ms, 82d3e12c)
+▮▮▮▮ boomdrive-hosted:lint (54d6f956)
+        boomdrive-crew:lint |    Compiling ring v0.17.14
+        boomdrive-crew:lint |    Compiling glob v0.3.4
+        boomdrive-crew:lint |     Checking regex-syntax v0.8.11
+      boomdrive-hosted:lint |     Blocking waiting for file lock on build directory
+        boomdrive-crew:lint |    Compiling clang-sys v1.9.1
+        boomdrive-crew:lint |     Checking rustls-pki-types v1.15.1
+        boomdrive-crew:lint |     Checking aho-corasick v1.1.5
+        boomdrive-crew:lint |     Checking percent-encoding v2.3.2
+        boomdrive-crew:lint |     Checking regex-automata v0.4.18
+        boomdrive-crew:lint |     Checking tinystr v0.8.5
+        boomdrive-crew:lint |     Checking http v1.5.0
+        boomdrive-crew:lint |     Checking getrandom v0.2.17
+        boomdrive-crew:lint |     Checking litemap v0.8.3
+        boomdrive-crew:lint |    Compiling minimal-lexical v0.2.1
+        boomdrive-crew:lint |    Compiling heck v0.5.0
+        boomdrive-crew:lint |     Checking writeable v0.6.4
+        boomdrive-crew:lint |     Checking subtle v2.6.1
+        boomdrive-crew:lint |     Checking untrusted v0.9.0
+        boomdrive-crew:lint |     Checking utf_types v1.0.0
+        boomdrive-crew:lint |    Compiling nom v7.1.3
+        boomdrive-crew:lint |     Checking icu_locale_core v2.4.0
+        boomdrive-crew:lint |     Checking utf8_iter v1.1.0
+        boomdrive-crew:lint |    Compiling libloading v0.8.9
+        boomdrive-crew:lint |     Checking num-integer v0.1.47
+        boomdrive-crew:lint |     Checking crypto-common v0.1.7
+        boomdrive-crew:lint |     Checking block-buffer v0.10.4
+        boomdrive-crew:lint |     Checking zerotrie v0.2.5
+        boomdrive-crew:lint |     Checking potential_utf v0.1.6
+        boomdrive-crew:lint |    Compiling tracing-attributes v0.1.32
+        boomdrive-crew:lint |     Checking hybrid-array v0.4.15
+        boomdrive-crew:lint |     Checking tracing-core v0.1.36
+        boomdrive-crew:lint |    Compiling icu_properties_data v2.4.0
+        boomdrive-crew:lint |    Compiling rustls v0.23.46
+        boomdrive-crew:lint |    Compiling httparse v1.10.1
+        boomdrive-crew:lint |     Checking rand_core v0.10.1
+        boomdrive-crew:lint |    Compiling thiserror v2.0.21
+        boomdrive-crew:lint |    Compiling either v1.19.0
+        boomdrive-crew:lint |    Compiling getrandom v0.4.3
+        boomdrive-crew:lint |    Compiling bindgen v0.72.1
+        boomdrive-crew:lint |    Compiling icu_normalizer_data v2.4.0
+        boomdrive-crew:lint |    Compiling itertools v0.13.0
+        boomdrive-crew:lint |     Checking tracing v0.1.44
+        boomdrive-crew:lint |     Checking icu_provider v2.4.0
+        boomdrive-crew:lint |     Checking icu_collections v2.4.0
+        boomdrive-crew:lint |     Checking digest v0.10.7
+        boomdrive-crew:lint |     Checking rustls-webpki v0.103.16
+        boomdrive-crew:lint |    Compiling regex v1.13.1
+        boomdrive-crew:lint |    Compiling cexpr v0.6.0
+        boomdrive-crew:lint |    Compiling thiserror-impl v2.0.21
+        boomdrive-crew:lint |    Compiling zerocopy v0.8.63
+        boomdrive-crew:lint |    Compiling getrandom v0.3.4
+              nix:typecheck | nix: typecheck: every case holds
+▮▮▮▮ nix:typecheck (17s 706ms, 9fcf420f)
+▮▮▮▮ root:workflow (44ff4c95)
+        boomdrive-crew:lint |    Compiling rustc-hash v2.1.4
+        boomdrive-crew:lint |    Compiling strsim v0.11.1
+▮▮▮▮ root:workflow (157ms, 44ff4c95)
+        boomdrive-crew:lint |    Compiling fnv v1.0.7
+        boomdrive-crew:lint |    Compiling parking_lot_core v0.9.12
+▮▮▮▮ boomdrive:count (de678532)
+        boomdrive-crew:lint |    Compiling shlex v1.3.0
+        boomdrive-crew:lint |    Compiling ident_case v1.0.1
+        boomdrive-crew:lint |    Compiling darling_core v0.20.11
+        boomdrive-crew:lint |     Checking block-buffer v0.12.1
+            boomdrive:count |     Blocking waiting for file lock on build directory
+        boomdrive-crew:lint |     Checking crypto-common v0.2.2
+        boomdrive-crew:lint |     Checking num-bigint v0.4.8
+        boomdrive-crew:lint |     Checking http-body v1.1.0
+        boomdrive-crew:lint |     Checking cpufeatures v0.2.17
+        boomdrive-crew:lint |    Compiling ahash v0.8.12
+        boomdrive-crew:lint |    Compiling ref-cast v1.0.27
+        boomdrive-crew:lint |    Compiling pkg-config v0.3.34
+        boomdrive-crew:lint |     Checking scopeguard v1.2.0
+        boomdrive-crew:lint |    Compiling vcpkg v0.2.15
+        boomdrive-crew:lint |     Checking const-oid v0.10.2
+        boomdrive-crew:lint |     Checking digest v0.11.3
+        boomdrive-crew:lint |     Checking lock_api v0.4.14
+        boomdrive-crew:lint |     Checking sha2 v0.10.9
+        boomdrive-crew:lint |     Checking num-rational v0.4.2
+        boomdrive-crew:lint |     Checking icu_normalizer v2.4.0
+        boomdrive-crew:lint |     Checking icu_properties v2.4.0
+        boomdrive-crew:lint |    Compiling darling_macro v0.20.11
+        boomdrive-crew:lint |     Checking num-iter v0.1.46
+        boomdrive-crew:lint |    Compiling libsqlite3-sys v0.35.0
+        boomdrive-crew:lint |     Checking num-complex v0.4.6
+        boomdrive-crew:lint |    Compiling ref-cast-impl v1.0.27
+        boomdrive-crew:lint |     Checking cpufeatures v0.3.1
+        boomdrive-crew:lint |    Compiling cfg_aliases v0.2.2
+        boomdrive-crew:lint |     Checking tower-service v0.3.3
+        boomdrive-crew:lint |     Checking try-lock v0.2.5
+        boomdrive-crew:lint |     Checking core-foundation-sys v0.8.7
+        boomdrive-crew:lint |     Checking data-encoding v2.11.1
+        boomdrive-crew:lint |     Checking foldhash v0.1.5
+        boomdrive-crew:lint |     Checking want v0.3.2
+        boomdrive-crew:lint |     Checking hashbrown v0.15.5
+        boomdrive-crew:lint |     Checking idna_adapter v1.2.2
+        boomdrive-crew:lint |     Checking num v0.4.3
+        boomdrive-crew:lint |    Compiling darling v0.20.11
+        boomdrive-crew:lint |     Checking parking_lot v0.12.5
+        boomdrive-crew:lint |     Checking bit-vec v0.8.0
+        boomdrive-crew:lint |     Checking borrow-or-share v0.2.4
+        boomdrive-crew:lint |    Compiling semver v1.0.28
+        boomdrive-crew:lint |    Compiling unicode-general-category v1.1.0
+        boomdrive-crew:lint |     Checking atomic-waker v1.1.2
+        boomdrive-crew:lint |    Compiling rustix v1.1.6
+        boomdrive-crew:lint |     Checking base64 v0.22.1
+        boomdrive-crew:lint |     Checking log v0.4.35
+        boomdrive-crew:lint |    Compiling jsonschema-value v0.60.1
+        boomdrive-crew:lint |     Checking hyper v1.13.1
+        boomdrive-crew:lint |    Compiling rustc_version v0.4.1
+        boomdrive-crew:lint |     Checking fluent-uri v0.4.1
+        boomdrive-crew:lint |     Checking bit-set v0.8.0
+        boomdrive-crew:lint |    Compiling derive_builder_core v0.20.2
+        boomdrive-crew:lint |     Checking fraction v0.17.0
+        boomdrive-crew:lint |     Checking hashlink v0.10.0
+        boomdrive-crew:lint |     Checking idna v1.1.0
+        boomdrive-crew:lint |     Checking security-framework-sys v2.17.0
+        boomdrive-crew:lint |     Checking core-foundation v0.10.1
+        boomdrive-crew:lint |     Checking tokio-rustls v0.26.6
+        boomdrive-crew:lint |     Checking livestore-core v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |    Compiling strum_macros v0.28.0
+        boomdrive-crew:lint |     Checking form_urlencoded v1.2.2
+        boomdrive-crew:lint |     Checking futures-executor v0.3.34
+        boomdrive-crew:lint |     Checking sync_wrapper v1.0.3
+        boomdrive-crew:lint |    Compiling livestore-macros v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |     Checking bytecount v0.6.9
+        boomdrive-crew:lint |     Checking fallible-streaming-iterator v0.1.9
+        boomdrive-crew:lint |     Checking num-cmp v0.1.0
+        boomdrive-crew:lint |     Checking fallible-iterator v0.3.0
+        boomdrive-crew:lint |     Checking micromap v0.3.0
+        boomdrive-crew:lint |     Checking tower-layer v0.3.3
+        boomdrive-crew:lint |     Checking fastrand v2.5.0
+        boomdrive-crew:lint |     Checking vsimd v0.8.0
+        boomdrive-crew:lint |     Checking winnow v1.0.4
+        boomdrive-crew:lint |     Checking ipnet v2.12.3
+        boomdrive-crew:lint |     Checking base64 v0.23.1
+        boomdrive-crew:lint |     Checking outref v0.5.2
+        boomdrive-crew:lint |     Checking toml_parser v1.1.5+spec-1.1.0
+        boomdrive-crew:lint |     Checking uuid-simd v0.8.0
+        boomdrive-crew:lint |     Checking hyper-util v0.1.21
+        boomdrive-crew:lint |     Checking tower v0.5.3
+        boomdrive-crew:lint |     Checking strum v0.28.0
+        boomdrive-crew:lint |     Checking livestore-schema v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |     Checking referencing v0.60.1
+        boomdrive-crew:lint |     Checking rusqlite v0.37.0
+        boomdrive-crew:lint |     Checking futures v0.3.34
+        boomdrive-crew:lint |     Checking url v2.5.8
+        boomdrive-crew:lint |     Checking security-framework v3.7.0
+        boomdrive-crew:lint |    Compiling derive_builder_macro v0.20.2
+        boomdrive-crew:lint |     Checking fancy-regex v0.19.2
+        boomdrive-crew:lint |    Compiling curve25519-dalek v4.1.3
+        boomdrive-crew:lint |     Checking chacha20 v0.10.2
+        boomdrive-crew:lint |    Compiling strum_macros v0.27.2
+        boomdrive-crew:lint |     Checking webpki-roots v1.0.11
+        boomdrive-crew:lint |     Checking jsonschema-regex v0.60.1
+        boomdrive-crew:lint |     Checking email_address v0.2.9
+        boomdrive-crew:lint |     Checking serde_spanned v1.1.2
+        boomdrive-crew:lint |     Checking toml_datetime v1.1.2+spec-1.1.0
+        boomdrive-crew:lint |     Checking toml_writer v1.1.3+spec-1.1.0
+        boomdrive-crew:lint |     Checking jiff-core v0.1.8
+        boomdrive-crew:lint |     Checking tempfile v3.27.0
+        boomdrive-crew:lint |     Checking toml v1.1.8+spec-1.1.0
+        boomdrive-crew:lint |     Checking jiff v0.2.46
+        boomdrive-crew:lint |     Checking jsonschema v0.60.1
+        boomdrive-crew:lint |     Checking strum v0.27.2
+        boomdrive-crew:lint |     Checking rand v0.10.3
+        boomdrive-crew:lint |     Checking derive_builder v0.20.2
+        boomdrive-crew:lint |     Checking livestore-sqlite v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |     Checking rustls-platform-verifier v0.7.1
+        boomdrive-crew:lint |     Checking tower-http v0.6.11
+        boomdrive-crew:lint |     Checking hyper-rustls v0.27.10
+        boomdrive-crew:lint |    Compiling nix v0.32.0
+        boomdrive-crew:lint |     Checking sha1 v0.11.0
+        boomdrive-crew:lint |     Checking http-body-util v0.1.5
+        boomdrive-crew:lint |     Checking tokio-util v0.7.20
+        boomdrive-crew:lint |     Checking signature v2.2.0
+        boomdrive-crew:lint |     Checking reqwest v0.13.5
+        boomdrive-crew:lint |     Checking ed25519 v2.2.3
+        boomdrive-crew:lint |     Checking tungstenite v0.30.0
+        boomdrive-crew:lint |     Checking livestore-sync v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |     Checking croner v4.0.3
+        boomdrive-crew:lint |     Checking weir-bounded v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking webpki-roots v0.26.11
+        boomdrive-crew:lint |    Compiling nix v0.31.4
+        boomdrive-crew:lint |     Checking sha2 v0.11.1
+        boomdrive-crew:lint |     Checking objc2-core-foundation v0.3.2
+        boomdrive-crew:lint |     Checking ed25519-dalek v2.2.0
+        boomdrive-crew:lint |     Checking objc2-io-kit v0.3.2
+        boomdrive-crew:lint |     Checking tokio-tungstenite v0.30.0
+        boomdrive-crew:lint |     Checking weir-cadence v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking backon v1.7.0
+        boomdrive-crew:lint |     Checking livestore-sync-cf v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |     Checking process-wrap v11.1.0
+        boomdrive-crew:lint |     Checking weir-policy v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking weir-instance v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking sysinfo v0.37.2
+        boomdrive-crew:lint |     Checking weir-attach v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking livestore v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+        boomdrive-crew:lint |     Checking weir-capture v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking weir-branch v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking boomdrive-control v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-control)
+        boomdrive-crew:lint |     Checking weir-resident v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+        boomdrive-crew:lint |     Checking boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-crew)
+        boomdrive-crew:lint |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.56s
+▮▮▮▮ boomdrive-crew:lint (24s 672ms, 4a344a3d)
+▮▮▮▮ boomdrive:format (d0fa5d10)
+   boomdrive-crew:typecheck |     Checking boomdrive-control v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-control)
+   boomdrive-crew:typecheck |     Checking boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-crew)
+▮▮▮▮ boomdrive:format (689ms, d0fa5d10)
+▮▮▮▮ boomdrive:lint (69ee74a8)
+             boomdrive:lint |     Blocking waiting for file lock on build directory
+   boomdrive-crew:typecheck |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 24.55s
+      boomdrive-hosted:lint |     Checking tokio v1.54.1
+      boomdrive-hosted:lint |    Compiling rustls v0.23.46
+      boomdrive-hosted:lint |    Compiling rustix v1.1.6
+▮▮▮▮ boomdrive-crew:typecheck (24s 638ms, 042c4d0b)
+▮▮▮▮ boomdrive:typecheck (25e7fc7d)
+      boomdrive-hosted:lint |     Checking rustls-native-certs v0.8.5
+      boomdrive-hosted:lint |     Checking ureq-proto v0.7.1
+        boomdrive:typecheck |     Blocking waiting for file lock on build directory
+      boomdrive-hosted:lint |     Checking utf8-zero v0.8.1
+      boomdrive-hosted:lint |     Checking uuid v1.29.0
+      boomdrive-hosted:lint |     Checking tempfile v3.27.0
+      boomdrive-hosted:lint |     Checking gethostname v1.1.0
+      boomdrive-hosted:lint |     Checking rustls-platform-verifier v0.7.1
+      boomdrive-hosted:lint |     Checking tungstenite v0.30.0
+      boomdrive-hosted:lint |     Checking ureq v3.5.1
+      boomdrive-hosted:lint |     Checking hyper v1.13.1
+      boomdrive-hosted:lint |     Checking tokio-rustls v0.26.6
+      boomdrive-hosted:lint |     Checking tower v0.5.3
+      boomdrive-hosted:lint |     Checking tokio-util v0.7.20
+      boomdrive-hosted:lint |     Checking tokio-tungstenite v0.30.0
+      boomdrive-hosted:lint |     Checking tower-http v0.6.11
+      boomdrive-hosted:lint |     Checking hyper-util v0.1.21
+      boomdrive-hosted:lint |     Checking livestore-sync v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+      boomdrive-hosted:lint |     Checking weir-bounded v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+      boomdrive-hosted:lint |     Checking backon v1.7.0
+      boomdrive-hosted:lint |     Checking process-wrap v11.1.0
+      boomdrive-hosted:lint |     Checking livestore v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+      boomdrive-hosted:lint |     Checking hyper-rustls v0.27.10
+      boomdrive-hosted:lint |     Checking reqwest v0.13.5
+      boomdrive-hosted:lint |     Checking weir-attach v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+      boomdrive-hosted:lint |     Checking livestore-sync-cf v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+      boomdrive-hosted:lint |     Checking weir-resident v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+      boomdrive-hosted:lint |     Checking boomdrive-hosted v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-hosted)
+      boomdrive-hosted:lint |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 25.33s
+▮▮▮▮ boomdrive-hosted:lint (25s 575ms, 54d6f956)
+            boomdrive:count |    Compiling cfg-if v1.0.5
+            boomdrive:count |    Compiling libc v0.2.191
+            boomdrive:count |    Compiling memchr v2.8.3
+            boomdrive:count |    Compiling once_cell v1.21.4
+▮▮▮▮ root:format (30b2130c)
+            boomdrive:count |    Compiling itoa v1.0.18
+            boomdrive:count |    Compiling typenum v1.20.1
+            boomdrive:count |    Compiling bitflags v2.13.2
+            boomdrive:count |    Compiling serde_core v1.0.229
+            boomdrive:count |    Compiling pin-project-lite v0.2.17
+            boomdrive:count |    Compiling errno v0.3.14
+            boomdrive:count |    Compiling smallvec v1.16.4
+            boomdrive:count |    Compiling bytes v1.12.1
+            boomdrive:count |    Compiling zeroize v1.9.1
+            boomdrive:count |    Compiling getrandom v0.2.17
+            boomdrive:count |    Compiling libm v0.2.16
+            boomdrive:count |    Compiling num-traits v0.2.19
+            boomdrive:count |    Compiling allocator-api2 v0.2.21
+            boomdrive:count |    Compiling equivalent v1.0.3
+            boomdrive:count |    Compiling foldhash v0.2.0
+            boomdrive:count |    Compiling hashbrown v0.17.1
+            boomdrive:count |    Compiling signal-hook-registry v1.4.8
+            boomdrive:count |    Compiling futures-core v0.3.34
+            boomdrive:count |    Compiling indexmap v2.14.2
+            boomdrive:count |    Compiling socket2 v0.6.5
+            boomdrive:count |    Compiling mio v1.2.4
+            boomdrive:count |    Compiling zerofrom v0.1.8
+            boomdrive:count |    Compiling zmij v1.0.23
+            boomdrive:count |    Compiling serde v1.0.229
+            boomdrive:count |    Compiling const-oid v0.9.6
+            boomdrive:count |    Compiling tokio v1.54.1
+            boomdrive:count |    Compiling stable_deref_trait v1.2.1
+            boomdrive:count |    Compiling yoke v0.8.4
+            boomdrive:count |    Compiling serde_json v1.0.154
+            boomdrive:count |    Compiling futures-sink v0.3.34
+            boomdrive:count |    Compiling num-integer v0.1.47
+            boomdrive:count |    Compiling futures-channel v0.3.34
+            boomdrive:count |    Compiling generic-array v0.14.7
+            boomdrive:count |    Compiling ring v0.17.14
+            boomdrive:count |    Compiling futures-io v0.3.34
+            boomdrive:count |    Compiling slab v0.4.12
+            boomdrive:count |    Compiling futures-task v0.3.34
+            boomdrive:count |    Compiling regex-syntax v0.8.11
+            boomdrive:count |    Compiling futures-util v0.3.34
+            boomdrive:count |    Compiling zerovec v0.11.9
+                root:format | traversed 1894 files
+                root:format | emitted 798 files for processing
+                root:format | formatted 798 files (0 changed) in 2.364s
+▮▮▮▮ root:format (2s 402ms, 30b2130c)
+▮▮▮▮ root:licenses (159ad6a0)
+            boomdrive:count |    Compiling rustls-pki-types v1.15.1
+            boomdrive:count |    Compiling rand_core v0.10.1
+            boomdrive:count |    Compiling percent-encoding v2.3.2
+            boomdrive:count |    Compiling zerocopy v0.8.63
+            boomdrive:count |    Compiling crypto-common v0.1.7
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore = 0.0.0'
+              root:licenses |  ├ livestore v0.0.0
+              root:licenses |    └── weir-resident v0.0.0
+              root:licenses |        ├── boomdrive v0.0.0
+              root:licenses |        ├── boomdrive-crew v0.0.0
+              root:licenses |        │   └── boomdrive v0.0.0 (*)
+              root:licenses |        └── boomdrive-hosted v0.0.0
+              root:licenses |            └── boomdrive v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore"
+              root:licenses |   │         ━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-core = 0.0.0'
+              root:licenses |  ├ livestore-core v0.0.0
+              root:licenses |    ├── livestore v0.0.0
+              root:licenses |    │   └── weir-resident v0.0.0
+              root:licenses |    │       ├── boomdrive v0.0.0
+              root:licenses |    │       ├── boomdrive-crew v0.0.0
+              root:licenses |    │       │   └── boomdrive v0.0.0 (*)
+              root:licenses |    │       └── boomdrive-hosted v0.0.0
+              root:licenses |    │           └── boomdrive v0.0.0 (*)
+              root:licenses |    ├── livestore-schema v0.0.0
+              root:licenses |    │   ├── livestore v0.0.0 (*)
+              root:licenses |    │   ├── livestore-sqlite v0.0.0
+              root:licenses |    │   │   ├── livestore v0.0.0 (*)
+              root:licenses |    │   │   └── livestore-sync v0.0.0
+              root:licenses |    │   │       ├── livestore v0.0.0 (*)
+              root:licenses |    │   │       ├── livestore-sync-cf v0.0.0
+              root:licenses |    │   │       │   └── weir-resident v0.0.0 (*)
+              root:licenses |    │   │       └── weir-resident v0.0.0 (*)
+              root:licenses |    │   ├── livestore-sync v0.0.0 (*)
+              root:licenses |    │   └── weir-resident v0.0.0 (*)
+              root:licenses |    ├── livestore-sqlite v0.0.0 (*)
+              root:licenses |    ├── livestore-sync v0.0.0 (*)
+              root:licenses |    ├── livestore-sync-cf v0.0.0 (*)
+              root:licenses |    └── weir-resident v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-core@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore-core"
+              root:licenses |   │         ━━━━━━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore-core v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore-core = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore-core v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-macros = 0.0.0'
+              root:licenses |  ├ livestore-macros v0.0.0
+              root:licenses |    └── livestore-schema v0.0.0
+              root:licenses |        ├── livestore v0.0.0
+              root:licenses |        │   └── weir-resident v0.0.0
+              root:licenses |        │       ├── boomdrive v0.0.0
+              root:licenses |        │       ├── boomdrive-crew v0.0.0
+              root:licenses |        │       │   └── boomdrive v0.0.0 (*)
+              root:licenses |        │       └── boomdrive-hosted v0.0.0
+              root:licenses |        │           └── boomdrive v0.0.0 (*)
+              root:licenses |        ├── livestore-sqlite v0.0.0
+              root:licenses |        │   ├── livestore v0.0.0 (*)
+              root:licenses |        │   └── livestore-sync v0.0.0
+              root:licenses |        │       ├── livestore v0.0.0 (*)
+              root:licenses |        │       ├── livestore-sync-cf v0.0.0
+              root:licenses |        │       │   └── weir-resident v0.0.0 (*)
+              root:licenses |        │       └── weir-resident v0.0.0 (*)
+              root:licenses |        ├── livestore-sync v0.0.0 (*)
+              root:licenses |        └── weir-resident v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-macros@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore-macros"
+              root:licenses |   │         ━━━━━━━━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore-macros v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore-macros = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore-macros v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-schema = 0.0.0'
+              root:licenses |  ├ livestore-schema v0.0.0
+              root:licenses |    ├── livestore v0.0.0
+              root:licenses |    │   └── weir-resident v0.0.0
+              root:licenses |    │       ├── boomdrive v0.0.0
+              root:licenses |    │       ├── boomdrive-crew v0.0.0
+              root:licenses |    │       │   └── boomdrive v0.0.0 (*)
+              root:licenses |    │       └── boomdrive-hosted v0.0.0
+              root:licenses |    │           └── boomdrive v0.0.0 (*)
+              root:licenses |    ├── livestore-sqlite v0.0.0
+              root:licenses |    │   ├── livestore v0.0.0 (*)
+              root:licenses |    │   └── livestore-sync v0.0.0
+              root:licenses |    │       ├── livestore v0.0.0 (*)
+              root:licenses |    │       ├── livestore-sync-cf v0.0.0
+              root:licenses |    │       │   └── weir-resident v0.0.0 (*)
+              root:licenses |    │       └── weir-resident v0.0.0 (*)
+              root:licenses |    ├── livestore-sync v0.0.0 (*)
+              root:licenses |    └── weir-resident v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-schema@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore-schema"
+              root:licenses |   │         ━━━━━━━━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore-schema v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore-schema = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore-schema v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-sqlite = 0.0.0'
+              root:licenses |  ├ livestore-sqlite v0.0.0
+              root:licenses |    ├── livestore v0.0.0
+              root:licenses |    │   └── weir-resident v0.0.0
+              root:licenses |    │       ├── boomdrive v0.0.0
+              root:licenses |    │       ├── boomdrive-crew v0.0.0
+              root:licenses |    │       │   └── boomdrive v0.0.0 (*)
+              root:licenses |    │       └── boomdrive-hosted v0.0.0
+              root:licenses |    │           └── boomdrive v0.0.0 (*)
+              root:licenses |    └── livestore-sync v0.0.0
+              root:licenses |        ├── livestore v0.0.0 (*)
+              root:licenses |        ├── livestore-sync-cf v0.0.0
+              root:licenses |        │   └── weir-resident v0.0.0 (*)
+              root:licenses |        └── weir-resident v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-sqlite@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore-sqlite"
+              root:licenses |   │         ━━━━━━━━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore-sqlite v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore-sqlite = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore-sqlite v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-sync = 0.0.0'
+              root:licenses |  ├ livestore-sync v0.0.0
+              root:licenses |    ├── livestore v0.0.0
+              root:licenses |    │   └── weir-resident v0.0.0
+              root:licenses |    │       ├── boomdrive v0.0.0
+              root:licenses |    │       ├── boomdrive-crew v0.0.0
+              root:licenses |    │       │   └── boomdrive v0.0.0 (*)
+              root:licenses |    │       └── boomdrive-hosted v0.0.0
+              root:licenses |    │           └── boomdrive v0.0.0 (*)
+              root:licenses |    ├── livestore-sync-cf v0.0.0
+              root:licenses |    │   └── weir-resident v0.0.0 (*)
+              root:licenses |    └── weir-resident v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-sync@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore-sync"
+              root:licenses |   │         ━━━━━━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore-sync v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore-sync = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore-sync v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-sync-cf = 0.0.0'
+              root:licenses |  ├ livestore-sync-cf v0.0.0
+              root:licenses |    └── weir-resident v0.0.0
+              root:licenses |        ├── boomdrive v0.0.0
+              root:licenses |        ├── boomdrive-crew v0.0.0
+              root:licenses |        │   └── boomdrive v0.0.0 (*)
+              root:licenses |        └── boomdrive-hosted v0.0.0
+              root:licenses |                root:licenses | licenses FAILED
+          └── boomdrive v0.0.0 (*)
+              root:licenses | 
+              root:licenses | warning[unlicensed]: a valid license expression could not be retrieved for the crate
+              root:licenses |   ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-sync-cf@0.0.0-synthesized.toml:2:9
+              root:licenses |   │
+              root:licenses | 2 │ name = "livestore-sync-cf"
+              root:licenses |   │         ━━━━━━━━━━━━━━━━━
+              root:licenses |   │
+              root:licenses |   ├ livestore-sync-cf v0.0.0 (*)
+              root:licenses | 
+              root:licenses | error[unlicensed]: livestore-sync-cf = 0.0.0 is unlicensed
+              root:licenses |  ├ livestore-sync-cf v0.0.0 (*)
+              root:licenses | 
+▮▮▮▮ root:licenses (742ms, 159ad6a0)
+▮▮▮▮ boomdrive-hosted:typecheck (12d908d0)
+            boomdrive:count |    Compiling block-buffer v0.10.4
+            boomdrive:count |    Compiling http v1.5.0
+            boomdrive:count |    Compiling aho-corasick v1.1.5
+ boomdrive-hosted:typecheck |     Blocking waiting for file lock on build directory
+            boomdrive:count |    Compiling subtle v2.6.1
+            boomdrive:count |    Compiling untrusted v0.9.0
+            boomdrive:count |    Compiling regex-automata v0.4.18
+            boomdrive:count |    Compiling digest v0.10.7
+            boomdrive:count |    Compiling getrandom v0.4.3
+            boomdrive:count |    Compiling tinystr v0.8.5
+            boomdrive:count |    Compiling num-bigint v0.4.8
+            boomdrive:count |    Compiling hybrid-array v0.4.15
+            boomdrive:count |    Compiling writeable v0.6.4
+            boomdrive:count |    Compiling strsim v0.11.1
+            boomdrive:count |    Compiling utf_types v1.0.0
+            boomdrive:count |    Compiling litemap v0.8.3
+            boomdrive:count |    Compiling fnv v1.0.7
+            boomdrive:count |    Compiling log v0.4.35
+            boomdrive:count |    Compiling rustls v0.23.46
+            boomdrive:count |    Compiling utf8_iter v1.1.0
+            boomdrive:count |    Compiling icu_locale_core v2.4.0
+            boomdrive:count |    Compiling thiserror v2.0.21
+            boomdrive:count |    Compiling rustls-webpki v0.103.16
+            boomdrive:count |    Compiling httparse v1.10.1
+            boomdrive:count |    Compiling regex v1.13.1
+            boomdrive:count |    Compiling zerotrie v0.2.5
+            boomdrive:count |    Compiling potential_utf v0.1.6
+            boomdrive:count |    Compiling num-iter v0.1.46
+            boomdrive:count |    Compiling tracing-core v0.1.36
+            boomdrive:count |    Compiling libloading v0.8.9
+            boomdrive:count |    Compiling core-foundation-sys v0.8.7
+            boomdrive:count |    Compiling tracing v0.1.44
+            boomdrive:count |    Compiling icu_provider v2.4.0
+            boomdrive:count |    Compiling clang-sys v1.9.1
+            boomdrive:count |    Compiling icu_collections v2.4.0
+            boomdrive:count |    Compiling block-buffer v0.12.1
+            boomdrive:count |    Compiling crypto-common v0.2.2
+            boomdrive:count |    Compiling num-conv v0.2.2
+            boomdrive:count |    Compiling scopeguard v1.2.0
+            boomdrive:count |    Compiling time-core v0.1.9
+            boomdrive:count |    Compiling const-oid v0.10.2
+            boomdrive:count |    Compiling bindgen v0.72.1
+            boomdrive:count |    Compiling time-macros v0.2.32
+            boomdrive:count |    Compiling digest v0.11.3
+            boomdrive:count |    Compiling lock_api v0.4.14
+            boomdrive:count |    Compiling darling_core v0.20.11
+            boomdrive:count |    Compiling icu_normalizer_data v2.4.0
+            boomdrive:count |    Compiling getrandom v0.3.4
+            boomdrive:count |    Compiling core-foundation v0.10.1
+            boomdrive:count |    Compiling security-framework-sys v2.17.0
+            boomdrive:count |    Compiling icu_properties_data v2.4.0
+            boomdrive:count |    Compiling parking_lot_core v0.9.12
+            boomdrive:count |    Compiling num-rational v0.4.2
+            boomdrive:count |    Compiling http-body v1.1.0
+            boomdrive:count |    Compiling num-complex v0.4.6
+            boomdrive:count |    Compiling rand_core v0.6.4
+            boomdrive:count |    Compiling cpufeatures v0.3.1
+            boomdrive:count |    Compiling cpufeatures v0.2.17
+            boomdrive:count |    Compiling data-encoding v2.11.1
+            boomdrive:count |    Compiling powerfmt v0.2.1
+            boomdrive:count |    Compiling base64 v0.22.1
+            boomdrive:count |    Compiling deranged v0.5.9
+            boomdrive:count |    Compiling sha2 v0.10.9
+            boomdrive:count |    Compiling time v0.3.55
+            boomdrive:count |    Compiling ref-cast v1.0.27
+            boomdrive:count |    Compiling num v0.4.3
+            boomdrive:count |    Compiling parking_lot v0.12.5
+            boomdrive:count |    Compiling darling_macro v0.20.11
+            boomdrive:count |    Compiling libsqlite3-sys v0.35.0
+            boomdrive:count |    Compiling icu_properties v2.4.0
+            boomdrive:count |    Compiling security-framework v3.7.0
+            boomdrive:count |    Compiling ahash v0.8.12
+            boomdrive:count |    Compiling icu_normalizer v2.4.0
+            boomdrive:count |    Compiling rustix v1.1.6
+            boomdrive:count |    Compiling tower-service v0.3.3
+            boomdrive:count |    Compiling try-lock v0.2.5
+            boomdrive:count |    Compiling foldhash v0.1.5
+            boomdrive:count |    Compiling bit-vec v0.8.0
+            boomdrive:count |    Compiling borrow-or-share v0.2.4
+            boomdrive:count |    Compiling base64 v0.23.1
+            boomdrive:count |    Compiling fastrand v2.5.0
+            boomdrive:count |    Compiling bit-set v0.8.0
+            boomdrive:count |    Compiling fluent-uri v0.4.1
+            boomdrive:count |    Compiling hashbrown v0.15.5
+            boomdrive:count |    Compiling idna_adapter v1.2.2
+            boomdrive:count |    Compiling want v0.3.2
+            boomdrive:count |    Compiling darling v0.20.11
+            boomdrive:count |    Compiling fraction v0.17.0
+            boomdrive:count |    Compiling winnow v1.0.4
+            boomdrive:count |    Compiling outref v0.5.2
+            boomdrive:count |    Compiling bytecount v0.6.9
+            boomdrive:count |    Compiling num-cmp v0.1.0
+            boomdrive:count |    Compiling micromap v0.3.0
+            boomdrive:count |    Compiling vsimd v0.8.0
+            boomdrive:count |    Compiling atomic-waker v1.1.2
+            boomdrive:count |    Compiling referencing v0.60.1
+            boomdrive:count |    Compiling hyper v1.13.1
+            boomdrive:count |    Compiling uuid-simd v0.8.0
+            boomdrive:count |    Compiling jsonschema-value v0.60.1
+            boomdrive:count |    Compiling toml_parser v1.1.5+spec-1.1.0
+            boomdrive:count |    Compiling strum v0.28.0
+            boomdrive:count |    Compiling derive_builder_core v0.20.2
+            boomdrive:count |    Compiling tempfile v3.27.0
+            boomdrive:count |    Compiling hashlink v0.10.0
+            boomdrive:count |    Compiling idna v1.1.0
+            boomdrive:count |    Compiling fancy-regex v0.19.2
+            boomdrive:count |    Compiling unicode-general-category v1.1.0
+            boomdrive:count |    Compiling tokio-rustls v0.26.6
+            boomdrive:count |    Compiling livestore-core v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+            boomdrive:count |    Compiling futures-executor v0.3.34
+            boomdrive:count |    Compiling form_urlencoded v1.2.2
+            boomdrive:count |    Compiling chacha20 v0.10.2
+            boomdrive:count |    Compiling webpki-roots v1.0.11
+            boomdrive:count |    Compiling jsonschema-regex v0.60.1
+            boomdrive:count |    Compiling email_address v0.2.9
+            boomdrive:count |    Compiling toml_datetime v1.1.2+spec-1.1.0
+            boomdrive:count |    Compiling serde_spanned v1.1.2
+            boomdrive:count |    Compiling sync_wrapper v1.0.3
+            boomdrive:count |    Compiling fallible-iterator v0.3.0
+            boomdrive:count |    Compiling toml_writer v1.1.3+spec-1.1.0
+            boomdrive:count |    Compiling ipnet v2.12.3
+            boomdrive:count |    Compiling fallible-streaming-iterator v0.1.9
+            boomdrive:count |    Compiling tower-layer v0.3.3
+            boomdrive:count |    Compiling toml v1.1.8+spec-1.1.0
+            boomdrive:count |    Compiling rusqlite v0.37.0
+            boomdrive:count |    Compiling tower v0.5.3
+            boomdrive:count |    Compiling hyper-util v0.1.21
+            boomdrive:count |    Compiling jsonschema v0.60.1
+            boomdrive:count |    Compiling livestore-schema v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+▮▮▮▮ boomdrive:count (running for 30s)
+            boomdrive:count |    Compiling futures v0.3.34
+            boomdrive:count |    Compiling rand v0.10.3
+            boomdrive:count |    Compiling url v2.5.8
+            boomdrive:count |    Compiling derive_builder_macro v0.20.2
+            boomdrive:count |    Compiling rustls-platform-verifier v0.7.1
+            boomdrive:count |    Compiling signature v2.2.0
+            boomdrive:count |    Compiling jiff-core v0.1.8
+            boomdrive:count |    Compiling strum v0.27.2
+            boomdrive:count |    Compiling jiff v0.2.46
+            boomdrive:count |    Compiling livestore-sqlite v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+            boomdrive:count |    Compiling derive_builder v0.20.2
+            boomdrive:count |    Compiling tower-http v0.6.11
+            boomdrive:count |    Compiling hyper-rustls v0.27.10
+            boomdrive:count |    Compiling sha2 v0.11.1
+            boomdrive:count |    Compiling sha1 v0.11.0
+            boomdrive:count |    Compiling http-body-util v0.1.5
+            boomdrive:count |    Compiling tokio-util v0.7.20
+            boomdrive:count |    Compiling tungstenite v0.30.0
+            boomdrive:count |    Compiling reqwest v0.13.5
+            boomdrive:count |    Compiling livestore-sync v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+            boomdrive:count |    Compiling croner v4.0.3
+            boomdrive:count |    Compiling curve25519-dalek v4.1.3
+            boomdrive:count |    Compiling ed25519 v2.2.3
+            boomdrive:count |    Compiling webpki-roots v0.26.11
+            boomdrive:count |    Compiling weir-bounded v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling rustls-native-certs v0.8.5
+            boomdrive:count |    Compiling objc2-core-foundation v0.3.2
+            boomdrive:count |    Compiling ed25519-dalek v2.2.0
+            boomdrive:count |    Compiling tokio-tungstenite v0.30.0
+            boomdrive:count |    Compiling weir-cadence v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling nix v0.32.0
+            boomdrive:count |    Compiling objc2-io-kit v0.3.2
+            boomdrive:count |    Compiling backon v1.7.0
+            boomdrive:count |    Compiling base64ct v1.8.3
+            boomdrive:count |    Compiling utf8parse v0.2.2
+            boomdrive:count |    Compiling sysinfo v0.37.2
+            boomdrive:count |    Compiling anstyle-parse v1.0.0
+            boomdrive:count |    Compiling process-wrap v11.1.0
+            boomdrive:count |    Compiling pem-rfc7468 v0.7.0
+            boomdrive:count |    Compiling weir-policy v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling livestore-sync-cf v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+            boomdrive:count |    Compiling nix v0.31.4
+            boomdrive:count |    Compiling livestore v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+            boomdrive:count |    Compiling weir-instance v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling colorchoice v1.0.5
+            boomdrive:count |    Compiling anstyle v1.0.14
+            boomdrive:count |    Compiling weir-attach v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling anstyle-query v1.1.5
+            boomdrive:count |    Compiling is_terminal_polyfill v1.70.2
+            boomdrive:count |    Compiling anstream v1.0.0
+            boomdrive:count |    Compiling weir-capture v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling der v0.7.10
+            boomdrive:count |    Compiling boomdrive-control v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-control)
+            boomdrive:count |    Compiling ureq-proto v0.7.1
+            boomdrive:count |    Compiling ppv-lite86 v0.2.21
+            boomdrive:count |    Compiling utf8-zero v0.8.1
+            boomdrive:count |    Compiling clap_lex v1.1.1
+            boomdrive:count |    Compiling signal-hook v0.3.18
+            boomdrive:count |    Compiling clap_builder v4.6.7
+            boomdrive:count |    Compiling weir-resident v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling rand_chacha v0.3.1
+            boomdrive:count |    Compiling ureq v3.5.1
+            boomdrive:count |    Compiling spki v0.7.3
+            boomdrive:count |    Compiling weir-branch v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling gethostname v1.1.0
+            boomdrive:count |    Compiling simple_asn1 v0.6.4
+            boomdrive:count |    Compiling pem v3.0.6
+            boomdrive:count |    Compiling uuid v1.29.0
+            boomdrive:count |    Compiling clap_derive v4.6.7
+            boomdrive:count |    Compiling rtoolbox v0.0.6
+            boomdrive:count |    Compiling spin v0.9.9
+            boomdrive:count |    Compiling num-bigint-dig v0.8.6
+            boomdrive:count |    Compiling lazy_static v1.5.1
+            boomdrive:count |    Compiling rpassword v7.5.4
+            boomdrive:count |    Compiling boomdrive-hosted v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-hosted)
+            boomdrive:count |    Compiling jsonwebtoken v9.3.1
+            boomdrive:count |    Compiling boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-crew)
+            boomdrive:count |    Compiling clap v4.6.7
+            boomdrive:count |    Compiling pkcs8 v0.10.2
+            boomdrive:count |    Compiling rand v0.8.8
+            boomdrive:count |    Compiling weir-signals v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+            boomdrive:count |    Compiling wait-timeout v0.2.1
+            boomdrive:count |    Compiling quick-error v1.2.3
+            boomdrive:count |    Compiling bit-vec v0.10.2
+            boomdrive:count |    Compiling rusty-fork v0.3.1
+            boomdrive:count |    Compiling bit-set v0.11.1
+            boomdrive:count |    Compiling boomdrive v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive)
+            boomdrive:count |    Compiling pkcs1 v0.7.5
+            boomdrive:count |    Compiling rand_xorshift v0.5.0
+            boomdrive:count |    Compiling unarray v0.1.4
+            boomdrive:count |    Compiling core_detect v1.0.0
+            boomdrive:count |    Compiling proptest v1.12.0
+            boomdrive:count |    Compiling rsa v0.9.10
+▮▮▮▮ boomdrive:lint (running for 30s)
+▮▮▮▮ boomdrive:typecheck (running for 30s)
+            boomdrive:count |     Finished `test` profile [unoptimized + debuginfo] target(s) in 42.85s
+             boomdrive:lint |     Checking getrandom v0.2.17
+             boomdrive:lint |     Checking libm v0.2.16
+             boomdrive:lint |     Checking const-oid v0.9.6
+             boomdrive:lint |     Checking base64ct v1.8.3
+             boomdrive:lint |     Checking digest v0.10.7
+             boomdrive:lint |     Checking ring v0.17.14
+             boomdrive:lint |     Checking num-traits v0.2.19
+             boomdrive:lint |     Checking rand_core v0.6.4
+             boomdrive:lint |     Checking sha2 v0.10.9
+             boomdrive:lint |     Checking signature v2.2.0
+            boomdrive:count | ────────────
+            boomdrive:count |  Nextest run ID 8c2d0169-a9ee-4844-a0db-79f796f4cb24 with nextest profile: default
+            boomdrive:count |     Starting 20 tests across 1 binary
+            boomdrive:count |         PASS [   0.048s] ( 1/20) boomdrive::parts control_passes_on_their_own_timer
+            boomdrive:count |         PASS [   0.057s] ( 2/20) boomdrive::parts each_parts_reach_its_own
+            boomdrive:count |         PASS [   0.067s] ( 3/20) boomdrive::parts a_failing_part
+            boomdrive:count |         PASS [   0.068s] ( 4/20) boomdrive::parts a_quiet_control_pass_says_nothing
+            boomdrive:count |         PASS [   0.069s] ( 5/20) boomdrive::parts the_configuration_broken_while_running
+            boomdrive:count |         PASS [   0.070s] ( 6/20) boomdrive::parts a_keeping_pass_under_way
+            boomdrive:count |         PASS [   0.071s] ( 7/20) boomdrive::parts a_slow_part
+            boomdrive:count |         PASS [   0.071s] ( 8/20) boomdrive::parts a_poll_interval_changed_while_running
+            boomdrive:count |         PASS [   0.074s] ( 9/20) boomdrive::parts stopped_with_a_parts_pass_under_way
+            boomdrive:count |         PASS [   0.028s] (10/20) boomdrive::parts three_passes_unread_then_read
+             boomdrive:lint |     Checking livestore-schema v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+             boomdrive:lint |     Checking ed25519 v2.2.3
+             boomdrive:lint |     Checking num-integer v0.1.47
+            boomdrive:count |         PASS [   0.227s] (11/20) boomdrive::parts one_part_woken
+            boomdrive:count |         PASS [   0.232s] (12/20) boomdrive::parts the_control_planes_wake_and_a_part_with_no_floor_pass_at_once
+            boomdrive:count |         PASS [   0.241s] (13/20) boomdrive::parts a_pass_that_did_not_report_sets_no_pass_sooner
+            boomdrive:count |         PASS [   0.243s] (14/20) boomdrive::parts the_timer_kept_from_the_woken_pass
+            boomdrive:count |         PASS [   0.246s] (15/20) boomdrive::parts a_lapsed_lease_sets_no_pass_sooner
+            boomdrive:count |         PASS [   0.249s] (16/20) boomdrive::parts passes_back_to_back_share_their_ticks
+             boomdrive:lint |     Checking num-complex v0.4.6
+            boomdrive:count |         PASS [   0.275s] (17/20) boomdrive::parts each_part_on_its_own_timer
+            boomdrive:count |         PASS [   0.228s] (18/20) boomdrive::parts woken_by_the_control_plane
+             boomdrive:lint |     Checking rustls-webpki v0.103.16
+             boomdrive:lint |     Checking num-bigint v0.4.8
+             boomdrive:lint |     Checking num-iter v0.1.46
+             boomdrive:lint |     Checking livestore-sqlite v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+             boomdrive:lint |     Checking curve25519-dalek v4.1.3
+             boomdrive:lint |     Checking rustls v0.23.46
+            boomdrive:count |         PASS [   0.634s] (19/20) boomdrive::parts a_burst_of_changes_heard_makes_one_pass_at_the_floor
+             boomdrive:lint |     Checking livestore-sync v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+             boomdrive:lint |     Checking num-rational v0.4.2
+             boomdrive:lint |     Checking ed25519-dalek v2.2.0
+             boomdrive:lint |     Checking num v0.4.3
+             boomdrive:lint |     Checking utf8parse v0.2.2
+             boomdrive:lint |     Checking livestore v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+             boomdrive:lint |     Checking anstyle-parse v1.0.0
+             boomdrive:lint |     Checking fraction v0.17.0
+             boomdrive:lint |     Checking pem-rfc7468 v0.7.0
+             boomdrive:lint |     Checking colorchoice v1.0.5
+             boomdrive:lint |     Checking jsonschema-value v0.60.1
+             boomdrive:lint |     Checking anstyle v1.0.14
+             boomdrive:lint |     Checking anstyle-query v1.1.5
+             boomdrive:lint |     Checking is_terminal_polyfill v1.70.2
+             boomdrive:lint |     Checking jsonschema v0.60.1
+             boomdrive:lint |     Checking anstream v1.0.0
+             boomdrive:lint |     Checking der v0.7.10
+             boomdrive:lint |     Checking ppv-lite86 v0.2.21
+             boomdrive:lint |     Checking tokio-rustls v0.26.6
+             boomdrive:lint |     Checking rustls-platform-verifier v0.7.1
+             boomdrive:lint |     Checking hyper-rustls v0.27.10
+             boomdrive:lint |     Checking tungstenite v0.30.0
+             boomdrive:lint |     Checking reqwest v0.13.5
+             boomdrive:lint |     Checking strsim v0.11.1
+             boomdrive:lint |     Checking clap_lex v1.1.1
+             boomdrive:lint |     Checking clap_builder v4.6.7
+             boomdrive:lint |     Checking tokio-tungstenite v0.30.0
+             boomdrive:lint |     Checking ureq v3.5.1
+            boomdrive:count |         PASS [   2.318s] (20/20) boomdrive::parts a_minute_of_changes_heard_makes_four_passes_at_most
+            boomdrive:count | ────────────
+            boomdrive:count |      Summary [   2.319s] 20 tests run: 20 passed, 0 skipped
+▮▮▮▮ boomdrive:count (46s 491ms, de678532)
+▮▮▮▮ site:check (a05af2fd)
+                 site:check | $ astro check
+             boomdrive:lint |     Checking spki v0.7.3
+             boomdrive:lint |     Checking livestore-sync-cf v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+             boomdrive:lint |     Checking rand_chacha v0.3.1
+             boomdrive:lint |     Checking simple_asn1 v0.6.4
+             boomdrive:lint |     Checking weir-branch v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+             boomdrive:lint |     Checking pem v3.0.6
+             boomdrive:lint |     Checking rtoolbox v0.0.6
+             boomdrive:lint |     Checking spin v0.9.9
+             boomdrive:lint |     Checking jsonwebtoken v9.3.1
+             boomdrive:lint |     Checking rpassword v7.5.4
+             boomdrive:lint |     Checking lazy_static v1.5.1
+             boomdrive:lint |     Checking clap v4.6.7
+             boomdrive:lint |     Checking rand v0.8.8
+             boomdrive:lint |     Checking pkcs8 v0.10.2
+             boomdrive:lint |     Checking signal-hook v0.3.18
+             boomdrive:lint |     Checking weir-instance v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+             boomdrive:lint |     Checking weir-capture v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+             boomdrive:lint |     Checking wait-timeout v0.2.1
+             boomdrive:lint |     Checking fnv v1.0.7
+             boomdrive:lint |     Checking weir-attach v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+             boomdrive:lint |     Checking bit-vec v0.10.2
+             boomdrive:lint |     Checking quick-error v1.2.3
+             boomdrive:lint |     Checking bit-set v0.11.1
+             boomdrive:lint |     Checking rusty-fork v0.3.1
+             boomdrive:lint |     Checking num-bigint-dig v0.8.6
+             boomdrive:lint |     Checking weir-signals v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+             boomdrive:lint |     Checking pkcs1 v0.7.5
+             boomdrive:lint |     Checking rand_xorshift v0.5.0
+             boomdrive:lint |     Checking weir-resident v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+             boomdrive:lint |     Checking core_detect v1.0.0
+             boomdrive:lint |     Checking unarray v0.1.4
+             boomdrive:lint |     Checking proptest v1.12.0
+             boomdrive:lint |     Checking rsa v0.9.10
+                 site:check | 17:46:24 [content] Syncing content
+                 site:check | 17:46:25 [content] Synced content
+                 site:check | 17:46:25 [types] Generated 347ms
+                 site:check | 17:46:25 [check] Getting diagnostics for Astro files in /Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/site...
+             boomdrive:lint |     Checking boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-crew)
+             boomdrive:lint |     Checking boomdrive-hosted v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-hosted)
+             boomdrive:lint |     Checking boomdrive v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive)
+                 site:check | Result (33 files): 
+                 site:check | - 0 errors
+                 site:check | - 0 warnings
+                 site:check | - 0 hints
+                 site:check | 
+▮▮▮▮ site:check (4s 329ms, a05af2fd)
+▮▮▮▮ site-address:typecheck (5c123018)
+     site-address:typecheck | $ tsc --noEmit
+▮▮▮▮ boomdrive-hosted:typecheck (running for 30s)
+▮▮▮▮ site-address:typecheck (1s 980ms, 5c123018)
+             boomdrive:lint |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 41.02s
+▮▮▮▮ boomdrive:lint (41s 145ms, 69ee74a8)
+        boomdrive:typecheck |     Checking boomdrive-hosted v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-hosted)
+        boomdrive:typecheck |     Checking boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-crew)
+        boomdrive:typecheck |     Checking boomdrive v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive)
+        boomdrive:typecheck |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 45.74s
+▮▮▮▮ boomdrive:typecheck (45s 818ms, 25e7fc7d)
+ boomdrive-hosted:typecheck |     Checking boomdrive-hosted v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fbolt+2Fthe-runner-starts-each-process-through-the-child-call+2F2/crates/boomdrive-hosted)
+ boomdrive-hosted:typecheck |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 38.85s
+▮▮▮▮ boomdrive-hosted:typecheck (38s 917ms, 12d908d0)
+
+Tasks: 26 completed (1 cached), 1 failed
+ Time: 1m 19s 294ms
+

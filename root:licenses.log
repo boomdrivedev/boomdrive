@@ -1,0 +1,190 @@
+--- stdout ---
+licenses FAILED
+--- stderr ---
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore = 0.0.0'
+ ├ livestore v0.0.0
+   └── weir-resident v0.0.0
+       ├── boomdrive v0.0.0
+       ├── boomdrive-crew v0.0.0
+       │   └── boomdrive v0.0.0 (*)
+       └── boomdrive-hosted v0.0.0
+           └── boomdrive v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore"
+  │         ━━━━━━━━━
+  │
+  ├ livestore v0.0.0 (*)
+
+error[unlicensed]: livestore = 0.0.0 is unlicensed
+ ├ livestore v0.0.0 (*)
+
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-core = 0.0.0'
+ ├ livestore-core v0.0.0
+   ├── livestore v0.0.0
+   │   └── weir-resident v0.0.0
+   │       ├── boomdrive v0.0.0
+   │       ├── boomdrive-crew v0.0.0
+   │       │   └── boomdrive v0.0.0 (*)
+   │       └── boomdrive-hosted v0.0.0
+   │           └── boomdrive v0.0.0 (*)
+   ├── livestore-schema v0.0.0
+   │   ├── livestore v0.0.0 (*)
+   │   ├── livestore-sqlite v0.0.0
+   │   │   ├── livestore v0.0.0 (*)
+   │   │   └── livestore-sync v0.0.0
+   │   │       ├── livestore v0.0.0 (*)
+   │   │       ├── livestore-sync-cf v0.0.0
+   │   │       │   └── weir-resident v0.0.0 (*)
+   │   │       └── weir-resident v0.0.0 (*)
+   │   ├── livestore-sync v0.0.0 (*)
+   │   └── weir-resident v0.0.0 (*)
+   ├── livestore-sqlite v0.0.0 (*)
+   ├── livestore-sync v0.0.0 (*)
+   ├── livestore-sync-cf v0.0.0 (*)
+   └── weir-resident v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-core@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore-core"
+  │         ━━━━━━━━━━━━━━
+  │
+  ├ livestore-core v0.0.0 (*)
+
+error[unlicensed]: livestore-core = 0.0.0 is unlicensed
+ ├ livestore-core v0.0.0 (*)
+
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-macros = 0.0.0'
+ ├ livestore-macros v0.0.0
+   └── livestore-schema v0.0.0
+       ├── livestore v0.0.0
+       │   └── weir-resident v0.0.0
+       │       ├── boomdrive v0.0.0
+       │       ├── boomdrive-crew v0.0.0
+       │       │   └── boomdrive v0.0.0 (*)
+       │       └── boomdrive-hosted v0.0.0
+       │           └── boomdrive v0.0.0 (*)
+       ├── livestore-sqlite v0.0.0
+       │   ├── livestore v0.0.0 (*)
+       │   └── livestore-sync v0.0.0
+       │       ├── livestore v0.0.0 (*)
+       │       ├── livestore-sync-cf v0.0.0
+       │       │   └── weir-resident v0.0.0 (*)
+       │       └── weir-resident v0.0.0 (*)
+       ├── livestore-sync v0.0.0 (*)
+       └── weir-resident v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-macros@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore-macros"
+  │         ━━━━━━━━━━━━━━━━
+  │
+  ├ livestore-macros v0.0.0 (*)
+
+error[unlicensed]: livestore-macros = 0.0.0 is unlicensed
+ ├ livestore-macros v0.0.0 (*)
+
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-schema = 0.0.0'
+ ├ livestore-schema v0.0.0
+   ├── livestore v0.0.0
+   │   └── weir-resident v0.0.0
+   │       ├── boomdrive v0.0.0
+   │       ├── boomdrive-crew v0.0.0
+   │       │   └── boomdrive v0.0.0 (*)
+   │       └── boomdrive-hosted v0.0.0
+   │           └── boomdrive v0.0.0 (*)
+   ├── livestore-sqlite v0.0.0
+   │   ├── livestore v0.0.0 (*)
+   │   └── livestore-sync v0.0.0
+   │       ├── livestore v0.0.0 (*)
+   │       ├── livestore-sync-cf v0.0.0
+   │       │   └── weir-resident v0.0.0 (*)
+   │       └── weir-resident v0.0.0 (*)
+   ├── livestore-sync v0.0.0 (*)
+   └── weir-resident v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-schema@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore-schema"
+  │         ━━━━━━━━━━━━━━━━
+  │
+  ├ livestore-schema v0.0.0 (*)
+
+error[unlicensed]: livestore-schema = 0.0.0 is unlicensed
+ ├ livestore-schema v0.0.0 (*)
+
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-sqlite = 0.0.0'
+ ├ livestore-sqlite v0.0.0
+   ├── livestore v0.0.0
+   │   └── weir-resident v0.0.0
+   │       ├── boomdrive v0.0.0
+   │       ├── boomdrive-crew v0.0.0
+   │       │   └── boomdrive v0.0.0 (*)
+   │       └── boomdrive-hosted v0.0.0
+   │           └── boomdrive v0.0.0 (*)
+   └── livestore-sync v0.0.0
+       ├── livestore v0.0.0 (*)
+       ├── livestore-sync-cf v0.0.0
+       │   └── weir-resident v0.0.0 (*)
+       └── weir-resident v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-sqlite@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore-sqlite"
+  │         ━━━━━━━━━━━━━━━━
+  │
+  ├ livestore-sqlite v0.0.0 (*)
+
+error[unlicensed]: livestore-sqlite = 0.0.0 is unlicensed
+ ├ livestore-sqlite v0.0.0 (*)
+
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-sync = 0.0.0'
+ ├ livestore-sync v0.0.0
+   ├── livestore v0.0.0
+   │   └── weir-resident v0.0.0
+   │       ├── boomdrive v0.0.0
+   │       ├── boomdrive-crew v0.0.0
+   │       │   └── boomdrive v0.0.0 (*)
+   │       └── boomdrive-hosted v0.0.0
+   │           └── boomdrive v0.0.0 (*)
+   ├── livestore-sync-cf v0.0.0
+   │   └── weir-resident v0.0.0 (*)
+   └── weir-resident v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-sync@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore-sync"
+  │         ━━━━━━━━━━━━━━
+  │
+  ├ livestore-sync v0.0.0 (*)
+
+error[unlicensed]: livestore-sync = 0.0.0 is unlicensed
+ ├ livestore-sync v0.0.0 (*)
+
+warning[no-license-field]: license expression was not specified in manifest for crate 'livestore-sync-cf = 0.0.0'
+ ├ livestore-sync-cf v0.0.0
+   └── weir-resident v0.0.0
+       ├── boomdrive v0.0.0
+       ├── boomdrive-crew v0.0.0
+       │   └── boomdrive v0.0.0 (*)
+       └── boomdrive-hosted v0.0.0
+           └── boomdrive v0.0.0 (*)
+
+warning[unlicensed]: a valid license expression could not be retrieved for the crate
+  ┌─ git+https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#livestore-sync-cf@0.0.0-synthesized.toml:2:9
+  │
+2 │ name = "livestore-sync-cf"
+  │         ━━━━━━━━━━━━━━━━━
+  │
+  ├ livestore-sync-cf v0.0.0 (*)
+
+error[unlicensed]: livestore-sync-cf = 0.0.0 is unlicensed
+ ├ livestore-sync-cf v0.0.0 (*)
+
