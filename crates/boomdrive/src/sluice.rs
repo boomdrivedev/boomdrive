@@ -624,7 +624,7 @@ mod tests {
         NOTED.store(file.into_raw_fd(), Ordering::SeqCst);
         // SAFETY: the handler only writes to an open file, which is
         // async-signal-safe.
-        unsafe { libc::signal(libc::SIGINT, interrupted as libc::sighandler_t) };
+        unsafe { libc::signal(libc::SIGINT, interrupted as *const () as libc::sighandler_t) };
         std::fs::write(note.with_extension("listening"), "").unwrap();
         loop {
             std::thread::sleep(Duration::from_secs(1));
