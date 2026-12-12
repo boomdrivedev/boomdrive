@@ -44,11 +44,11 @@
 
 ## 6. crew's implementation
 
-- [ ] 6.1 `planes.rs`'s `Opener` gives each implementation the runner's `Run` and its halting `Run` beside the halt. crew's opening keeps the `Halt` for weir-branch, and gives the halting `Run` to each store. `Store::hosts` runs `git ls-remote` as `Call::new("git", …)` with `TRY_FOR`, or the store's `try_for`. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test read a_stores_listing_tries_for_thirty_seconds`
-- [ ] 6.2 A listing in flight at the halt fails with the halted call's words. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test read a_listing_halted_in_flight`
-- [ ] 6.3 crew's command, `reported::run`, runs through the halting `Run` as `Call::new("crew", …)` with the program's limit, and keeps its words. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test reported a_run_that_never_ends`
-- [ ] 6.4 crew's command runs in a process group of its own, its record naming `crew`, and the record is gone once it has ended. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test reported crews_command_runs_in_a_group_of_its_own_with_its_record`
-- [ ] 6.5 crew's command, held when the runner's halt is set, ends with `crew _reported home was stopped as the runner stopped`, and no process it started is left. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test reported the_runner_stops_while_a_run_goes`
+- [x] 6.1 `planes.rs`'s `Opener` gives each implementation the runner's `Run` and its halting `Run` beside the halt. crew's opening keeps the `Halt` for weir-branch, and gives the halting `Run` to each store. `Store::hosts` runs `git ls-remote` as `Call::new("git", …)` with `TRY_FOR`, or the store's `try_for`. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test read a_stores_listing_tries_for_thirty_seconds`
+- [x] 6.2 A listing in flight at the halt fails with the halted call's words. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test read a_listing_halted_in_flight`
+- [x] 6.3 crew's command, `reported::run`, runs through the halting `Run` as `Call::new("crew", …)` with the program's limit, and keeps its words. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test reported a_run_that_never_ends`
+- [x] 6.4 crew's command runs in a process group of its own, its record naming `crew`, and the record is gone once it has ended. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test reported crews_command_runs_in_a_group_of_its_own_with_its_record`
+- [x] 6.5 crew's command, held when the runner's halt is set, ends with `crew _reported home was stopped as the runner stopped`, and no process it started is left. The test passes: `devenv shell -- cargo test -p boomdrive-crew --test reported the_runner_stops_while_a_run_goes`
 
 ## 7. The hosted implementation's key store
 
