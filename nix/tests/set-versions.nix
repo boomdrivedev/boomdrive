@@ -137,8 +137,90 @@ let
     ++
       t.expect (read == expected)
         "a ${platform} system with the set's switch gives Flume's settings.set.tools ${builtins.toJSON read}, not lib.versions.${versions}'s ${builtins.toJSON expected}";
+
+  # Flume's forms of `[set]` (Flume's design decisions 1 and 5 of its
+  # change flume-host-tells-the-cloud-its-sets-and-tools-versions-on-each-connection):
+  # a version is 1 to 64 characters, a digit first, then letters, digits,
+  # `.`, `+`, `_` and `-`; a tool's name is 1 to 64 lowercase letters,
+  # digits and `-`, a letter or a digit first; and the tools name at most
+  # 63 other than `flume`.
+  isVersion =
+    given: builtins.isString given && builtins.match "[0-9][0-9A-Za-z.+_-]{0,63}" given != null;
+  isName = given: builtins.match "[a-z0-9][a-z0-9-]{0,63}" given != null;
+
+  inForms =
+    platform:
+    { system, ... }:
+    let
+      read = setOf (system { });
+      tools = if builtins.isAttrs read then read.tools or { } else { };
+      others = builtins.attrNames (removeAttrs tools [ "flume" ]);
+    in
+    t.expect
+      (isVersion "0.1.0-preview.14" && !(isVersion "v0.55.9") && isName "worktrunk" && !(isName "Sluice"))
+      "Flume's forms as the case reads them take v0.55.9 or Sluice, or refuse 0.1.0-preview.14 or worktrunk"
+    ++ t.expect (builtins.isAttrs read) "a ${platform} system with the set's switch gives Flume's settings.set ${builtins.toJSON read}"
+    ++
+      t.expect (isVersion (read.version or null))
+        "a ${platform} system with the set's switch gives Flume's settings.set.version ${
+          builtins.toJSON (read.version or null)
+        }, which Flume's [set] refuses"
+    ++ lib.concatMap (
+      tool:
+      t.expect (isName tool) "a ${platform} system with the set's switch names the tool ${tool}, which Flume's [set] refuses"
+      ++
+        t.expect (isVersion tools.${tool})
+          "a ${platform} system with the set's switch gives ${tool} the version ${builtins.toJSON tools.${tool}}, which Flume's [set] refuses"
+    ) (builtins.attrNames tools)
+    ++
+      t.expect (builtins.length others <= 63)
+        "a ${platform} system with the set's switch names ${toString (builtins.length others)} tools other than flume, more than Flume's [set] takes";
+
+  # With the set's switch and Flume off, Flume's settings hold no `set`.
+  withoutFlume =
+    platform:
+    { system, ... }:
+    let
+      read = setOf (system {
+        services.flume.enable = false;
+      });
+    in
+    t.expect (read == null)
+      "a ${platform} system with the set's switch and Flume off gives Flume's settings.set ${builtins.toJSON read}";
+
+  # A host's own set version that differs from the set's fails evaluation,
+  # as it misstates what the machine runs.
+  ownVersion =
+    platform:
+    { system, ... }:
+    let
+      read = setOf (system {
+        services.flume.settings.set.version = "9.9.9";
+      });
+    in
+    t.expect (read == "unread")
+      "a ${platform} system with its own set.version 9.9.9 gives Flume's settings.set ${builtins.toJSON read}";
+
+  forcedVersion =
+    platform:
+    { system, versions, ... }:
+    let
+      read = setOf (system {
+        services.flume.settings.set.version = lib.mkForce "9.9.9";
+      });
+      expected = {
+        version = "9.9.9";
+        tools = toolsOf versions;
+      };
+    in
+    t.expect (read == expected)
+      "a ${platform} system with set.version forced to 9.9.9 gives Flume's settings.set ${builtins.toJSON read}, not ${builtins.toJSON expected}";
 in
 onEach "The set's versions with the set's switch" withSwitch
 // onEach "The set's versions without the set's switch" withoutSwitch
 // onEach "The set's version is the tree's" treesVersion
 // onEach "Each tool's version is the set's" setsTools
+// onEach "The set's versions in Flume's forms" inForms
+// onEach "No set's versions without Flume" withoutFlume
+// onEach "A host's own set version" ownVersion
+// onEach "A host's forced set version" forcedVersion
