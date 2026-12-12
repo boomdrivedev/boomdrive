@@ -4,9 +4,10 @@
 # build .prototools pins, which rust-toolchain.toml names too, and git,
 # gh, recutils, OpenSpec, the nix project's nix, nixfmt, statix, deadnix
 # and actionlint, the release's git-cliff, jq and convco, the site's bun,
-# Node.js, Vale and Biome, the launcher's clang-format and macOS's
-# /bin/sh, bash 3.2.57 (the-gate-reads-each-mac-script-with-macos-bin-sh),
-# the releases devenv.nix pins. It reads no Markdown file, OpenSpec's
+# Node.js, Vale and Biome, the launcher's clang-format, the root's
+# cargo-deny and macOS's /bin/sh, bash 3.2.57
+# (the-gate-reads-each-mac-script-with-macos-bin-sh), the releases
+# devenv.nix pins. It reads no Markdown file, OpenSpec's
 # Claude Code skills among them, whose release is their writers' to keep
 # (no-task-reads-markdown). A tool found outside its pin, a runner's
 # rustup default say, fails here rather than holding the tree to another
@@ -73,6 +74,9 @@ release node "$(pinned nodeVersion)" node --version
 release vale "$(pinned valeVersion)" vale --version
 release biome "$(pinned biomeVersion)" biome --version
 release clang-format "$(pinned clangFormatVersion)" clang-format --version
+# cargo-deny, which root:licenses runs over the license of each crate the
+# workspace's build resolves (a-tools-dependencies-leave-its-license-free).
+release cargo-deny "$(pinned cargoDenyVersion)" cargo deny --version
 
 # macOS's /bin/sh, which nix:mac-sh reads the Mac's scripts with, is on no
 # PATH: the shell gives it by its path.

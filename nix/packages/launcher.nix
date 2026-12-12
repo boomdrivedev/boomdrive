@@ -119,6 +119,10 @@ runCommand "boomdrive-launcher-${version}"
     meta = {
       description = "The Boomdrive launcher, which opens the host's agents with flume open";
       homepage = "https://github.com/boomdrivedev/boomdrive";
+      license = with lib.licenses; [
+        asl20
+        mit
+      ];
       platforms = lib.platforms.darwin ++ lib.platforms.linux;
     };
   }

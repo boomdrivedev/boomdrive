@@ -189,7 +189,7 @@ fn run(flume: &dyn Flume, sluice: &dyn Sluice, locks: &Locks, pause: Pause, job:
 fn act(flume: &dyn Flume, place: &str, listed: Option<Value>, what: &ActSort) -> ActRan {
     let entry = match listed {
         Some(entry) => Some(entry),
-        None => match flume.status_of(None, place) {
+        None => match flume.status_of(place) {
             Ok(Reply::Given(status)) => serde_json::from_str::<Value>(&status)
                 .ok()
                 .and_then(|answer| facts::entry(&answer, place).cloned()),

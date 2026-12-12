@@ -51,6 +51,10 @@ rustPlatform.buildRustPackage {
     description = "The runner on each host of the Boomdrive family";
     homepage = "https://github.com/boomdrivedev/boomdrive";
     mainProgram = "boomdrive";
+    license = with lib.licenses; [
+      asl20
+      mit
+    ];
     inherit platforms;
   };
 }

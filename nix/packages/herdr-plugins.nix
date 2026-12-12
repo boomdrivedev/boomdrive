@@ -5,6 +5,7 @@
 # by side. Its version is this tree's, the release's, as Cargo.toml names
 # it, so it takes no package of the runner's.
 {
+  lib,
   linkFarm,
   flume-herdr-plugin,
   sluice-herdr-plugin,
@@ -18,5 +19,9 @@
     meta = (old.meta or { }) // {
       description = "The Boomdrive set's herdr plugins, Flume's and sluice's, in one package";
       homepage = "https://github.com/boomdrivedev/boomdrive";
+      license = with lib.licenses; [
+        asl20
+        mit
+      ];
     };
   })

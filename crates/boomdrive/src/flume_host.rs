@@ -636,8 +636,8 @@ impl Flume for Resident<'_> {
         }
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        self.cli.status_of(container_dir, place)
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.cli.status_of(place)
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
