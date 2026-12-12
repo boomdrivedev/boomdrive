@@ -106,7 +106,7 @@ fn a_bolt_and_its_unit() {
     let stub = stub(json!([]), 2);
     stub.answers("launch", "launch.json", 0);
     let mut plane = Fake::holding(vec![bolt(), unit()]);
-    let (passed, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (passed, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     assert!(passed.reported, "{lines:?}");
     let container = bench.container(CREW).display().to_string();
     let launches: Vec<Vec<String>> = stub
@@ -220,7 +220,7 @@ fn bolt_at_p() -> Value {
 fn sending(stub: &Stub) -> (Bench, Outcome, Option<String>, Vec<String>) {
     let bench = keeping_crew();
     let mut plane = Fake::holding(vec![bolt(), send()]);
-    let (_, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (_, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let acted = bench.report().acts[&Id::new(format!("{BOLT}/send"))].clone();
     (bench, acted.outcome, acted.words, lines)
 }

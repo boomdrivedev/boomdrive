@@ -250,6 +250,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "time",
+ "tokio",
  "toml",
  "weir-bounded",
  "weir-branch",

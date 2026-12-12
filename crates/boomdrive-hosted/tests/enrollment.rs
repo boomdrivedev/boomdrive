@@ -15,6 +15,7 @@ use serde_json::json;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 use std::sync::Arc;
+use weir_resident::children::Direct;
 
 /// The enrollment token of these tests, their own.
 const TOKEN: &str = "test-enrollment-token";
@@ -164,7 +165,10 @@ fn an_old_systemd_makes_no_request() {
         "home",
         never_asked,
         || {
-            SystemdCreds::open(program, credstore_dir)
+            let state = scratch.path().join("state");
+            std::fs::create_dir_all(&state).expect("the state folder");
+            let run = Direct::new(&state).expect("the child call");
+            SystemdCreds::open(program, credstore_dir, Arc::new(run))
                 .map(|store| Box::new(store) as Box<dyn Store>)
         },
         "host-a",

@@ -7,6 +7,8 @@
 //! saying so.
 
 mod common;
+#[path = "fakes/owned.rs"]
+mod owned;
 
 use boomdrive::attached::{self, Attachments};
 use boomdrive::carry::{Clones, Configured};
@@ -114,6 +116,9 @@ fn program(file: &Path, body: &str) {
 /// installs, each of which notes every call and answers as no release
 /// would; then the tests' own `PATH`, whose git sluice runs.
 struct Family {
+    /// The runner's children, which each tool of the set runs through,
+    /// dropped first.
+    children: owned::Owned,
     scratch: Scratch,
     /// The stand-ins' folder.
     host_bin: PathBuf,
@@ -138,7 +143,11 @@ impl Family {
         let flume_config = scratch.home.join(".config/flume/config.toml");
         fs::create_dir_all(flume_config.parent().expect("its folder")).expect("Flume's folder");
         fs::write(&flume_config, FLUME_CONFIG).expect("Flume's configuration");
-        Family { scratch, host_bin }
+        Family {
+            children: owned::Owned::new(&scratch.root.join("edge")),
+            scratch,
+            host_bin,
+        }
     }
 
     /// The scratch environment, and nothing of the tests' own but its
@@ -284,7 +293,7 @@ impl Family {
 #[test]
 fn each_tools_version_is_its_tags() {
     let family = Family::new();
-    let tools = hello::Cli::on_path()
+    let tools = hello::Cli::on_path(family.children.run())
         .with("flume", family.set("flume"))
         .with("sluice", family.set("sluice"));
     for (tool, _) in SET {
@@ -305,7 +314,7 @@ fn each_tools_version_is_its_tags() {
 fn flumes_status_of_a_scratch_host() {
     let family = Family::new();
     let _flume_host = family.flume_host();
-    let status = flume::Cli::new(family.set("flume")).status(&[]);
+    let status = flume::Cli::new(family.set("flume"), family.children.run()).status(&[]);
     let text = match &status {
         Ok(flume::Reply::Given(text)) => text.clone(),
         other => panic!("Flume's status of the scratch host: {other:?}"),
@@ -356,7 +365,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
     let family = Family::new();
     let _flume_host = family.flume_host();
     let set = family.set("flume");
-    let cli = flume::Cli::new(&set);
+    let cli = flume::Cli::new(&set, family.children.run());
     let nowhere = family.scratch.root.join("no-repository");
     fs::create_dir_all(&nowhere).expect("a folder that holds no repository");
     let launch = flume::LaunchArgs {
@@ -411,7 +420,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         assert_eq!(reply, Ok(flume::Reply::Refused(reason)), "{argv:?}");
     }
 
-    let tools = hello::Cli::on_path().with("flume", &set);
+    let tools = hello::Cli::on_path(family.children.run()).with("flume", &set);
     let ToolVersion::Printed(said) = tools.version("flume") else {
         panic!("the set's Flume says no version");
     };
@@ -438,7 +447,8 @@ fn a_submission_sluice_has_no_record_of() {
     let _host = family.sluice_host();
 
     let set = family.set("sluice");
-    let reply = sluice::Cli::new(&set).entry(&container, "99", "main");
+    let reply = sluice::Cli::new(&set, family.children.run(), family.children.on_edge())
+        .entry(&container, "99", "main");
 
     let printed = scratch
         .command(&set)
@@ -620,7 +630,7 @@ fn the_sets_sluice_takes_each_of_the_runners_asks() {
     assert!(!unnamed.status.success(), "1 is on one branch: {unnamed:?}");
 
     let (noted, exits) = family.set_noting_exits("sluice");
-    let cli = sluice::Cli::new(&noted);
+    let cli = sluice::Cli::new(&noted, family.children.run(), family.children.on_edge());
     for branch in ["main", "next"] {
         let carried = match cli.entry(&container, "1", branch) {
             Ok(sluice::Reply::Given(answer)) => sluice::carried(&answer),
@@ -686,7 +696,7 @@ fn not_the_hosts_tools() {
         fs::remove_file(family.host_bin.join(format!("{tool}.called"))).expect("its note");
     }
 
-    let tools = hello::Cli::on_path()
+    let tools = hello::Cli::on_path(family.children.run())
         .with("flume", family.set("flume"))
         .with("sluice", family.set("sluice"));
     for (tool, _) in SET {
@@ -696,7 +706,7 @@ fn not_the_hosts_tools() {
         );
     }
     let _flume_host = family.flume_host();
-    let status = flume::Cli::new(family.set("flume")).status(&[]);
+    let status = flume::Cli::new(family.set("flume"), family.children.run()).status(&[]);
     assert!(
         matches!(status, Ok(flume::Reply::Given(_))),
         "the set's Flume answered: {status:?}"
@@ -739,7 +749,11 @@ fn the_sets_flume_answers_a_relay() {
     let pulled = plane
         .pull(&shared::hello(&report), &report)
         .expect("a pull");
-    let relays = Relays::new(flume::Cli::new(family.set("flume")), |_| {});
+    let relays = Relays::new(
+        flume::Cli::new(family.set("flume"), family.children.run()),
+        family.children.on_edge(),
+        |_| {},
+    );
     for terminal in pulled.terminals {
         relays.open(terminal, &report);
     }
@@ -859,7 +873,8 @@ fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
         ..flume::LaunchArgs::default()
     };
     let briefs = family.scratch.root.join("briefs");
-    let launched = flume::Cli::new(family.set("flume")).launch(&launch, &briefs);
+    let launched =
+        flume::Cli::new(family.set("flume"), family.children.run()).launch(&launch, &briefs);
     let Ok(flume::Reply::Given(answer)) = &launched else {
         panic!("the set's Flume launched no place: {launched:?}");
     };

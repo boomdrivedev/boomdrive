@@ -15,6 +15,7 @@
 //! refused by a tool or on a host Nix manages, and 2 for a usage error or
 //! a host to fix.
 
+use crate::children::Deferred;
 use crate::clone;
 use crate::config::{self, Account, Address, Drive, Env};
 use crate::planes::{self, Asked, DriveSetUp, Find, Kept, Refusal};
@@ -22,7 +23,8 @@ use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Output, Stdio};
+use std::process::{Command, ExitCode, Output};
+use weir_resident::children::{Call, Run};
 
 /// The first line of the runner's file setup writes, by which setup knows
 /// its own file.
@@ -144,6 +146,11 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     let data = config::data_dir(&env);
     let found = finder(std::env::var_os("PATH"));
     let find: Find<'_> = &found;
+    // Each program setup runs, and its implementation's, goes through the
+    // child call on the data directory, made as the first starts
+    // (the-runners-processes-go-through-weir-residents-child-call).
+    let deferred = Deferred::on(&data);
+    let run: &dyn Run = &deferred;
 
     // The host's checks, before any program runs.
     check_host(&Host {
@@ -211,9 +218,15 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         review: flags.review.clone(),
     };
     let settled = (setup.settle)(&asked, &held, &repositories)?;
-    let prepared = (setup.prepare)(find)?;
+    let prepared = (setup.prepare)(find, run)?;
     let gh = find("gh").ok_or_else(|| host("`gh` is not on setup's PATH".to_string()))?;
-    let signed_in = run(&gh, &["auth", "status", "--hostname", "github.com"], &[]).map_err(host)?;
+    let signed_in = ran(
+        run,
+        &gh,
+        &["auth", "status", "--hostname", "github.com"],
+        &[],
+    )
+    .map_err(host)?;
     if !signed_in.status.success() {
         return Err(host(format!(
             "GitHub's sign-in is missing, which setup needs to make the state repository: \
@@ -221,7 +234,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
             words_of(&signed_in)
         )));
     }
-    let mut missing = sign_ins(find);
+    let mut missing = sign_ins(find, run);
 
     // The drive set up by its implementation, its views under the
     // runner's default repository root, since setup writes no
@@ -248,6 +261,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
             kept: &kept,
             table: table.as_ref(),
         },
+        run,
     )?;
     say(&format!(
         "drive {} of {}: {}",
@@ -278,7 +292,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
 
     // herdr's plugins.
     let herdr = find("herdr").ok_or_else(|| host("`herdr` is not on setup's PATH".to_string()))?;
-    let (plugins, plugins_missing) = plugins(&home, &herdr);
+    let (plugins, plugins_missing) = plugins(&home, &herdr, run);
     for plugin in &plugins {
         say(&format!(
             "herdr plugin {}: {}",
@@ -293,8 +307,8 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     // where Boomdrive runs (the-service-manager-starts-each-resident).
     let launchctl =
         find("launchctl").ok_or_else(|| host("`launchctl` is not on setup's PATH".to_string()))?;
-    let sluice_daemon = load_sluice_agent(&home, &launchctl)?;
-    let service = load_agent(&home, &managed, &launchctl, false)?;
+    let sluice_daemon = load_sluice_agent(&home, &launchctl, run)?;
+    let service = load_agent(&home, &managed, &launchctl, false, run)?;
     for loaded in [&sluice_daemon, &service] {
         say(&format!(
             "{}: {}",
@@ -680,11 +694,11 @@ fn own_file(managed: &Path, home: &Path) -> Result<Option<config::Config>, Refus
 /// `loggedIn` in `claude auth status --json`, and Pending You's, the line
 /// of `pendingyou status` holding `Sign-in:` beginning `ok` once trimmed.
 /// Each missing, or whose program is not found, is named with how the
-/// person signs in.
-pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
+/// person signs in. Each program runs through `run`.
+pub fn sign_ins(find: Find<'_>, run: &dyn Run) -> Vec<Missing> {
     let mut missing = Vec::new();
-    let claude =
-        find("claude").and_then(|claude| run(&claude, &["auth", "status", "--json"], &[]).ok());
+    let claude = find("claude")
+        .and_then(|claude| ran(run, &claude, &["auth", "status", "--json"], &[]).ok());
     let claude_in = claude.is_some_and(|output| {
         serde_json::from_slice::<Value>(&output.stdout)
             .is_ok_and(|status| status["loggedIn"] == Value::Bool(true))
@@ -695,7 +709,8 @@ pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
             fix: "claude auth login".to_string(),
         });
     }
-    let pending = find("pendingyou").and_then(|pendingyou| run(&pendingyou, &["status"], &[]).ok());
+    let pending =
+        find("pendingyou").and_then(|pendingyou| ran(run, &pendingyou, &["status"], &[]).ok());
     let pending_in = pending.is_some_and(|output| {
         String::from_utf8_lossy(&output.stdout)
             .lines()
@@ -954,8 +969,9 @@ fn write_if_changed(file: &Path, bytes: &[u8]) -> std::io::Result<bool> {
 /// `plugin_root` of a plugin `herdr plugin list --json` gives. herdr runs
 /// with no `HERDR_` variable and standard input closed. Gives each
 /// folder's outcome, `linked`, `there` or `refused` with herdr's words;
-/// and, where no profile holds the folder, the plugins as missing.
-pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
+/// and, where no profile holds the folder, the plugins as missing. Each of
+/// herdr's commands runs through `run`.
+pub fn plugins(home: &Path, herdr: &Path, run: &dyn Run) -> (Vec<Value>, Option<Missing>) {
     let profiles = [
         home.join(".nix-profile"),
         home.join(".local/state/nix/profile"),
@@ -992,7 +1008,7 @@ pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
             }),
         );
     }
-    let listed = herdr_run(herdr, &["plugin", "list", "--json"]);
+    let listed = herdr_run(run, herdr, &["plugin", "list", "--json"]);
     let roots: Result<Vec<PathBuf>, String> = match listed {
         Ok(output) if output.status.success() => Ok(plugin_roots(&output.stdout)),
         Ok(output) => Err(format!("`herdr plugin list --json`: {}", words_of(&output))),
@@ -1018,7 +1034,7 @@ pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
             }
             let mut args: Vec<&std::ffi::OsStr> = vec!["plugin".as_ref(), "link".as_ref()];
             args.push(plugin.as_os_str());
-            match herdr_run(herdr, &args) {
+            match herdr_run(run, herdr, &args) {
                 Ok(output) if output.status.success() => {
                     json!({"plugin": name, "folder": shown, "outcome": "linked"})
                 }
@@ -1056,14 +1072,18 @@ fn resolve(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
-/// herdr run with `args`, every `HERDR_` variable removed and standard
-/// input closed, as the modules' activation runs it.
-fn herdr_run<S: AsRef<std::ffi::OsStr>>(herdr: &Path, args: &[S]) -> Result<Output, String> {
+/// herdr run with `args` through `run`, every `HERDR_` variable removed
+/// and standard input closed, as the modules' activation runs it.
+fn herdr_run<S: AsRef<std::ffi::OsStr>>(
+    run: &dyn Run,
+    herdr: &Path,
+    args: &[S],
+) -> Result<Output, String> {
     let removed: Vec<OsString> = std::env::vars_os()
         .map(|(name, _)| name)
         .filter(|name| name.to_string_lossy().starts_with("HERDR_"))
         .collect();
-    run(herdr, args, &removed)
+    ran(run, herdr, args, &removed)
 }
 
 /// The agent's plist for the home `home`, running the runner with the
@@ -1229,25 +1249,42 @@ pub(crate) fn load_agent(
     config_file: &Path,
     launchctl: &Path,
     restart: bool,
+    run: &dyn Run,
 ) -> Result<Value, Refusal> {
-    load(home, LABEL, &agent(home, config_file), launchctl, restart)
+    load(
+        home,
+        LABEL,
+        &agent(home, config_file),
+        (launchctl, run),
+        restart,
+    )
 }
 
 /// Writes sluice's daemon's agent's plist and loads it as
 /// [`load_agent`] loads the runner's, never restarting it: a newer
 /// sluice's command has the daemon start afresh as that sluice.
-pub(crate) fn load_sluice_agent(home: &Path, launchctl: &Path) -> Result<Value, Refusal> {
-    load(home, SLUICE_LABEL, &sluice_agent(home), launchctl, false)
+pub(crate) fn load_sluice_agent(
+    home: &Path,
+    launchctl: &Path,
+    run: &dyn Run,
+) -> Result<Value, Refusal> {
+    load(
+        home,
+        SLUICE_LABEL,
+        &sluice_agent(home),
+        (launchctl, run),
+        false,
+    )
 }
 
 /// Writes the plist `text` of the agent `label` to
 /// `~/Library/LaunchAgents` only where its bytes differ, then loads it as
-/// [`load_agent`] says.
+/// [`load_agent`] says, `launchctl` run through `run`.
 fn load(
     home: &Path,
     label: &str,
     text: &str,
-    launchctl: &Path,
+    (launchctl, run): (&Path, &dyn Run),
     restart: bool,
 ) -> Result<Value, Refusal> {
     let plist = home
@@ -1261,13 +1298,13 @@ fn load(
     let domain = format!("gui/{uid}");
     let service = format!("{domain}/{label}");
     let tool = |words: String| refused(words);
-    let loaded = run(launchctl, &["print", service.as_str()], &[])
+    let loaded = ran(run, launchctl, &["print", service.as_str()], &[])
         .map_err(tool)?
         .status
         .success();
     let plist_text = plist.display().to_string();
     let outcome = if loaded && !changed && restart {
-        let out = run(launchctl, &["kickstart", "-k", service.as_str()], &[]).map_err(tool)?;
+        let out = ran(run, launchctl, &["kickstart", "-k", service.as_str()], &[]).map_err(tool)?;
         if !out.status.success() {
             return Err(tool(format!(
                 "`launchctl kickstart -k {service}` exited {}: {}",
@@ -1280,7 +1317,7 @@ fn load(
         "running"
     } else {
         if loaded {
-            let out = run(launchctl, &["bootout", service.as_str()], &[]).map_err(tool)?;
+            let out = ran(run, launchctl, &["bootout", service.as_str()], &[]).map_err(tool)?;
             if !out.status.success() {
                 return Err(tool(format!(
                     "`launchctl bootout {service}` exited {}: {}",
@@ -1289,7 +1326,8 @@ fn load(
                 )));
             }
         }
-        let out = run(
+        let out = ran(
+            run,
             launchctl,
             &["bootstrap", domain.as_str(), plist_text.as_str()],
             &[],
@@ -1315,22 +1353,36 @@ fn load(
     }))
 }
 
-/// `program` run with `args`, each of `removed` taken from its
-/// environment, standard input closed, its output captured; or words
-/// saying why it could not be run.
-fn run<S: AsRef<std::ffi::OsStr>>(
+/// `program` run with `args` through `run`, the child named by the
+/// program's own name, each of `removed` taken from its environment,
+/// standard input closed, its output captured; or words saying why it
+/// could not be run.
+fn ran<S: AsRef<std::ffi::OsStr>>(
+    run: &dyn Run,
     program: &Path,
     args: &[S],
     removed: &[OsString],
 ) -> Result<Output, String> {
+    let unrun =
+        |words: &dyn std::fmt::Display| format!("{} could not be run: {words}", program.display());
+    let what = program
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| program.display().to_string());
     let mut command = Command::new(program);
-    command.args(args).stdin(Stdio::null());
+    command.args(args);
     for name in removed {
         command.env_remove(name);
     }
-    command
-        .output()
-        .map_err(|error| format!("{} could not be run: {error}", program.display()))
+    let ended = run
+        .output(Call::new(&what, command))
+        .map_err(|error| unrun(&error))?;
+    let status = ended.status.ok_or_else(|| unrun(&"it gave no exit"))?;
+    Ok(Output {
+        status,
+        stdout: ended.stdout,
+        stderr: ended.stderr,
+    })
 }
 
 /// A program's words: its standard error, else its standard output,

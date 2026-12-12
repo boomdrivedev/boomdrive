@@ -8,11 +8,13 @@ use boomdrive_control::{
     Report, Want,
 };
 use boomdrive_crew::read::{Store, LEASE};
+use common::runner::{Recorded, Recording};
 use common::{
     act, commit_to, file, git, hello, ids, launch, plan, preview, pull, want, State, REQUESTS,
 };
 use std::net::TcpListener;
 use std::path::Path;
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 use weir_branch::{Branch, Halt};
 
@@ -721,7 +723,7 @@ fn a_state_repository_that_never_answers_the_listing() {
     std::fs::create_dir_all(&cache).unwrap();
     git(&cache, &["init", "--quiet", "--bare"], None);
     let url = format!("{}/state.git", silent());
-    let mut store = Store::new(cache, url.clone());
+    let mut store = state.store(cache, url.clone(), &Halt::default());
     store.try_for = Duration::from_millis(500);
 
     let started = Instant::now();
@@ -738,12 +740,42 @@ fn a_state_repository_that_never_answers_the_listing() {
     );
 }
 
-/// The listing's limit is thirty seconds
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
+/// The listing's limit is thirty seconds: a store's listing runs `git
+/// ls-remote` through its child call, the runner's halting call, as the
+/// child `git` whose limit is thirty seconds, or the store's own where a
+/// test gives one
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
+/// the-runners-processes-go-through-weir-residents-child-call).
 #[test]
 fn a_stores_listing_tries_for_thirty_seconds() {
-    let store = Store::new("cache.git".into(), "https://example.invalid/s.git".into());
+    let recording = Recording::default();
+    let url = "https://example.invalid/s.git";
+    let mut store = Store::new("cache.git".into(), url.into(), Arc::new(recording.clone()));
     assert_eq!(store.try_for, Duration::from_secs(30));
+    assert_eq!(store.hosts("home"), Ok(Vec::new()));
+    store.try_for = Duration::from_millis(500);
+    assert_eq!(store.hosts("home"), Ok(Vec::new()));
+    let listing = |limit| Recorded {
+        what: "git".to_string(),
+        arguments: [
+            "--git-dir",
+            "cache.git",
+            "ls-remote",
+            "--",
+            url,
+            "refs/heads/home/runner/*",
+        ]
+        .map(str::to_string)
+        .to_vec(),
+        limit: Some(limit),
+    };
+    assert_eq!(
+        recording.calls(),
+        [
+            listing(Duration::from_secs(30)),
+            listing(Duration::from_millis(500))
+        ]
+    );
 }
 
 /// The longest a try of weir-branch's may take: weir-bounded's limit and
@@ -764,7 +796,7 @@ fn fetch_stopped(url: &str) -> String {
 fn silent_store(state: &State) -> (Store, String) {
     let url = format!("{}/state.git", silent());
     let cache = state.root.join("cache.git");
-    (Store::new(cache, url.clone()), url)
+    (state.store(cache, url.clone(), &Halt::default()), url)
 }
 
 /// A state repository that never answers the read: weir-branch's fetch of
@@ -833,7 +865,12 @@ const HALTED_WITHIN: Duration = Duration::from_secs(5);
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_stores_branches_carry_its_halt() {
-    let store = Store::new("cache.git".into(), "https://example.invalid/s.git".into());
+    let state = State::new();
+    let store = state.store(
+        "cache.git".into(),
+        "https://example.invalid/s.git".into(),
+        &Halt::default(),
+    );
     assert!(!store.halt.halted());
     assert_eq!(
         store.branch("home/main"),
@@ -852,7 +889,7 @@ fn a_listing_halted_in_flight() {
     std::fs::create_dir_all(&cache).unwrap();
     git(&cache, &["init", "--quiet", "--bare"], None);
     let url = format!("{}/state.git", silent());
-    let mut store = Store::new(cache, url.clone());
+    let mut store = state.store(cache, url.clone(), &Halt::default());
     store.try_for = Duration::from_secs(30);
 
     let (listed, took) = halted_after(&store.halt, Duration::from_millis(300), || {

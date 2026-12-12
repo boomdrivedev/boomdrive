@@ -40,7 +40,9 @@ fn open(text: &str) -> Result<Vec<Part>, String> {
         Path::new("/nowhere/boomdrive"),
         &|_| Box::new(|line| panic!("said {line:?} at its opening")),
         &|_| Box::new(|| panic!("woken at its opening")),
-        &weir_bounded::Halt::default(),
+        &boomdrive::children::Calls::through(std::sync::Arc::new(
+            weir_resident::kit::Scripted::default(),
+        )),
     )
 }
 
@@ -73,7 +75,9 @@ fn each_part_is_handed_its_own_say() {
             Box::new(|line| panic!("said {line:?} at its opening"))
         },
         &|_| Box::new(|| panic!("woken at its opening")),
-        &weir_bounded::Halt::default(),
+        &boomdrive::children::Calls::through(std::sync::Arc::new(
+            weir_resident::kit::Scripted::default(),
+        )),
     )
     .expect("opened");
     let labels: Vec<&str> = parts.iter().map(|part| part.label.as_str()).collect();
@@ -159,9 +163,13 @@ fn the_list() {
 fn crews_control_plane_enrolls_nothing() {
     let config = config::parse(EXAMPLE, Path::new(FILE), Path::new("/h")).expect("a configuration");
     let table = config.control_plane.expect("a control plane named");
-    let refusal = planes::enroll(&table, Path::new(FILE), "home", || {
-        panic!("the token asked for")
-    })
+    let refusal = planes::enroll(
+        &table,
+        Path::new(FILE),
+        "home",
+        || panic!("the token asked for"),
+        std::sync::Arc::new(weir_resident::kit::Scripted::default()),
+    )
     .unwrap_err();
     assert_eq!(
         refusal.words,

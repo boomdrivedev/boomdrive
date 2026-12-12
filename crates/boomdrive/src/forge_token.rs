@@ -18,8 +18,15 @@
 //! it no longer: its asker keeps what it was given. `erase` reads what it
 //! is sent and answers nothing; since no process keeps a token it gave, it
 //! drops nothing and revokes nothing at GitHub, and the next `get` mints or
-//! asks afresh, never giving the erased token. Nothing is written to the
-//! data directory, a file or a log.
+//! asks afresh, never giving the erased token. Nothing is written to a
+//! file or a log. Where it asks the control plane, the host's credential
+//! store's program runs through the child call on the data directory,
+//! which it makes where it does not stand as that process starts: the
+//! process's record is the one thing it writes there, in its `children/`,
+//! removed once the process's group has ended, and it holds no token
+//! (the-runners-processes-go-through-weir-residents-child-call). One that
+//! mints from the App's key starts no process and leaves the data
+//! directory as it was.
 //!
 //! It alone of the runner's answering commands takes no `--json`: git
 //! reads a helper's standard output as the protocol, and a refusal written
@@ -29,6 +36,7 @@
 //! answered, 1 refused, 2 for a usage error or a host that must be fixed.
 
 use crate::attached::Attachments;
+use crate::children::Deferred;
 use crate::config::{self, Address, Config, Env};
 use crate::forge::{Forge, Minted, Refused};
 use crate::registered;
@@ -36,6 +44,8 @@ use std::ffi::OsString;
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Arc;
+use weir_resident::children::Run;
 
 /// What git or sluice asks of the helper.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, clap::ValueEnum)]
@@ -53,7 +63,11 @@ pub enum Operation {
 /// control plane's forge tokens that cannot be opened, is a host to fix.
 pub fn main(file: Option<&Path>, operation: Operation) -> ExitCode {
     let answered = read(file, |name| std::env::var_os(name)).and_then(|(config, file)| {
-        let forge = Forge::of(&config, &file).map_err(host)?;
+        let data = Env::read(|name| std::env::var_os(name))
+            .map(|env| config::data_dir(&env))
+            .map_err(host)?;
+        let run: Arc<dyn Run> = Arc::new(Deferred::on(&data));
+        let forge = Forge::of(&config, &file, &run).map_err(host)?;
         answer(
             &config,
             operation,

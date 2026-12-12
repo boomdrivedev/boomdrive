@@ -11,7 +11,6 @@ use crate::fakes::{offer, Call, FakeFlume, KEPT};
 use boomdrive::config::{Address, Config};
 use boomdrive::flume::{Act, Flume, LaunchArgs, Reply, Unrun};
 use boomdrive::flume_host::Source;
-use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{self, Between, Keeper};
 use boomdrive::run::{Changes, Edge, Notices, Runner, Stopper, Toolset};
@@ -173,6 +172,9 @@ pub struct Held {
     flume: Arc<FakeFlume>,
     ticks: Arc<Mutex<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
+    /// The runner's children on its edge, which a relay would start
+    /// through: no test here opens a terminal.
+    edge: boomdrive::children::OnEdge,
 }
 
 /// Flume as a part's pass reads it: the fake, whatever flume host says.
@@ -270,7 +272,14 @@ impl Toolset for Held {
     }
 
     fn relays(&self) -> Relays {
-        Relays::new(flume::Cli::new("flume"), |_| {})
+        Relays::new(
+            flume::Cli::new(
+                "flume",
+                std::sync::Arc::new(weir_resident::kit::Scripted::default()),
+            ),
+            self.edge.clone(),
+            |_| {},
+        )
     }
 }
 
@@ -536,28 +545,24 @@ impl Running {
         let notes = Arc::new(Notes::default());
         let gate = Arc::new(Gate::default());
         let (noted, edge, held) = (Arc::clone(&notes), clock.edge.clone(), Arc::clone(&gate));
-        let mut runner = Runner::start_with(
-            None,
-            var,
-            Git::default(),
-            clock.edge.clone(),
-            move |_, _, _, _| {
-                Box::new(Keeps {
-                    container,
-                    edge,
-                    notes: noted,
-                    gate: held,
-                })
-            },
-        )
+        let mut runner = Runner::start_with(None, var, Vec::new(), clock.edge.clone(), move |_| {
+            Box::new(Keeps {
+                container,
+                edge,
+                notes: noted,
+                gate: held,
+            })
+        })
         .expect("the runner starts");
         let ticks = Arc::new(Mutex::new(Vec::new()));
         let refused = Arc::new(Mutex::new(Vec::new()));
         let flume = Arc::new(flume);
+        let on_edge = runner.on_edge().clone();
         runner.toolset(Box::new(Held {
             flume: Arc::clone(&flume),
             ticks: Arc::clone(&ticks),
             refused: Arc::clone(&refused),
+            edge: on_edge,
         }));
         let mut wakes = BTreeMap::new();
         if !parts.is_empty() {

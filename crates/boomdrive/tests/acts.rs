@@ -52,7 +52,7 @@ fn acting(
         Want::Offer(offer(launch, "it")),
         act(act_id, launch, what),
     ]);
-    let (_, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (_, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let acted = bench.report().acts[&Id::new(act_id)].clone();
     (bench, acted.outcome, acted.words, lines)
 }

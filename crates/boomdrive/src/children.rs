@@ -15,14 +15,16 @@
 
 use std::fmt;
 use std::fs;
+use std::future::Future;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Stdio;
+use std::sync::{Arc, Mutex, PoisonError};
 
 use tokio::runtime::Handle;
 use tokio::sync::oneshot;
 use weir_bounded::{taken, Halt};
-use weir_resident::children::{Call, Children, Direct, Ended, Exit, Run, Stopped};
+use weir_resident::children::{Call, Child, Children, Direct, Ended, Exit, Run, Stopped};
 use weir_resident::tasks::Tasks;
 
 /// The most children the runner runs at one time. Each child is held by
@@ -55,6 +57,127 @@ pub fn direct(data: &Path) -> io::Result<Direct> {
         )
     })?;
     Direct::new(data)
+}
+
+/// The child call of a command with no runtime, made on the data
+/// directory `data` just before its first child starts, by [`direct`], so
+/// a command that starts no process makes nothing there.
+pub struct Deferred {
+    data: PathBuf,
+    made: Mutex<Option<Direct>>,
+}
+
+impl fmt::Debug for Deferred {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Deferred")
+            .field("data", &self.data)
+            .finish_non_exhaustive()
+    }
+}
+
+impl Deferred {
+    /// The child call on the data directory `data`, not yet made.
+    pub fn on(data: &Path) -> Deferred {
+        Deferred {
+            data: data.to_path_buf(),
+            made: Mutex::new(None),
+        }
+    }
+}
+
+impl Run for Deferred {
+    fn output(&self, call: Call) -> io::Result<Ended> {
+        let direct = {
+            let mut made = self.made.lock().unwrap_or_else(PoisonError::into_inner);
+            match &*made {
+                Some(direct) => direct.clone(),
+                None => made.insert(direct(&self.data)?).clone(),
+            }
+        };
+        direct.output(call)
+    }
+}
+
+/// The runner's children on its edge, for a caller that holds a child's
+/// pipes or signals it: Flume's relay of a terminal, and sluice's ask of a
+/// preview. Its calls run from a thread of the runner's own.
+#[derive(Clone, Debug)]
+pub struct OnEdge {
+    children: Children,
+    edge: Handle,
+}
+
+impl OnEdge {
+    /// `children`, on the runtime `edge` names.
+    pub fn new(children: Children, edge: Handle) -> OnEdge {
+        OnEdge { children, edge }
+    }
+
+    /// Starts `call` through the children, waiting for a place under the
+    /// runner's bound.
+    pub fn start(&self, call: Call) -> io::Result<Child> {
+        let children = self.children.clone();
+        self.edge
+            .block_on(async move { children.start(call).await })
+    }
+
+    /// Runs `future`, which awaits a child, on the edge.
+    pub fn block_on<F: Future>(&self, future: F) -> F::Output {
+        self.edge.block_on(future)
+    }
+
+    /// The edge's context, entered, as a child's pipes need it to be
+    /// taken from the edge.
+    pub fn enter(&self) -> tokio::runtime::EnterGuard<'_> {
+        self.edge.enter()
+    }
+}
+
+/// The runner's child calls, as it hands them to its git and to each
+/// implementation of its control plane: the plain call, through which a
+/// child runs to its end; the halting call, for a call to a remote and
+/// crew's command; and the halt, which weir's own calls to a remote still
+/// take.
+#[derive(Clone)]
+pub struct Calls {
+    pub run: Arc<dyn Run>,
+    pub halting: Arc<dyn Run>,
+    pub halt: Halt,
+}
+
+impl fmt::Debug for Calls {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Calls")
+            .field("halted", &self.halt.halted())
+            .finish_non_exhaustive()
+    }
+}
+
+impl Calls {
+    /// The calls over `children`, their owner tasks on `tasks`, on the
+    /// runtime `edge` names, the halting one ended at `halt`.
+    pub fn over(children: &Children, tasks: &Tasks, edge: &Handle, halt: &Halt) -> Calls {
+        Calls {
+            run: Arc::new(children.clone()),
+            halting: Arc::new(Halting::new(
+                children.clone(),
+                tasks.clone(),
+                edge.clone(),
+                halt.clone(),
+            )),
+            halt: halt.clone(),
+        }
+    }
+
+    /// Both calls through `run`, and a halt never set: a test's, or a
+    /// command's with no runtime.
+    pub fn through(run: Arc<dyn Run>) -> Calls {
+        Calls {
+            run: run.clone(),
+            halting: run,
+            halt: Halt::default(),
+        }
+    }
 }
 
 /// The runner's call for a child that its halt ends: a call to a remote,

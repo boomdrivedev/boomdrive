@@ -22,7 +22,7 @@ use boomdrive::locks::Locks;
 use boomdrive::report::ReportFile;
 use boomdrive::run::Notices;
 use boomdrive::terminal::Relays;
-use boomdrive::{clone, config, facts, flume, report, sluice};
+use boomdrive::{clone, config, facts, flume, report};
 use boomdrive_control::ToolVersion;
 use boomdrive_crew::config::{Config, Partition, StateRepository};
 use boomdrive_crew::Crew;
@@ -49,6 +49,9 @@ static ENVIRONMENT: Once = Once::new();
 /// The host: the scratch forge with the kept repository and the state
 /// repository on it, the clone made, and the stub tools.
 struct Host {
+    /// The runner's children, which the terminals' relays run through,
+    /// dropped first.
+    children: fakes::owned::Owned,
     scratch: Scratch,
     config: config::Config,
     flume: Stub,
@@ -76,6 +79,7 @@ impl Host {
         let flume = Stub::absent();
         flume.write();
         let host = Host {
+            children: fakes::owned::Owned::new(&scratch.root.join("edge")),
             scratch,
             config,
             flume,
@@ -136,6 +140,7 @@ impl Host {
             &format!("file://{}/", self.scratch.forge.display()),
             &self.scratch.data(),
             Box::new(move |line| lines.lock().unwrap().push(line)),
+            self.scratch.run(),
         );
         (crew, said)
     }
@@ -149,12 +154,12 @@ impl Host {
             &self.config,
             clone::find(&git, &data).expect("the clones read"),
         );
-        let flume = flume::Cli::new(self.flume.program());
-        let sluice = sluice::Cli::new(self.sluice.program());
+        let flume = flume::Cli::new(self.flume.program(), self.children.run());
+        let sluice = self.sluice.cli();
         let (events, _told) = mpsc::channel();
         let notices = Notices::new(events);
         let control_dir = report::control_dir(&data);
-        let relays = Relays::new(flume::Cli::new(self.flume.program()), |_| {});
+        let relays = Relays::new(flume.clone(), self.children.on_edge(), |_| {});
         let reach = Reach::default();
         let least = Least::default();
         // The scratch host's attachments, none.

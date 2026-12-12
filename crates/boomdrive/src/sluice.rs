@@ -12,25 +12,23 @@
 //! patience, and carries of a preview no output of its command
 //! (sluice-starts-a-preview-only-at-the-clouds-asking).
 
+use crate::children::OnEdge;
 use serde::de::{Deserializer, MapAccess, Visitor};
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::ffi::OsStr;
 use std::fmt;
-use std::io::Read;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Output, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::process::{Command, Output, Stdio};
+use std::sync::Arc;
+use std::time::Duration;
+use weir_resident::children::{Call, Run};
 
 /// How long the runner awaits sluice's ask of a preview before it
 /// interrupts it, which ends sluice's wait at the host's bound and
 /// nothing else, so no launch and no other drive's work waits on that
 /// bound behind it (no-drive-delays-another-drives-work).
 pub const PREVIEW_PATIENCE: Duration = Duration::from_secs(20);
-
-/// How often an ask is looked at while the runner awaits it.
-const LOOK_INTERVAL: Duration = Duration::from_millis(25);
 
 /// The states after which a submission's entry no longer changes.
 pub const FINAL: [&str; 4] = ["landed", "failed", "conflict", "withdrawn"];
@@ -101,21 +99,39 @@ pub trait Sluice: Sync {
 }
 
 /// sluice's command line, by the program at `program`: `sluice` on the
-/// host's `PATH` in the binary, a stub in a test.
-#[derive(Clone, Debug)]
+/// host's `PATH` in the binary, a stub in a test. Each command runs
+/// through the runner's child call, `run`, and the ask of a preview
+/// through the runner's children on its edge, `edge`, which the runner
+/// interrupts at its patience
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Cli {
     program: PathBuf,
     /// How long a preview's ask is awaited before it is interrupted.
     patience: Duration,
+    run: Arc<dyn Run>,
+    edge: OnEdge,
+}
+
+impl fmt::Debug for Cli {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Cli")
+            .field("program", &self.program)
+            .field("patience", &self.patience)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Cli {
-    /// sluice by the program at `program`, a preview's ask awaited for
-    /// [`PREVIEW_PATIENCE`].
-    pub fn new(program: impl Into<PathBuf>) -> Cli {
+    /// sluice by the program at `program`, each command run through `run`,
+    /// a preview's ask started through the children on `edge` and awaited
+    /// for [`PREVIEW_PATIENCE`].
+    pub fn new(program: impl Into<PathBuf>, run: Arc<dyn Run>, edge: OnEdge) -> Cli {
         Cli {
             program: program.into(),
             patience: PREVIEW_PATIENCE,
+            run,
+            edge,
         }
     }
 
@@ -125,66 +141,82 @@ impl Cli {
         Cli { patience, ..self }
     }
 
-    /// sluice's output from `args`, run in `dir`, awaited for the
-    /// patience, then sent SIGINT and awaited, and whether it was. Its
-    /// standard output and error are read on threads of their own while
-    /// it runs, so neither pipe fills.
+    /// sluice's output from `args`, run in `dir` through the runner's
+    /// children on its edge, awaited for the patience, then, where it has
+    /// given no exit, sent SIGINT, its leader alone, and awaited whole,
+    /// and whether it was. Its output and its errors are written to two
+    /// unnamed temporary files, read once its group has ended, so a
+    /// process that leaves the group and keeps a copy of either holds a
+    /// file, never the ask.
     fn run_patiently(&self, dir: &Path, args: &[&str]) -> Result<(Output, bool), Unrun> {
-        let mut child = Command::new(&self.program)
+        let unmade = |error: std::io::Error| Unrun(format!("sluice could not run: {error}"));
+        let (mut out, mut err) = (
+            tempfile::tempfile().map_err(unmade)?,
+            tempfile::tempfile().map_err(unmade)?,
+        );
+        let mut command = Command::new(&self.program);
+        command
             .args(args)
             .current_dir(dir)
             .stdin(Stdio::null())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|error| Unrun(format!("sluice could not run: {error}")))?;
-        let stdout = drain(child.stdout.take());
-        let stderr = drain(child.stderr.take());
-        let (status, interrupted) = self.await_patiently(&mut child)?;
+            .stdout(Stdio::from(out.try_clone().map_err(unmade)?))
+            .stderr(Stdio::from(err.try_clone().map_err(unmade)?));
+        let mut child = self
+            .edge
+            .start(Call::new("sluice", command))
+            .map_err(unmade)?;
+        let patience = self.patience;
+        let unawaited =
+            |error: std::io::Error| Unrun(format!("sluice could not be awaited: {error}"));
+        let (exit, interrupted) = self
+            .edge
+            .block_on(async {
+                match tokio::time::timeout(patience, child.wait()).await {
+                    Ok(exit) => Ok((exit?, false)),
+                    Err(_) => {
+                        if let Ok(pid) = libc::pid_t::try_from(child.pid()) {
+                            // SAFETY: `kill` reads only its two integer
+                            // arguments, and `pid` is the leader of our own
+                            // child, which has given no exit, so its owner
+                            // has not reaped it and its pid is not reused.
+                            unsafe { libc::kill(pid, libc::SIGINT) };
+                        }
+                        Ok((child.wait().await?, true))
+                    }
+                }
+            })
+            .map_err(unawaited)?;
+        let (stdout, _) = weir_bounded::taken(&mut out, u64::MAX).map_err(unawaited)?;
+        let (stderr, _) = weir_bounded::taken(&mut err, u64::MAX).map_err(unawaited)?;
         let output = Output {
-            status,
-            stdout: stdout.join().unwrap_or_default(),
-            stderr: stderr.join().unwrap_or_default(),
+            status: exit.status,
+            stdout,
+            stderr,
         };
         Ok((output, interrupted))
     }
 
-    /// `child`'s exit, awaited for the patience, then, sent SIGINT, awaited
-    /// whole, and whether it was interrupted.
-    fn await_patiently(&self, child: &mut Child) -> Result<(ExitStatus, bool), Unrun> {
-        let deadline = Instant::now() + self.patience;
-        let unawaited =
-            |error: std::io::Error| Unrun(format!("sluice could not be awaited: {error}"));
-        loop {
-            if let Some(status) = child.try_wait().map_err(unawaited)? {
-                return Ok((status, false));
-            }
-            if Instant::now() >= deadline {
-                break;
-            }
-            thread::sleep(LOOK_INTERVAL);
-        }
-        if let Ok(pid) = libc::pid_t::try_from(child.id()) {
-            // SAFETY: `kill` reads only its two integer arguments, and
-            // `pid` is our own child's, not yet awaited, so not reused.
-            unsafe { libc::kill(pid, libc::SIGINT) };
-        }
-        let status = child.wait().map_err(unawaited)?;
-        Ok((status, true))
-    }
-
-    /// sluice's output from `args`, run in `dir`.
+    /// sluice's output from `args`, run in `dir` through the runner's
+    /// child call, its standard input closed.
     fn run<I, S>(&self, dir: &Path, args: I) -> Result<Output, Unrun>
     where
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        Command::new(&self.program)
-            .args(args)
-            .current_dir(dir)
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|error| Unrun(format!("sluice could not run: {error}")))
+        let mut command = Command::new(&self.program);
+        command.args(args).current_dir(dir);
+        let ended = self
+            .run
+            .output(Call::new("sluice", command))
+            .map_err(|error| Unrun(format!("sluice could not run: {error}")))?;
+        let status = ended
+            .status
+            .ok_or_else(|| Unrun("sluice could not run: it gave no exit".to_string()))?;
+        Ok(Output {
+            status,
+            stdout: ended.stdout,
+            stderr: ended.stderr,
+        })
     }
 }
 
@@ -210,17 +242,6 @@ impl Sluice for Cli {
     fn release(&self, container_dir: &Path, name: &str) -> Result<Reply, Unrun> {
         read(&self.run(container_dir, ["release", name, "--json"])?)
     }
-}
-
-/// A thread reading `pipe` to its end, giving what it read.
-fn drain(pipe: Option<impl Read + Send + 'static>) -> thread::JoinHandle<Vec<u8>> {
-    thread::spawn(move || {
-        let mut read = Vec::new();
-        if let Some(mut pipe) = pipe {
-            let _ = pipe.read_to_end(&mut read);
-        }
-        read
-    })
 }
 
 /// Whether sluice printed a JSON document on standard output.

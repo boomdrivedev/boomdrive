@@ -356,9 +356,11 @@ fn the_runner_stopped() {
         .expect("a pull");
     let said = Arc::new(Mutex::new(Vec::new()));
     let lines = Arc::clone(&said);
-    let relays = Relays::new(flume::Cli::new(bench.flume_relay.program()), move |line| {
-        lines.lock().expect("the lines").push(line)
-    });
+    let relays = Relays::new(
+        flume::Cli::new(bench.flume_relay.program(), bench.run()),
+        bench.children.on_edge(),
+        move |line| lines.lock().expect("the lines").push(line),
+    );
     for terminal in pulled.terminals {
         relays.open(terminal, &report);
     }

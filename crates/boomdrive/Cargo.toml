@@ -26,6 +26,10 @@ rpassword.workspace = true
 # SIGINT sent to sluice's ask of a preview at the runner's patience,
 # which ends sluice's wait at the host's bound and nothing else.
 libc.workspace = true
+# The output and the errors of a child whose wait the runner holds, the
+# halting call's and a preview's ask, in unnamed temporary files read once
+# its group has ended.
+tempfile.workspace = true
 serde.workspace = true
 # A mint's JWT, signed with the Boomdrive App's key, RS256.
 jsonwebtoken.workspace = true
@@ -58,8 +62,9 @@ weir-attach.workspace = true
 # The runner's edge: the runtime `main` chooses, whose clock and timers
 # every wait of the loop and of each part's thread is on, its passes
 # synchronous on the runner's threads
-# (a-residents-core-stays-synchronous-behind-a-tokio-edge).
-tokio.workspace = true
+# (a-residents-core-stays-synchronous-behind-a-tokio-edge). A relay's
+# pipes are taken from the edge as blocking files.
+tokio = { workspace = true, features = ["process"] }
 
 [dev-dependencies]
 # The tests' key for the App, made at run time, since no key is committed

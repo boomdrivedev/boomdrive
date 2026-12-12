@@ -34,9 +34,11 @@ use reported::{Program, Runs, Saying};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::time::Duration;
 use weir_bounded::Halt;
 use weir_capture::rec::Record;
+use weir_resident::children::Run;
 
 /// Where every state repository is reached: GitHub, over https, through the
 /// host's own git credential helper (no-credential-in-the-repository).
@@ -88,11 +90,16 @@ pub struct Crew {
     said: BTreeSet<String>,
     before_claim: Option<Hook>,
     between_claim_and_check: Option<Hook>,
-    /// The halt each call to its state repositories also ends at: the
-    /// runner's, which the runner's stop sets, or one never set
-    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Each
-    /// run of crew's command ends at it too.
+    /// The halt weir-branch's calls to its state repositories also end
+    /// at: the runner's, which the runner's stop sets, or one never set
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). No run
+    /// of crew's command begins once it is set.
     halt: Halt,
+    /// The child call its listing of each state repository and each run of
+    /// crew's command go through: the runner's halting call, which ends
+    /// each at the runner's halt too
+    /// (the-runners-processes-go-through-weir-residents-child-call).
+    run: Arc<dyn Run>,
     /// crew's program, run as `crew _reported <label>` after a report whose
     /// commit changed a place; none where none is run.
     program: Option<Program>,
@@ -106,22 +113,24 @@ pub struct Crew {
 /// [`parts`], each saying through the say `say_for` makes for its label,
 /// and each given `halt`, the runner's, at which every call to a state
 /// repository ends
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds), and each
-/// running `crew` on the runner's `PATH` after a report whose commit
-/// changed a place, for five minutes at most.
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds), and
+/// `halting`, the runner's halting call, through which its listing and
+/// crew's command run, and each running `crew` on the runner's `PATH`
+/// after a report whose commit changed a place, for five minutes at most.
 pub fn open(
     table: &toml::Table,
     file: &Path,
     data_dir: &Path,
     say_for: &dyn Fn(&str) -> Say,
     halt: &Halt,
+    halting: &Arc<dyn Run>,
 ) -> Result<Vec<Part>, String> {
     Ok(parts(
         config::read(table, file)?,
         GITHUB,
         data_dir,
         say_for,
-        halt,
+        (halt, halting),
         Some(&Program::on_path()),
     ))
 }
@@ -133,8 +142,9 @@ pub fn open(
 /// and each is pulled, answered and reported on its own, so one that cannot
 /// be read or written hides only its own work
 /// (no-drive-delays-another-drives-work). Each part's crew is given a clone
-/// of `halt`, the runner's, so its listing and every read and write of its
-/// state repository end at the runner's stop, and none begins after it
+/// of `halt`, the runner's, and of its halting call, so its listing and
+/// every read and write of its state repository end at the runner's stop,
+/// and none begins after it
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Each part's
 /// crew runs crew's command by `program` after a report whose commit
 /// changed a place, and none where `program` is none, as a test of what
@@ -144,7 +154,7 @@ pub fn parts(
     forge: &str,
     data_dir: &Path,
     say_for: &dyn Fn(&str) -> Say,
-    halt: &Halt,
+    (halt, halting): (&Halt, &Arc<dyn Run>),
     program: Option<&Program>,
 ) -> Vec<Part> {
     config
@@ -156,7 +166,8 @@ pub fn parts(
                 partitions: vec![partition.clone()],
             };
             let say = say_for(&partition.label);
-            let mut crew = Crew::new(one, forge, data_dir, say).halted_by(halt.clone());
+            let mut crew =
+                Crew::new(one, forge, data_dir, say, halting.clone()).halted_by(halt.clone());
             if let Some(program) = program {
                 crew = crew.running(program.clone());
             }
@@ -170,12 +181,19 @@ pub fn parts(
 
 impl Crew {
     /// crew's implementation of `config`, its state repositories reached on
-    /// `forge`, a base address ending in `/`. The cache a release before
-    /// shared among every partition of a state repository is removed where
-    /// it is there, and said. Its halt is never set until
-    /// [`Crew::halted_by`] gives it one, and it runs no command of crew's
-    /// until [`Crew::running`] gives it crew's program.
-    pub fn new(config: Config, forge: &str, data_dir: &Path, mut say: Say) -> Crew {
+    /// `forge`, a base address ending in `/`, its listing and crew's
+    /// command run through `run`. The cache a release before shared among
+    /// every partition of a state repository is removed where it is there,
+    /// and said. Its halt is never set until [`Crew::halted_by`] gives it
+    /// one, and it runs no command of crew's until [`Crew::running`] gives
+    /// it crew's program.
+    pub fn new(
+        config: Config,
+        forge: &str,
+        data_dir: &Path,
+        mut say: Say,
+        run: Arc<dyn Run>,
+    ) -> Crew {
         for partition in &config.partitions {
             remove_shared_cache(data_dir, &partition.state_repository, &mut say);
         }
@@ -194,6 +212,7 @@ impl Crew {
             before_claim: None,
             between_claim_and_check: None,
             halt: Halt::default(),
+            run,
             program: None,
             runs: BTreeMap::new(),
         }
@@ -235,10 +254,10 @@ impl Crew {
         let Some(program) = &self.program else {
             return;
         };
-        let (halt, say) = (&self.halt, &self.say);
+        let (halt, run, say) = (&self.halt, &self.run, &self.say);
         self.runs
             .entry(label.to_string())
-            .or_insert_with(|| Runs::new(label, program, halt, say))
+            .or_insert_with(|| Runs::new(label, program, (halt, run), say))
             .reported(places_changed);
     }
 
@@ -274,6 +293,7 @@ impl Crew {
                 .join(&repository.name)
                 .join(format!("{}.git", partition.label)),
             repository.url(&self.forge),
+            self.run.clone(),
         );
         store.halt = self.halt.clone();
         store

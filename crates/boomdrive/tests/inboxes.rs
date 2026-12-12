@@ -176,7 +176,7 @@ impl<'s> Host<'s> {
         let mut overlay = self.scratch.overlay();
         let path = std::env::var("PATH").unwrap_or_default();
         overlay.push(("PATH".into(), format!("{}:{path}", dir.display()).into()));
-        (Git::new(overlay), log)
+        (Git::new(self.scratch.run(), overlay), log)
     }
 }
 
@@ -342,7 +342,7 @@ fn a_repository_not_kept() {
     let mut bench = Bench::new();
     let nowhere = bench.dir.path().join("no-git");
     fs::create_dir_all(&nowhere).unwrap();
-    bench.git = Git::new(vec![("PATH".into(), nowhere.into())]);
+    bench.git = Git::new(bench.run(), vec![("PATH".into(), nowhere.into())]);
     let here = bench.dir.path();
     assert!(
         bench.git.run(At::Dir(here), ["--version"]).is_err(),
