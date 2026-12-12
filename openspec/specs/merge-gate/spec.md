@@ -7,7 +7,7 @@ The gate sluice holds each candidate to as it lands on `main` or into a bolt: wh
 
 ### Requirement: Every branch's gate requires check-static alone
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static` alone of every branch it names, for the projects a candidate affects, so no test, and no cargo, nix or site build, runs in any gate (the user, 2026-12-03).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static` alone of every branch it names, for the projects a candidate affects (the user, 2026-12-03), so no test but the count of a crew part's passes, and no nix or site build, runs in any gate (`a-host-fetches-only-for-an-act-even-under-load`).
 
 #### Scenario: boomdrive's policy
 
@@ -16,9 +16,18 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static` alone of every b
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; and `models:typecheck`, and no other. Each SHALL keep its layer's tag, `check-fast`, so agents and people run every layer by hand.
+The tasks tagged `check-static` SHALL be each crate's `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`, so agents and people run every layer by hand.
 
 #### Scenario: The static tasks
 
 - **WHEN** the `moon.yml` of each project `.moon/workspace.yml` lists is read
-- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each also tagged `check-fast`, and no task that runs a test or a build is among them
+- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each but `boomdrive:count` also tagged `check-fast`, and no task among them but `boomdrive:count` runs a test or a build
+
+### Requirement: The gate runs the count of a crew part's passes
+
+`boomdrive:count` SHALL run `crates/boomdrive/tests/parts.rs` alone, the count of a crew part's passes on tokio's paused clock, so each landing runs it (`a-host-fetches-only-for-an-act-even-under-load`). It SHALL be tagged `check-static` alone, since `boomdrive:test`, tagged `check-fast`, runs every test of the crate, the count's among them (`one-task-per-check`).
+
+#### Scenario: The count
+
+- **WHEN** `crates/boomdrive/moon.yml` is read
+- **THEN** `boomdrive:count` runs `cargo nextest run -p boomdrive --test parts`, tagged `check-static` alone, and `boomdrive:test` runs `cargo nextest run -p boomdrive`, the whole suite
