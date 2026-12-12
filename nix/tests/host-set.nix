@@ -126,12 +126,11 @@ let
     in
     failsNone what evaluated ++ gives what evaluated { set = setOf versions; };
 
-  # Flume's `settings.host.set` in a system with the set's switch, or null
-  # where it has none.
+  # Flume's `settings.host.set` in `evaluated`, or null where it has none.
   setIn =
-    system:
+    evaluated:
     let
-      host = hostOf (system { });
+      host = hostOf evaluated;
     in
     if builtins.isAttrs host then host.set or null else null;
 
@@ -139,7 +138,7 @@ let
     platform:
     { system, ... }:
     let
-      read = (setIn system).version or null;
+      read = (setIn (system { })).version or null;
     in
     t.expect (
       version == "v0.0.0" || builtins.match "v[0-9]+\\.[0-9]+\\.[0-9]+" version != null
@@ -152,15 +151,75 @@ let
     platform:
     { system, versions, ... }:
     let
-      read = (setIn system).tools or null;
+      read = (setIn (system { })).tools or null;
       expected = toolsOf versions;
     in
     t.expect (expected != { }) "lib.versions.${versions} gives no tool a version"
     ++
       t.expect (read == expected)
         "a ${platform} system with the set's switch gives Flume's settings.host.set.tools ${builtins.toJSON read}, not lib.versions.${versions}'s ${builtins.toJSON expected}";
+
+  # With the set's switch and Flume off, Flume's host holds no `set`.
+  withoutFlume =
+    platform:
+    { system, ... }:
+    let
+      read = hostOf (system {
+        services.flume.enable = false;
+      });
+    in
+    t.expect (read != "unread" && !(builtins.isAttrs read && read ? set))
+      "a ${platform} system with the set's switch and Flume off gives Flume's settings.host ${builtins.toJSON read}";
+
+  otherKey =
+    platform:
+    { system, versions, ... }:
+    let
+      what = "a ${platform} system with the set's switch and Flume's host.agents 4";
+      evaluated = system { services.flume.settings.host.agents = 4; };
+    in
+    failsNone what evaluated
+    ++ gives what evaluated (
+      apps
+      // {
+        agents = 4;
+        set = setOf versions;
+      }
+    );
+
+  # A host's own set version that differs from the set's fails evaluation,
+  # as it misstates what the machine runs.
+  ownVersion =
+    platform:
+    { system, ... }:
+    let
+      read = hostOf (system {
+        services.flume.settings.host.set.version = "v9.9.9";
+      });
+    in
+    t.expect (read == "unread")
+      "a ${platform} system with its own host.set.version v9.9.9 gives Flume's settings.host ${builtins.toJSON read}";
+
+  forcedVersion =
+    platform:
+    { system, versions, ... }:
+    let
+      read = setIn (system {
+        services.flume.settings.host.set.version = lib.mkForce "v9.9.9";
+      });
+      expected = {
+        version = "v9.9.9";
+        tools = toolsOf versions;
+      };
+    in
+    t.expect (read == expected)
+      "a ${platform} system with host.set.version forced to v9.9.9 gives Flume's settings.host.set ${builtins.toJSON read}, not ${builtins.toJSON expected}";
 in
 onEach "The set's versions with the set's switch" withSwitch
 // onEach "The set's versions without the set's switch" withoutSwitch
 // onEach "The set's version is the tree's" treesVersion
 // onEach "Each tool's version is the set's" setsTools
+// onEach "No set's versions without Flume" withoutFlume
+// onEach "A host's other key of the host table" otherKey
+// onEach "A host's own set version" ownVersion
+// onEach "A host's forced set version" forcedVersion
