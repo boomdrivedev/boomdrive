@@ -4,7 +4,7 @@
 
 - [x] 1.1 Add `weir-resident` to the workspace's weir crates at `e11092127c0bb0e299916b708240f92cf3fd63b6`, with the comment's "the five" becoming "the six" and naming the child call. Give it to boomdrive, boomdrive-crew and boomdrive-hosted, with its feature `kit` in the dev-dependencies of each crate whose tests use the kit. `the_crates_depend_as_decision_1_has_them` asserts `weir-resident` in each of the three crates, and passes: `devenv shell -- cargo test -p boomdrive --test rules the_crates_depend_as_decision_1_has_them`
 - [x] 1.2 The tree's Rust is 1.99.1 in `.prototools` and `rust-toolchain.toml`, the least release that builds LiveStore's Rust client, which weir-resident takes, as Flume's tree pins it. The toolchain's check passes: `sluice exec main -- moon run root:toolchain`
-- [ ] 1.3 `nix/packages/git-crates.nix` holds weir-resident's hash at `e1109212` and the hash of LiveStore's crates at `fc59ceea`, as Flume's flake holds it, and the case "weir moved without its hash" counts weir's crates alone. The nix project's test passes: `sluice exec main -- moon run nix:test`
+- [x] 1.3 `nix/packages/git-crates.nix` holds weir-resident's hash at `e1109212` and the hash of LiveStore's crates at `fc59ceea`, as Flume's flake holds it, and the case "weir moved without its hash" counts weir's crates alone. The nix project's test passes: `sluice exec main -- moon run nix:test`
 
 ## 2. The runner's children and its halting call
 
