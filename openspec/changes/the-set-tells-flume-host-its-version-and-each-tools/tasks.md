@@ -8,7 +8,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 1. One expression for each tool's version
 
-- [ ] 1.1 A new `nix/versions.nix` holds the expression that `flake.nix`'s `lib.versions` computes today: given the flake's packages and a system, each tool that `nix/least-versions.nix` names, with `version`, the version of the set's package of that name for the system or `null`, and `least`. Its header says why it is one file and cites `each-release-names-each-tools-least-version` and design Decision 3. `flake.nix`'s `lib.versions` calls it for each system, and gives the same value as before. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's versions", "The tree's least versions" and "The tree's versions on every system".
+- [x] 1.1 A new `nix/versions.nix` holds the expression that `flake.nix`'s `lib.versions` computes today: given the flake's packages and a system, each tool that `nix/least-versions.nix` names, with `version`, the version of the set's package of that name for the system or `null`, and `least`. Its header says why it is one file and cites `each-release-names-each-tools-least-version` and design Decision 3. `flake.nix`'s `lib.versions` calls it for each system, and gives the same value as before. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's versions", "The tree's least versions" and "The tree's versions on every system".
 
 ## 2. The set's versions in Flume's configuration
 
