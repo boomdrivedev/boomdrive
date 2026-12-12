@@ -11,6 +11,7 @@ Each machine tells the cloud, on each connection, the Boomdrive set's version th
 - **In Flume's forms.** Each version starts with a digit and has no `v`, and each tool's name is lowercase, as Flume's `[set]` takes them. The cloud shows the set's version with its `v`.
 - **Without Flume, nothing.** Where Flume's module is off, the modules give no `[set]`.
 - **A host does not restate them.** The versions are given at the modules' normal priority. A host's own value that differs from the set's fails evaluation, and a host's `lib.mkForce` wins.
+- **crew's command runs at a crew's drop.** A run of `crew _reported <label>` that a report asked for still runs when the partition's crew is dropped, unless the runner's halt is set, so `boomdrive run --once` runs crew's command after its report however late the partition's thread wakes. Its binary test, `one_control_pass`, failed the whole checks of this change under a loaded host, as the drop could begin before the thread took the run.
 - **The words.** The README's **Installing with nix** and `CLAUDE.md` say that the set gives Flume its version and each tool's version in `[set]`, and that flume host tells them to the cloud.
 
 ## Capabilities
@@ -22,6 +23,7 @@ None.
 ### Modified Capabilities
 
 - `service-modules`: wherever the modules install Flume, they give Flume's configuration `[set]`, the set's version and each tool's version that the set carries, computed from the tree in Flume's forms, and the README says so.
+- `crew-control-plane`: when a partition's crew is dropped, the run of crew's command that a report asked for still runs, unless the runner's halt is set.
 
 ## Impact
 
@@ -32,4 +34,5 @@ None.
 - Boom: the set's side is the decision `flume-reads-the-sets-versions-from-its-managed-layers-set-table`, proposed with Flume's change, which binds boomdrive and flume. This change proposes no claim of its own.
 - Flume: the set keeps Flume `v0.51.4`, which passes over a top-level table of its file that it does not know and refuses only `[roles]` (`crates/flume/src/host/config.rs` at `v0.51.4`), so it passes over `[set]`. Flume's change reads `[set]` and sends it by a new version of flume host's socket. Until the set takes that release, the file holds the versions and flume host sends none.
 - A Mac that `install.sh` set up, with no module, holds no `[set]`, so its flume host tells flume's version alone (outcome 4 of `each-machine-tells-the-cloud-its-sets-version-and-each-tools`).
-- The runner's code, `set-version.sh`, `install.sh`, the flake's inputs and lock, `nix/least-versions.nix`, the cache's workflow, the boot and the site do not change.
+- `crates/boomdrive-crew/src/reported.rs`: a partition's thread takes the run asked for at the drop, unless the halt is set, and `crates/boomdrive-crew/tests/reported.rs` gives the case *A run asked for when the crew is dropped*.
+- The runner's other code, `set-version.sh`, `install.sh`, the flake's inputs and lock, `nix/least-versions.nix`, the cache's workflow, the boot and the site do not change.

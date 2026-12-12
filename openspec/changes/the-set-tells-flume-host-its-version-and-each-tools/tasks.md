@@ -3,7 +3,7 @@
 Work through the tasks in order. A task is done once the check it names passes, run as it names it. The groups are headings for reading.
 
 - **The checks.** Every evaluated case runs against no store, as `nix/check.sh` does. No case builds a package or reaches the network. A case named in a task is a key of a file under `nix/tests`, which `sluice exec main -- moon run nix:test` or `nix:typecheck` prints as `nix: <case>: <what>` where it fails, a case on each platform suffixed ` on nix-darwin` and ` on NixOS`. Each task leaves every case of the project's type check and test holding.
-- **What no task changes.** The runner's code, `crates/`, `Cargo.toml`, `set-version.sh`, `install.sh`, `flake.lock` and the flake's inputs, `nix/least-versions.nix`, `nix/modules/tools.nix`, the cache's workflow, the boot (`nix/boot.nix`, `nix/boot-stand-in.nix`) and the site. Every `.nix` file written is nixfmt's, as treefmt formats it.
+- **What no task changes.** The runner's code and `crates/`, but for task 5.1's `crates/boomdrive-crew/src/reported.rs` and its test, `Cargo.toml`, `set-version.sh`, `install.sh`, `flake.lock` and the flake's inputs, `nix/least-versions.nix`, `nix/modules/tools.nix`, the cache's workflow, the boot (`nix/boot.nix`, `nix/boot-stand-in.nix`) and the site. Every `.nix` file written is nixfmt's, as treefmt formats it.
 - **The claims.** The set's side is Flume's decision `flume-reads-the-sets-versions-from-its-managed-layers-set-table`, and no task changes it. A comment that relies on a choice of the design cites its Decision and the claim by name.
 
 ## 1. One expression for each tool's version
@@ -23,6 +23,10 @@ Work through the tasks in order. A task is done once the check it names passes, 
 ## 4. The specs
 
 - [x] 4.1 The change's delta passes OpenSpec's strict check and archives cleanly. True when `sluice exec main -- moon run root:changes` passes.
+
+## 5. crew's command at a crew's drop
+
+- [ ] 5.1 In `crates/boomdrive-crew/src/reported.rs`, a partition's thread of crew's command, at the crew's drop, still takes the run a report asked for, unless the runner's halt is set, and begins none after it, so `boomdrive run --once` runs crew's command after its report however late the thread wakes (design Decision 8). Its comments say so and cite `the-crew-control-plane-runs-crews-command-after-a-report`. `crates/boomdrive-crew/tests/reported.rs` gives the case *A run asked for when the crew is dropped*, as its scenario in the delta says. True when `sluice exec main -- moon run boomdrive-crew:format boomdrive-crew:lint boomdrive-crew:test boomdrive:test` passes, proving that case and `boomdrive:test`'s `one_control_pass`.
 
 ## Workflow follow-up
 

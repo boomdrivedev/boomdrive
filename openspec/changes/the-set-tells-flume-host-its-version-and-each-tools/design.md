@@ -86,6 +86,15 @@ The cases are in a new `nix/tests/set-versions.nix`, listed in `nix/tests/defaul
 
 `flume-reads-the-sets-versions-from-its-managed-layers-set-table`, proposed with Flume's change, binds boomdrive and Flume, and says that the set writes `[set]` through `services.flume.settings.set`. Flume owns its configuration's form, so the one claim covers both sides, and this change proposes no claim of its own; its code and its words cite that claim.
 
+### 8. A run asked for still runs when the crew is dropped
+
+A partition's thread of crew's command (`the-crew-control-plane-runs-crews-command-after-a-report`) ends at the crew's drop only once no run is asked for, or once the runner's halt is set. `boomdrive run --once` reports and drops its parts with no halt, and its drop could set the crew's end before the thread woke to the run that the report asked for, so the run was lost on a loaded host, and `boomdrive:test`'s `one_control_pass` failed this change's whole checks. The drop already waits for the run in hand, so it now waits for the asked run too, which is bounded as each run is. A real stop sets the halt before it drops the parts, so it begins no run, as before.
+
+Not taken:
+
+- A wait for the runs at the end of `--once`, through a new call on the control plane's interface. It holds `--once` alone, adds a call that each implementation must give, and leaves a report's run lost wherever else a crew is dropped.
+- A test that waits or retries. The run is lost in the runner, not in the test, so the test would hide it.
+
 ## Risks / Trade-offs
 
 - [Flume's change names the keys or forms otherwise] → both changes build to Flume's shape, `[set]` with `version` and `[set.tools]`, and the forms of its design decisions 1 and 5; each tests its own side against them, and the decision in Boom names the shape for both repositories.
