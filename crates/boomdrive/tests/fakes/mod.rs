@@ -1367,9 +1367,11 @@ pub fn preview(id: &str, branch: &str, revision: &str, done: bool) -> Want {
 /// runner runs never reads one half written. It writes whether
 /// `FLUME_RECIPIENT` was set to `recipient-<n>`, and the brief its
 /// `--brief-file` names to `brief-<n>`. It then prints the
-/// fixture `<what>.stdout` names and exits with `<what>.exit`'s status,
-/// each where the test wrote one, `<what>` being its command, or
-/// `status-of` for `status` with a place.
+/// fixture `<what>.stdout` names, or, once it has run a `launch`, the
+/// one `<what>.launched` names where the test wrote one, and exits with
+/// `<what>.exit`'s status, each where the test wrote one, `<what>` being
+/// its command, or `status-of` for `status` with a place. A `launch` it
+/// runs leaves the file `launched`.
 const STUB: &str = r#"#!/bin/sh
 dir=$(dirname "$0")
 n=1
@@ -1384,12 +1386,17 @@ for arg in "$@"; do
 done
 what=$2
 if [ "$what" = status ] && [ $# -gt 2 ]; then what=status-of; fi
-if [ -e "$dir/$what.stdout" ]; then cat "$(cat "$dir/$what.stdout")"; fi
+answer="$dir/$what.stdout"
+if [ -e "$dir/launched" ] && [ -e "$dir/$what.launched" ]; then answer="$dir/$what.launched"; fi
+if [ -e "$answer" ]; then cat "$(cat "$answer")"; fi
+if [ "$what" = launch ]; then : > "$dir/launched"; fi
 if [ -e "$dir/$what.exit" ]; then exit "$(cat "$dir/$what.exit")"; fi
 exit 0
 "#;
 
-/// A stub `flume` in a temporary directory of its own.
+/// A stub `flume` in a temporary directory of its own, answering each
+/// command as the test wrote it, or, once it has run a `launch`, as the
+/// test wrote it for then.
 pub struct Stub {
     pub dir: TempDir,
 }
@@ -1431,9 +1438,10 @@ impl Stub {
     }
 
     /// `what`, a command or `status-of`, answered with the file `answer`
-    /// and the exit `exit`.
+    /// and the exit `exit`, from now on, whether a `launch` has run or not.
     fn answers_from(&self, what: &str, answer: &Path, exit: i32) {
         let dir = self.dir.path();
+        self.answers_as_before_a_launch(what);
         fs::write(
             dir.join(format!("{what}.stdout")),
             answer.to_string_lossy().as_bytes(),
@@ -1456,9 +1464,10 @@ impl Stub {
     }
 
     /// `what`, a command or `status-of`, answered with `text` and the exit
-    /// `exit`.
+    /// `exit`, from now on, whether a `launch` has run or not.
     pub fn answers_text(&self, what: &str, text: &str, exit: i32) {
         let dir = self.dir.path();
+        self.answers_as_before_a_launch(what);
         let file = dir.join(format!("{what}.answer"));
         fs::write(&file, text).expect("the stub's answer");
         fs::write(
@@ -1467,6 +1476,26 @@ impl Stub {
         )
         .expect("the stub's answer");
         fs::write(dir.join(format!("{what}.exit")), exit.to_string()).expect("the stub's exit");
+    }
+
+    /// `what`, a command or `status-of`, answered with `text` once the stub
+    /// has run a `launch`, and as before until then; a later `answers` or
+    /// `answers_text` of `what` replaces it.
+    pub fn answers_once_launched(&self, what: &str, text: &str) {
+        let dir = self.dir.path();
+        let file = dir.join(format!("{what}.launched-answer"));
+        fs::write(&file, text).expect("the stub's answer");
+        fs::write(
+            dir.join(format!("{what}.launched")),
+            file.to_string_lossy().as_bytes(),
+        )
+        .expect("the stub's answer");
+    }
+
+    /// `what` answered alike before and after a `launch`: no answer for
+    /// once launched stands.
+    fn answers_as_before_a_launch(&self, what: &str) {
+        let _ = fs::remove_file(self.dir.path().join(format!("{what}.launched")));
     }
 
     /// The number of the first call whose command, after `--json`, is
