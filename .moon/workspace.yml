@@ -19,18 +19,20 @@
 #   check-static  each project's format, lint and typecheck, which run no
 #                 test and build nothing: each crate's format, lint and
 #                 type check, the flake's format, lint and type check
-#                 (an evaluation), the root's format and its workflow's
-#                 lint, the site's type check and its workflow's lint,
-#                 the site's address's format, lint and type check, and
-#                 the models' check. Every branch requires it alone (the
-#                 user, 2026-12-03)
+#                 (an evaluation), the root's format, its workflow's
+#                 lint and its crates' licenses (cargo-deny), the site's
+#                 type check and its workflow's lint, the site's
+#                 address's format, lint and type check, and the models'
+#                 check. Every branch requires it alone (the user,
+#                 2026-12-03)
 # Each check is tagged with its layer too, which agents and people run by
 # hand and no gate requires:
 #   check-fast    each crate's and the flake's format, lint, type check
 #                 and tests; the flake's Mac scripts read by macOS's
-#                 /bin/sh; the root's format, toolchain, specs,
-#                 changes, commits since the newest release, the
-#                 release's tests and its workflow's lint; the site's
+#                 /bin/sh; the root's format, toolchain, crates'
+#                 licenses, specs, changes, commits since the newest
+#                 release, the release's tests and its workflow's lint;
+#                 the site's
 #                 type check, build, tests and workflow's lint; the site's
 #                 address's format, lint, type check and tests
 # A task whose inputs are identical to a run that passed on this host, in

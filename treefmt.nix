@@ -49,6 +49,12 @@ in
     # site-address:test compares each refusal with its case's bytes, so no
     # formatter may change one.
     "site-address/apply-cases/**"
+    # boomdrive's two licenses, each license's text as its steward gives
+    # it, with MadSwan LLC's copyright line in LICENSE-MIT
+    # (each-tool-is-licensed-mit-or-apache-2-0;
+    # each-tools-copyright-line-names-madswan-llc).
+    "LICENSE-MIT"
+    "LICENSE-APACHE"
     # Drawn diagrams; no formatter keeps them stable.
     "*.svg"
     # The site's components: Biome formats only an .astro file's

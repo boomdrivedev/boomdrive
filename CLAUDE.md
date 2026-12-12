@@ -198,6 +198,17 @@ alone, from their Mac, signed in by their own logins: no agent, gate or
 workflow runs it. A commit that changes only the site or its address is
 in no release's notes and bumps no version.
 
+Boomdrive is licensed MIT OR Apache-2.0, of which each user takes one,
+`LICENSE-MIT` and `LICENSE-APACHE`, and its copyright line names MadSwan
+LLC; a contribution comes in under the same licenses with a Developer
+Certificate of Origin sign-off on each commit, as `CONTRIBUTING.md`
+says (`each-tool-is-licensed-mit-or-apache-2-0`,
+`each-tools-copyright-line-names-madswan-llc`,
+`a-contribution-comes-in-with-a-dco-sign-off`). `root:licenses` reads
+the license of each crate the workspace's build resolves with cargo-deny
+against `deny.toml`, and fails a crate with none or with one off its
+list (`a-tools-dependencies-leave-its-license-free`).
+
 ## The family
 
 **The family.** This tool works with the others of the Boomdrive family:
@@ -247,8 +258,8 @@ people to run by hand.
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint) and the license of each crate the workspace's build resolves (cargo-deny); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
