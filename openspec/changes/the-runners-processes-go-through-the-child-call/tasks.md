@@ -64,4 +64,4 @@
 
 ## 9. The README
 
-- [ ] 9.1 The README's "Running on a host" names the runner's `children/` in its data directory and the runner's bound of 64. It says that every process that the runner starts runs in a process group of its own, which ends with the runner, and that a start sweeps what an earlier runner left. Its refusal paragraph says that a runner refused for its git has made its data directory, its lock and `children/`. treefmt passes on it: `sluice exec main -- moon run root:format`
+- [x] 9.1 The README's "Running on a host" names the runner's `children/` in its data directory and the runner's bound of 64. It says that every process that the runner starts runs in a process group of its own, which ends with the runner, and that a start sweeps what an earlier runner left. Its refusal paragraph says that a runner refused for its git has made its data directory, its lock and `children/`. treefmt passes on it: `sluice exec main -- moon run root:format`
