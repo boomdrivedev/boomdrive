@@ -26,7 +26,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 5. crew's command at a crew's drop
 
-- [ ] 5.1 In `crates/boomdrive-crew/src/reported.rs`, a partition's thread of crew's command, at the crew's drop, still takes the run a report asked for, unless the runner's halt is set, and begins none after it, so `boomdrive run --once` runs crew's command after its report however late the thread wakes (design Decision 8). Its comments say so and cite `the-crew-control-plane-runs-crews-command-after-a-report`. `crates/boomdrive-crew/tests/reported.rs` gives the case *A run asked for when the crew is dropped*, as its scenario in the delta says. True when `sluice exec main -- moon run boomdrive-crew:format boomdrive-crew:lint boomdrive-crew:test boomdrive:test` passes, proving that case and `boomdrive:test`'s `one_control_pass`.
+- [x] 5.1 In `crates/boomdrive-crew/src/reported.rs`, a partition's thread of crew's command, at the crew's drop, still takes the run a report asked for, unless the runner's halt is set, and begins none after it, so `boomdrive run --once` runs crew's command after its report however late the thread wakes (design Decision 8). Its comments say so and cite `the-crew-control-plane-runs-crews-command-after-a-report`. `crates/boomdrive-crew/tests/reported.rs` gives the case *A run asked for when the crew is dropped*, as its scenario in the delta says. True when `sluice exec main -- moon run boomdrive-crew:format boomdrive-crew:lint boomdrive-crew:test boomdrive:test` passes, proving that case and `boomdrive:test`'s `one_control_pass`.
 
 ## Workflow follow-up
 
