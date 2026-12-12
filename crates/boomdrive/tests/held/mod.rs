@@ -14,7 +14,7 @@ use boomdrive::flume_host::Source;
 use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{self, Between, Keeper};
-use boomdrive::run::{Edge, Notices, Runner, Stopper, Toolset};
+use boomdrive::run::{Changes, Edge, Notices, Runner, Stopper, Toolset};
 use boomdrive::sluice::{self, Sluice};
 use boomdrive::terminal::Relays;
 use boomdrive::{flume, hello, millpond, report};
@@ -191,8 +191,8 @@ impl Flume for Reading<'_> {
         self.0.status(repositories)
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        self.0.status_of(container_dir, place)
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.0.status_of(place)
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
@@ -331,6 +331,10 @@ impl ControlPlane for Told {
     fn read_through_the_runner(&self) -> bool {
         self.fake.read_through_the_runner()
     }
+
+    fn status_wake_floor(&self) -> Duration {
+        self.fake.status_wake_floor()
+    }
 }
 
 /// `fake`, its pulls refused with `no network` the first `unread` times,
@@ -381,6 +385,10 @@ impl ControlPlane for Slow {
 
     fn read_through_the_runner(&self) -> bool {
         self.fake.read_through_the_runner()
+    }
+
+    fn status_wake_floor(&self) -> Duration {
+        self.fake.status_wake_floor()
     }
 }
 
@@ -438,6 +446,7 @@ pub fn carrying(poll_interval: &str) -> String {
 /// and tools in memory, on its clock.
 pub struct Running {
     notices: Notices,
+    changes: Changes,
     flume: Arc<FakeFlume>,
     refused: Arc<Mutex<Vec<String>>>,
     wakes: BTreeMap<String, Wake>,
@@ -569,6 +578,7 @@ impl Running {
         }
         let stopper = runner.stopper();
         let notices = runner.notices();
+        let changes = runner.changes();
         let (said, lines) = mpsc::channel();
         let at = clock.edge.clone();
         let thread = thread::spawn(move || {
@@ -578,6 +588,7 @@ impl Running {
         });
         Running {
             notices,
+            changes,
             flume,
             refused,
             wakes,
@@ -601,6 +612,12 @@ impl Running {
     /// The part `label`'s wake, as its implementation would ring it.
     pub fn wake(&self, label: &str) {
         (self.wakes[label])();
+    }
+
+    /// A change of Flume's status heard, as the runner's subscription to
+    /// flume host hears one.
+    pub fn change_heard(&self) {
+        self.changes.heard();
     }
 
     /// The time `line` is said, and the lines said before it since the

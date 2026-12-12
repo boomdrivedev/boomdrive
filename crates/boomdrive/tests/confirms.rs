@@ -176,14 +176,21 @@ fn a_place_the_listing_does_not_hold_is_held_to_its_status() {
         "a/confirm",
         confirm("scratch/planner", &[K1]),
     );
-    // The place's status is read for the confirm, ahead of it, and read
-    // again for the status carried once Flume ran it.
+    // The place's status is read for the confirm alone, ahead of it: the
+    // status carried once Flume ran it is cut from the listing.
+    let commands = bench.flume.commands();
     assert_eq!(
-        bench.flume.commands()[..2],
+        commands[..2],
         [
-            Call::StatusOf(None, p.clone()),
+            Call::StatusOf(p.clone()),
             Call::Act(p.clone(), confirmed("scratch/planner", &[K1])),
         ]
+    );
+    assert!(
+        !commands[2..]
+            .iter()
+            .any(|call| matches!(call, Call::StatusOf(..))),
+        "{commands:?}"
     );
     let acted = &bench.report().acts[&Id::new("a/confirm")];
     assert_eq!(acted.outcome, Outcome::Done);

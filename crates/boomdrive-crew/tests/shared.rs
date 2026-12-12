@@ -125,6 +125,16 @@ fn crews_control_plane_is_read_on_the_host() {
     assert!(!crew.read_through_the_runner());
 }
 
+/// A crew part's wake by a change of Flume's status keeps a floor of 15
+/// seconds: each of its passes calls the state repository's remote
+/// (sluice-host-alone-fetches-and-only-when-an-act-asks).
+#[test]
+fn a_crew_parts_wake_keeps_a_floor() {
+    let crew = Crews::default().plane(&[]);
+    assert_eq!(crew.status_wake_floor(), std::time::Duration::from_secs(15));
+    assert_eq!(boomdrive_crew::STATUS_WAKE_FLOOR, crew.status_wake_floor());
+}
+
 #[test]
 fn shared_wants_in_order() {
     shared::wants_in_order(&mut Crews::default());

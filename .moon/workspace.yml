@@ -23,10 +23,13 @@
 #                 lint and its crates' licenses (cargo-deny), the site's
 #                 type check and its workflow's lint, the site's
 #                 address's format, lint and type check, and the models'
-#                 check. Every branch requires it alone (the user,
-#                 2026-12-03)
-# Each check is tagged with its layer too, which agents and people run by
-# hand and no gate requires:
+#                 check; and boomdrive:count, the one test, the count of
+#                 a crew part's passes on a paused clock
+#                 (a-host-fetches-only-for-an-act-even-under-load). Every
+#                 branch requires it alone (the user, 2026-12-03)
+# Each check but the count is tagged with its layer too, which agents and
+# people run by hand and no gate requires; boomdrive:test runs the
+# count's tests with the rest:
 #   check-fast    each crate's and the flake's format, lint, type check
 #                 and tests; the flake's Mac scripts read by macOS's
 #                 /bin/sh; the root's format, toolchain, crates'

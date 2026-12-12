@@ -849,6 +849,28 @@ host's own list:
 services.flume.settings.agents.drive_variables = [ ];    # a host whose agents get no drive variable
 ```
 
+Wherever the set installs Flume, with the set's switch or without, the
+set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
+`version`, the set's version, such as `0.55.9` for the release
+`v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
+each that tool's version, such as `boom = "0.39.0"`. Both come from the
+tree: the set's version from `Cargo.toml`, which each release commit
+writes, `0.0.0` on `main`, and each tool's version from the set's
+package of it, as `lib.versions` gives it, each in the form Flume's
+`[set]` takes. flume host tells the cloud both at each connection, so
+Machines shows the set's version and the machine's own page each tool's,
+from the Flume release that reads them; the set's Flume passes over
+`[set]` until then
+(`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A
+host does not give them: its own value that differs from the set's fails
+evaluation, and its `lib.mkForce` alone overrides it. A Mac set up by
+the install alone gives none, so its flume host tells Flume's version
+alone:
+
+```nix
+services.flume.settings.set.version = lib.mkForce "0.55.9";    # a host that names the set's version on purpose
+```
+
 Each tool's module puts its tool in the system profile, the set's unless
 the host gives its own. A host that installs its own Flume, sluice and
 timber says so in each tool's `package`, `services.flume.package`,
@@ -1471,9 +1493,12 @@ the places it did not lease.
 A control pass runs after the first keeping pass, then each
 `poll_interval` after the start of the one before, sooner, after a pass
 that reported, where a lease not yet lapsed would lapse first, at
-once when the control plane wakes the runner, and at once when Flume's
-status changes. The runner says once that its control plane could not
-be read, and once that it is read again.
+once when the control plane wakes the runner, and when Flume's status
+changes, once the part's floor has passed since its last pass began: a
+crew part's is 15 seconds, so a burst of changes makes one of its
+passes, which reads the last change, and a hosted part's is none. The
+runner says once that its control plane could not be read, and once
+that it is read again.
 
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
@@ -1481,8 +1506,9 @@ subscription to flume host, Flume's resident, on its socket,
 speaking with it the protocol of flume host at Flume 0.46.0, number 4,
 and takes its answer only where it names that protocol; it keeps the
 latest status flume host sends; it runs no `flume --json status` of its
-own. Each status that differs from the one held wakes
-every part. `--once` asks flume host for the status once for each read.
+own. Each status that differs from the one held tells every part a
+change was heard. `--once` asks flume host for the status once for each
+read.
 Where no flume host answers, Flume's status cannot be read, and a pass
 launches nothing; the runner tries again after a second, doubling up to
 a minute, and says `boomdrive: flume host does not answer: <why>` once
@@ -1858,10 +1884,11 @@ The rules and decisions every change keeps are claims in Boom, which
 `boom query --repository boomdrive` gives. The checks are moon tasks, run
 in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
 `.config/sluice.toml`, requires of every branch the tasks tagged
-`check-static` alone, each project's format, lint and type check, and
+`check-static` alone, each project's format, lint and type check,
 `root:licenses`, which reads the license of each crate the workspace's
-build resolves with cargo-deny against `deny.toml`, so no test and no
-build runs in it. Each crate
+build resolves with cargo-deny against `deny.toml`, and
+`boomdrive:count`, the count of a crew part's passes on a paused clock,
+the one test it runs. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
