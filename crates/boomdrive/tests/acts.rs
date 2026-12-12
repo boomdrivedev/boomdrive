@@ -406,9 +406,11 @@ fn statuses_read(calls: &[Call], of: &str) -> Vec<String> {
 
 /// Acts on a place Flume no longer stands, ahead of an offer in the
 /// control plane's order, are each answered with Flume's refusal of the
-/// place's status, read once and never again, while the offer is
-/// launched, and no act's command is run
-/// (flume-refuses-an-act-on-a-place-it-does-not-hold).
+/// place's status, read once for each act and never again, while the
+/// offer is launched, and no act's command is run; the status carried
+/// reads no place, but is cut from the listing
+/// (flume-refuses-an-act-on-a-place-it-does-not-hold,
+/// the-runners-pass-carries-each-places-status-from-its-one-listing).
 #[test]
 fn a_launch_ahead_of_acts_on_places_that_are_over() {
     let bench = Bench::new();
@@ -432,17 +434,10 @@ fn a_launch_ahead_of_acts_on_places_that_are_over() {
     let (passed, lines) = bench.pass(&mut plane);
     assert!(passed.reported);
     let calls = bench.flume.calls();
-    let container = bench.container(fakes::KEPT);
-    let mut read = statuses_read(&calls, &p);
-    read.sort();
     assert_eq!(
-        read,
-        [
-            format!("status {p}"),
-            format!("status {p}"),
-            format!("status {p} in {}", container.display()),
-        ],
-        "once for each act, then once for the status carried"
+        statuses_read(&calls, &p),
+        [format!("status {p}"), format!("status {p}")],
+        "once for each act, and the status carried reads no place"
     );
     assert_eq!(made(&bench), ["launch b".to_string()], "no act is run");
     let mut lines = lines;
@@ -467,8 +462,8 @@ fn a_launch_ahead_of_acts_on_places_that_are_over() {
     let calls = bench.flume.take_calls();
     assert_eq!(
         statuses_read(&calls, &p),
-        [format!("status {p} in {}", container.display())],
-        "nothing read again for the acts"
+        [] as [String; 0],
+        "nothing read again for the acts, and the status carried reads no place"
     );
     assert_eq!(made(&bench), [] as [String; 0], "nothing run again");
     assert_eq!(lines, [] as [String; 0]);
