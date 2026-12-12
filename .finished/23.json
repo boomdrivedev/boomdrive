@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 23,
+  "branch": "bolt/boomdrive-is-licensed",
+  "head": "5143dfb579953e29e160c387f7fc9d52c259e0df",
+  "from": {
+    "agent": "chore/boomdrive-is-licensed-mit-or-apache-2-0",
+    "worktree": "chore/boomdrive-is-licensed-mit-or-apache-2-0",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrive-is-licensed-mit-or-apache-2-0",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T18:56:08Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "77ad46c159f4939e32154f515a7792d5e9bc9ec4",
+    "on": "b0e59252bf35ae77f6a6916a4636a58cf8d8b09e",
+    "submissions": [
+      23
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9dc56c9758ef17aa5a9e6bd404fa06460bcee073",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 74000,
+  "span": "00-cd4481c368936b3cfc4ebe1cca9ea6e4-8988868aee66d5e5-01"
+}

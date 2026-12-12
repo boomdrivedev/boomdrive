@@ -1,0 +1,17 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-is-licensed",
+  "log": "sluice/log@1",
+  "base": "ef5fa4b72c8ceb1d2fe89a13a7c3d2f943b564b7",
+  "verified": false,
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "ef5fa4b72c8ceb1d2fe89a13a7c3d2f943b564b7",
+  "kept": "2026-12-12T19:43:40Z"
+}
