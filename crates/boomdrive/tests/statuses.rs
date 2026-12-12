@@ -201,9 +201,9 @@ fn only_the_host_changed() {
     assert_eq!(lines, [] as [String; 0]);
 }
 
-/// A place tidied: a carried place the listing no longer holds is asked
-/// for once a pass, and where Flume refuses, its last status stands, not
-/// listed.
+/// A place tidied: a carried place the listing no longer holds keeps its
+/// last status, not listed, its text and time as they were, and no
+/// `flume status <place>` is run, at that pass or the pass after.
 #[test]
 fn a_place_tidied() {
     let bench = Bench::new();
@@ -225,24 +225,19 @@ fn a_place_tidied() {
     assert_eq!((&tidied.text, tidied.at), (&launched.text, launched.at));
     assert!(!tidied.listed);
     assert_eq!(lines, [] as [String; 0]);
-    let asked = |calls: Vec<Call>| {
-        calls
-            .into_iter()
-            .filter(|call| matches!(call, Call::StatusOf(..)))
-            .count()
-    };
-    assert_eq!(asked(bench.flume.take_calls()), 1);
+    assert_eq!(asked(&bench), [] as [Call; 0]);
     bench.pass(&mut plane);
-    assert_eq!(asked(bench.flume.take_calls()), 1, "once a pass");
+    assert_eq!(asked(&bench), [] as [Call; 0], "nor at the pass after");
     assert_eq!(carried(&bench, "a"), tidied);
 }
 
 /// A place tidied while the pass answers its wants: a carried place that
 /// lands and is tidied while the pass launches another is carried that
 /// pass as Flume's record of it, `<location>@<at>`, tidied and landed,
-/// though the listing the pass read before the launch holds it live. Each
-/// status is carried against the listing as it stands once the pass's
-/// launches have run.
+/// though the listing the pass read before the launch holds it live: the
+/// record is the place's entry in the listing read after the launch, and
+/// no `flume status <place>` is run. Each status is carried against the
+/// listing as it stands once the pass's launches have run.
 #[test]
 fn a_place_tidied_while_the_pass_answers_its_wants() {
     let bench = Bench::new();
@@ -259,14 +254,16 @@ fn a_place_tidied_while_the_pass_answers_its_wants() {
     ]);
     bench.flume.take_calls();
     bench.pass(&mut plane);
-    let listings = |calls: Vec<Call>| calls.into_iter().filter(|c| *c == Call::Status).count();
-    assert_eq!(
-        listings(bench.flume.take_calls()),
-        2,
-        "read again once b is launched"
+    let calls = bench.flume.take_calls();
+    let listings = |calls: &[Call]| calls.iter().filter(|c| **c == Call::Status).count();
+    assert_eq!(listings(&calls), 2, "read again once b is launched");
+    assert!(
+        !calls.iter().any(|call| matches!(call, Call::StatusOf(..))),
+        "{calls:?}"
     );
     let status = carried(&bench, "a");
     let answer: Value = serde_json::from_str(&status.text).unwrap();
+    assert_eq!(answer["status"]["places"].as_array().map(Vec::len), Some(1));
     let entry = &answer["status"]["places"][0];
     assert_eq!(entry["place"], format!("{place}@1793559694"));
     assert_eq!(
@@ -279,7 +276,7 @@ fn a_place_tidied_while_the_pass_answers_its_wants() {
 
     bench.pass(&mut plane);
     assert_eq!(
-        listings(bench.flume.take_calls()),
+        listings(&bench.flume.take_calls()),
         1,
         "a quiet pass reads it once"
     );
@@ -1126,31 +1123,6 @@ fn a_confirmation_flume_refuses() {
         [vec![LANDING.to_string()]],
         "confirmed again"
     );
-}
-
-/// A place's status Flume could not be run for is named, and what was
-/// carried stands.
-#[test]
-fn a_status_flume_could_not_run() {
-    let bench = Bench::new();
-    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
-    bench.pass(&mut plane);
-    let before = carried(&bench, "a");
-    bench.flume.set(&place_of("a"), "stalled", json!(true));
-    bench.flume.status_answers(
-        &place_of("a"),
-        Err(Unrun("flume was ended: signal: 9".into())),
-    );
-    let (passed, lines) = bench.pass(&mut plane);
-    assert!(passed.reported);
-    assert_eq!(
-        lines,
-        [format!(
-            "a: Flume's status of {} could not be read: flume was ended: signal: 9",
-            place_of("a")
-        )]
-    );
-    assert_eq!(carried(&bench, "a").text, before.text);
 }
 
 /// A landing told once: the keeper is told of a place's landing at the
