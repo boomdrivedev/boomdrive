@@ -7,8 +7,9 @@
 //! `weir-bounded`, in a process group of its own, to its limit or the
 //! runner's halt. A run is owed at the start, after a report whose commit
 //! changed a place, and after a failed run, and a report asks for a run
-//! while one is owed. A failure is said once for each cause, until a run
-//! succeeds.
+//! while one is owed. A run asked for before the crew is dropped still
+//! runs, unless the runner's halt is set. A failure is said once for each
+//! cause, until a run succeeds.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -154,9 +155,11 @@ impl Runs {
 }
 
 impl Drop for Runs {
-    /// No run begins, and the run in hand, if any, is waited for: it ends
-    /// by itself, at its limit or at the runner's halt, which the runner's
-    /// stop sets before it drops its parts.
+    /// The run a report asked for still runs, so a runner that reports and
+    /// ends, as `boomdrive run --once` does, runs crew's command after its
+    /// report; no run begins after it, nor any once the runner's halt is
+    /// set, which the runner's stop sets before it drops its parts. Each
+    /// run is waited for: it ends by itself, at its limit or at the halt.
     fn drop(&mut self) {
         self.shared.lock().ending = true;
         self.shared.changed.notify_all();
@@ -167,8 +170,9 @@ impl Drop for Runs {
 }
 
 /// The partition's thread: each run asked for, one at a time, until the
-/// crew is dropped. A failed run leaves a run owed, and says its cause
-/// once until a run succeeds.
+/// crew is dropped with no run asked for, or the runner's halt is set. A
+/// failed run leaves a run owed, and says its cause once until a run
+/// succeeds.
 fn work(shared: &Shared, label: &str, program: &Program, halt: &Halt, say: &Saying) {
     let mut said: BTreeSet<String> = BTreeSet::new();
     loop {
@@ -177,7 +181,7 @@ fn work(shared: &Shared, label: &str, program: &Program, halt: &Halt, say: &Sayi
             while !state.asked && !state.ending {
                 state = shared.wait(state);
             }
-            if state.ending {
+            if state.ending && (!state.asked || halt.halted()) {
                 return;
             }
             state.asked = false;

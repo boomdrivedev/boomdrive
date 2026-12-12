@@ -449,6 +449,26 @@ fn a_report_while_a_run_goes() {
     assert_eq!(stand.calls(), [reported("home"), reported("home")]);
 }
 
+/// "A run asked for when the crew is dropped": a report asks for a run
+/// while home's run holds, and the crew is dropped before the run is let
+/// go. The asked run still runs, and the drop ends once it has.
+#[test]
+fn a_run_asked_for_when_the_crew_is_dropped() {
+    let stand = Stand::new();
+    let (_state, mut crew, _) = pulled(stand.program(Duration::from_secs(600)));
+    let _releasing = Releasing(&stand);
+    stand.hold("home");
+    crew.report(&home(r#"{"status":"code"}"#))
+        .expect("a report");
+    stand.holding("home");
+    crew.report(&home(r#"{"status":"verify"}"#))
+        .expect("a report while the run holds");
+    let dropping = std::thread::spawn(move || drop(crew));
+    stand.release("home");
+    dropping.join().expect("the drop");
+    assert_eq!(stand.calls(), [reported("home"), reported("home")]);
+}
+
 /// "Another partition's run goes meanwhile": `crew _reported work` runs
 /// while `crew _reported home` holds.
 #[test]

@@ -61,7 +61,13 @@ list, and where a host turns it on the modules give Flume's agents
 `BOOM_DRIVE` in `services.flume.settings.agents.drive_variables`, so
 each agent Flume starts reads and writes boom's records of its place's
 drive, a host's own list winning whole
-(`flumes-agents-take-booms-drive-variable-where-boom-is-on`). A host
+(`flumes-agents-take-booms-drive-variable-where-boom-is-on`). Wherever
+the modules install Flume, with the set's switch or without, they give
+Flume's configuration the set's version, from the tree's `Cargo.toml`,
+and each tool's version, from `nix/versions.nix`, which `lib.versions`
+reads too, in `[set]`, by `services.flume.settings.set`, for flume host
+to tell the cloud
+(`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
 that sets an option of the runner's, `accounts` or `settings` among
 them, fails evaluation, since the set declares none.
 With the set's switch and sluice, the modules keep the host's check caches,
