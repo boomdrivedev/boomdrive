@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runner-reads-flumes-status-in-one-ask",
+  "log": "sluice/log@1",
+  "base": "991f0c48fe41d41ffdfbe2053afb7c14360c5f40",
+  "verified": true,
+  "covered_by": {
+    "at": "991f0c48fe41d41ffdfbe2053afb7c14360c5f40",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 22
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "991f0c48fe41d41ffdfbe2053afb7c14360c5f40",
+  "kept": "2026-12-12T17:10:08Z"
+}

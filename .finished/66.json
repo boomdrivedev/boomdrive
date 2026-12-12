@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 66,
+  "branch": "bolt/the-runner-reads-flumes-status-in-one-ask",
+  "head": "7564b960b78628b198314bd7dc7a094c7ab332cf",
+  "from": {
+    "agent": "change/the-runners-pass-reads-flumes-status-once",
+    "worktree": "change/the-runners-pass-reads-flumes-status-once",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runners-pass-reads-flumes-status-once",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T17:09:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "e65743306977833db720a440c3ae487691ef35f6",
+    "on": "8ef3740794999032e7ffb440211caf9e1468d004",
+    "submissions": [
+      66
+    ]
+  },
+  "result": "passed",
+  "landed_as": "991f0c48fe41d41ffdfbe2053afb7c14360c5f40",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 38000,
+  "span": "00-da6188cd1336ba027ad894fd2e60b4df-07d1fb3444af24d0-01"
+}
