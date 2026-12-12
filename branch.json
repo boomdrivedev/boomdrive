@@ -1,0 +1,17 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-gate-runs-the-wake-floors-tests",
+  "log": "sluice/log@1",
+  "base": "f014e09a2d6b8b00352a735b5c58a4e803465671",
+  "verified": false,
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "f014e09a2d6b8b00352a735b5c58a4e803465671",
+  "kept": "2026-12-12T18:02:45Z"
+}

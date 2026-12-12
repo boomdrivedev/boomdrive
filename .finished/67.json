@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 67,
+  "branch": "bolt/the-gate-runs-the-wake-floors-tests",
+  "head": "f0484ca33c7b2f2d8db7cc43a07d1f2fbdb63b72",
+  "from": {
+    "agent": "chore/the-runners-parts-tests-run-in-the-gate",
+    "worktree": "chore/the-runners-parts-tests-run-in-the-gate",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--the-runners-parts-tests-run-in-the-gate",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-12T18:01:00Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "53953fb3e280b0277c8f8687972e43b8a836b0b9",
+    "on": "8ef3740794999032e7ffb440211caf9e1468d004",
+    "submissions": [
+      67
+    ]
+  },
+  "result": "passed",
+  "landed_as": "f014e09a2d6b8b00352a735b5c58a4e803465671",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 89000,
+  "span": "00-14f5bdd07107f592d053f0bca435e8a6-2f0ea7af52c750b9-01"
+}
