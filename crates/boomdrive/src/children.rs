@@ -623,4 +623,65 @@ mod tests {
             assert!(records(&children).is_empty());
         });
     }
+
+    /// A command keeps a key through its child call: the child call a
+    /// command with no runtime hands its key store, on a data directory
+    /// that does not stand, makes nothing until its first child starts;
+    /// then it makes the data directory and its `children/`, runs a
+    /// stand-in `security -i`, the key's line on its input, as the leader
+    /// of a process group of its own, and `children/` holds no record once
+    /// it has ended. The call is the one `Keychain` makes, as
+    /// `Call::new("security", …)` with the key's line on
+    /// `Call::with_input`.
+    #[test]
+    fn a_command_keeps_a_key_through_its_child_call() {
+        let scratch = tempfile::tempdir().expect("a scratch folder");
+        let data = scratch.path().join("home/.local/share/boomdrive");
+        let security = scratch.path().join("security");
+        std::fs::write(
+            &security,
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             [ \"$1\" = -i ] || exit 2\n\
+             cat > \"$dir/line\"\n\
+             echo $$ > \"$dir/pid\"\n\
+             ps -o pgid= -p $$ | tr -d ' ' > \"$dir/pgid\"\n",
+        )
+        .unwrap();
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&security, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let run = Deferred::on(&data);
+        assert!(!data.exists(), "the data directory was made before a child");
+        let line = "add-generic-password -U -s boomdrive -a 'home@control.example' -X 0707\n";
+        let mut command = Command::new(&security);
+        command.arg("-i");
+        let ended = run
+            .output(Call::new("security", command).with_input(line))
+            .expect("the stand-in runs");
+        assert_eq!(ended.status.map(|status| status.code()), Some(Some(0)));
+        assert!(
+            data.join("children").is_dir(),
+            "no children/ in the data directory"
+        );
+        let read = |name: &str| {
+            std::fs::read_to_string(scratch.path().join(name))
+                .unwrap()
+                .trim()
+                .to_string()
+        };
+        assert_eq!(read("line"), line.trim());
+        assert_eq!(
+            read("pgid"),
+            read("pid"),
+            "the stand-in leads no group of its own"
+        );
+        assert_ne!(
+            read("pgid"),
+            // SAFETY: getpgrp(2) has no preconditions.
+            unsafe { libc::getpgrp() }.to_string(),
+            "the stand-in is in the command's own group"
+        );
+        let records: Vec<_> = std::fs::read_dir(data.join("children")).unwrap().collect();
+        assert!(records.is_empty(), "{records:?}");
+    }
 }

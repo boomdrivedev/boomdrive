@@ -57,10 +57,10 @@
 
 ## 8. The commands with no runtime
 
-- [ ] 8.1 `children::direct(&data)` makes the data directory where it does not stand, and gives `Direct::new(&data)`. A key kept through a stand-in `security` with that call, on a data directory that does not stand, makes the data directory and its `children/`. The stand-in runs as the leader of its own group, and `children/` holds no record afterwards. The test passes: `devenv shell -- cargo test -p boomdrive --lib children::tests::a_command_keeps_a_key_through_its_child_call`
-- [ ] 8.2 `boomdrive enroll` gives its key store `children::direct` on the data directory, and `enroll.rs`'s doc comment names the records it writes. The test passes: `devenv shell -- cargo test -p boomdrive --test enroll the_answer_as_json`
-- [ ] 8.3 `boomdrive forge-token` gives its key store `children::direct` on the data directory only where its forge asks the control plane, and `forge_token.rs`'s doc comment names the records. A `forge-token` that mints from the App's key still leaves the data directory as it was. The test passes: `devenv shell -- cargo test -p boomdrive --test forge_tokens nothing_is_left_behind`
-- [ ] 8.4 `boomdrive setup` runs each of its programs, and crew's setup's, through `children::direct` on the data directory. `setup.rs` and crew's `setup.rs` keep no `Command::output` of their own. The test passes: `devenv shell -- cargo test -p boomdrive --test setup crews_flags_through_setup`
+- [x] 8.1 `children::direct(&data)` makes the data directory where it does not stand, and gives `Direct::new(&data)`. A key kept through a stand-in `security` with that call, on a data directory that does not stand, makes the data directory and its `children/`. The stand-in runs as the leader of its own group, and `children/` holds no record afterwards. The test passes: `devenv shell -- cargo test -p boomdrive --lib children::tests::a_command_keeps_a_key_through_its_child_call`
+- [x] 8.2 `boomdrive enroll` gives its key store `children::direct` on the data directory, and `enroll.rs`'s doc comment names the records it writes. The test passes: `devenv shell -- cargo test -p boomdrive --test enroll the_answer_as_json`
+- [x] 8.3 `boomdrive forge-token` gives its key store `children::direct` on the data directory only where its forge asks the control plane, and `forge_token.rs`'s doc comment names the records. A `forge-token` that mints from the App's key still leaves the data directory as it was. The test passes: `devenv shell -- cargo test -p boomdrive --test forge_tokens nothing_is_left_behind`
+- [x] 8.4 `boomdrive setup` runs each of its programs, and crew's setup's, through `children::direct` on the data directory. `setup.rs` and crew's `setup.rs` keep no `Command::output` of their own. The test passes: `devenv shell -- cargo test -p boomdrive --test setup crews_flags_through_setup`
 
 ## 9. The README
 
