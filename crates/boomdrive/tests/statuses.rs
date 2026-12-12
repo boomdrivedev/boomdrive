@@ -283,6 +283,44 @@ fn a_place_tidied_while_the_pass_answers_its_wants() {
     assert_eq!(carried(&bench, "a"), status);
 }
 
+/// Hundreds of places in one read: the runner holds 200 launched places,
+/// each in the listing, and between two passes the entry of each
+/// changes; the second pass reads Flume's status once, runs no
+/// `flume status <place>`, and carries the changed entry of each
+/// (the-runners-pass-carries-each-places-status-from-its-one-listing).
+#[test]
+fn hundreds_of_places_in_one_read() {
+    let bench = Bench::new();
+    let names: Vec<String> = (0..200).map(|n| format!("p{n}")).collect();
+    let mut plane = Fake::holding(
+        names
+            .iter()
+            .map(|name| Want::Offer(offer(name, name)))
+            .collect(),
+    );
+    bench.pass(&mut plane);
+    for name in &names {
+        assert!(carried(&bench, name).listed, "{name} launched and carried");
+        bench.flume.set(&place_of(name), "stalled", json!(true));
+    }
+    bench.flume.take_calls();
+    bench.pass(&mut plane);
+    let calls = bench.flume.take_calls();
+    let listings = calls.iter().filter(|call| **call == Call::Status).count();
+    assert_eq!(listings, 1, "Flume's status read once");
+    assert!(
+        !calls.iter().any(|call| matches!(call, Call::StatusOf(..))),
+        "no flume status <place>"
+    );
+    for name in &names {
+        assert_eq!(
+            carried_entry(&bench, name)["stalled"],
+            json!(true),
+            "{name}"
+        );
+    }
+}
+
 /// A pass that answers a command reads the listing once: a command runs
 /// no tool, so it makes Flume's listing be read no second time.
 #[test]
