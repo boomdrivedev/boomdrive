@@ -30,6 +30,6 @@ The runner starts each of its processes with std's `Command`: git, flume, sluice
 ## Impact
 
 - Code: `crates/boomdrive/src/git.rs`, `flume.rs`, `sluice.rs`, `millpond.rs`, `hello.rs`, `setup.rs`, `terminal.rs`, `run.rs`, `pass.rs`, `planes.rs`, `enroll.rs`, `forge_token.rs`, and a new `children.rs`; `crates/boomdrive-crew/src/read.rs`, `reported.rs`, `setup.rs` and its opening; `crates/boomdrive-hosted/src/key.rs` and the openings that build a key store.
-- Dependencies: `weir-resident` at weir `e11092127c0bb0e299916b708240f92cf3fd63b6`, with its feature `kit` in the dev-dependencies. weir-resident takes LiveStore and process-wrap into the build.
+- Dependencies: `weir-resident` at weir `e11092127c0bb0e299916b708240f92cf3fd63b6`, with its feature `kit` in the dev-dependencies. weir-resident takes LiveStore and process-wrap into the build. LiveStore's Rust client needs Rust 1.99, so the tree's Rust moves to 1.99.1, and the flake's package of the runner holds the hashes of weir-resident and LiveStore's crates.
 - On a host: a new folder `children/` in the runner's data directory. No configuration key, flag or environment variable changes.
 - Outside this change: weir-branch's own git and `recfix` calls in crew's implementation are weir's code. They keep `weir-bounded` and the runner's halt until weir-branch takes `Run`.

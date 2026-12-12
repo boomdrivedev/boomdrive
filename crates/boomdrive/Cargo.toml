@@ -47,6 +47,10 @@ weir-signals.workspace = true
 # A clone's fetch run to the family's limit, in a process group of its own,
 # by weir's crate (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 weir-bounded.workspace = true
+# The child call, through which each process the runner starts runs in a
+# process group of its own with its record, under the runner's bound, and
+# ends with it (the-runners-processes-go-through-weir-residents-child-call).
+weir-resident.workspace = true
 # The drives the host's attachments name, read from each account's
 # host.toml by weir's reader, the one flume reads them by
 # (a-hosts-attachment-lies-in-flumes-configuration-folder).
@@ -81,3 +85,6 @@ futures-util.workspace = true
 # test that generates the inputs (a-rule-over-every-input-is-one-property-test;
 # a-pattern-lives-in-code-that-agents-call).
 proptest.workspace = true
+# The child call's test kit: its scripted child call, and real children on
+# a paused clock (weir-residents-kit-makes-a-unit-test-the-easy-test).
+weir-resident = { workspace = true, features = ["kit"] }

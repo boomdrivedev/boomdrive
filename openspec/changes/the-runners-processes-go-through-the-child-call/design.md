@@ -125,6 +125,8 @@ The runner sets no `WEIR_RESIDENT_OWNER` on its children. Its children are other
 
 `weir-resident` joins the workspace's weir crates at `e11092127c0bb0e299916b708240f92cf3fd63b6`, and the comment's "the five" becomes "the six". boomdrive, boomdrive-crew and boomdrive-hosted take it. boomdrive takes its feature `kit` in its dev-dependencies, and so does each crate whose tests use the kit. `tests/rules.rs` `the_crates_depend_as_decision_1_has_them` asserts `weir-resident` in each of the three.
 
+weir-resident takes LiveStore's Rust client, whose least Rust is 1.99. The tree's Rust moves from 1.98.1 to 1.99.1, in `.prototools` and `rust-toolchain.toml`, as Flume's tree moved for the same client. The flake's package of the runner fetches each git crate by its hash in `nix/packages/git-crates.nix`, which takes weir-resident's, the hash of the other weir crates at `e1109212`, and LiveStore's crates' at `fc59ceea`, the hash that Flume's flake holds.
+
 ### 9. Tests
 
 - Unit tests of each caller give the kit's `Scripted` and read its calls: the word, the arguments, the limit and the input.
