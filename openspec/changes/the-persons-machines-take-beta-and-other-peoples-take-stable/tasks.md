@@ -19,7 +19,7 @@
 
 ## 4. The README says which channel each host takes
 
-- [ ] 4.1 `README.md` has the section "Which channel each host takes", before Installing on a Mac in one command, naming no host: the flake's beta and stable, the person's machines on beta through crew and their own repository, another person's host on stable, and no machine's deployer reading the boot or the cloud (design, Decisions 1 to 3 and 6; Task notes 4.1). Verify `sluice exec main -- moon run root:format` passes.
+- [x] 4.1 `README.md` has the section "Which channel each host takes", before Installing on a Mac in one command, naming no host: the flake's beta and stable, the person's machines on beta through crew and their own repository, another person's host on stable, and no machine's deployer reading the boot or the cloud (design, Decisions 1 to 3 and 6; Task notes 4.1). Verify `sluice exec main -- moon run root:format` passes.
 
 ## Workflow follow-up
 

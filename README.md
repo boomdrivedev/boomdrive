@@ -517,6 +517,32 @@ yet give it `boomdrive forge-token` and the App's id. Once it does, a
 host writes no credential command of its own (core.57). Until then a
 host keeps sluice's own `[forge] key`.
 
+## Which channel each host takes
+
+The flake has two channels in timber, beta and stable, which its
+policy, `.config/timber.toml`, holds. beta takes each version that the
+flake's gate landed. stable moves only by a promotion that a member's
+passkey signs, never a host's key, so no agent on a host can move it,
+and it does not move until the flake's policy names the person as its
+approver (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
+
+The person's own machines take beta. crew pins the flake's beta
+(`crew-follows-each-set-release-by-an-update-place`), and the repository
+that keeps the person's machines pins crew's beta and orders them, one
+after another. The flake's policy names none of them
+(`no-private-text-or-real-host-name-in-the-repository`).
+
+Another person's host takes stable. `install.sh`'s GitHub release, from
+which the install below is served, follows the flake's stable
+(`the-flakes-github-release-follows-its-stable`), and a host that runs
+crew takes crew's stable, the tag of GitHub's latest release of crew.
+Once crew goes, such a host pins the flake's stable. The nix project's
+test holds the flake's policy to what these three paragraphs say of it
+(`nix/tests/channels.nix`).
+
+No machine's deployer reads the boot or the cloud: each machine takes
+the version its channel names.
+
 ## Installing on a Mac in one command
 
 Each release attaches `install.sh`, which GitHub serves at
