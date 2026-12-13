@@ -106,7 +106,7 @@ commit.
 
 ## 5. The install finds the tag that it adds
 
-- [ ] 5.1 `install.sh` takes `--version <tag>` and finds its tag as design
+- [x] 5.1 `install.sh` takes `--version <tag>` and finds its tag as design
   decision 6 says, with no line `version=` and no variable named
   `version`. Its usage is `install.sh [--yes] [--version <tag>] [--cloud
   <address> --code <code>]` and `install.sh --uninstall [--yes]`, and its

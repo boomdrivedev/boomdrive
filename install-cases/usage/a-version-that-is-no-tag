@@ -1,0 +1,5 @@
+--version 0.56.0
+exit 2
+install: --version takes a release tag, v<major>.<minor>.<patch>, and 0.56.0 is none
+usage: install.sh [--yes] [--version <tag>] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]

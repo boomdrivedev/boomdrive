@@ -1,0 +1,5 @@
+--uninstall --version v0.56.0
+exit 2
+install: --uninstall takes out the set of every release, and takes no --version
+usage: install.sh [--yes] [--version <tag>] [--cloud <address> --code <code>]
+       install.sh --uninstall [--yes]
