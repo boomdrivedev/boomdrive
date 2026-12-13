@@ -56,6 +56,7 @@ let
         "interval"
         "boot"
         "channels"
+        "publish"
       ];
   filesOf = builtins.groupBy (named: named.case) (
     concatLists (

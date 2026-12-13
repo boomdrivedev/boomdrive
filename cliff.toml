@@ -6,7 +6,8 @@
 # (a-versions-notes-are-rendered-by-the-version-rules-tool). It names no
 # output, so Boomdrive takes no release commit and keeps no changelog
 # file (a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs),
-# and holds no [bump], since timber's version rule gives the bump. The
+# and holds no [bump]: timber's [version], in .config/timber.toml, holds
+# the bump that git-cliff makes each version with. The
 # tags made before timber's publish name release commits off main's
 # history, which git-cliff's walk of the history never reaches, so only
 # --unreleased starts the range at them. `devenv shell -- release-preview`
@@ -80,8 +81,10 @@ conventional_commits = true
 filter_unconventional = true
 # A commit that changes only the site, site/, its workflow pages and its
 # address's program, site-address/, is in no notes; one that changes the
-# site and anything else is read as any commit. Whether a commit makes a
-# version is timber's version rule's, by its component's paths.
+# site and anything else is read as any commit. The component flake's
+# paths in .config/timber.toml, which timber's publish versions, leave out
+# what this leaves out, so such a commit makes no version either, and
+# root:component (check-component.sh) holds both to the tracked tree.
 exclude_paths = ["site/**", "site-address/**", ".github/workflows/pages.yml"]
 split_commits = false
 protect_breaking_commits = true

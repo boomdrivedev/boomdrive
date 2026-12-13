@@ -472,7 +472,10 @@ fn every_branch_requires_check_static_alone() {
 }
 
 /// Every branch's gate requires check-static alone: the tasks tagged
-/// check-static are each project's format, lint and type check, and
+/// check-static are each project's format, lint and type check,
+/// `root:commits`, which holds every commit since the newest release tag
+/// to the convention
+/// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
 /// part's passes (a-host-fetches-only-for-an-act-even-under-load), and no
 /// other, so no other test runs in a gate. Each but the count keeps its
@@ -485,6 +488,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "boomdrive:count",
         "root:format",
         "root:licenses",
+        "root:commits",
         "nix:format",
         "nix:lint",
         "nix:typecheck",

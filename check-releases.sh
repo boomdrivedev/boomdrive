@@ -10,7 +10,11 @@
 # tag; check-commits.sh under the tree's .versionrc; and
 # check-versions.sh on scratch copies of the files it reads, with each
 # break planted (no-file-of-a-tree-carries-a-version;
-# a-versions-tag-names-the-commit-that-main-landed). The scratch
+# a-versions-tag-names-the-commit-that-main-landed); and
+# check-component.sh on scratch repositories that track an empty file at
+# each path the tree tracks, with the tree's .config/timber.toml and
+# cliff.toml, with each break planted, so the component flake's paths are
+# every path but the site's. The scratch
 # repositories' git reads no configuration of the host's, and their names
 # are neutral (no-private-text-or-real-host-name-in-the-repository).
 set -eu
@@ -481,5 +485,61 @@ refused "a cliff.toml that names an output under [changelog]" cliff.toml output
 copy_of bump
 printf '\n[bump]\ninitial_tag = "v0.1.0"\n' >>"$copy/cliff.toml"
 refused "a cliff.toml that holds [bump]" cliff.toml "[bump]"
+
+# A scratch repository `$1` that tracks an empty file at each path git
+# tracks in the tree, with the tree's .config/timber.toml and cliff.toml
+# in place of their empty files. It is `$dir`.
+component_repo() {
+  dir="$scratch/$1"
+  git init -q -b main "$dir"
+  git -C "$tree" -c core.quotepath=off ls-files >"$dir.files"
+  (
+    cd "$dir"
+    sed -n 's|/[^/]*$||p' "$dir.files" | sort -u | tr '\n' '\0' | xargs -0 mkdir -p
+    tr '\n' '\0' <"$dir.files" | xargs -0 touch
+  )
+  cp "$tree/.config/timber.toml" "$dir/.config/timber.toml"
+  cp "$tree/cliff.toml" "$dir/cliff.toml"
+  git -C "$dir" add -A
+}
+
+# Whether check-component.sh fails `$dir`, naming `$2`; `$1` is the case's
+# name. It passes or fails the case.
+component_refused() {
+  if said=$(sh "$tree/check-component.sh" "$dir" 2>&1); then
+    fail "check-component.sh passes $1"
+    return
+  fi
+  case $said in
+  *"component: $2"*) pass "check-component.sh fails $1, naming $2" ;;
+  *) fail "check-component.sh fails $1 without naming $2: $said" ;;
+  esac
+}
+
+# Scenario: The tree, on a copy of its tracked paths.
+component_repo component
+if said=$(sh "$tree/check-component.sh" "$dir" 2>&1); then
+  pass "check-component.sh passes a copy of the tree's tracked paths"
+else
+  fail "check-component.sh fails a copy of the tree's tracked paths: $said"
+fi
+
+# Scenario: A file outside the component.
+component_repo outside
+: >"$dir/notes.txt"
+git -C "$dir" add notes.txt
+component_refused "a copy that tracks notes.txt at its root" notes.txt
+
+# Scenario: The site in the component.
+component_repo sitein
+awk '{ print } /^paths = \[$/ { print "  \"site/**\"," }' \
+  "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
+component_refused "a copy whose component's paths also hold site/**" site/
+
+# Scenario: A workflow of the runner's.
+component_repo audit
+: >"$dir/.github/workflows/audit.yml"
+git -C "$dir" add .github/workflows/audit.yml
+component_refused "a copy that tracks .github/workflows/audit.yml" .github/workflows/audit.yml
 
 exit "$status"

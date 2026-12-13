@@ -142,8 +142,9 @@ flake gives a shell, `devShells.<system>.default`, that starts herdr.
 The
 workflow `.github/workflows/cache.yml` builds every package of every
 system the flake gives and pushes it to the family's cache, `boomdrive`
-on Cachix, once for each release, at a push of its tag `v*`, which
-timber's publish pushes, and at no push of a branch
+on Cachix, once for each release, when the workflow `publish` calls it
+with the release's tag, since a tag that a job's own token pushes starts
+no workflow, and by hand, and at no push
 (`the-set-reaches-a-host-from-the-familys-cache`). It also boots a NixOS system with the module
 on `aarch64-linux`, its guest emulated on GitHub's arm runner, the job
 `boot (aarch64-linux)`, whose check no machine's deployer reads
@@ -156,15 +157,30 @@ passes only once its one stage ends delivered at its first start
 
 Boomdrive's versions come from its Conventional Commits
 (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
-timber's publish names and tags each version of the set, `v<version>`,
-on the commit of `main` that landed
-(`a-versions-tag-names-the-commit-that-main-landed`), and renders its
-notes under `cliff.toml`, which names no output and holds no `[bump]`
-(`a-versions-notes-are-rendered-by-the-version-rules-tool`;
-`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`).
-No file of the tree names a version, and no workflow of the tree makes
-a commit, a tag or a release, which `root:versions` holds it to
-(`no-file-of-a-tree-carries-a-version`). The runner names its revision
+on each landing of `main`, the workflow `publish`,
+`.github/workflows/publish.yml`, runs timber's publish, which names and
+tags each version of the set, `v<version>`, on the commit of `main` that
+landed (`a-versions-tag-names-the-commit-that-main-landed`), and renders
+its notes under `cliff.toml`, which names no output and holds no
+`[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
+`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
+and then timber's follow of that version
+(`mains-ci-job-runs-timber-follow-after-its-publish`). timber's policy,
+`.config/timber.toml`, declares the one component `flake`, whose paths
+are every path of the tree but the site's, `site/`, `site-address/` and
+`.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
+leaves out, so a landing that changes only the site makes no version and
+is in no notes; `root:component` holds both to the tracked tree. Its
+`[version]` holds the bump, a breaking change bumping the minor version
+while the major is 0, and a version counts only with a provenance that
+`main`, the job `publish`'s workflow identity, signed
+(`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
+reaches the family's cache through the workflow `cache`, which
+`publish` calls with the release's tag. Every branch's gate runs
+`root:commits`, which holds every commit since the newest release tag
+to the convention. No file of the tree names a version, and no workflow
+line makes a commit, a tag or a release, which `root:versions` holds it
+to (`no-file-of-a-tree-carries-a-version`). The runner names its revision
 and its build, never a version
 (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 A flake that pins the set fills `services.boomdrive.version` with
@@ -279,8 +295,8 @@ runs (`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint) and the license of each crate the workspace's build resolves (cargo-deny); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
@@ -290,7 +306,8 @@ queue runs the gate, `#check-static`, one time. Do not run
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `nix` (`nix/`, which
-owns the flake and `.github/workflows/cache.yml`), `site` (`site/`,
+owns the flake, `.github/workflows/cache.yml` and
+`.github/workflows/publish.yml`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
 (`site-address/`) and `root`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly. A project's

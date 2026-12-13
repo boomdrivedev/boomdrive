@@ -6,7 +6,9 @@
 # boomdrives-version-is-git-cliffs-from-its-conventional-commits): one
 # git-cliff cannot read is in no notes. Merge commits are not checked,
 # nor one `git revert` wrote, whose subject opens `Revert "`, which
-# git-cliff leaves out too.
+# git-cliff leaves out too. root:commits runs it in every branch's gate,
+# for each candidate, so no commit reaches main or a bolt that git-cliff
+# cannot read.
 #
 # The newest release tag is the newest v<major>.<minor>.<patch> by
 # version, wherever its commit is. timber's publish tags a commit that
