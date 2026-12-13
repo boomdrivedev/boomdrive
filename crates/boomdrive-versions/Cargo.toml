@@ -1,0 +1,22 @@
+[package]
+name = "boomdrive-versions"
+edition.workspace = true
+license.workspace = true
+description = "Reads a release's versions.json with the semver crate: each tool's version and the range of its versions that the set runs with."
+publish = false
+
+[[bin]]
+name = "boomdrive-versions"
+path = "src/main.rs"
+
+[lib]
+path = "src/lib.rs"
+doctest = false
+
+[dependencies]
+semver.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

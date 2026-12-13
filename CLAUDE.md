@@ -200,8 +200,8 @@ sluice or Flume to a breaking release naming the reset that release
 asks (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder
 of that state by name as the README gives them, and end with one line
 that names `versions.json`, beside `install.sh`, which holds each tool
-of the set, its version and its minimum version
-(`each-release-names-each-tools-minimum-version`). The
+of the set, its version and the SemVer range of its versions that the
+set runs with (`each-release-names-each-tools-version-range`). The
 install, `install.sh` at the root, adds the set at the tag of the
 release that GitHub marks latest, or at the tag `--version` names,
 flume, sluice, herdr with its plugins and git, with no runner and no
@@ -310,7 +310,9 @@ queue runs the gate, `#check-static`, one time. Do not run
 `sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
-`boomdrive-hosted` (`crates/boomdrive-hosted`), `nix` (`nix/`, which
+`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-versions`
+(`crates/boomdrive-versions`, the reader of a release's `versions.json`,
+which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
 `.github/workflows/publish.yml`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`

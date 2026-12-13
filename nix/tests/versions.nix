@@ -1,8 +1,10 @@
-# The cases on each tool's version and minimum version
-# (each-release-names-each-tools-minimum-version): the flake's lib.versions
+# The cases on each tool's version and range
+# (each-release-names-each-tools-version-range): the flake's lib.versions
 # of each system against the tags the set's lock pins, the set's packages
-# and nix/minimum-versions.nix. A tool's version is its pin's tag, never
+# and nix/tool-requirements.nix. A tool's version is its pin's tag, never
 # what its package names (the-set-gives-flume-its-versions-in-host-set).
+# No case reads a range: boomdrive-versions reads each with the semver
+# crate, which nix/check.sh runs over the tree's lib.versionsJson.
 # Each release's versions.json, lib.versionsJson, gives them only where
 # every system agrees
 # (each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
@@ -15,8 +17,8 @@ let
 
   # The tools of the set whose versions a release's notes name: every
   # package of the set but the runner, its plugins, its launcher and its
-  # marketplace. A tool that joins the set joins this list, the minimum
-  # versions and nix/tests/typecheck.nix's set in one change.
+  # marketplace. A tool that joins the set joins this list, the ranges and
+  # nix/tests/typecheck.nix's set in one change.
   tools = [
     "boom"
     "flume"
@@ -29,7 +31,7 @@ let
     "timber"
     "worktrunk"
   ];
-  minimum = import ../minimum-versions.nix;
+  requirements = import ../tool-requirements.nix;
 
   # The tools the set's lock pins at a release tag, whose version is that
   # tag's; the others' is their package's: Rex's archive, which the lock
@@ -62,48 +64,32 @@ let
   # A check's failures over each system's versions.
   each = check: lib.concatMap (system: check system outputs.lib.versions.${system}) t.systems;
 
-  # A version: digits and dots, with a suffix of `-` and letters, digits
-  # and dots, as Rex's `0.1.0-preview.14` has.
-  isVersion =
-    given:
-    builtins.isString given && builtins.match "[0-9]+(\\.[0-9]+)*(-[A-Za-z0-9.]+)?" given != null;
-
-  # The minimum versions against the set: `names` the set's tools, `versions`
-  # each tool's version in the set and `minimum` the minimum versions. One
-  # failure for a tool of the set with no minimum version, a minimum version of
-  # a name the set does not hold, a minimum version that is not a version,
-  # and a minimum version newer than the set's, each naming the tool and what
-  # it found.
-  minimumHeld =
-    {
-      names,
-      versions,
-      minimum,
-    }:
+  # The ranges against the set: `names` the set's tools and `requirements`
+  # each tool's range. One failure for a tool of the set with no range, a
+  # range of a name the set does not hold, and a range that is no string,
+  # each naming the tool and what it found. Whether the semver crate reads
+  # a range, and whether it holds the set's version, is
+  # boomdrive-versions' to say.
+  rangesHeld =
+    { names, requirements }:
     lib.concatMap (
-      tool: t.expect (minimum ? ${tool}) "${tool} is a tool of the set, and has no minimum version"
+      tool: t.expect (requirements ? ${tool}) "${tool} is a tool of the set, and has no range"
     ) names
     ++ lib.concatMap (
       tool:
       let
-        given = minimum.${tool};
-        version = versions.${tool} or null;
+        given = requirements.${tool};
       in
       if !(builtins.elem tool names) then
-        [ "the minimum versions name ${tool}, which the set does not hold" ]
-      else if !(isVersion given) then
-        [ "${tool}'s minimum version ${builtins.toJSON given} is not a version" ]
+        [ "the ranges name ${tool}, which the set does not hold" ]
       else
-        t.expect (
-          !(isVersion version) || builtins.compareVersions given version <= 0
-        ) "${tool}'s minimum version ${given} is newer than the set's ${tool} ${version}"
-    ) (builtins.attrNames minimum);
+        t.expect (builtins.isString given) "${tool}'s range ${builtins.toJSON given} is no string"
+    ) (builtins.attrNames requirements);
 
-  # One system's lib.versions as the check of the minimum versions reads it.
-  minimumOf = versions: {
+  # One system's lib.versions as the check of the ranges reads it.
+  rangesOf = versions: {
     names = tools;
-    versions = builtins.mapAttrs (_: given: given.version) versions;
-    minimum = builtins.mapAttrs (_: given: given.minimum) versions;
+    requirements = builtins.mapAttrs (_: given: given.requires) versions;
   };
 
   # Each system's lib.versions against the others: one failure for each
@@ -193,9 +179,9 @@ in
           given.version == version
         ) "lib.versions.${system}.${tool}.version is ${toString given.version}, and ${from}"
         ++
-          t.expect (given.minimum == minimum.${tool} or null)
-            "lib.versions.${system}.${tool}.minimum is ${toString given.minimum}, and nix/minimum-versions.nix names ${
-              toString (minimum.${tool} or null)
+          t.expect (given.requires == requirements.${tool} or null)
+            "lib.versions.${system}.${tool}.requires is ${toString given.requires}, and nix/tool-requirements.nix names ${
+              toString (requirements.${tool} or null)
             }"
       ) (lib.intersectLists tools (builtins.attrNames versions))
     );
@@ -249,55 +235,28 @@ in
     t.expect (others == [ ]) "lib.versions.${system} names ${toString others}"
   );
 
-  "The tree's minimum versions" = each (_: versions: minimumHeld (minimumOf versions));
+  "The tree's ranges" = each (_: versions: rangesHeld (rangesOf versions));
 
-  "A minimum version newer than the set's" =
-    one
-      (minimumHeld {
-        names = [ "flume" ];
-        versions.flume = "0.38.3";
-        minimum.flume = "0.39.0";
-      })
-      [
-        "flume"
-        "0.39.0"
-        "0.38.3"
-      ]
-      "flume at 0.38.3 with the minimum version 0.39.0";
-
-  "A tool with no minimum version" = one (minimumHeld {
+  "A tool with no range" = one (rangesHeld {
     names = [
       "flume"
       "sluice"
     ];
-    versions = {
-      flume = "0.38.3";
-      sluice = "0.115.3";
-    };
-    minimum.flume = "0.38.3";
-  }) [ "sluice" ] "minimum versions that name no sluice";
+    requirements.flume = ">=0.48.0, <0.53.0";
+  }) [ "sluice" ] "ranges that name no sluice";
 
-  "A minimum version of a tool the set does not hold" = one (minimumHeld {
+  "A range of a tool the set does not hold" = one (rangesHeld {
     names = [ "flume" ];
-    versions.flume = "0.38.3";
-    minimum = {
-      flume = "0.38.3";
-      crew = "0.68.1";
+    requirements = {
+      flume = ">=0.48.0, <0.53.0";
+      crew = ">=0.68.1";
     };
-  }) [ "crew" ] "minimum versions that name crew";
+  }) [ "crew" ] "ranges that name crew";
 
-  "What is not a version" =
-    one
-      (minimumHeld {
-        names = [ "sluice" ];
-        versions.sluice = "0.116.8";
-        minimum.sluice = "latest";
-      })
-      [
-        "sluice"
-        "latest"
-      ]
-      "sluice at 0.116.8 with the minimum version latest";
+  "A range that is no string" = one (rangesHeld {
+    names = [ "sluice" ];
+    requirements.sluice = [ ">=0.115.3" ];
+  }) [ "sluice" ] "sluice with a list for its range";
 
   "The tree's versions on every system" = systemsHeld outputs.lib.versions;
 
@@ -306,11 +265,11 @@ in
       (systemsHeld {
         aarch64-darwin.ghostty = {
           version = "1.4.0";
-          minimum = "1.3.1";
+          requires = ">=1.3.1, <2.0.0";
         };
         x86_64-linux.ghostty = {
           version = "1.3.1";
-          minimum = "1.3.1";
+          requires = ">=1.3.1, <2.0.0";
         };
       })
       [
@@ -333,7 +292,7 @@ in
         let
           given = versionsJson.${tool} or null;
           wanted = {
-            inherit (versions.${tool}) minimum version;
+            inherit (versions.${tool}) requires version;
           };
         in
         t.expect (given == wanted)
@@ -362,12 +321,12 @@ in
         builtins.isAttrs given
         &&
           builtins.attrNames given == [
-            "minimum"
+            "requires"
             "version"
           ]
-        && builtins.isString given.minimum
+        && builtins.isString given.requires
         && builtins.isString given.version
-      ) "lib.versionsJson gives ${tool} ${builtins.toJSON given}, not a string minimum and version alone"
+      ) "lib.versionsJson gives ${tool} ${builtins.toJSON given}, not a string requires and version alone"
     ) (builtins.attrNames versionsJson);
 
   "versions.json of two systems that give two versions" =
@@ -375,11 +334,11 @@ in
       {
         aarch64-darwin.ghostty = {
           version = "1.4.0";
-          minimum = "1.3.1";
+          requires = ">=1.3.1, <2.0.0";
         };
         x86_64-linux.ghostty = {
           version = "1.3.1";
-          minimum = "1.3.1";
+          requires = ">=1.3.1, <2.0.0";
         };
       }
       [
@@ -396,15 +355,15 @@ in
       {
         aarch64-darwin.rex = {
           version = "0.1.0-preview.14";
-          minimum = "0.1.0-preview.14";
+          requires = ">=0.1.0-preview.14, <0.2.0";
         };
         aarch64-linux.rex = {
           version = null;
-          minimum = "0.1.0-preview.14";
+          requires = ">=0.1.0-preview.14, <0.2.0";
         };
         x86_64-linux.rex = {
           version = "0.1.0-preview.14";
-          minimum = "0.1.0-preview.14";
+          requires = ">=0.1.0-preview.14, <0.2.0";
         };
       }
       [
@@ -413,16 +372,38 @@ in
       ]
       "rex with no version on aarch64-linux";
 
+  "versions.json of a tool with no range" =
+    refused
+      {
+        aarch64-darwin.sluice = {
+          version = "0.126.0";
+          requires = ">=0.115.3, <0.127.0";
+        };
+        aarch64-linux.sluice = {
+          version = "0.126.0";
+          requires = ">=0.115.3, <0.127.0";
+        };
+        x86_64-linux.sluice = {
+          version = "0.126.0";
+          requires = null;
+        };
+      }
+      [
+        "sluice"
+        "x86_64-linux"
+      ]
+      "sluice with no range on x86_64-linux";
+
   "versions.json of versions that agree" =
     let
       agreed = {
         flume = {
           version = "0.52.0";
-          minimum = "0.48.0";
+          requires = ">=0.48.0, <0.53.0";
         };
         rex = {
           version = "0.1.0-preview.14";
-          minimum = "0.1.0-preview.14";
+          requires = ">=0.1.0-preview.14, <0.2.0";
         };
       };
       made = versionsJsonOf (lib.genAttrs t.systems (_: agreed));

@@ -767,19 +767,25 @@ pins a tag whose boot passed.
 A release's notes, which git-cliff renders under `cliff.toml`, name,
 after git-cliff's groups of its commits, each step that a host takes by
 hand to move to it, under **Moving a host**, and under **Tools** say
-that each tool of the set, its version and its minimum version are in
-`versions.json`, beside `install.sh`. Each release attaches
-`versions.json` beside `install.sh`, one line of JSON that lists each
-tool of the set with its `version` in the set and its `minimum`, the
-oldest version of the tool that the set runs with, each a plain SemVer
-version, and names no runner:
+that each tool of the set, its version and the SemVer range of its
+versions that the set runs with are in `versions.json`, beside
+`install.sh`. Each release attaches `versions.json` beside `install.sh`,
+one line of JSON that lists each tool of the set with its `version` in
+the set and its `requires`, the range of the tool's versions that the
+set runs with, in Cargo's version-requirement syntax, and names no
+runner:
 
-    {"boom":{"minimum":"0.38.0","version":"0.39.0"},"flume":{"minimum":"0.48.0","version":"0.52.0"},...}
+    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.48.0, <0.53.0","version":"0.52.0"},...}
 
-The flake's `lib.versionsJson` makes it from `lib.versions`, only where
-every system gives each tool a version and a minimum version, and the
-same ones, and fails otherwise, naming the tool, so no one writes it by
-hand (`each-release-names-each-tools-minimum-version`). A step comes from
+A reader takes a range with a SemVer library, as the `semver` crate
+reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
+range above, and its flume 0.53.0 is not. The flake's `lib.versionsJson`
+makes the file from `lib.versions`, only where every system gives each
+tool a version and a range, and the same ones, and fails otherwise,
+naming the tool, so no one writes it by hand; `nix:test` gives it to
+`boomdrive-versions`, which reads each range with the `semver` crate and
+holds it to the set's version
+(`each-release-names-each-tools-version-range`). A step comes from
 its commit's footer `Host-move`, one footer for each step, whatever the
 commit's type, and the notes give it with a link to its commit:
 
@@ -802,9 +808,10 @@ places under `~/.local/share/flume/places`. A reset empties each of
 these folders and keeps the folder itself, which a host's layout can make
 a link to another disk, and deletes the `refs/sluice/*` refs. A tool's
 version is the tag that the set's lock pins it at, from the flake's
-`lib.versions.<system>`, and its minimum version is the oldest release of
-the tool that the set runs with, from `nix/minimum-versions.nix`, which
-the change that moves the tool's tag sets.
+`lib.versions.<system>`, and its range runs from the oldest release of
+the tool that the set runs with to below its next breaking release after
+the set's version, from `nix/tool-requirements.nix`, which the change
+that moves the tool's tag sets.
 
 A host's configuration imports its platform's module,
 `darwinModules.default` for nix-darwin or `nixosModules.default` for

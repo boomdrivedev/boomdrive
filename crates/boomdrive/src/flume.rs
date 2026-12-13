@@ -36,7 +36,7 @@ use weir_resident::children::{Call, Child, Run};
 /// confirm of a key delivers each earlier end owed to the recipient, and
 /// whose status gives each end's delivery its number in that feed, by
 /// which the runner confirms in the feed's order
-/// (each-release-names-each-tools-minimum-version). Its flume host takes the
+/// (each-release-names-each-tools-version-range). Its flume host takes the
 /// drives' repositories, `{"ask":"repositories"}`, on its socket, which
 /// speaks protocol [`crate::flume_host::PROTOCOL`], 4, as every Flume's
 /// since 0.45.0; its launch takes a drive, `flume launch --drive <id>`, as

@@ -1,0 +1,28 @@
+# The range of each tool of the set: the versions of the tool that a host
+# can run beside this set, in Cargo's version-requirement syntax, which the
+# semver crate reads. Each release's versions.json gives it as the tool's
+# `requires`, beside the `version` the set holds
+# (each-release-names-each-tools-version-range). The runner is not here,
+# since a release's version is the runner's own.
+#
+# Each range runs from the oldest release the set runs with to below the
+# next breaking release after the set's version, as Cargo counts it: the
+# next minor version while the major is 0, else the next major. A change
+# that moves a tool's tag sets that tool's range in the same change: it
+# raises the lower bound where the set relies on what the new release
+# adds, keeps it otherwise, and moves the upper bound past the new
+# version. nix:test holds each range to be one the semver crate reads and
+# that holds the set's version, by boomdrive-versions
+# (nix/tests/versions.nix; nix/check.sh).
+{
+  boom = ">=0.38.0, <0.40.0";
+  flume = ">=0.48.0, <0.53.0";
+  ghostty = ">=1.4.0, <2.0.0";
+  headwater = ">=0.4.0, <0.5.0";
+  herdr = ">=0.9.5, <0.10.0";
+  millpond = ">=0.2.0, <0.3.0";
+  rex = ">=0.1.0-preview.14, <0.2.0";
+  sluice = ">=0.115.3, <0.127.0";
+  timber = ">=0.15.0, <0.17.0";
+  worktrunk = ">=0.82.0, <0.83.0";
+}
