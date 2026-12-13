@@ -160,7 +160,7 @@ commit.
   only the tasks that run them (design decision 7). True when
   `devenv shell -- release-preview` exits 0 and prints notes headed
   `Unreleased`.
-- [ ] 6.4 `check-versions.sh [<root>]` checks what design decision 1
+- [x] 6.4 `check-versions.sh [<root>]` checks what design decision 1
   lists, with one line for each finding that names the file and what it
   found, and passes over the tree. `root:versions` runs it, tagged
   `check-fast`, with its inputs: `Cargo.toml`, each crate's `Cargo.toml`,

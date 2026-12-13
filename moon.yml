@@ -79,12 +79,15 @@ tasks:
     command: 'sh check-commits.sh'
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true, cache: false}
-  # main's tree names 0.0.0: Cargo.toml's workspace version, which each
-  # crate takes, Cargo.lock's entries for the crates and install.sh's
-  # version= (check-versions.sh; main-names-version-0-0-0).
+  # No file of the tree names Boomdrive's version, and no workflow makes a
+  # commit, a tag or a release: no version in Cargo.toml's workspace or a
+  # crate's manifest, no version= in install.sh, no output or [bump] in
+  # cliff.toml, and no workflow line that commits, tags, pushes or
+  # releases (check-versions.sh; no-file-of-a-tree-carries-a-version;
+  # a-versions-tag-names-the-commit-that-main-landed).
   versions:
     command: 'sh check-versions.sh'
-    inputs: ['/Cargo.toml', '/Cargo.lock', '/crates/*/Cargo.toml', '/install.sh', '/check-versions.sh']
+    inputs: ['/Cargo.toml', '/crates/*/Cargo.toml', '/install.sh', '/cliff.toml', '/.github/workflows/**/*', '/check-versions.sh']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # How a release is made: release.sh and check-commits.sh in scratch
