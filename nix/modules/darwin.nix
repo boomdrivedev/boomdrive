@@ -14,9 +14,12 @@
 # drive-variables.nix gives Flume's agents boom's drive variable,
 # `BOOM_DRIVE`, where boom is on, with the set's switch or without
 # (flumes-agents-take-booms-drive-variable-where-boom-is-on), and
-# set-versions.nix gives Flume's configuration the set's version and each
-# tool's version in `[set]` wherever Flume is on, with the set's switch or
-# without (flume-reads-the-sets-versions-from-its-managed-layers-set-table). As the primary
+# set-versions.nix gives Flume's configuration the set's version, from the
+# tag `services.boomdrive.version` holds, which the flake that pins the
+# set fills with lib.pinnedTag, and each tool's version in `[set]`
+# wherever Flume is on and that option holds a tag, with the set's switch
+# or without (the-set-gives-flume-its-versions-in-host-set;
+# flume-reads-the-sets-versions-from-its-managed-layers-set-table). As the primary
 # user, the set's user, with the set's switch or without, the activation
 # links millpond's host configuration where millpond is turned on, writes
 # herdr's configuration, which starts each pane's shell in login mode,

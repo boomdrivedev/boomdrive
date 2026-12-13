@@ -79,7 +79,7 @@ commit.
 
 ## 4. The set's tag reaches Flume's [set]
 
-- [ ] 4.1 `nix/modules/options.nix` declares `services.boomdrive.version`
+- [x] 4.1 `nix/modules/options.nix` declares `services.boomdrive.version`
   as design decision 5 says. `nix/modules/set-versions.nix` gives
   `services.flume.settings.set` only where Flume is on and the option holds
   a tag, its `version` the tag without the `v`, and its comment says so,
