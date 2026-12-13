@@ -98,7 +98,7 @@ commit.
   give the set's tag, `v0.56.0`, where they give Flume the set's versions,
   and read nothing of `Cargo.toml`. True when
   `sluice exec main -- moon run nix:test` passes.
-- [ ] 4.3 `README.md`'s install with nix says what the requirement `The
+- [x] 4.3 `README.md`'s install with nix says what the requirement `The
   README names the set's versions` says, with design decision 4's line
   for a flake that pins the set. True when the README's words name
   `services.flume.settings.set`, `[set]`, `services.boomdrive.version` and

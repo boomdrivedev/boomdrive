@@ -853,21 +853,27 @@ Wherever the set installs Flume, with the set's switch or without, the
 set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
 `version`, the set's version, such as `0.55.9` for the release
 `v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
-each that tool's version, such as `boom = "0.39.0"`. Both come from the
-tree: the set's version from `Cargo.toml`, which each release commit
-writes, `0.0.0` on `main`, and each tool's version from the set's
-package of it, as `lib.versions` gives it, each in the form Flume's
-`[set]` takes. flume host tells the cloud both at each connection, so
-Machines shows the set's version and the machine's own page each tool's,
-from the Flume release that reads them; the set's Flume passes over
-`[set]` until then
+each that tool's version, such as `boom = "0.39.0"`. No file of the tree
+names a version (`no-file-of-a-tree-carries-a-version`), and a flake
+knows its revision but never its tag, so the set's version comes from
+the flake that pins the set: it fills `services.boomdrive.version` with
+the tag that its own lock pins the set at, read by the set's
+`lib.pinnedTag`, and the set gives that tag without its `v`. Each tool's
+version is the tag that the set's own lock pins the tool at, as
+`lib.versions` gives it, each in the form Flume's `[set]` takes
+(`the-set-gives-flume-its-versions-in-host-set`). flume host tells the
+cloud both at each connection, so Machines shows the set's version and
+the machine's own page each tool's, from the Flume release that reads
+them; the set's Flume passes over `[set]` until then
 (`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A
 host does not give them: its own value that differs from the set's fails
-evaluation, and its `lib.mkForce` alone overrides it. A Mac set up by
-the install alone gives none, so its flume host tells Flume's version
-alone:
+evaluation, and its `lib.mkForce` alone overrides it. A flake that gives
+no tag, such as one that pins the set by a revision, gives no `[set]`,
+and neither does a Mac set up by the install alone, so its flume host
+tells Flume's version alone:
 
 ```nix
+services.boomdrive.version = boomdrive.lib.pinnedTag ./flake.lock "boomdrive";    # the flake that pins the set gives its tag
 services.flume.settings.set.version = lib.mkForce "0.55.9";    # a host that names the set's version on purpose
 ```
 
