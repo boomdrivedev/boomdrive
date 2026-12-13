@@ -146,3 +146,17 @@ tasks:
     inputs: ['/deny.toml', '/Cargo.toml', '/Cargo.lock', '/crates/*/Cargo.toml', '/devenv.nix', '/devenv.lock']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
+  # The release's install.sh, which timber's publish packs as the output
+  # install.sh of the component flake (.config/timber.toml): a copy of the
+  # tree's install.sh in the ignored dist/, so the bytes a release attaches
+  # are the ones root:install tests, and a replay writes over no tracked
+  # file (each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
+  # It makes an output and checks nothing, so it is in no layer
+  # (one-task-per-check), and moon's system toolchain alone runs it, so
+  # moon sets up no Rust for it.
+  release-install:
+    script: 'mkdir -p dist && cp install.sh dist/install.sh'
+    inputs: ['/install.sh']
+    outputs: ['/dist/install.sh']
+    toolchains: ['system']
+    options: {runFromWorkspaceRoot: true}

@@ -37,7 +37,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
   tasks write there, and `root:format`'s inputs in `moon.yml` gain
   `!/dist/**/*` (design decision 4). True when
   `sluice exec main -- moon run root:format` passes.
-- [ ] 2.2 `moon.yml` gives the task `release-install` of design decision
+- [x] 2.2 `moon.yml` gives the task `release-install` of design decision
   2: `mkdir -p dist && cp install.sh dist/install.sh`, its one input
   `/install.sh`, its one output `/dist/install.sh`, no layer's tag,
   `runFromWorkspaceRoot: true` and moon's `system` toolchain alone
