@@ -219,9 +219,9 @@ pub trait Flume: Sync {
     /// binding names lands its default branch, and each kind Flume would
     /// run there with whether it lands. The command line names none.
     fn status(&self, repositories: &[String]) -> Result<Reply, Unrun>;
-    /// The place at `place`, in the repository at `container_dir` where
-    /// the runner keeps its clone, else by its location alone.
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun>;
+    /// The place at `place`, by its location alone:
+    /// `flume --json status <place>`, naming no repository.
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun>;
     /// Each end under `keys`, its delivery keys in the order given,
     /// confirmed as `recipient`: `flume confirm --recipient=<recipient> --
     /// <key>…`, by the arguments a confirm act runs, naming no repository.
@@ -307,13 +307,8 @@ impl Flume for Cli {
         self.run(vec!["status".into()])
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        let mut args: Vec<OsString> = vec!["status".into()];
-        if let Some(container_dir) = container_dir {
-            args.extend(["--repository".into(), container_dir.into()]);
-        }
-        args.push(place.into());
-        self.run(args)
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.run(vec!["status".into(), place.into()])
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {

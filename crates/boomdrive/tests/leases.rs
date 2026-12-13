@@ -76,7 +76,7 @@ fn naming(calls: &[Call], place: &str) -> Vec<Call> {
     calls
         .iter()
         .filter(|call| match call {
-            Call::Act(at, _) | Call::StatusOf(_, at) => at == place,
+            Call::Act(at, _) | Call::StatusOf(at) => at == place,
             Call::Confirm(_, keys) => keys.iter().any(|key| key.starts_with(&of_place)),
             Call::Launch(_) | Call::Status => false,
         })

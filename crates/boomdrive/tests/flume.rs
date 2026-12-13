@@ -428,8 +428,7 @@ fn a_kind_named_by_its_identity_is_passed_whole() {
         cli.act("/p", &act).expect("flume answers");
     }
     cli.status(&[]).expect("flume answers");
-    cli.status_of(Some(Path::new("/d/c")), "/p")
-        .expect("flume answers");
+    cli.status_of("/p").expect("flume answers");
     let calls = stub.calls();
     let kind = calls[0]
         .iter()
@@ -631,24 +630,12 @@ fn status_and_one_places_status() {
     assert_eq!(cli.status(&[]), Ok(Reply::Given(listing)));
     stub.answers(Some("status-answer.json"), None, 0);
     let one = fs::read_to_string(fixture("status-answer.json")).expect("the fixture");
-    assert_eq!(
-        cli.status_of(Some(Path::new("/d/repositories/a/b")), "/places/P"),
-        Ok(Reply::Given(one.clone()))
-    );
-    // A place whose repository the runner keeps no more, by its location
-    // alone.
-    assert_eq!(cli.status_of(None, "/places/P"), Ok(Reply::Given(one)));
+    // A place by its location alone, naming no repository.
+    assert_eq!(cli.status_of("/places/P"), Ok(Reply::Given(one)));
     assert_eq!(
         stub.calls(),
         [
             argv(&["--json", "status"]),
-            argv(&[
-                "--json",
-                "status",
-                "--repository",
-                "/d/repositories/a/b",
-                "/places/P"
-            ]),
             argv(&["--json", "status", "/places/P"]),
         ]
     );
@@ -668,8 +655,7 @@ fn flume_runs_with_no_recipient_of_the_runners_own() {
     .expect("flume answers");
     cli.act("/p", &Act::Done).expect("flume answers");
     cli.status(&[]).expect("flume answers");
-    cli.status_of(Some(Path::new("/d/c")), "/p")
-        .expect("flume answers");
+    cli.status_of("/p").expect("flume answers");
     for n in 1..=4 {
         assert_eq!(
             stub.read(&format!("recipient-{n}")).as_deref(),
@@ -729,7 +715,7 @@ fn exit_one_is_refused_with_flumes_reason() {
         );
     }
     stub.answers(Some("status-gone.json"), None, 1);
-    let Ok(Reply::Refused(words)) = cli.status_of(Some(Path::new("/d/c")), "/p") else {
+    let Ok(Reply::Refused(words)) = cli.status_of("/p") else {
         panic!("the status of a place gone is not refused");
     };
     assert!(words.starts_with("no place /private/tmp/"), "{words}");
