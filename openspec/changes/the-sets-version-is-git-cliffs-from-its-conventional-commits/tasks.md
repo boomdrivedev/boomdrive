@@ -51,7 +51,7 @@ crew's names crew's file and commit, `a16ae388`.
   `/.config/timber.toml` among its inputs, and its comment in `moon.yml`
   says that it proves the component's paths. True when
   `sluice exec main -- moon run root:releases` passes.
-- [ ] 2.3 `cliff.toml`'s comments name the component `flake`'s paths in
+- [x] 2.3 `cliff.toml`'s comments name the component `flake`'s paths in
   `.config/timber.toml`, which leave out what `exclude_paths` leaves out,
   and `root:component`, which holds both to the tree, and say that
   timber's `[version]` holds the bump that git-cliff makes the version
