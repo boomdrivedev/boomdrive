@@ -767,18 +767,19 @@ pins a tag whose boot passed.
 A release's notes, which git-cliff renders under `cliff.toml`, name,
 after git-cliff's groups of its commits, each step that a host takes by
 hand to move to it, under **Moving a host**, and under **Tools** say
-that each tool of the set, its version and its least version are in
+that each tool of the set, its version and its minimum version are in
 `versions.json`, beside `install.sh`. Each release attaches
 `versions.json` beside `install.sh`, one line of JSON that lists each
-tool of the set with its `version` in the set and its `least`, the least
-version of the tool that the set runs with, and names no runner:
+tool of the set with its `version` in the set and its `minimum`, the
+oldest version of the tool that the set runs with, each a plain SemVer
+version, and names no runner:
 
-    {"boom":{"least":"0.38.0","version":"0.39.0"},"flume":{"least":"0.48.0","version":"0.52.0"},...}
+    {"boom":{"minimum":"0.38.0","version":"0.39.0"},"flume":{"minimum":"0.48.0","version":"0.52.0"},...}
 
 The flake's `lib.versionsJson` makes it from `lib.versions`, only where
-every system gives each tool a version and a least version, and the
+every system gives each tool a version and a minimum version, and the
 same ones, and fails otherwise, naming the tool, so no one writes it by
-hand (`each-release-names-each-tools-least-version`). A step comes from
+hand (`each-release-names-each-tools-minimum-version`). A step comes from
 its commit's footer `Host-move`, one footer for each step, whatever the
 commit's type, and the notes give it with a link to its commit:
 
@@ -801,8 +802,8 @@ places under `~/.local/share/flume/places`. A reset empties each of
 these folders and keeps the folder itself, which a host's layout can make
 a link to another disk, and deletes the `refs/sluice/*` refs. A tool's
 version is the tag that the set's lock pins it at, from the flake's
-`lib.versions.<system>`, and its least version is the oldest release of
-the tool that the set runs with, from `nix/least-versions.nix`, which
+`lib.versions.<system>`, and its minimum version is the oldest release of
+the tool that the set runs with, from `nix/minimum-versions.nix`, which
 the change that moves the tool's tag sets.
 
 A host's configuration imports its platform's module,

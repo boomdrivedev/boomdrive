@@ -4,7 +4,7 @@
 # the flake's GitHub release follows the flake's stable and attaches both
 # outputs of the flake, install.sh and versions.json
 # (`the-flakes-github-release-follows-its-stable`;
-# `each-release-names-each-tools-least-version`), no host key moves
+# `each-release-names-each-tools-minimum-version`), no host key moves
 # stable, and the policy names none of the person's machines. One function,
 # `findings`, gives a line for each break of the spec, each naming its
 # table; the cases run it on the tree's policy and on copies that each
@@ -53,7 +53,7 @@ let
 
   # The flake's GitHub release, as the-flakes-github-release-follows-its-stable
   # gives it, attaching install.sh and versions.json
-  # (each-release-names-each-tools-least-version).
+  # (each-release-names-each-tools-minimum-version).
   github = {
     channel = "stable";
     runs = {

@@ -200,8 +200,8 @@ sluice or Flume to a breaking release naming the reset that release
 asks (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder
 of that state by name as the README gives them, and end with one line
 that names `versions.json`, beside `install.sh`, which holds each tool
-of the set, its version and its least version
-(`each-release-names-each-tools-least-version`). The
+of the set, its version and its minimum version
+(`each-release-names-each-tools-minimum-version`). The
 install, `install.sh` at the root, adds the set at the tag of the
 release that GitHub marks latest, or at the tag `--version` names,
 flume, sluice, herdr with its plugins and git, with no runner and no

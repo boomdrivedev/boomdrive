@@ -26,10 +26,10 @@
 # (a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes).
 #
 # Then the notes end with `### Tools`: one line that says each tool of
-# the set, its version in the set and its least version are in
+# the set, its version in the set and its minimum version are in
 # versions.json, beside install.sh, which each release carries from the
 # flake's lib.versions, since the notes are rendered from the commits
-# alone (each-release-names-each-tools-least-version).
+# alone (each-release-names-each-tools-minimum-version).
 
 [changelog]
 header = ""
@@ -65,7 +65,7 @@ A host takes no step by hand to move to this release.
 {% endif %}
 ### Tools
 
-Each tool of the set, its version in the set and its least version are in `versions.json`, beside `install.sh`.
+Each tool of the set, its version in the set and its minimum version are in `versions.json`, beside `install.sh`.
 """
 footer = ""
 trim = true

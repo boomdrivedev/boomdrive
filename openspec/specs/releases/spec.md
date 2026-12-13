@@ -159,7 +159,7 @@ A commit with a `Host-move` footer SHALL be among the commits of the notes that 
 
 ### Requirement: The notes name versions.json
 
-After the section `Moving a host`, the notes SHALL hold a section `Tools` of one line, which says that each tool of the set, its version in the set and its least version are in `versions.json`, beside `install.sh` (`each-release-names-each-tools-least-version@6bf7d878f195`). The notes SHALL hold no table of the tools.
+After the section `Moving a host`, the notes SHALL hold a section `Tools` of one line, which says that each tool of the set, its version in the set and its minimum version are in `versions.json`, beside `install.sh` (`each-release-names-each-tools-minimum-version@6d66095726f4`). The notes SHALL hold no table of the tools.
 
 #### Scenario: The tools of a release
 
@@ -276,7 +276,7 @@ Where timber's publish names a release, a version with no prerelease part, the w
 
 ### Requirement: Each output of the flake is a file that its moon task makes
 
-The component `flake` SHALL pack each of its outputs with timber's `file` projection, as its own bytes. `.config/timber.toml` SHALL name the moon task that makes each output: `root:release-install` for `install.sh` and `nix:release-versions` for `versions.json`, and no other task (`each-release-names-each-tools-least-version@6bf7d878f195`).
+The component `flake` SHALL pack each of its outputs with timber's `file` projection, as its own bytes. `.config/timber.toml` SHALL name the moon task that makes each output: `root:release-install` for `install.sh` and `nix:release-versions` for `versions.json`, and no other task (`each-release-names-each-tools-minimum-version@6d66095726f4`).
 
 #### Scenario: The outputs' projections and tasks
 
@@ -304,7 +304,7 @@ The component `flake` SHALL pack each of its outputs with timber's `file` projec
 
 ### Requirement: The release's versions.json is the flake's
 
-`nix:release-versions` SHALL write the text of the flake's `lib.versionsJson`, unchanged, to `dist/versions.json`, its one declared output. So each release's `versions.json` lists each tool of the set, its version and its least version, as the flake that the release tags gives them (`each-release-names-each-tools-least-version@6bf7d878f195`).
+`nix:release-versions` SHALL write the text of the flake's `lib.versionsJson`, unchanged, to `dist/versions.json`, its one declared output. So each release's `versions.json` lists each tool of the set, its version and its minimum version, as the flake that the release tags gives them (`each-release-names-each-tools-minimum-version@6d66095726f4`).
 
 #### Scenario: The task
 

@@ -32,7 +32,7 @@
 # each a file of its own bytes by timber's `file` projection, under the
 # name a reader asks GitHub's latest release for: install.sh, the tree's
 # install, and versions.json, each tool of the set with its version and
-# its least version (`each-release-names-each-tools-least-version`;
+# its minimum version (`each-release-names-each-tools-minimum-version`;
 # `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 [[component]]
 name = "flake"
@@ -80,7 +80,7 @@ projections = { "install.sh" = "file", "versions.json" = "file" }
 # in a checkout of the landed revision, packing the one file it declares:
 # root:release-install copies the tree's install.sh, and
 # nix:release-versions writes the flake's lib.versionsJson, each under the
-# ignored dist/ (`each-release-names-each-tools-least-version`;
+# ignored dist/ (`each-release-names-each-tools-minimum-version`;
 # `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 [build.outputs."install.sh"]
 task = "root:release-install"
@@ -113,7 +113,7 @@ require = [{ kind = "provenance", signers = ["main"] }]
 # release, which serves install.sh to another person's Mac and
 # versions.json beside it, is a version stable held
 # (`the-flakes-github-release-follows-its-stable`;
-# `each-release-names-each-tools-least-version`). It attaches both outputs
+# `each-release-names-each-tools-minimum-version`). It attaches both outputs
 # of the version. The job that applies it is the one timber's setup writes
 # for GitHub Actions.
 [installations.flake.github]
