@@ -1,6 +1,8 @@
 # The application tools, installed by proto and activated by the devenv
 # shell: moon itself, and the Rust toolchain the crate's checks run with
 # (.moon/toolchains.yml reads the pin). The system tools, proto among
-# them, are devenv.nix's.
+# them, are devenv.nix's. Rust is 1.99.1, the least release that builds
+# LiveStore's Rust client, which weir-resident, the runner's child call,
+# takes (its workspace's rust-version is 1.99), as Flume's tree pins it.
 moon = "2.6.1"
-rust = "1.98.1"
+rust = "1.99.1"

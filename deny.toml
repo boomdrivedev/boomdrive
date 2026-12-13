@@ -29,3 +29,45 @@ allow = [
 # A license read from a file, where a crate names none, counts only when
 # the reader is sure of it.
 confidence-threshold = 0.93
+
+# LiveStore's Rust crates, which weir-resident takes from
+# afterthought/livestore-contrib, name no license in their manifests. The
+# repository's LICENSE, three folders above each crate, is Apache-2.0.
+# Each clarification holds that file's hash: where a later pin's LICENSE
+# differs, cargo-deny sets the clarification aside and reads the license
+# from the file's own text (a-tools-dependencies-leave-its-license-free).
+
+[[licenses.clarify]]
+crate = "livestore"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]
+
+[[licenses.clarify]]
+crate = "livestore-core"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]
+
+[[licenses.clarify]]
+crate = "livestore-macros"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]
+
+[[licenses.clarify]]
+crate = "livestore-schema"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]
+
+[[licenses.clarify]]
+crate = "livestore-sqlite"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]
+
+[[licenses.clarify]]
+crate = "livestore-sync"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]
+
+[[licenses.clarify]]
+crate = "livestore-sync-cf"
+expression = "Apache-2.0"
+license-files = [{ path = "../../../LICENSE", hash = 0x9a38e0b0 }]

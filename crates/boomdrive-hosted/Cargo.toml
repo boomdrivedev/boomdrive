@@ -34,6 +34,9 @@ gethostname.workspace = true
 tokio.workspace = true
 tokio-tungstenite.workspace = true
 futures-util.workspace = true
+# The child call, through which the key's stores run `security` and
+# `systemd-creds` (the-runners-processes-go-through-weir-residents-child-call).
+weir-resident.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

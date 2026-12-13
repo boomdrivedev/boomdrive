@@ -219,9 +219,21 @@ impl Scratch {
         command
     }
 
-    /// git as the runner runs it in-process on the scratch host.
+    /// git as the runner runs it in-process on the scratch host, each call
+    /// through the child call of a process with no runtime, on the scratch
+    /// host's own state folder.
     pub fn runner_git(&self) -> Git {
-        Git::new(self.overlay())
+        Git::new(self.run(), self.overlay())
+    }
+
+    /// The child call of a process with no runtime, on the scratch host's
+    /// state folder `runner/`, made where it is not: what an in-process
+    /// test gives a tool's command line
+    /// (the-runners-processes-go-through-weir-residents-child-call).
+    pub fn run(&self) -> Arc<dyn weir_resident::children::Run> {
+        let state = self.root.join("runner");
+        std::fs::create_dir_all(&state).expect("the scratch host's state folder");
+        Arc::new(weir_resident::children::Direct::new(&state).expect("the child call"))
     }
 
     /// The runner's configuration file where it reads it by default,

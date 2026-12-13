@@ -329,6 +329,20 @@ or pack, lets each part of its control plane end the pass it has in
 hand, and exits 0. It opens no listening socket: every connection it
 makes is outgoing.
 
+Every process the runner starts, git, Flume, sluice, millpond, crew,
+each tool's `--version` and the host's credential store among them, runs
+in a process group of its own, which ends with the runner. Each has its
+record in `children/` of the runner's data directory, written before its
+program runs and removed once its group has ended, and the runner runs at
+most 64 at one time, a process past that waiting for one to end. When
+the runner ends, by its stop or at the end of `run --once`, it ends each
+process it started that still runs, giving its group two seconds, and
+waits for it, so none outlives it. A start sweeps what an earlier runner
+left: once it holds the data directory, and before its first process, it
+ends each group whose record names a runner that has ended, where the
+group's leader still runs as the record was written, and removes each
+record of a runner that has ended, signalling no other process.
+
 Where the configuration names a control plane, each part of it, a crew
 partition or a hosted partition, runs its control passes on its own,
 on a thread of its own from the end of the first keeping pass: on its
@@ -436,9 +450,12 @@ The runner keeps no state of what a drive takes: it reads it from
 runner left in its data directory is read by none.
 
 Either form refuses to start, exiting 2 and touching nothing, when
-`HOME` is unset, the configuration cannot be read, git is missing or
-older than 2.48, or another runner holds the data directory: one runner
-keeps a data directory at a time.
+`HOME` is unset, the configuration cannot be read, or another runner
+holds the data directory: one runner keeps a data directory at a time.
+It also refuses, exiting 2, when git is missing or older than 2.48,
+which it asks through its own children once it holds the data
+directory: a runner refused for its git has made its data directory,
+its lock and `children/`, and nothing more.
 
 The host's service manager keeps `boomdrive run` alive: launchd's
 `KeepAlive` on a Mac, `Restart=always` in a systemd user unit on a box.

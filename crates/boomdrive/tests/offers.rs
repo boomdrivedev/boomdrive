@@ -272,7 +272,7 @@ fn a_units_launch() {
     unit.launch.recipients = vec!["home/planner".into()];
     unit.launch.brief = Some("Parse the input.".into());
     let mut plane = Fake::holding(vec![Want::Offer(unit)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let brief_file = bench.control_dir().join("briefs/boomdrive%3Ahome%2F12.md");
     let launches: Vec<_> = stub
         .calls()
@@ -327,7 +327,7 @@ fn a_launch_naming_no_stream_priority_or_intent() {
     let mut fix = offer("home/13", "b");
     fix.launch.kind = "fix".into();
     let mut plane = Fake::holding(vec![Want::Offer(fix)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let n = stub.call_of("launch").expect("a launch");
     let call = &stub.calls()[n - 1];
     for flag in ["--stream", "--priority", "--intent"] {
@@ -383,7 +383,9 @@ fn a_drive_whose_cloud_drive_is_attached() {
     let stub = Stub::new();
     stub.answers("launch", "launch.json", 0);
     let mut plane = Fake::holding(vec![Want::Offer(offer("home/12", "a"))]);
-    let lines = bench.pass_over(&Cli::new(stub.program()), &mut plane).1;
+    let lines = bench
+        .pass_over(&Cli::new(stub.program(), bench.run()), &mut plane)
+        .1;
     let n = stub.call_of("launch").expect("a launch");
     let call = &stub.calls()[n - 1];
     assert_eq!(
@@ -775,7 +777,7 @@ fn the_runner_is_one_more_recipient() {
     named.launch.recipients = vec!["home/planner".into()];
     let none = offer("home/13", "b");
     let mut plane = Fake::holding(vec![Want::Offer(named), Want::Offer(none)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     // The launches run side by side, so the stub's calls are read by the
     // launch each names.
     let mut recipients: Vec<(String, Vec<String>)> = stub
@@ -885,7 +887,7 @@ fn a_kind_named_by_its_identity() {
         value: "opus".into(),
     }];
     let mut plane = Fake::holding(vec![Want::Offer(planner)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let n = stub.call_of("launch").expect("a launch");
     let call = &stub.calls()[n - 1];
     let pairs: Vec<_> = call.windows(2).map(|w| (&*w[0], &*w[1])).collect();
@@ -906,7 +908,7 @@ fn a_launchs_environment_and_brief() {
     briefed.launch.brief = Some("Read the words.\n\nAll of them.".into());
     let mut plane = Fake::holding(vec![Want::Offer(briefed)]);
     std::env::set_var("FLUME_RECIPIENT", "someone/else");
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     std::env::remove_var("FLUME_RECIPIENT");
     let n = stub.call_of("launch").expect("a launch");
     for m in 1..=stub.calls().len() {
@@ -937,7 +939,7 @@ fn flume_refuses() {
     let mut nowhere = offer("home/15", "nowhere");
     nowhere.launch.stream = Some("nosuch".into());
     let mut plane = Fake::holding(vec![Want::Offer(nowhere)]);
-    let (_, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (_, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let reason =
         "the stream nosuch the launch names is not declared by the host's configuration (143)";
     let answer = &bench.report().launches[&id("home/15")].answer;
@@ -957,7 +959,7 @@ fn flume_is_not_there() {
     let bench = Bench::new();
     let stub = Stub::absent();
     let mut plane = Fake::holding(vec![Want::Offer(offer("home/16", "d"))]);
-    let flume = Cli::new(stub.program());
+    let flume = Cli::new(stub.program(), bench.run());
     let (passed, lines) = bench.pass_over(&flume, &mut plane);
     assert!(passed.reported);
     assert_eq!(outcome(&bench, "home/16"), None);

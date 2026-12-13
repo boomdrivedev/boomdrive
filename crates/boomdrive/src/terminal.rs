@@ -14,14 +14,16 @@
 //! refusal, never what passed. It reaches its far end over no connection
 //! but the control plane's own (no-connection-comes-in-to-a-host).
 
+use crate::children::OnEdge;
 use crate::flume;
 use boomdrive_control::{Id, Input, Link, Report, Terminal};
 use serde::de::IgnoredAny;
 use serde::Deserialize;
 use serde_json::json;
 use std::cell::RefCell;
+use std::fs::File;
 use std::io::{self, BufRead, BufReader, Read, Write};
-use std::process::{ChildStdin, ExitStatus};
+use std::process::ExitStatus;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender, TryRecvError};
 use std::sync::Arc;
 use std::thread::{self, JoinHandle};
@@ -40,6 +42,7 @@ type Say = Arc<dyn Fn(String) + Send + Sync>;
 /// waits for each thread to end.
 pub struct Relays {
     flume: flume::Cli,
+    edge: OnEdge,
     say: Say,
     open: RefCell<Vec<Relay>>,
 }
@@ -54,11 +57,17 @@ struct Relay {
 }
 
 impl Relays {
-    /// Terminals relayed through `flume`'s relay, each of their lines
-    /// said to `say`.
-    pub fn new(flume: flume::Cli, say: impl Fn(String) + Send + Sync + 'static) -> Relays {
+    /// Terminals relayed through `flume`'s relay, each started through the
+    /// runner's children on its edge, `edge`, each of their lines said to
+    /// `say`.
+    pub fn new(
+        flume: flume::Cli,
+        edge: OnEdge,
+        say: impl Fn(String) + Send + Sync + 'static,
+    ) -> Relays {
         Relays {
             flume,
+            edge,
             say: Arc::new(say),
             open: RefCell::new(Vec::new()),
         }
@@ -94,6 +103,7 @@ impl Relays {
             launch: launch.clone(),
             place,
             flume: self.flume.clone(),
+            edge: self.edge.clone(),
             say: Arc::clone(&self.say),
         };
         let thread = thread::spawn(move || relaying.run(link, &told));
@@ -202,13 +212,14 @@ struct Relaying {
     launch: Id,
     place: String,
     flume: flume::Cli,
+    edge: OnEdge,
     say: Say,
 }
 
 /// Flume's relay as one terminal runs it: its input, while open, and the
 /// runner's words of why it closed it, once it has.
 struct Running {
-    input: Option<ChildStdin>,
+    input: Option<File>,
     why: Option<String>,
     answer: Option<Answer>,
 }
@@ -235,17 +246,44 @@ impl Relaying {
         ));
     }
 
-    /// Runs Flume's relay of the place: each of its lines read as it
-    /// comes, the far end's input written to it, until the runner closes
-    /// its input or Flume ends; then reads its output to its end and
-    /// awaits its exit, signalling nothing. The words why it closed.
+    /// Runs Flume's relay of the place through the runner's children, in
+    /// a process group of its own with its record: each of its lines read
+    /// as it comes, the far end's input written to it, until the runner
+    /// closes its input or Flume ends; then reads its output to its end and
+    /// awaits its exit on the edge, signalling nothing, and what is left of
+    /// its group is ended once its leader has. The terminal holds the
+    /// child while it is open, since a child dropped has its whole group
+    /// killed. The words why it closed.
     fn relay(&self, link: &mut dyn Link, closing: &Receiver<String>) -> String {
-        let mut child = match self.flume.relay(&self.place) {
+        let mut child = match self.flume.relay(&self.place, &self.edge) {
             Ok(child) => child,
             Err(error) => return format!("flume could not run: {error}"),
         };
-        let (Some(stdout), Some(mut stderr)) = (child.stdout.take(), child.stderr.take()) else {
-            unreachable!("flume::Cli::relay pipes Flume's output and error");
+        // The three pipes, taken from the edge as blocking files, which the
+        // terminal's threads read and write as they read and write any
+        // file.
+        let pipes = {
+            let _entered = self.edge.enter();
+            (
+                child
+                    .stdin()
+                    .map(|pipe| pipe.into_owned_fd().map(File::from)),
+                child
+                    .stdout()
+                    .map(|pipe| pipe.into_owned_fd().map(File::from)),
+                child
+                    .stderr()
+                    .map(|pipe| pipe.into_owned_fd().map(File::from)),
+            )
+        };
+        let (Some(stdin), Some(stdout), Some(stderr)) = pipes else {
+            unreachable!("flume::Cli::relay pipes Flume's input, output and error");
+        };
+        let (stdin, stdout, mut stderr) = match (stdin, stdout, stderr) {
+            (Ok(stdin), Ok(stdout), Ok(stderr)) => (stdin, stdout, stderr),
+            (Err(error), _, _) | (_, Err(error), _) | (_, _, Err(error)) => {
+                return format!("flume's relay could not be read: {error}")
+            }
         };
         let (out, lines) = mpsc::channel();
         let reader = thread::spawn(move || read_lines(stdout, &out));
@@ -257,7 +295,7 @@ impl Relaying {
             printed
         });
         let mut running = Running {
-            input: child.stdin.take(),
+            input: Some(stdin),
             why: None,
             answer: None,
         };
@@ -292,7 +330,7 @@ impl Relaying {
         running.input = None;
         let _ = reader.join();
         let printed = errors.join().unwrap_or_default();
-        let status = child.wait();
+        let status = self.edge.block_on(child.wait()).map(|exit| exit.status);
         match running.why {
             Some(why) => why,
             None => ended(status, running.answer, &printed),
@@ -345,7 +383,7 @@ impl Relaying {
 }
 
 /// `line` written to Flume's input whole, as one line, and flushed.
-fn write_line(stdin: &mut ChildStdin, line: &serde_json::Value) -> io::Result<()> {
+fn write_line(stdin: &mut File, line: &serde_json::Value) -> io::Result<()> {
     let mut bytes = serde_json::to_vec(line)?;
     bytes.push(b'\n');
     stdin.write_all(&bytes)?;

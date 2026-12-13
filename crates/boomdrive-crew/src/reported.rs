@@ -3,9 +3,11 @@
 //! decision the-crew-control-plane-runs-crews-command-after-a-report).
 //! Each partition runs it on a thread of its own, one run at a time, so
 //! no report, pull, launch or act waits on it, nor another partition's
-//! (no-drive-delays-another-drives-work). Each run goes by
-//! `weir-bounded`, in a process group of its own, to its limit or the
-//! runner's halt. A run is owed at the start, after a report whose commit
+//! (no-drive-delays-another-drives-work). Each run goes through the
+//! runner's halting child call, in a process group of its own with its
+//! record, to its limit or the runner's halt
+//! (the-runners-processes-go-through-weir-residents-child-call). A run is
+//! owed at the start, after a report whose commit
 //! changed a place, and after a failed run, and a report asks for a run
 //! while one is owed. A run asked for before the crew is dropped still
 //! runs, unless the runner's halt is set. A failure is said once for each
@@ -13,11 +15,12 @@
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
-use std::process::{Command, ExitStatus, Stdio};
+use std::process::{Command, ExitStatus};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 use weir_bounded::{Halt, Stopped};
+use weir_resident::children::{Call, Run};
 
 /// The most a run of crew's command may take: ten tries of a call to a
 /// remote at the family's thirty seconds, which crew's command makes
@@ -101,10 +104,17 @@ pub struct Runs {
 }
 
 impl Runs {
-    /// The runs of `crew _reported <label>` by `program`, each ended at
-    /// `halt`, the runner's, each failure said through `say`. A run is
-    /// owed from the start, so the first report asks for one.
-    pub fn new(label: &str, program: &Program, halt: &Halt, say: &Saying) -> Runs {
+    /// The runs of `crew _reported <label>` by `program`, each through
+    /// `run`, the runner's halting call, which ends it at the runner's
+    /// halt, none begun once `halt` is set, each failure said through
+    /// `say`. A run is owed from the start, so the first report asks for
+    /// one.
+    pub fn new(
+        label: &str,
+        program: &Program,
+        (halt, run): (&Halt, &Arc<dyn Run>),
+        say: &Saying,
+    ) -> Runs {
         let shared = Arc::new(Shared {
             state: Mutex::new(State {
                 owed: true,
@@ -113,16 +123,17 @@ impl Runs {
             changed: Condvar::new(),
         });
         let thread = {
-            let (shared, label, program, halt, say) = (
+            let (shared, label, program, halt, run, say) = (
                 shared.clone(),
                 label.to_string(),
                 program.clone(),
                 halt.clone(),
+                run.clone(),
                 say.clone(),
             );
             thread::Builder::new()
                 .name(format!("crew-reported-{label}"))
-                .spawn(move || work(&shared, &label, &program, &halt, &say))
+                .spawn(move || work(&shared, &label, &program, (&halt, &*run), &say))
                 .expect("a thread for crew's command")
         };
         Runs {
@@ -173,7 +184,13 @@ impl Drop for Runs {
 /// crew is dropped with no run asked for, or the runner's halt is set. A
 /// failed run leaves a run owed, and says its cause once until a run
 /// succeeds.
-fn work(shared: &Shared, label: &str, program: &Program, halt: &Halt, say: &Saying) {
+fn work(
+    shared: &Shared,
+    label: &str,
+    program: &Program,
+    (halt, run): (&Halt, &dyn Run),
+    say: &Saying,
+) {
     let mut said: BTreeSet<String> = BTreeSet::new();
     loop {
         {
@@ -188,7 +205,7 @@ fn work(shared: &Shared, label: &str, program: &Program, halt: &Halt, say: &Sayi
             state.owed = false;
             state.running = true;
         }
-        let ran = run(label, program, halt);
+        let ran = reported(label, program, run);
         if ran.is_err() {
             shared.lock().owed = true;
         }
@@ -214,13 +231,15 @@ fn work(shared: &Shared, label: &str, program: &Program, halt: &Halt, say: &Sayi
 }
 
 /// One run of `crew _reported <label>` by `program`, its standard input
-/// closed, to its limit or `halt`; or the words of its failure, naming
-/// the call.
-fn run(label: &str, program: &Program, halt: &Halt) -> Result<(), String> {
+/// closed, through `run`, the runner's halting call, to the program's
+/// limit or the runner's halt; or the words of its failure, naming the
+/// call.
+fn reported(label: &str, program: &Program, run: &dyn Run) -> Result<(), String> {
     let call = format!("crew _reported {label}");
     let mut command = Command::new(&program.path);
-    command.args(["_reported", label]).stdin(Stdio::null());
-    let ended = weir_bounded::output(&mut command, program.limit, halt)
+    command.args(["_reported", label]);
+    let ended = run
+        .output(Call::new("crew", command).with_limit(program.limit))
         .map_err(|error| format!("{call} could not run: {error}"))?;
     match ended.stopped {
         Some(Stopped::AtLimit) => {

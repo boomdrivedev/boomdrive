@@ -251,7 +251,11 @@ fn only_crews_crate_names_crew() {
 /// `weir-bounded`, which runs a git call to a remote to the family's
 /// limit, is the binary's crate's and crew's implementation's, and no
 /// crate of the tree's own holds it
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). weir's
+/// crate `weir-resident`, which holds the child call, is each of the
+/// three crates that start a process: the binary's, crew's
+/// implementation's and the hosted implementation's
+/// (the-runners-processes-go-through-weir-residents-child-call).
 #[test]
 fn the_crates_depend_as_decision_1_has_them() {
     let by_path: BTreeMap<String, BTreeSet<String>> = crates()
@@ -278,6 +282,7 @@ fn the_crates_depend_as_decision_1_has_them() {
         "weir-branch",
         "weir-capture",
         "weir-bounded",
+        "weir-resident",
     ] {
         assert!(
             dependencies.contains_key(name),
@@ -286,9 +291,14 @@ fn the_crates_depend_as_decision_1_has_them() {
     }
     let binary = manifest("boomdrive");
     let dependencies = binary["dependencies"].as_table().expect("its dependencies");
+    for name in ["weir-bounded", "weir-resident"] {
+        assert!(dependencies.contains_key(name), "boomdrive lacks {name}");
+    }
+    let hosted = manifest("boomdrive-hosted");
+    let dependencies = hosted["dependencies"].as_table().expect("its dependencies");
     assert!(
-        dependencies.contains_key("weir-bounded"),
-        "boomdrive lacks weir-bounded"
+        dependencies.contains_key("weir-resident"),
+        "boomdrive-hosted lacks weir-resident"
     );
 }
 

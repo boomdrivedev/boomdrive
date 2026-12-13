@@ -20,13 +20,16 @@
 //! summarises none, and reads of a refusal only whether it names the agent
 //! not quiet, [`not_quiet`].
 
+use crate::children::OnEdge;
 use serde::de::IgnoredAny;
 use serde::Deserialize;
 use std::ffi::OsString;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::Arc;
+use weir_resident::children::{Call, Child, Run};
 
 /// The least Flume the runner launches and confirms with: 0.46.0, the
 /// first that keeps each recipient's position in the host's feed, so a
@@ -235,46 +238,69 @@ pub trait Flume: Sync {
 }
 
 /// Flume's command line, by the program at `program`: `flume` on the
-/// host's `PATH` in the binary, a stub in a test.
-#[derive(Clone, Debug)]
+/// host's `PATH` in the binary, a stub in a test. Each command runs
+/// through the runner's child call, `run`
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Cli {
     program: PathBuf,
+    run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for Cli {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Cli")
+            .field("program", &self.program)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Cli {
-    pub fn new(program: impl Into<PathBuf>) -> Cli {
+    /// Flume by the program at `program`, each command run through `run`.
+    pub fn new(program: impl Into<PathBuf>, run: Arc<dyn Run>) -> Cli {
         Cli {
             program: program.into(),
+            run,
         }
     }
 
-    /// Flume's answer to `args`, after `--json`.
-    fn run(&self, args: Vec<OsString>) -> Result<Reply, Unrun> {
-        let output = Command::new(&self.program)
+    /// The command of `args`, after `--json`, with `FLUME_RECIPIENT` taken
+    /// from its environment.
+    fn command(&self, args: Vec<OsString>) -> Command {
+        let mut command = Command::new(&self.program);
+        command
             .arg("--json")
             .args(args)
-            .env_remove("FLUME_RECIPIENT")
-            .stdin(Stdio::null())
-            .output()
+            .env_remove("FLUME_RECIPIENT");
+        command
+    }
+
+    /// Flume's answer to `args`, after `--json`, its standard input
+    /// closed.
+    fn run(&self, args: Vec<OsString>) -> Result<Reply, Unrun> {
+        let ended = self
+            .run
+            .output(Call::new("flume", self.command(args)))
             .map_err(|error| Unrun(format!("flume could not run: {error}")))?;
-        read(&output)
+        let Some(status) = ended.status else {
+            return Err(Unrun("flume could not run: it gave no exit".to_string()));
+        };
+        read(status, &ended.stdout, &ended.stderr)
     }
 
     /// Flume's relay of the place at `place`, `flume --json relay
-    /// <place>`, spawned and given back running, its standard input,
-    /// output and error piped to the runner. It is held while its terminal
-    /// is open, ended by closing its input, Flume's caller's word to end,
-    /// and awaited once. It is `Cli`'s own and on no trait: only the
-    /// terminals run it.
-    pub fn relay(&self, place: &str) -> std::io::Result<Child> {
-        Command::new(&self.program)
-            .arg("--json")
-            .args(relay_args(place))
-            .env_remove("FLUME_RECIPIENT")
+    /// <place>`, started through the runner's children on its edge, `edge`,
+    /// and given back running, its standard input, output and error piped
+    /// to the runner. It is held while its terminal is open, ended by
+    /// closing its input, Flume's caller's word to end, and awaited once.
+    /// It is `Cli`'s own and on no trait: only the terminals run it.
+    pub fn relay(&self, place: &str, edge: &OnEdge) -> std::io::Result<Child> {
+        let mut command = self.command(relay_args(place));
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
+            .stderr(Stdio::piped());
+        edge.start(Call::new("flume", command))
     }
 }
 
@@ -455,12 +481,12 @@ struct Reason {
 }
 
 /// Flume's answer, read by its exit, or none where a signal ended it.
-fn read(output: &Output) -> Result<Reply, Unrun> {
-    let Some(code) = output.status.code() else {
-        return Err(Unrun(format!("flume was ended: {}", output.status)));
+fn read(status: ExitStatus, stdout: &[u8], stderr: &[u8]) -> Result<Reply, Unrun> {
+    let Some(code) = status.code() else {
+        return Err(Unrun(format!("flume was ended: {status}")));
     };
-    let printed = std::str::from_utf8(&output.stdout).ok();
-    let stderr = || String::from_utf8_lossy(&output.stderr).into_owned();
+    let printed = std::str::from_utf8(stdout).ok();
+    let stderr = || String::from_utf8_lossy(stderr).into_owned();
     Ok(match (code, printed) {
         (0, Some(text)) if serde_json::from_str::<IgnoredAny>(text).is_ok() => {
             Reply::Given(text.to_string())
@@ -489,6 +515,53 @@ fn escaped(mark: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// Flume's commands go through the child call: each runs as the child
+    /// `flume`, `--json` first, with `FLUME_RECIPIENT` taken from its
+    /// environment and no input, and its answer is read from what the
+    /// child call gives.
+    #[test]
+    fn flumes_commands_go_through_the_child_call() {
+        let scripted = Scripted::default();
+        let given = Answer::code(0).stdout("{}");
+        scripted.script("/bin/flume", &["--json", "status"], given.clone());
+        scripted.script(
+            "/bin/flume",
+            &["--json", "confirm", "--recipient=boomdrive", "--", "k1"],
+            given,
+        );
+        scripted.script(
+            "/bin/flume",
+            &["--json", "done", "/places/P"],
+            Answer::code(1).stdout(r#"{"refused":{"refusal":{"reason":"not done"}}}"#),
+        );
+        let cli = Cli::new("/bin/flume", Arc::new(scripted.clone()));
+        assert_eq!(cli.status(&[]), Ok(Reply::Given("{}".into())));
+        assert_eq!(
+            cli.confirm(RECIPIENT, &["k1".to_string()]),
+            Ok(Reply::Given("{}".into()))
+        );
+        assert_eq!(
+            cli.act("/places/P", &Act::Done),
+            Ok(Reply::Refused("not done".into()))
+        );
+        let calls = scripted.calls();
+        assert_eq!(calls.len(), 3);
+        for call in &calls {
+            assert_eq!(call.what, "flume");
+            assert_eq!(call.program, "/bin/flume");
+            assert_eq!(call.arguments[0], "--json");
+            assert_eq!(call.input, None);
+        }
+        let command = cli.command(vec!["status".into()]);
+        assert!(
+            command
+                .get_envs()
+                .any(|(name, value)| name == "FLUME_RECIPIENT" && value.is_none()),
+            "FLUME_RECIPIENT is not removed"
+        );
+    }
 
     fn named(recipients: &[&str]) -> Vec<String> {
         recipients.iter().map(|named| named.to_string()).collect()

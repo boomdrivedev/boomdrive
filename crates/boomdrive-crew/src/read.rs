@@ -11,12 +11,15 @@ use boomdrive_control::{
     Previewed, Want,
 };
 use std::collections::{BTreeMap, BTreeSet};
+use std::fmt;
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Command;
+use std::sync::Arc;
 use std::time::Duration;
 use weir_bounded::{Halt, Stopped};
 use weir_branch::{Branch, Tip};
 use weir_capture::rec::Record;
+use weir_resident::children::{Call, Run};
 
 /// Every want crew's implementation gives is under this lease: crew never
 /// moves work once a host's runner holds it.
@@ -32,11 +35,25 @@ pub struct Store {
     /// How long one try of its listing may take: thirty seconds, or a
     /// test's (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub try_for: Duration,
-    /// The halt its listing, and every read and write of a branch it gives,
-    /// also ends at: the runner's, which the runner's stop sets, or one
-    /// never set
+    /// The halt every read and write of a branch it gives also ends at,
+    /// by weir-branch's own calls: the runner's, which the runner's stop
+    /// sets, or one never set
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub halt: Halt,
+    /// The child call its listing runs through: the runner's halting
+    /// call, which also ends it at the runner's halt
+    /// (the-runners-processes-go-through-weir-residents-child-call).
+    pub run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for Store {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Store")
+            .field("cache", &self.cache)
+            .field("url", &self.url)
+            .field("try_for", &self.try_for)
+            .finish_non_exhaustive()
+    }
 }
 
 /// A partition's drive branch at one tip.
@@ -215,16 +232,18 @@ pub const FILES: [&str; 7] = [
 
 impl Store {
     /// The state repository at `url` through the bare cache `cache`, its
-    /// listing stopped at [`weir_bounded::TRY_FOR`], the limit weir-branch
-    /// stops each try of its fetch and push at too, its halt never set: the
-    /// runner's is given by the part's crew
+    /// listing run through `run` and stopped at
+    /// [`weir_bounded::TRY_FOR`], the limit weir-branch stops each try of
+    /// its fetch and push at too, its halt never set: the runner's is
+    /// given by the part's crew
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
-    pub fn new(cache: PathBuf, url: String) -> Store {
+    pub fn new(cache: PathBuf, url: String, run: Arc<dyn Run>) -> Store {
         Store {
             cache,
             url,
             try_for: weir_bounded::TRY_FOR,
             halt: Halt::default(),
+            run,
         }
     }
 
@@ -294,14 +313,16 @@ impl Store {
 
     /// The hosts whose runner's branch, `<label>/runner/<host>`, the state
     /// repository lists, in name order, by `git ls-remote` through the
-    /// cache. The listing is a call to a remote: it runs in a process group
-    /// of its own and is stopped at `try_for` or the store's halt,
+    /// cache. The listing is a call to a remote: it runs through the
+    /// store's child call, in a process group of its own, `try_for` its
+    /// call's limit, and is stopped at its limit or the runner's halt,
     /// whichever comes first, with everything it started, failing at its
     /// limit with words that name `git ls-remote`, the state repository's
     /// URL and the limit, and at the halt with words that name the two as
     /// stopped as its caller asked, each after git's last line where git
     /// wrote one; one begun with the halt set runs no git
-    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
+    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
+    /// the-runners-processes-go-through-weir-residents-child-call).
     pub fn hosts(&self, label: &str) -> Result<Vec<String>, String> {
         let prefix = format!("refs/heads/{label}/runner/");
         let mut command = Command::new("git");
@@ -312,9 +333,10 @@ impl Store {
         command
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("LC_ALL", "C")
-            .args(["ls-remote", "--", &self.url, &format!("{prefix}*")])
-            .stdin(Stdio::null());
-        let output = weir_bounded::output(&mut command, self.try_for, &self.halt)
+            .args(["ls-remote", "--", &self.url, &format!("{prefix}*")]);
+        let output = self
+            .run
+            .output(Call::new("git", command).with_limit(self.try_for))
             .map_err(|error| format!("git could not be run: {error}"))?;
         let said = String::from_utf8_lossy(&output.stderr);
         let last = said.lines().rfind(|line| !line.trim().is_empty());

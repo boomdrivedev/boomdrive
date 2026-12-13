@@ -97,7 +97,7 @@ fn stalled(answer: &str) -> String {
 fn the_status_byte_for_byte() {
     let bench = Bench::new();
     let stub = Stub::new();
-    let flume = Cli::new(stub.program());
+    let flume = Cli::new(stub.program(), bench.run());
     let mut plane = Fake::holding(vec![Want::Offer(offer("scratch/4", "tabs"))]);
     let before = At::now();
     bench.pass_over(&flume, &mut plane);
@@ -151,7 +151,7 @@ fn a_launch_read_through_the_runner_alone() {
         &printed(&json!({ "launched": { "place": entry } })),
         0,
     );
-    let flume = Cli::new(stub.program());
+    let flume = Cli::new(stub.program(), bench.run());
     let tabs = offer("scratch/4", "tabs");
     assert!(tabs.launch.recipients.is_empty(), "the offer names none");
     let mut plane = Fake::holding(vec![Want::Offer(tabs)]).reading_through_the_runner();
@@ -189,7 +189,7 @@ fn a_launch_read_through_the_runner_alone() {
 fn only_the_host_changed() {
     let bench = Bench::new();
     let stub = Stub::new();
-    let flume = Cli::new(stub.program());
+    let flume = Cli::new(stub.program(), bench.run());
     let mut plane = Fake::holding(vec![Want::Offer(offer("scratch/4", "tabs"))]);
     bench.pass_over(&flume, &mut plane);
     assert_eq!(statuses_of(&stub), 0, "no status <place> is run");

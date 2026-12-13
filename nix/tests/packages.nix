@@ -254,6 +254,8 @@ in
   "weir moved without its hash" =
     let
       moved = "1111111111111111111111111111111111111111";
+      # The runner's crates of weir's, which alone move with weir.
+      weirCrates = builtins.filter (lib.hasPrefix "weir-") (builtins.attrNames runnerCrates);
       lock = runnerLock // {
         package = map (
           package:
@@ -274,12 +276,12 @@ in
         ) found;
     in
     t.expect (
-      builtins.length found == builtins.length (builtins.attrNames runnerCrates)
+      builtins.length found == builtins.length weirCrates
     ) "a Cargo.lock that moves weir to ${moved} gives ${builtins.toJSON found}"
     ++ lib.concatMap (
       crate:
       t.expect (named crate) "a Cargo.lock that moves weir fails naming neither ${crate} nor both revisions"
-    ) (builtins.attrNames runnerCrates);
+    ) weirCrates;
 
   # Flume's flake builds Flume's tagged tree: the set's Flume is that
   # package, unchanged. Its version is its pin's tag, which versions.nix's

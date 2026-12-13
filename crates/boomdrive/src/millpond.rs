@@ -8,8 +8,11 @@
 //! when that changes, as it says its control plane's reach.
 
 use std::collections::BTreeSet;
+use std::fmt;
 use std::path::PathBuf;
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, ExitStatus};
+use std::sync::Arc;
+use weir_resident::children::{Call, Run};
 
 /// millpond's answer to a tick: its JSON where it exited 0, else its
 /// words.
@@ -25,28 +28,46 @@ pub enum Reply {
 pub struct Unrun(pub String);
 
 /// millpond's command line, by the program at `program`: `millpond` on
-/// the host's `PATH` in the binary, a stub in a test.
-#[derive(Clone, Debug)]
+/// the host's `PATH` in the binary, a stub in a test, its tick run
+/// through the runner's child call, `run`
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Cli {
     program: PathBuf,
+    run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for Cli {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Cli")
+            .field("program", &self.program)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Cli {
-    pub fn new(program: impl Into<PathBuf>) -> Cli {
+    /// millpond by the program at `program`, its tick run through `run`.
+    pub fn new(program: impl Into<PathBuf>, run: Arc<dyn Run>) -> Cli {
         Cli {
             program: program.into(),
+            run,
         }
     }
 
     /// One tick of the inbox named `inbox` in millpond's host
-    /// configuration, `millpond tick --inbox <inbox> --json`, awaited.
+    /// configuration, `millpond tick --inbox <inbox> --json`, awaited, its
+    /// standard input closed.
     pub fn tick(&self, inbox: &str) -> Result<Reply, Unrun> {
-        let output = Command::new(&self.program)
-            .args(["tick", "--inbox", inbox, "--json"])
-            .stdin(Stdio::null())
-            .output()
+        let mut command = Command::new(&self.program);
+        command.args(["tick", "--inbox", inbox, "--json"]);
+        let ended = self
+            .run
+            .output(Call::new("millpond", command))
             .map_err(|error| Unrun(format!("millpond could not run: {error}")))?;
-        read(&output)
+        let Some(status) = ended.status else {
+            return Err(Unrun("millpond could not run: it gave no exit".to_string()));
+        };
+        read(status, &ended.stdout, &ended.stderr)
     }
 }
 
@@ -54,16 +75,14 @@ impl Cli {
 /// exited 0, its words on standard error where it exited otherwise, with
 /// its prefix `millpond: ` left off, and no answer where a signal ended
 /// it.
-fn read(output: &Output) -> Result<Reply, Unrun> {
-    let Some(code) = output.status.code() else {
-        return Err(Unrun(format!("millpond was ended: {}", output.status)));
+fn read(status: ExitStatus, stdout: &[u8], stderr: &[u8]) -> Result<Reply, Unrun> {
+    let Some(code) = status.code() else {
+        return Err(Unrun(format!("millpond was ended: {status}")));
     };
     if code == 0 {
-        return Ok(Reply::Given(
-            String::from_utf8_lossy(&output.stdout).into_owned(),
-        ));
+        return Ok(Reply::Given(String::from_utf8_lossy(stdout).into_owned()));
     }
-    let said = String::from_utf8_lossy(&output.stderr);
+    let said = String::from_utf8_lossy(stderr);
     let said = said.trim();
     let words = said.strip_prefix("millpond: ").unwrap_or(said);
     Ok(Reply::Refused(if words.is_empty() {
@@ -123,6 +142,38 @@ impl Ticks {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// A tick goes through the child call: `millpond tick --inbox <inbox>
+    /// --json` runs as the child `millpond`, with no input, its answer read
+    /// from what the child call gives.
+    #[test]
+    fn a_tick_goes_through_the_child_call() {
+        let scripted = Scripted::default();
+        scripted.script(
+            "/bin/millpond",
+            &["tick", "--inbox", "home", "--json"],
+            Answer::code(0).stdout("{}"),
+        );
+        scripted.script(
+            "/bin/millpond",
+            &["tick", "--inbox", "work", "--json"],
+            Answer::code(2).stderr("millpond: no inbox `work`\n"),
+        );
+        let cli = Cli::new("/bin/millpond", Arc::new(scripted.clone()));
+        assert_eq!(cli.tick("home"), Ok(Reply::Given("{}".into())));
+        assert_eq!(
+            cli.tick("work"),
+            Ok(Reply::Refused("no inbox `work`".into()))
+        );
+        let calls = scripted.calls();
+        assert_eq!(calls.len(), 2);
+        for call in &calls {
+            assert_eq!(call.what, "millpond");
+            assert_eq!(call.program, "/bin/millpond");
+            assert_eq!(call.input, None);
+        }
+    }
 
     /// Each tick's lines, said in turn, each of `(inbox, answer)`.
     fn said(answers: Vec<(&str, Result<Reply, Unrun>)>) -> Vec<Vec<String>> {

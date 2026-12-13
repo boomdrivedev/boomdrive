@@ -36,7 +36,7 @@ time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 # host part's fields sliced as Flume printed them.
 serde_json = { version = "1", features = ["raw_value"] }
 # The inbox's layout and records, read by weir's crate at one revision of
-# weir's main, the five moved together by a chore when weir changes.
+# weir's main, the six moved together by a chore when weir changes.
 # weir-capture's capture is what a test takes into an inbox by weir's own
 # write, and crew's records are read and written by its recutils reader
 # and writer. weir-branch reads crew's state repository at one tip and
@@ -48,17 +48,22 @@ serde_json = { version = "1", features = ["raw_value"] }
 # (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). weir-attach
 # reads the drives each account's host.toml names, the one reader of the
 # file each tool of the host reads it through
-# (a-hosts-attachment-lies-in-flumes-configuration-folder). The revision
-# is e1109212, the one Flume v0.48.0, the runner's least Flume, takes.
-# v0.52.0, the set's Flume, takes 47487cc3, whose weir-attach reads and
-# writes host.toml as e1109212's does, so the runner reads host.toml, its
-# drives and each drive's registered repositories, in the form that Flume
-# writes.
+# (a-hosts-attachment-lies-in-flumes-configuration-folder). weir-resident
+# holds the child call, through which each process that the runner starts
+# runs in a process group of its own, with its record in the data
+# directory's `children/`, under the runner's bound, and ends with its
+# owner (the-runners-processes-go-through-weir-residents-child-call). The
+# revision is e1109212, the one Flume v0.48.0, the runner's least Flume,
+# takes. v0.52.0, the set's Flume, takes 47487cc3, whose weir-attach reads
+# and writes host.toml as e1109212's does, so the runner reads host.toml,
+# its drives and each drive's registered repositories, in the form that
+# Flume writes.
 weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
+weir-resident = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
 # The digest an inbox item's brief is carried by.
 sha2 = "0.10"
 sha1 = "0.11"
