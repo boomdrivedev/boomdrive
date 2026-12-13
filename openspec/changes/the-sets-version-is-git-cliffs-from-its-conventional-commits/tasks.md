@@ -114,7 +114,7 @@ crew's names crew's file and commit, `a16ae388`.
   timber's publish, which the workflow `publish` runs, tags each version
   (design decision 7). Its checks do not change. True when
   `sluice exec main -- moon run root:versions` passes.
-- [ ] 6.2 `README.md`'s paragraph on releases says that the workflow
+- [x] 6.2 `README.md`'s paragraph on releases says that the workflow
   `publish` runs timber's publish on each landing of `main`, that the
   component `flake` is every path but the site's, and that each release
   reaches the family's cache through the workflow `cache`, which

@@ -709,24 +709,32 @@ Distrust costs only the time to build. Rex, which publishes no source,
 is the one exception: such a host downloads Rex's release binary from
 where Rex's flake names.
 
-The flake at `main` moves with each change that lands. timber's publish
-names and tags each version of the set, `v<version>`, from the
-Conventional Commits since the newest tag, on the commit of `main` that
-landed (`a-versions-tag-names-the-commit-that-main-landed`). No file of
-the tree names a version (`no-file-of-a-tree-carries-a-version`): a
-build of the runner names its revision and its build, as
-`cargo run -p boomdrive -- --version` prints them, and a flake that pins
-the set gives the set's modules its tag with `lib.pinnedTag`. Each
-release has its notes, and the cache is built once for it, at its tag;
-no push of `main` builds it. `devenv shell -- release-preview` shows the
-notes of the commits since the newest tag, headed `Unreleased`, since
-timber's publish names the version. To stay on one set, pin a tag,
-`github:boomdrivedev/boomdrive/<tag>`, whose `cache` run passed:
+The flake at `main` moves with each change that lands. On each landing
+of `main`, the workflow `publish` runs timber's publish, which names and
+tags each version of the set, `v<version>`, from the Conventional
+Commits since the newest tag, on the commit of `main` that landed
+(`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
+follow of that version. timber's one component, `flake`, is every path
+of the tree but the site's, `site/`, `site-address/` and
+`.github/workflows/pages.yml`, so a landing that changes only the site
+makes no version and is in no notes. No file of the tree names a version
+(`no-file-of-a-tree-carries-a-version`): a build of the runner names its
+revision and its build, as `cargo run -p boomdrive -- --version` prints
+them, and a flake that pins the set gives the set's modules its tag with
+`lib.pinnedTag`. Each release has its notes, and reaches the family's
+cache through the workflow `cache`, which `publish` calls with the
+release's tag, so the cache is built once for it; a prerelease, and a
+landing that makes no version, builds nothing.
+`devenv shell -- release-preview` shows the notes of the commits since
+the newest tag, headed `Unreleased`, since timber's publish names the
+version. To stay on one set, pin a tag,
+`github:boomdrivedev/boomdrive/<tag>`, whose run of `publish` passed,
+its call of `cache` among it:
 
-    gh run list --repo boomdrivedev/boomdrive --workflow cache.yml --event workflow_dispatch --status success --limit 1 --json headBranch --jq '.[0].headBranch'
+    gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json conclusion --jq '.[0].conclusion'
 
-That run's job `boot (aarch64-linux)` boots a NixOS system with the
-module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
+That run's job `cache / boot (aarch64-linux)` boots a NixOS system with
+the module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
 the set's user lingers, the user units of `flume host` and sluice's
 daemon start with no login and stay up, and each tool of the set
 answers its version. The boot also starts one place with the set's
