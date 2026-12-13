@@ -519,11 +519,17 @@ host keeps sluice's own `[forge] key`.
 
 ## Installing on a Mac in one command
 
-Each release attaches `install.sh`, which GitHub serves at
+Each release has `install.sh` beside it, which GitHub serves at
 `https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh`
-and at `releases/download/v<version>/install.sh` for one release. The
-cloud's page shows its command, with the cloud's address and a one-time
-code:
+and at `releases/download/v<version>/install.sh`. The script names no
+version of its own (`no-file-of-a-tree-carries-a-version`): it adds the
+set at the tag of the release that GitHub marks latest, which it asks
+GitHub for once, or at the tag that `--version <tag>` names, so
+`releases/download/v<version>/install.sh` too adds the latest release
+unless given `--version v<version>`. Where GitHub does not answer, or
+names no tag, it stops before it installs anything, naming the address
+it asked and `--version`. The cloud's page shows its command, with the
+cloud's address and a one-time code:
 
     sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --yes --cloud <address> --code <code>
 
@@ -532,7 +538,7 @@ installs Nix with Nix's own installer, at the release and digest it
 pins, and sets Nix to use the family's cache; where Nix does not use the
 cache, it adds the cache's two lines to Nix's configuration and restarts
 Nix's daemon. It says first what it adds, asks before each, and `--yes`
-answers yes. It then adds the set at the release's tag to the person's
+answers yes. It then adds the set at that tag to the person's
 Nix profile with one `nix profile add`: flume, sluice, herdr with its
 plugins, and git. It adds no runner and no crew: a host that runs crew
 takes crew's flake, `github:boomdrivedev/crew`, which carries crew and
@@ -547,11 +553,11 @@ crew. It stops, installing nothing and spending no code, on Linux, where
 `~/.config/flume/config.toml`, links into the Nix store, since the
 host's Nix configuration sets up the set, and where the person's Nix
 profile holds an element of another release's set, naming both versions
-and `install.sh --uninstall`. Where the profile holds this release's
-set, it adds nothing and goes on to attach.
+and `install.sh --uninstall`. Where the profile holds the set of the
+tag it adds, it adds nothing and goes on to attach.
 
 `install.sh --uninstall` takes out what an install added, and nothing
-else:
+else, and asks GitHub nothing:
 
     sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --uninstall
 

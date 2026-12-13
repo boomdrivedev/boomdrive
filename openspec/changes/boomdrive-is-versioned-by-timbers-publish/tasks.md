@@ -120,7 +120,7 @@ commit.
   it holds each scenario of the `install` requirements this change adds
   or modifies (design decision 6). True when
   `sluice exec main -- moon run root:install` passes.
-- [ ] 5.2 `README.md`'s section on the install says that it adds the tag
+- [x] 5.2 `README.md`'s section on the install says that it adds the tag
   that GitHub marks latest, or the tag that `--version` names, and that
   `releases/download/v<version>/install.sh` adds the latest unless given
   `--version`. True when `sluice exec main -- moon run root:format` passes.
