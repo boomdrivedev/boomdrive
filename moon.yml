@@ -105,10 +105,3 @@ tasks:
     inputs: ['/install.sh', '/check-install.sh', '/install-cases/**/*', '/devenv.nix', '/devenv.lock']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
-  # actionlint over the workflow release, which the root owns; the nix
-  # project lints the workflow cache (nix:lint).
-  workflow:
-    command: 'actionlint .github/workflows/release.yml'
-    inputs: ['/.github/workflows/release.yml', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast, check-static]
-    options: {runFromWorkspaceRoot: true}

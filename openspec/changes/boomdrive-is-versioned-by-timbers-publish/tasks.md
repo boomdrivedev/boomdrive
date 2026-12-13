@@ -135,7 +135,7 @@ commit.
   `0.0.0` for each crate (design decision 1). True when
   `devenv shell -- cargo metadata --locked --format-version 1 --no-deps`
   exits 0 and `git diff --exit-code Cargo.lock` shows no change.
-- [ ] 6.2 `.github/workflows/release.yml`, `release.sh` and
+- [x] 6.2 `.github/workflows/release.yml`, `release.sh` and
   `set-version.sh` are gone, with the task `root:workflow` and its comment
   in `moon.yml`. `the_static_checks_are_each_projects_format_lint_and_type_check`
   in `crates/boomdrive/tests/rules.rs` names no `root:workflow`.

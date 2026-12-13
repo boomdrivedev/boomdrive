@@ -1,11 +1,11 @@
 # The workflow `cache` (the-set-reaches-a-host-from-the-familys-cache):
 # every package the flake gives, the runner's among them, built for each
 # system on GitHub's hosted runner of that system and pushed to the
-# family's cache, boomdrive on Cachix, once for each release, at its tag
-# v*, which the workflow release runs it at, and by hand; no push of a
-# branch runs it, so a release never waits behind a second build of the
-# same work. main holds only what the gate passed, and a release's tag is
-# cut from it. The cache's token is read from 1Password through a service
+# family's cache, boomdrive on Cachix, once for each release, at a push
+# of its tag v*, and by hand; no push of a branch runs it, so a release
+# never waits behind a second build of the same work. main holds only
+# what the gate passed, and timber's publish tags a commit that main
+# landed (a-versions-tag-names-the-commit-that-main-landed). The cache's token is read from 1Password through a service
 # account whose token is the one secret of the environment cachix, which
 # admits main and tags v* alone. Beside the systems' builds, the job boot
 # (aarch64-linux) boots a NixOS system with the module on aarch64-linux,

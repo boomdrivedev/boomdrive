@@ -473,7 +473,6 @@ fn every_branch_requires_check_static_alone() {
 fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
         "root:format",
-        "root:workflow",
         "nix:format",
         "nix:lint",
         "nix:typecheck",
