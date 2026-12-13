@@ -88,7 +88,7 @@ commit.
   comments of `darwin.nix` and `nixos.nix` that name the set's version say
   where it comes from. True when
   `sluice exec main -- moon run nix:typecheck` passes.
-- [ ] 4.2 `nix/tests/set-versions.nix` holds each scenario of the
+- [x] 4.2 `nix/tests/set-versions.nix` holds each scenario of the
   requirements of `service-modules` that this change adds or modifies, on
   nix-darwin and on NixOS: the option's default, a value that is no
   release tag, the tag of a pinning flake's lock, the set's version from

@@ -1,8 +1,10 @@
 # The cases on the set's versions reaching Flume's configuration
-# (flume-reads-the-sets-versions-from-its-managed-layers-set-table):
-# Flume's `settings.set`, read from each platform's system, against the
-# tree's Cargo.toml and the flake's lib.versions of the platform's system.
-# Each case runs on nix-darwin and on NixOS.
+# (flume-reads-the-sets-versions-from-its-managed-layers-set-table;
+# the-set-gives-flume-its-versions-in-host-set): the option
+# services.boomdrive.version, and Flume's `settings.set`, read from each
+# platform's system, against the set's tag that the option holds and the
+# flake's lib.versions of the platform's system. Each case runs on
+# nix-darwin and on NixOS.
 t:
 let
   inherit (t) lib;
@@ -17,6 +19,17 @@ let
     in
     if read.success then read.value else "unread";
 
+  # services.boomdrive.version in `evaluated`, and the string "unread"
+  # where reading it fails.
+  optionOf =
+    evaluated:
+    let
+      read = builtins.tryEval (
+        builtins.deepSeq evaluated.config.services.boomdrive.version evaluated.config.services.boomdrive.version
+      );
+    in
+    if read.success then read.value else "unread";
+
   # The messages of the assertions `evaluated` fails, or one saying it does
   # not evaluate.
   failuresOf =
@@ -26,8 +39,14 @@ let
     in
     if read.success then read.value else [ "the system does not evaluate" ];
 
-  # The set's version: the tree's workspace version.
-  inherit ((builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package) version;
+  # The set's tag, which a flake that pins the set gives, and the set's
+  # version, the tag without its `v`, which Flume's `[set]` takes.
+  tag = t.setsTag;
+  version = lib.removePrefix "v" tag;
+
+  # A lock that pins the set, the input `boomdrive`, at v0.56.0
+  # (pinned-tag.nix's cases).
+  pinningLock = ./files/pinned-tag/at-a-tag.lock;
 
   # Each tool of lib.versions of `system` with a version, mapped to it.
   toolsOf =
@@ -36,12 +55,21 @@ let
       builtins.mapAttrs (_: given: given.version) t.outputs.lib.versions.${system}
     );
 
+  # Each platform's systems of the set's modules, each of the module
+  # `given`: `system`, with the set's switch and the set's tag, as a flake
+  # that pins the set gives it; `bare`, with the set's switch and no tag;
+  # and `without`, with Flume's on, the set's switch off and no tag.
   platforms = {
     "nix-darwin" = {
       system = t.darwinSystem;
       versions = "aarch64-darwin";
-      # The set's modules with Flume's on and the set's switch off, and the
-      # module `given`.
+      bare =
+        given:
+        t.darwinOf [
+          t.outputs.darwinModules.default
+          { services.boomdrive.enable = true; }
+          given
+        ];
       without =
         given:
         t.darwinOf [
@@ -53,6 +81,18 @@ let
     NixOS = {
       system = t.nixosSystem;
       versions = "x86_64-linux";
+      bare =
+        given:
+        t.nixosOf [
+          t.outputs.nixosModules.default
+          {
+            services.boomdrive = {
+              enable = true;
+              user = "alice";
+            };
+          }
+          given
+        ];
       without =
         given:
         t.nixosOf [
@@ -108,23 +148,86 @@ let
     platform:
     { without, versions, ... }:
     let
-      what = "a ${platform} system with Flume on and the set's switch off";
-      evaluated = without { };
+      what = "a ${platform} system with Flume on, the set's switch off and the tag ${tag}";
+      evaluated = without { services.boomdrive.version = tag; };
     in
     failsNone what evaluated ++ gives what evaluated (expectedOf versions);
 
-  treesVersion =
+  # The option is null where no flake gives the set's tag.
+  optionsDefault =
+    platform:
+    { bare, ... }:
+    let
+      read = optionOf (bare { });
+    in
+    t.expect (
+      read == null
+    ) "a ${platform} system that sets no services.boomdrive.version gives it ${builtins.toJSON read}";
+
+  # A value that is no release tag fails evaluation.
+  noTag =
+    platform:
+    { bare, ... }:
+    lib.concatMap
+      (
+        given:
+        let
+          read = optionOf (bare {
+            services.boomdrive.version = given;
+          });
+        in
+        t.expect (read == "unread")
+          "a ${platform} system with services.boomdrive.version ${given} evaluates, giving ${builtins.toJSON read}"
+      )
+      [
+        "0.56.0"
+        "main"
+      ];
+
+  # The tag lib.pinnedTag reads from a pinning flake's lock.
+  pinnedTag =
+    platform:
+    { bare, ... }:
+    let
+      read = optionOf (bare {
+        services.boomdrive.version = t.outputs.lib.pinnedTag pinningLock "boomdrive";
+      });
+    in
+    t.expect (read == "v0.56.0")
+      "a ${platform} system given lib.pinnedTag of a lock that pins the set at v0.56.0 gives services.boomdrive.version ${builtins.toJSON read}";
+
+  pinsVersion =
     platform:
     { system, ... }:
     let
       read = (setOf (system { })).version or null;
     in
-    t.expect (
-      builtins.match "[0-9]+\\.[0-9]+\\.[0-9]+" version != null
-    ) "the tree's Cargo.toml gives the version ${version}, which is no release's"
-    ++
-      t.expect (read == version)
-        "a ${platform} system with the set's switch gives Flume's settings.set.version ${builtins.toJSON read}, not ${version}";
+    t.expect (read == version)
+      "a ${platform} system with the tag ${tag} gives Flume's settings.set.version ${builtins.toJSON read}, not ${version}";
+
+  # With no tag, Flume's settings hold no `set`, with the set's switch or
+  # without, and the system fails no assertion.
+  noTagNoSet =
+    platform:
+    { bare, without, ... }:
+    lib.concatMap
+      (
+        { what, evaluated }:
+        failsNone what evaluated
+        ++ t.expect (
+          setOf evaluated == null
+        ) "${what} gives Flume's settings.set ${builtins.toJSON (setOf evaluated)}"
+      )
+      [
+        {
+          what = "a ${platform} system with the set's switch and no tag";
+          evaluated = bare { };
+        }
+        {
+          what = "a ${platform} system with Flume on, the set's switch off and no tag";
+          evaluated = without { };
+        }
+      ];
 
   setsTools =
     platform:
@@ -216,9 +319,13 @@ let
     t.expect (read == expected)
       "a ${platform} system with set.version forced to 9.9.9 gives Flume's settings.set ${builtins.toJSON read}, not ${builtins.toJSON expected}";
 in
-onEach "The set's versions with the set's switch" withSwitch
+onEach "The option's default" optionsDefault
+// onEach "A value that is no release tag" noTag
+// onEach "The tag of a pinning flake's lock" pinnedTag
+// onEach "The set's versions with the set's switch" withSwitch
 // onEach "The set's versions without the set's switch" withoutSwitch
-// onEach "The set's version is the tree's" treesVersion
+// onEach "The set's version is its pin's" pinsVersion
+// onEach "No tag, no set's versions" noTagNoSet
 // onEach "Each tool's version is the set's" setsTools
 // onEach "The set's versions in Flume's forms" inForms
 // onEach "No set's versions without Flume" withoutFlume
