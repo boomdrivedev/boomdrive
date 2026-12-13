@@ -12,7 +12,9 @@
 # none whatever the launcher is made for, so a host's launcher holds the
 # set's one menu path. Each part is written whole and copied into the
 # package, since an app bundle's parts are files, not links; `parts` gives
-# them to the evaluated cases.
+# them to the evaluated cases. The launcher and its menu name no version,
+# since no file of the tree carries one
+# (no-file-of-a-tree-carries-a-version).
 {
   lib,
   runCommand,
@@ -22,7 +24,6 @@
   drives ? [ ],
 }:
 let
-  inherit ((builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package) version;
   inherit (stdenv.hostPlatform) isDarwin;
   app = "/Applications/Boomdrive.app/Contents";
 
@@ -36,8 +37,7 @@ let
   # The menu, compiled by the darwin stdenv's compiler against the default
   # Apple SDK, whose linker signs it ad hoc; it takes no drive.
   menu = stdenv.mkDerivation {
-    pname = "boomdrive-menu";
-    inherit version;
+    name = "boomdrive-menu";
     src = ./launcher.m;
     dontUnpack = true;
     buildPhase = ''
@@ -108,10 +108,8 @@ let
   }
   // (if isDarwin then { inherit plist menu; } else { inherit desktop; });
 in
-runCommand "boomdrive-launcher-${version}"
+runCommand "boomdrive-launcher"
   {
-    pname = "boomdrive-launcher";
-    inherit version;
     passthru = {
       inherit parts drives;
     }

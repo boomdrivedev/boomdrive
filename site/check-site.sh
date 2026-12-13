@@ -64,8 +64,7 @@ else
 fi
 
 # The workflow's trigger, The workflow's build: the workflow pages read
-# line by line, as check-releases.sh reads the workflow release, and as
-# yamlfmt lays it out.
+# line by line, as yamlfmt lays it out.
 workflow=../.github/workflows/pages.yml
 # The lines of the top-level block `$1`, less the empty ones and comments.
 block() {

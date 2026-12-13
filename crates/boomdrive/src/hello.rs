@@ -86,9 +86,11 @@ impl Tools for Cli {
     }
 }
 
-/// `boomdrive --version`'s text.
+/// `boomdrive --version`'s text: the runner's revision and its build,
+/// and no version
+/// (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 pub fn runner_version() -> String {
-    format!("boomdrive {}", env!("CARGO_PKG_VERSION"))
+    format!("boomdrive {}", crate::version::LINE)
 }
 
 /// The host's capacity, from the `flume --json status` a pass reads before its pull: its

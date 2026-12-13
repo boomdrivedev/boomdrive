@@ -1,6 +1,5 @@
 [package]
 name = "boomdrive-crew"
-version.workspace = true
 edition.workspace = true
 description = "crew's implementation of the control-plane interface: crew's records read at one tip of each partition's drive branch, and the runner's own branch written in crew's formats."
 publish = false

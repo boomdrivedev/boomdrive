@@ -35,6 +35,7 @@ let
         "timber"
         "boom"
         "versions"
+        "pinned-tag"
         "millpond"
         "headwater"
         "flume-host"
