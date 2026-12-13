@@ -13,12 +13,14 @@
 # the person's Nix profile, and installs Nix first where the host has none
 # (the-set-reaches-a-host-from-the-familys-cache). It adds no runner and
 # no crew (a-host-has-no-runner): a host that runs crew takes crew's
-# flake, github:boomdrivedev/crew
-# (a-host-that-runs-crew-takes-the-boomdrive-crew-flake). It finds the set
-# already installed by the profile's elements, and a host whose Nix sets
-# up the set by flume's file linked into the store. Then it runs the
-# attach command of its flags, flume host attach, with the profile's own
-# flume, or names flume host attach and crew's flake:
+# flake, github:boomdrivedev/crew, at crew's stable, the tag of GitHub's
+# latest release of crew
+# (a-host-that-runs-crew-takes-the-boomdrive-crew-flake;
+# the-persons-machines-take-beta-and-other-peoples-take-stable). It finds
+# the set already installed by the profile's elements, and a host whose
+# Nix sets up the set by flume's file linked into the store. Then it runs
+# the attach command of its flags, flume host attach, with the profile's
+# own flume, or names flume host attach and crew's flake at crew's stable:
 #
 #   sh -c "$(curl -fsSL <url>)" install [--yes] [--cloud <address> --code <code>]
 #   sh -c "$(curl -fsSL <url>)" install --uninstall [--yes]
@@ -472,4 +474,4 @@ if [ "$attaching" = yes ]; then
   say "Attaching the host to $cloud with flume host attach."
   exec "$flume" host attach --cloud "$cloud" "$code"
 fi
-say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows. A host that runs crew takes crew's flake, github:boomdrivedev/crew, which carries crew and the runner."
+say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows. A host that runs crew takes crew's flake, github:boomdrivedev/crew, at crew's stable, the tag of GitHub's latest release of crew, which carries crew and the runner."

@@ -1,0 +1,21 @@
+# timber's policy for the Boomdrive flake, which timber reads at a landed
+# revision of main (`the-policy-is-read-from-a-landed-revision`). The
+# person's own machines take the flake's beta through crew and the
+# repository that keeps them, which orders them, so the flake names none
+# of them here; another person's machine takes the flake's stable, which
+# only the person's approval moves
+# (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
+# nix/tests/channels.nix, a case of nix:test, holds what this file says of
+# the flake's channels and installations.
+
+# The flake's GitHub release follows the flake's stable, so GitHub's latest
+# release, which serves install.sh to another person's Mac, is a version
+# stable held (`the-flakes-github-release-follows-its-stable`). The job
+# that applies it is the one timber's setup writes for GitHub Actions.
+[installations.flake.github]
+channel = "stable"
+runs = { ci = "github-actions" }
+
+[installations.flake.github.target.github_release]
+credential = "boomdrive-releases"
+assets = ["install.sh"]

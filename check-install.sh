@@ -461,8 +461,8 @@ $(cat "$log")"
   if [ "$code" -eq 0 ] && logged "$add" && ! grep -q '^flume ' "$log"; then
     case $said in
     *"boomdrive setup"*) fail "$shell: no attach command names boomdrive setup: $said" ;;
-    *"flume host attach"*"github:boomdrivedev/crew"*) pass "$shell: no attach command adds the set, attaches nothing, and names flume host attach and crew's flake" ;;
-    *) fail "$shell: no attach command does not name flume host attach and crew's flake: $said" ;;
+    *"flume host attach"*"github:boomdrivedev/crew"*"crew's stable"*) pass "$shell: no attach command adds the set, attaches nothing, and names flume host attach and crew's flake at crew's stable" ;;
+    *) fail "$shell: no attach command does not name flume host attach and crew's flake at crew's stable: $said" ;;
     esac
   else
     fail "$shell: no attach command exits $code, or does not add the set, or attaches: $said"
