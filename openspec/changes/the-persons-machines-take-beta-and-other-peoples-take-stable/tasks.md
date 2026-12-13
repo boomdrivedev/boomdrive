@@ -14,7 +14,7 @@
 ## 3. No machine reads the boot
 
 - [x] 3.1 `nix/tests/workflow.nix` has the case "Nothing waits on the boot": no job of the workflow `cache` names `boot` in its `needs`, and the job `boot` gives no `outputs` (design, Decision 6; Task notes 3.1). Verify `sluice exec main -- moon run nix:test` passes, the case among them.
-- [ ] 3.2 `.github/workflows/cache.yml`'s header and the comment above the job `boot` say the boot's check is no machine's to read, each machine taking the version its channel names, and no line but comments changes (design, Decision 6; Task notes 3.2). Verify `sluice exec main -- moon run nix:lint` passes.
+- [x] 3.2 `.github/workflows/cache.yml`'s header and the comment above the job `boot` say the boot's check is no machine's to read, each machine taking the version its channel names, and no line but comments changes (design, Decision 6; Task notes 3.2). Verify `sluice exec main -- moon run nix:lint` passes.
 - [ ] 3.3 `CLAUDE.md` and `openspec/config.yaml`'s `context` say the job `boot (aarch64-linux)`'s check is one no machine's deployer reads, and `openspec/specs/booted-system/spec.md`'s Purpose says the same, nothing else of the spec changed by hand (design, Decision 6; Task notes 3.3). Verify `sluice exec main -- moon run root:changes` passes.
 
 ## 4. The README says which channel each host takes
