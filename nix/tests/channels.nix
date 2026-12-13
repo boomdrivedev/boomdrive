@@ -1,0 +1,138 @@
+# The cases on the flake's timber policy, .config/timber.toml, read as
+# TOML: what the spec flake-channels holds of the flake's channels and
+# installations (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
+# The flake's GitHub release follows the flake's stable
+# (`the-flakes-github-release-follows-its-stable`). One function,
+# `findings`, gives a line for each break of the spec, each naming its
+# table; the cases run it on the tree's policy and on copies that each
+# case changes. timber reads the policy only at a landed revision
+# (`the-policy-is-read-from-a-landed-revision`), so a case reads the
+# worktree's file itself.
+t:
+let
+  inherit (t) lib;
+
+  policy = builtins.fromTOML (builtins.readFile ../../.config/timber.toml);
+
+  # Whether `line` names `word`, standing on its own: a word's letters,
+  # digits, `_` and `-` never run on into it.
+  names =
+    word: line:
+    builtins.match ".*(^|[^A-Za-z0-9_-])${lib.escapeRegex word}([^A-Za-z0-9_-]|$).*" line != null;
+
+  # Each installation of `policy`, as { name; table; }: each table under
+  # `installations` that holds `channel` or `target`, and each such table
+  # one level below the others, since a file that declares components
+  # nests them under their component. Its name is its path under
+  # `installations`.
+  isInstallation = table: builtins.isAttrs table && (table ? channel || table ? target);
+  installations =
+    policy:
+    lib.concatLists (
+      lib.mapAttrsToList (
+        name: table:
+        if isInstallation table then
+          [ { inherit name table; } ]
+        else if builtins.isAttrs table then
+          lib.concatLists (
+            lib.mapAttrsToList (
+              inner: table':
+              lib.optional (isInstallation table') {
+                name = "${name}.${inner}";
+                table = table';
+              }
+            ) table
+          )
+        else
+          [ ]
+      ) (policy.installations or { })
+    );
+
+  # The flake's GitHub release, as the-flakes-github-release-follows-its-stable
+  # gives it.
+  github = {
+    channel = "stable";
+    runs = {
+      ci = "github-actions";
+    };
+    target = {
+      github_release = {
+        credential = "boomdrive-releases";
+        assets = [ "install.sh" ];
+      };
+    };
+  };
+
+  # A line for each break of flake-channels in `policy`.
+  findings =
+    policy:
+    let
+      given = policy.installations.flake.github or null;
+    in
+    (
+      if given == null then
+        [ "the policy declares no installations.flake.github, the flake's github_release" ]
+      else
+        t.expect ((given.channel or null) == github.channel)
+          "installations.flake.github, the github_release, follows ${
+            toString (given.channel or "no channel")
+          }, not stable"
+        ++
+          t.expect ((given.runs or null) == github.runs)
+            "installations.flake.github, the github_release, runs ${
+              builtins.toJSON (given.runs or null)
+            }, not { ci = \"github-actions\" }"
+        ++
+          t.expect ((given.target or null) == github.target)
+            "installations.flake.github gives the target ${
+              builtins.toJSON (given.target or null)
+            }, not github_release with credential boomdrive-releases and assets install.sh alone"
+    )
+    ++ lib.concatMap (
+      installation:
+      t.expect (
+        installation.name == "flake.github" || !(installation.table.target or { } ? github_release)
+      ) "installations.${installation.name} gives a second target github_release"
+    ) (installations policy);
+
+  # A copy of the tree's policy with `changed` laid over it.
+  copy = changed: lib.recursiveUpdate policy changed;
+  # The lines of `found` that name `word`.
+  naming = word: found: builtins.filter (names word) found;
+in
+{
+  "The flake's GitHub release follows stable" =
+    let
+      found = naming "github_release" (findings policy);
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "A second GitHub release, of beta, is named" =
+    let
+      found = findings (copy {
+        installations.flake.preview = {
+          channel = "beta";
+          runs = {
+            ci = "github-actions";
+          };
+          target.github_release = {
+            credential = "boomdrive-releases";
+            assets = [ "install.sh" ];
+          };
+        };
+      });
+    in
+    t.expect (
+      naming "preview" found != [ ]
+    ) "no finding names installations.flake.preview, a second github_release";
+
+  "A GitHub release that follows beta is named" =
+    let
+      found = findings (copy {
+        installations.flake.github.channel = "beta";
+      });
+    in
+    t.expect (
+      naming "stable" (naming "github" found) != [ ]
+    ) "no finding names installations.flake.github and stable where it follows beta";
+}
