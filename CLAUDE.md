@@ -170,9 +170,14 @@ and then timber's follow of that version
 are every path of the tree but the site's, `site/`, `site-address/` and
 `.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
 leaves out, so a landing that changes only the site makes no version and
-is in no notes; `root:component` holds both to the tracked tree. Its
-`[version]` holds the bump, a breaking change bumping the minor version
-while the major is 0, and a version counts only with a provenance that
+is in no notes; `root:component` holds both to the tracked tree. It has
+the two outputs `install.sh` and `versions.json`, each a file that its
+moon task makes, `root:release-install` and `nix:release-versions`,
+which timber's publish runs through the moon that `.prototools` pins,
+and the GitHub release that follows `stable` attaches both
+(`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
+Its `[version]` holds the bump, a breaking change bumping the minor
+version while the major is 0, and a version counts only with a provenance that
 `main`, the job `publish`'s workflow identity, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
 reaches the family's cache through the workflow `cache`, which
@@ -195,8 +200,8 @@ sluice or Flume to a breaking release naming the reset that release
 asks (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder
 of that state by name as the README gives them, and end with one line
 that names `versions.json`, beside `install.sh`, which holds each tool
-of the set, its version and its least version
-(`each-release-names-each-tools-least-version`). The
+of the set, its version and the SemVer range of its versions that the
+set runs with (`each-release-names-each-tools-version-range`). The
 install, `install.sh` at the root, adds the set at the tag of the
 release that GitHub marks latest, or at the tag `--version` names,
 flume, sluice, herdr with its plugins and git, with no runner and no
@@ -305,7 +310,9 @@ queue runs the gate, `#check-static`, one time. Do not run
 `sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
-`boomdrive-hosted` (`crates/boomdrive-hosted`), `nix` (`nix/`, which
+`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-versions`
+(`crates/boomdrive-versions`, the reader of a release's `versions.json`,
+which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
 `.github/workflows/publish.yml`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`

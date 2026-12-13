@@ -1,8 +1,10 @@
 # The cases on the flake's timber policy, .config/timber.toml, read as
 # TOML: what the spec flake-channels holds of the flake's channels and
 # installations (`the-persons-machines-take-beta-and-other-peoples-take-stable`):
-# the flake's GitHub release follows the flake's stable
-# (`the-flakes-github-release-follows-its-stable`), no host key moves
+# the flake's GitHub release follows the flake's stable and attaches both
+# outputs of the flake, install.sh and versions.json
+# (`the-flakes-github-release-follows-its-stable`;
+# `each-release-names-each-tools-version-range`), no host key moves
 # stable, and the policy names none of the person's machines. One function,
 # `findings`, gives a line for each break of the spec, each naming its
 # table; the cases run it on the tree's policy and on copies that each
@@ -50,7 +52,8 @@ let
     );
 
   # The flake's GitHub release, as the-flakes-github-release-follows-its-stable
-  # gives it.
+  # gives it, attaching install.sh and versions.json
+  # (each-release-names-each-tools-version-range).
   github = {
     channel = "stable";
     runs = {
@@ -59,7 +62,10 @@ let
     target = {
       github_release = {
         credential = "boomdrive-releases";
-        assets = [ "install.sh" ];
+        assets = [
+          "install.sh"
+          "versions.json"
+        ];
       };
     };
   };
@@ -87,7 +93,7 @@ let
           t.expect ((given.target or null) == github.target)
             "installations.flake.github gives the target ${
               builtins.toJSON (given.target or null)
-            }, not github_release with credential boomdrive-releases and assets install.sh alone"
+            }, not github_release with credential boomdrive-releases and the assets install.sh and versions.json"
     )
     ++ lib.concatMap (
       installation:
@@ -163,7 +169,10 @@ in
           };
           target.github_release = {
             credential = "boomdrive-releases";
-            assets = [ "install.sh" ];
+            assets = [
+              "install.sh"
+              "versions.json"
+            ];
           };
         };
       });
@@ -181,6 +190,15 @@ in
     t.expect (
       naming "stable" (naming "github" found) != [ ]
     ) "no finding names installations.flake.github and stable where it follows beta";
+
+  "A GitHub release with no versions.json is named" =
+    let
+      found = findings (copy {
+        installations.flake.github.target.github_release.assets = [ "install.sh" ];
+      });
+    in
+    t.expect (naming "versions.json" (naming "github" found) != [ ])
+      "no finding names installations.flake.github and versions.json where it attaches install.sh alone";
 
   "No host key moves the flake's stable" =
     let

@@ -367,29 +367,51 @@
         }
         // lib.genAttrs tools toolOf;
       nixosModules = modulesOf "nixos" ./nix/modules/nixos.nix;
+
+      # Each tool's version in the set and the range of its versions the set
+      # runs with, for each system, as lib.versions gives them.
+      versions = lib.genAttrs systems (
+        system: import ./nix/versions.nix { inherit lib packages system; }
+      );
     in
     {
       inherit packages nixosModules;
 
-      # Each tool's version in the set and the least version the set runs
-      # with, for each system: `version` the tag the set's lock pins the
-      # tool at, without its `v`, as lib.pinnedTag reads it, else the
-      # system's package's, or null where the set holds no package of that
-      # name, and `least` the one nix/least-versions.nix names, from
-      # nix/versions.nix, which the modules read too
-      # (the-set-gives-flume-its-versions-in-host-set). Each release's
-      # versions.json names them
-      # (each-release-names-each-tools-least-version).
-      lib.versions = lib.genAttrs systems (
-        system: import ./nix/versions.nix { inherit lib packages system; }
-      );
+      # The flake's library: each tool's versions, the text of each
+      # release's versions.json, and the release tag a lock pins.
+      lib = {
+        # Each tool's version in the set and the range of its versions the set
+        # runs with, for each system: `version` the tag the set's lock pins
+        # the tool at, without its `v`, as lib.pinnedTag reads it, else the
+        # system's package's, or null where the set holds no package of that
+        # name, and `requires` the range nix/tool-requirements.nix names, from
+        # nix/versions.nix, which the modules read too
+        # (the-set-gives-flume-its-versions-in-host-set). lib.versionsJson
+        # makes each release's versions.json from them
+        # (each-release-names-each-tools-version-range).
+        inherit versions;
 
-      # The release tag a lock pins an input at, or null: a flake that pins
-      # the set fills `services.boomdrive.version` with it from its own
-      # lock, and nix/versions.nix reads each tool's tag from the set's
-      # lock with it (the-set-gives-flume-its-versions-in-host-set;
-      # nix/pinned-tag.nix).
-      lib.pinnedTag = import ./nix/pinned-tag.nix;
+        # The text of each release's versions.json: each tool of
+        # lib.versions to its `version` and its `requires`, one line of JSON,
+        # which nix:release-versions writes for timber's publish. Its
+        # evaluation fails with nix/versions-json.nix's findings, one to a
+        # line, where a tool has no version or no range on a system or two
+        # systems give it two, so a release lists only versions every system
+        # agrees on (each-release-names-each-tools-version-range;
+        # each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
+        versionsJson =
+          let
+            made = import ./nix/versions-json.nix { inherit lib versions; };
+          in
+          if made.findings == [ ] then made.text else throw (lib.concatStringsSep "\n" made.findings);
+
+        # The release tag a lock pins an input at, or null: a flake that
+        # pins the set fills `services.boomdrive.version` with it from its
+        # own lock, and nix/versions.nix reads each tool's tag from the
+        # set's lock with it (the-set-gives-flume-its-versions-in-host-set;
+        # nix/pinned-tag.nix).
+        pinnedTag = import ./nix/pinned-tag.nix;
+      };
 
       # The boot: a NixOS system with the module, booted on aarch64-linux,
       # the system the boxes run, and on no other system

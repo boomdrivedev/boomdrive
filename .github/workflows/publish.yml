@@ -14,9 +14,14 @@
 # publish names a release, the job cache calls the workflow cache with
 # its tag, which builds the set and pushes it to the family's cache
 # (the-set-reaches-a-host-from-the-familys-cache). main holds only what
-# the gate passed, so it builds and tests nothing of the tree. The shape
-# is crew's .github/workflows/release.yml at a16ae388, less its job
-# conventional, since every branch's gate holds the commits to the
+# the gate passed, so it tests nothing of the tree. timber's publish makes
+# the flake's two outputs, install.sh and versions.json, by their moon
+# tasks, root:release-install and nix:release-versions, through the moon
+# that .prototools pins, which the job installs with proto
+# (tools-at-their-pinned-versions;
+# each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
+# The shape is crew's .github/workflows/release.yml at a16ae388, less its
+# job conventional, since every branch's gate holds the commits to the
 # convention before a landing. The nix project's test holds this file
 # (nix/tests/publish.nix).
 name: publish
@@ -75,6 +80,18 @@ jobs:
             echo "$GITHUB_SHA has no Sluice-Tested trailer: no landing of sluice's, so nothing is published"
           fi
           echo "tested=$tested" >>"$GITHUB_OUTPUT"
+
+      # proto, and then the moon that .prototools pins, through which
+      # timber's publish runs the outputs' tasks, so the job's moon is the
+      # one a host runs (tools-at-their-pinned-versions). The action
+      # installs no tool of .prototools by itself, so no Rust, and puts
+      # proto's shims first on PATH, so moon runs at the pin.
+      - uses: moonrepo/setup-toolchain@966619d7b96f9e64b8b672ae3e1f70dc3aeb6dfc # v0.6.5
+        if: steps.landed.outputs.tested != ''
+
+      - name: Install the moon .prototools pins
+        if: steps.landed.outputs.tested != ''
+        run: proto install moon
 
       # The publish, then the follow of the version it named. A release, a
       # version with no prerelease part, gives its tag to the job cache; a
