@@ -9,7 +9,7 @@
 ## 2. A host that runs crew is told crew's stable
 
 - [x] 2.1 `install.sh`, given no attach command, names `flume host attach` and crew's flake, `github:boomdrivedev/crew`, at crew's stable, the tag of GitHub's latest release of crew, and its header comment says the same; `check-install.sh`'s "No attach command" case holds the words (design, Decision 5; Task notes 2.1). Verify `sluice exec main -- moon run root:install` passes.
-- [ ] 2.2 `README.md`'s Installing on a Mac in one command says a host that runs crew takes crew's flake at crew's stable, the tag of GitHub's latest release of crew, in both sentences that name crew's flake (design, Decision 5; Task notes 2.2). Verify `sluice exec main -- moon run root:format` passes.
+- [x] 2.2 `README.md`'s Installing on a Mac in one command says a host that runs crew takes crew's flake at crew's stable, the tag of GitHub's latest release of crew, in both sentences that name crew's flake (design, Decision 5; Task notes 2.2). Verify `sluice exec main -- moon run root:format` passes.
 
 ## 3. No machine reads the boot
 

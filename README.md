@@ -535,14 +535,17 @@ Nix's daemon. It says first what it adds, asks before each, and `--yes`
 answers yes. It then adds the set at the release's tag to the person's
 Nix profile with one `nix profile add`: flume, sluice, herdr with its
 plugins, and git. It adds no runner and no crew: a host that runs crew
-takes crew's flake, `github:boomdrivedev/crew`, which carries crew and
-the runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`).
+takes crew's flake, `github:boomdrivedev/crew`, at crew's stable, the
+tag of GitHub's latest release of crew, which carries crew and the
+runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`;
+`the-persons-machines-take-beta-and-other-peoples-take-stable`).
 Given `--cloud` and `--code`, which it takes together or not at all, its
 last command is `flume host attach --cloud <address> <code>`, with the
 profile's own flume, and its exit is the attach's; no other program it
 runs has the code. Given neither, it attaches nothing, and names
-`flume host attach` for the cloud and crew's flake for a host that runs
-crew. It stops, installing nothing and spending no code, on Linux, where
+`flume host attach` for the cloud and crew's flake at crew's stable, the
+tag of GitHub's latest release of crew, for a host that runs crew. It
+stops, installing nothing and spending no code, on Linux, where
 `services.boomdrive` sets up the set, where flume's file,
 `~/.config/flume/config.toml`, links into the Nix store, since the
 host's Nix configuration sets up the set, and where the person's Nix
