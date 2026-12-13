@@ -50,5 +50,5 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 4. The specs
 
-- [ ] 4.1 The delta specs of `family-packages` and `releases` archive
+- [x] 4.1 The delta specs of `family-packages` and `releases` archive
   cleanly. True when `sluice exec main -- moon run root:changes` passes.
