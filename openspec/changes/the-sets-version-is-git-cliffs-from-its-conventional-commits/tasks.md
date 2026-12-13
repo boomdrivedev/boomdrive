@@ -72,7 +72,7 @@ crew's names crew's file and commit, `a16ae388`.
   `.github/workflows/cache.yml`, and its comment names both. True when
   `sluice exec main -- moon run nix:lint` passes and
   `sluice exec main -- moon run root:versions` passes.
-- [ ] 3.2 `nix/tests/publish.nix` reads `.github/workflows/publish.yml` line
+- [x] 3.2 `nix/tests/publish.nix` reads `.github/workflows/publish.yml` line
   by line, as `nix/tests/workflow.nix` reads `cache.yml`, and holds each
   scenario of the releases requirements `Main's publish job publishes and
   follows each landing` and `The publish caches each release`: the

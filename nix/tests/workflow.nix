@@ -237,22 +237,52 @@ in
       && lib.last freeScript == "          df -h /"
     ) "the step does not say the free space of / before and after";
 
-  # The cache is built once for each release, from its tag: no push of a
-  # branch, main's among them, runs it, so a release never waits behind a
-  # second build of the same commit.
+  # The cache is built once for each release, from its tag, called by the
+  # workflow publish: no push runs it, a branch's, main's among them, or a
+  # tag's, so a release never waits behind a second build of the same
+  # commit.
   "A branch's push" =
-    t.expect (
-      captures "  ([a-z_]+):.*" on == [
-        "push"
-        "workflow_dispatch"
-      ]
-    ) "the workflow runs on ${toString (captures "  ([a-z_]+):.*" on)}, not push and workflow_dispatch"
-    ++ t.expect (
-      captures "    ([a-z_-]+):.*" on == [ "tags" ]
-    ) "the push's filters are ${toString (captures "    ([a-z_-]+):.*" on)}, not tags alone"
+    t.expect (!has "  push:.*" on) "the workflow runs on a push"
     ++
-      t.expect (itemsOf "    " "tags" on == [ "v*" ])
-        "the push's tags are ${toString (itemsOf "    " "tags" on)}, not v* alone";
+      t.expect
+        (
+          captures "  ([a-z_]+):.*" on == [
+            "workflow_call"
+            "workflow_dispatch"
+          ]
+        )
+        "the workflow runs on ${toString (captures "  ([a-z_]+):.*" on)}, not workflow_call and workflow_dispatch";
+
+  # The workflow publish calls it with the release's tag, its one input,
+  # and each job checks out that tag, or the dispatched ref where none is
+  # given; one run for each at a time.
+  "A tag's push" =
+    t.expect (
+      captures "    ([a-z_-]+):.*" on == [ "inputs" ]
+    ) "workflow_call's keys are ${toString (captures "    ([a-z_-]+):.*" on)}, not inputs alone"
+    ++ t.expect (
+      captures "      ([a-z_-]+):.*" on == [ "tag" ]
+    ) "workflow_call's inputs are ${toString (captures "      ([a-z_-]+):.*" on)}, not tag alone"
+    ++ t.expect (
+      captures "        (required|type): (.*)" on == [
+        "required"
+        "type"
+      ]
+      && has "        required: true" on
+      && has "        type: string" on
+    ) "the input tag is not a required string"
+    ++ lib.concatMap (
+      name:
+      let
+        job = jobOf name;
+        checkout = findFirstIndex (has " *(- )?uses: actions/checkout@.*") null (stepsOf job);
+      in
+      t.expect (
+        checkout != null
+        && has " *ref: \\$\\{\\{ inputs\\.tag \\|\\| github\\.ref }}" (elemAt (stepsOf job) checkout)
+      ) "the job ${name}'s checkout does not take ref: \${{ inputs.tag || github.ref }}"
+    ) (captures "  ([a-z_-]+):.*" jobs)
+    ++ t.expect (has "  group: cache-\\$\\{\\{ inputs\\.tag \\|\\| github\\.ref }}" (blockOf "concurrency")) "the workflow's concurrency group is not cache-\${{ inputs.tag || github.ref }}";
 
   # Each system's job builds every package the flake gives for it, the
   # runner's and its tools' among them.
