@@ -35,6 +35,7 @@ let
         "timber"
         "boom"
         "versions"
+        "pinned-tag"
         "millpond"
         "headwater"
         "flume-host"
@@ -54,6 +55,8 @@ let
         "caches"
         "interval"
         "boot"
+        "channels"
+        "publish"
       ];
   filesOf = builtins.groupBy (named: named.case) (
     concatLists (

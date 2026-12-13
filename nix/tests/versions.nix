@@ -1,10 +1,14 @@
 # The cases on each tool's version and least version
 # (each-release-names-each-tools-least-version): the flake's lib.versions
-# of each system against the set's packages and nix/least-versions.nix.
-# Each case reads the packages' versions and builds nothing.
+# of each system against the tags the set's lock pins, the set's packages
+# and nix/least-versions.nix. A tool's version is its pin's tag, never
+# what its package names (the-set-gives-flume-its-versions-in-host-set).
+# Each case reads the lock and the packages' versions and builds nothing.
 t:
 let
   inherit (t) lib outputs;
+  inherit (outputs.lib) pinnedTag;
+  lock = ../../flake.lock;
 
   # The tools of the set whose versions a release's notes name: every
   # package of the set but the runner, its plugins, its launcher and its
@@ -23,6 +27,34 @@ let
     "worktrunk"
   ];
   least = import ../least-versions.nix;
+
+  # The tools the set's lock pins at a release tag, whose version is that
+  # tag's; the others' is their package's: Rex's archive, which the lock
+  # pins by no tag, and Ghostty, of nixpkgs.
+  tagged = [
+    "boom"
+    "flume"
+    "headwater"
+    "herdr"
+    "millpond"
+    "sluice"
+    "timber"
+    "worktrunk"
+  ];
+
+  # A package against its pin: one failure where the package of `tool`
+  # gives a version, `package`, that is not `tag`'s without the `v`,
+  # naming the tool and both versions. A package that gives no version,
+  # null, passes.
+  pinHeld =
+    {
+      tool,
+      tag,
+      package,
+    }:
+    lib.optional (
+      package != null && package != lib.removePrefix "v" tag
+    ) "${tool}'s package gives ${package}, and the set's lock pins ${tool} at ${tag}";
 
   # A check's failures over each system's versions.
   each = check: lib.concatMap (system: check system outputs.lib.versions.${system}) t.systems;
@@ -122,10 +154,24 @@ in
         tool:
         let
           given = versions.${tool};
-          package = outputs.packages.${system}.${tool}.version or null;
+          tag = pinnedTag lock tool;
+          version =
+            if builtins.elem tool tagged then
+              lib.removePrefix "v" tag
+            else
+              outputs.packages.${system}.${tool}.version or null;
+          from =
+            if builtins.elem tool tagged then
+              "the set's lock pins ${tool} at ${toString tag}"
+            else
+              "packages.${system}.${tool} is ${toString version}";
         in
-        t.expect (given.version == package)
-          "lib.versions.${system}.${tool}.version is ${toString given.version}, and packages.${system}.${tool} is ${toString package}"
+        t.expect (
+          !(builtins.elem tool tagged) || tag != null
+        ) "the set's lock pins ${tool} at no release tag"
+        ++ t.expect (
+          given.version == version
+        ) "lib.versions.${system}.${tool}.version is ${toString given.version}, and ${from}"
         ++
           t.expect (given.least == least.${tool} or null)
             "lib.versions.${system}.${tool}.least is ${toString given.least}, and nix/least-versions.nix names ${
@@ -133,6 +179,39 @@ in
             }"
       ) (lib.intersectLists tools (builtins.attrNames versions))
     );
+
+  "A tool's package names no version but its pin's" =
+    each (
+      system: _:
+      lib.concatMap (
+        tool:
+        pinHeld {
+          inherit tool;
+          tag = pinnedTag lock tool;
+          package = outputs.packages.${system}.${tool}.version or null;
+        }
+      ) tagged
+    )
+    ++
+      one
+        (pinHeld {
+          tool = "flume";
+          tag = "v0.52.0";
+          package = "0.51.0";
+        })
+        [
+          "flume"
+          "0.51.0"
+          "0.52.0"
+        ]
+        "flume pinned at v0.52.0 with a package of 0.51.0"
+    ++ t.expect (
+      pinHeld {
+        tool = "flume";
+        tag = "v0.52.0";
+        package = null;
+      } == [ ]
+    ) "flume pinned at v0.52.0 with a package of no version fails";
 
   "The runner and the plugins are not tools of the versions" = each (
     system: versions:

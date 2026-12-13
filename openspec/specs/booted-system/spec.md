@@ -1,7 +1,7 @@
 # booted-system Specification
 
 ## Purpose
-The flake's boot of a NixOS system with the module on `aarch64-linux`, emulated on GitHub's arm runner, in which the service's user lingers, the runner's user unit starts and each tool of the set answers, run by the workflow `cache` as the check a box's pin reads (record 0020 as amended on 2026-11-14).
+The flake's boot of a NixOS system with the module on `aarch64-linux`, emulated on GitHub's arm runner, in which the service's user lingers, the runner's user unit starts and each tool of the set answers, run by the workflow `cache`, whose check no machine's deployer reads (record 0020 as amended on 2026-11-14; `the-persons-machines-take-beta-and-other-peoples-take-stable`).
 
 ## Requirements
 
@@ -66,9 +66,9 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 - **WHEN** the booted system's timber is asked `timber --version`
 - **THEN** its answer holds the revision of timber's tag the set names, since timber's `--version` names the revision it was built from and its build, and no release
 
-### Requirement: The workflow boots every commit a box may take
+### Requirement: The workflow boots the commit of each run
 
-The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow builds `.#checks.aarch64-linux.boot`, printing its log. Its check on a commit SHALL be what a box's pin reads: a box takes only a commit whose `boot (aarch64-linux)` passed (afterthought/swancloud record 0059, decision 3).
+The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow builds `.#checks.aarch64-linux.boot`, printing its log. No machine's deployer SHALL read its check, and no job SHALL wait on it: each machine takes the version that its channel names, and nothing of the boot (the-persons-machines-take-beta-and-other-peoples-take-stable).
 
 #### Scenario: The boot's job
 
@@ -79,6 +79,11 @@ The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on
 
 - **WHEN** the workflow is read
 - **THEN** the job `boot` names no system but `aarch64-linux` and no runner but `ubuntu-24.04-arm`
+
+#### Scenario: Nothing waits on the boot
+
+- **WHEN** the workflow is read
+- **THEN** no job names `boot` in its `needs`, and the job `boot` gives no `outputs`
 
 ### Requirement: The boot reads no token and pushes nothing
 

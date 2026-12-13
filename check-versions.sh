@@ -1,16 +1,20 @@
 #!/bin/sh
 # shellcheck disable=SC2016 # awk programs name their own $fields.
-# main's tree names 0.0.0 (main-names-version-0-0-0): Cargo.toml's
-# [workspace.package] gives version 0.0.0, every crate its [workspace]
-# members lists takes it (version.workspace = true), Cargo.lock's
-# entries with no source are exactly those crates, each giving it, and
-# install.sh's `version=` gives it. A release's version is written into
-# the tree only by its release commit, which `release.sh commit` cuts off
-# main with set-version.sh (a-release-tags-a-release-commit-off-main), so
-# this is a check of a candidate's tree, which the gate runs as
-# root:versions and never at a tag. It names the file or the crate and
-# both versions. root:releases runs it on scratch copies of the tree's
-# manifests too.
+# No file of the tree names Boomdrive's version, and no workflow line
+# makes a commit, a tag or a release (no-file-of-a-tree-carries-a-version;
+# a-versions-tag-names-the-commit-that-main-landed): timber's publish,
+# which the workflow publish runs, names and tags each version of the set
+# from its Conventional Commits.
+# It fails, with one line for each finding that names the file and what
+# it found, where Cargo.toml's [workspace.package] gives a version, where
+# a crate that [workspace] members lists gives a version or
+# version.workspace in its [package], where install.sh sets version= at
+# any indent, where a line of a workflow under .github/workflows/ runs
+# git commit, git tag, git push or gh release, and where cliff.toml names
+# an output under [changelog] or holds a [bump]. It reads no Cargo.lock,
+# whose 0.0.0 for each crate is cargo's record of a crate that names no
+# version. root:versions runs it on the tree, and root:releases on
+# scratch copies with each break planted.
 #
 #   sh check-versions.sh [<root>]
 #
@@ -22,7 +26,6 @@ set -u
   exit 2
 }
 root=${1:-$(dirname "$0")}
-main=0.0.0
 
 status=0
 fail() {
@@ -30,22 +33,22 @@ fail() {
   status=1
 }
 
+# $1 without its leading blanks.
+trimmed() {
+  printf '%s\n' "$1" | sed 's/^[[:space:]]*//'
+}
+
 # The version Cargo.toml gives under [workspace.package], or nothing.
 workspace=$(awk '
   /^\[/ { section = $0 }
-  section == "[workspace.package]" && /^version = "/ {
-    gsub(/^version = "|"$/, "")
+  section == "[workspace.package]" && /^version[[:space:]]*=/ {
+    sub(/^version[[:space:]]*=[[:space:]]*/, "")
     print
     exit
   }
 ' "$root/Cargo.toml") || exit 1
-if [ -z "$workspace" ]; then
-  fail "Cargo.toml gives no version under [workspace.package], and main's is $main"
-elif [ "$workspace" != "$main" ]; then
-  fail "Cargo.toml gives $workspace under [workspace.package], and main's is $main"
-fi
-# What the crates and the lock are held to.
-want=${workspace:-$main}
+[ -z "$workspace" ] ||
+  fail "Cargo.toml gives version = $workspace under [workspace.package]"
 
 # The paths [workspace] members lists, a line each.
 members=$(awk '
@@ -63,70 +66,57 @@ members=$(awk '
 ' "$root/Cargo.toml")
 [ -n "$members" ] || fail "Cargo.toml lists no members under [workspace]"
 
-# Each entry of the lock with no source, a line of its name and version.
-lock=$(awk '
-  function flush() {
-    if (package && !sourced) print name " " (version == "" ? "none" : version)
-    sourced = 0
-    name = ""
-    version = ""
-  }
-  /^\[\[package\]\]$/ { flush(); package = 1; next }
-  /^name = "/ { name = $0; gsub(/^name = "|"$/, "", name) }
-  /^version = "/ { version = $0; gsub(/^version = "|"$/, "", version) }
-  /^source = / { sourced = 1 }
-  END { flush() }
-' "$root/Cargo.lock") || exit 1
-
-names=" "
 for member in $members; do
   manifest=$member/Cargo.toml
   if [ ! -f "$root/$manifest" ]; then
     fail "$manifest, of a member Cargo.toml lists, is not there"
     continue
   fi
-  # The crate's name, and `workspace` where it takes the workspace's
-  # version, the version it gives of its own where it does not, or none.
-  info=$(awk '
+  # Each line of the crate's [package] that gives it a version.
+  awk '
     /^\[/ { section = $0 }
-    section == "[package]" && /^name = "/ { name = $0; gsub(/^name = "|"$/, "", name) }
-    section == "[package]" && /^version\.workspace = true$/ { taken = "workspace" }
-    section == "[package]" && /^version = "/ { taken = $0; gsub(/^version = "|"$/, "", taken) }
-    END { print name " " (taken == "" ? "none" : taken) }
-  ' "$root/$manifest")
-  name=${info%% *}
-  taken=${info#* }
-  if [ "$taken" != workspace ]; then
-    fail "$manifest gives $taken for the crate ${name:-unnamed}, not version.workspace = true, the workspace's $want"
-  fi
-  [ -n "$name" ] || continue
-  names="$names$name "
-  locked=$(printf '%s\n' "$lock" | awk -v name="$name" '$1 == name { print $2; exit }')
-  if [ -z "$locked" ]; then
-    fail "Cargo.lock gives no entry for the crate $name"
-  elif [ "$locked" != "$want" ]; then
-    fail "Cargo.lock gives $locked for the crate $name, and Cargo.toml's workspace $want"
-  fi
+    section == "[package]" && /^version([[:space:]]*=|\.workspace)/ { print }
+  ' "$root/$manifest" | while IFS= read -r line; do
+    echo "versions: $manifest gives $line under [package]" >&2
+    echo failed
+  done | grep -q failed && status=1
 done
 
-# An entry with no source that is no member's.
-strays=$(printf '%s\n' "$lock" | awk -v names="$names" 'NF && index(names, " " $1 " ") == 0 { print $1 " " $2 }')
-if [ -n "$strays" ]; then
-  printf '%s\n' "$strays" | while read -r name version; do
-    echo "versions: Cargo.lock gives $version for $name, an entry with no source that is no crate of the workspace" >&2
+# The install's version=, at any indent.
+grep -n '^[[:space:]]*version=' "$root/install.sh" | while IFS= read -r line; do
+  echo "versions: install.sh sets $(trimmed "${line#*:}") at line ${line%%:*}" >&2
+  echo failed
+done | grep -q failed && status=1
+
+# Each line of a workflow that makes a commit, a tag or a release, or
+# pushes, its comments aside.
+if [ -d "$root/.github/workflows" ]; then
+  for workflow in "$root"/.github/workflows/*; do
+    [ -f "$workflow" ] || continue
+    name=.github/workflows/${workflow##*/}
+    grep -nE '(^|[^[:alnum:]_-])(git[[:space:]]+(commit|tag|push)|gh[[:space:]]+release)([^[:alnum:]_-]|$)' "$workflow" |
+      grep -vE '^[0-9]+:[[:space:]]*#' | while IFS= read -r line; do
+      echo "versions: $name runs, at line ${line%%:*}: $(trimmed "${line#*:}")" >&2
+      echo failed
+    done | grep -q failed && status=1
   done
-  status=1
 fi
 
-# The install's version, the set it adds.
-installs=$(sed -n 's/^version=//p' "$root/install.sh")
-if [ -z "$installs" ]; then
-  fail "install.sh gives no version=, and main's is $main"
-elif [ "$installs" != "$main" ]; then
-  fail "install.sh gives version=$installs, and main's is $main"
-fi
+# cliff.toml's output under [changelog], and its [bump].
+awk '
+  /^\[/ { section = $0 }
+  section == "[changelog]" && /^output[[:space:]]*=/ { print "output" }
+  /^\[bump\]/ { print "[bump]" }
+' "$root/cliff.toml" | while IFS= read -r key; do
+  if [ "$key" = output ]; then
+    echo "versions: cliff.toml names an output under [changelog], so a release would take a commit of its changelog" >&2
+  else
+    echo "versions: cliff.toml holds [bump], and timber's version rule gives the bump" >&2
+  fi
+  echo failed
+done | grep -q failed && status=1
 
 if [ "$status" -eq 0 ]; then
-  echo "versions: Cargo.toml, its crates, Cargo.lock and install.sh give $main"
+  echo "versions: no manifest, install.sh or cliff.toml names a version, and no workflow line makes a commit, a tag or a release: timber's publish, which the workflow publish runs, tags each version"
 fi
 exit "$status"

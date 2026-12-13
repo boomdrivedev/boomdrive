@@ -517,13 +517,45 @@ yet give it `boomdrive forge-token` and the App's id. Once it does, a
 host writes no credential command of its own (core.57). Until then a
 host keeps sluice's own `[forge] key`.
 
+## Which channel each host takes
+
+The flake has two channels in timber, beta and stable, which its
+policy, `.config/timber.toml`, holds. beta takes each version that the
+flake's gate landed. stable moves only by a promotion that a member's
+passkey signs, never a host's key, so no agent on a host can move it,
+and it does not move until the flake's policy names the person as its
+approver (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
+
+The person's own machines take beta. crew pins the flake's beta
+(`crew-follows-each-set-release-by-an-update-place`), and the repository
+that keeps the person's machines pins crew's beta and orders them, one
+after another. The flake's policy names none of them
+(`no-private-text-or-real-host-name-in-the-repository`).
+
+Another person's host takes stable. `install.sh`'s GitHub release, from
+which the install below is served, follows the flake's stable
+(`the-flakes-github-release-follows-its-stable`), and a host that runs
+crew takes crew's stable, the tag of GitHub's latest release of crew.
+Once crew goes, such a host pins the flake's stable. The nix project's
+test holds the flake's policy to what these three paragraphs say of it
+(`nix/tests/channels.nix`).
+
+No machine's deployer reads the boot or the cloud: each machine takes
+the version its channel names.
+
 ## Installing on a Mac in one command
 
-Each release attaches `install.sh`, which GitHub serves at
+Each release has `install.sh` beside it, which GitHub serves at
 `https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh`
-and at `releases/download/v<version>/install.sh` for one release. The
-cloud's page shows its command, with the cloud's address and a one-time
-code:
+and at `releases/download/v<version>/install.sh`. The script names no
+version of its own (`no-file-of-a-tree-carries-a-version`): it adds the
+set at the tag of the release that GitHub marks latest, which it asks
+GitHub for once, or at the tag that `--version <tag>` names, so
+`releases/download/v<version>/install.sh` too adds the latest release
+unless given `--version v<version>`. Where GitHub does not answer, or
+names no tag, it stops before it installs anything, naming the address
+it asked and `--version`. The cloud's page shows its command, with the
+cloud's address and a one-time code:
 
     sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --yes --cloud <address> --code <code>
 
@@ -532,26 +564,29 @@ installs Nix with Nix's own installer, at the release and digest it
 pins, and sets Nix to use the family's cache; where Nix does not use the
 cache, it adds the cache's two lines to Nix's configuration and restarts
 Nix's daemon. It says first what it adds, asks before each, and `--yes`
-answers yes. It then adds the set at the release's tag to the person's
+answers yes. It then adds the set at that tag to the person's
 Nix profile with one `nix profile add`: flume, sluice, herdr with its
 plugins, and git. It adds no runner and no crew: a host that runs crew
-takes crew's flake, `github:boomdrivedev/crew`, which carries crew and
-the runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`).
+takes crew's flake, `github:boomdrivedev/crew`, at crew's stable, the
+tag of GitHub's latest release of crew, which carries crew and the
+runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`;
+`the-persons-machines-take-beta-and-other-peoples-take-stable`).
 Given `--cloud` and `--code`, which it takes together or not at all, its
 last command is `flume host attach --cloud <address> <code>`, with the
 profile's own flume, and its exit is the attach's; no other program it
 runs has the code. Given neither, it attaches nothing, and names
-`flume host attach` for the cloud and crew's flake for a host that runs
-crew. It stops, installing nothing and spending no code, on Linux, where
+`flume host attach` for the cloud and crew's flake at crew's stable, the
+tag of GitHub's latest release of crew, for a host that runs crew. It
+stops, installing nothing and spending no code, on Linux, where
 `services.boomdrive` sets up the set, where flume's file,
 `~/.config/flume/config.toml`, links into the Nix store, since the
 host's Nix configuration sets up the set, and where the person's Nix
 profile holds an element of another release's set, naming both versions
-and `install.sh --uninstall`. Where the profile holds this release's
-set, it adds nothing and goes on to attach.
+and `install.sh --uninstall`. Where the profile holds the set of the
+tag it adds, it adds nothing and goes on to attach.
 
 `install.sh --uninstall` takes out what an install added, and nothing
-else:
+else, and asks GitHub nothing:
 
     sh -c "$(curl -fsSL https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh)" install --uninstall
 
@@ -674,19 +709,32 @@ Distrust costs only the time to build. Rex, which publishes no source,
 is the one exception: such a host downloads Rex's release binary from
 where Rex's flake names.
 
-The flake at `main` moves with each change that lands. Each landing
-that git-cliff finds a new version in, from its Conventional Commits, is
-released as a tag `v<version>` on a release commit, cut from that commit
-of `main`, which writes the version into the tree, so a build from the
-tag reports it; `main`'s tree names `0.0.0`. The release has its notes,
-and the cache is built once for it, at its tag; no push of `main` builds
-it. To stay on one set, pin a tag, `github:boomdrivedev/boomdrive/<tag>`,
-whose `cache` run passed:
+The flake at `main` moves with each change that lands. On each landing
+of `main`, the workflow `publish` runs timber's publish, which names and
+tags each version of the set, `v<version>`, from the Conventional
+Commits since the newest tag, on the commit of `main` that landed
+(`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
+follow of that version. timber's one component, `flake`, is every path
+of the tree but the site's, `site/`, `site-address/` and
+`.github/workflows/pages.yml`, so a landing that changes only the site
+makes no version and is in no notes. No file of the tree names a version
+(`no-file-of-a-tree-carries-a-version`): a build of the runner names its
+revision and its build, as `cargo run -p boomdrive -- --version` prints
+them, and a flake that pins the set gives the set's modules its tag with
+`lib.pinnedTag`. Each release has its notes, and reaches the family's
+cache through the workflow `cache`, which `publish` calls with the
+release's tag, so the cache is built once for it; a prerelease, and a
+landing that makes no version, builds nothing.
+`devenv shell -- release-preview` shows the notes of the commits since
+the newest tag, headed `Unreleased`, since timber's publish names the
+version. To stay on one set, pin a tag,
+`github:boomdrivedev/boomdrive/<tag>`, whose run of `publish` passed,
+its call of `cache` among it:
 
-    gh run list --repo boomdrivedev/boomdrive --workflow cache.yml --event workflow_dispatch --status success --limit 1 --json headBranch --jq '.[0].headBranch'
+    gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json conclusion --jq '.[0].conclusion'
 
-That run's job `boot (aarch64-linux)` boots a NixOS system with the
-module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
+That run's job `cache / boot (aarch64-linux)` boots a NixOS system with
+the module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
 the set's user lingers, the user units of `flume host` and sluice's
 daemon start with no login and stay up, and each tool of the set
 answers its version. The boot also starts one place with the set's
@@ -699,10 +747,11 @@ the place's one stage ends delivered at its first start
 (`the-boot-starts-a-place-before-a-set-reaches-a-box`). A NixOS host
 pins a tag whose boot passed.
 
-A release's notes name, after git-cliff's groups of its commits, each
-step that a host takes by hand to move to it, under **Moving a host**,
-and each tool of the set, its version and its least version, under
-**Tools**. A step comes from its commit's footer `Host-move`, one footer
+A release's notes, which git-cliff renders under `cliff.toml`, name,
+after git-cliff's groups of its commits, each step that a host takes by
+hand to move to it, under **Moving a host**, and under **Tools** say
+that each tool of the set, its version and its least version are in
+`versions.json`, beside `install.sh`. A step comes from its commit's footer `Host-move`, one footer
 for each step, whatever the commit's type, and the notes give it with a
 link to its commit:
 
@@ -724,7 +773,7 @@ folders of its herdr plugin under
 places under `~/.local/share/flume/places`. A reset empties each of
 these folders and keeps the folder itself, which a host's layout can make
 a link to another disk, and deletes the `refs/sluice/*` refs. A tool's
-version is the one the set's package reports, from the flake's
+version is the tag that the set's lock pins it at, from the flake's
 `lib.versions.<system>`, and its least version is the oldest release of
 the tool that the set runs with, from `nix/least-versions.nix`, which
 the change that moves the tool's tag sets.
@@ -853,21 +902,27 @@ Wherever the set installs Flume, with the set's switch or without, the
 set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
 `version`, the set's version, such as `0.55.9` for the release
 `v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
-each that tool's version, such as `boom = "0.39.0"`. Both come from the
-tree: the set's version from `Cargo.toml`, which each release commit
-writes, `0.0.0` on `main`, and each tool's version from the set's
-package of it, as `lib.versions` gives it, each in the form Flume's
-`[set]` takes. flume host tells the cloud both at each connection, so
-Machines shows the set's version and the machine's own page each tool's,
-from the Flume release that reads them; the set's Flume passes over
-`[set]` until then
+each that tool's version, such as `boom = "0.39.0"`. No file of the tree
+names a version (`no-file-of-a-tree-carries-a-version`), and a flake
+knows its revision but never its tag, so the set's version comes from
+the flake that pins the set: it fills `services.boomdrive.version` with
+the tag that its own lock pins the set at, read by the set's
+`lib.pinnedTag`, and the set gives that tag without its `v`. Each tool's
+version is the tag that the set's own lock pins the tool at, as
+`lib.versions` gives it, each in the form Flume's `[set]` takes
+(`the-set-gives-flume-its-versions-in-host-set`). flume host tells the
+cloud both at each connection, so Machines shows the set's version and
+the machine's own page each tool's, from the Flume release that reads
+them; the set's Flume passes over `[set]` until then
 (`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A
 host does not give them: its own value that differs from the set's fails
-evaluation, and its `lib.mkForce` alone overrides it. A Mac set up by
-the install alone gives none, so its flume host tells Flume's version
-alone:
+evaluation, and its `lib.mkForce` alone overrides it. A flake that gives
+no tag, such as one that pins the set by a revision, gives no `[set]`,
+and neither does a Mac set up by the install alone, so its flume host
+tells Flume's version alone:
 
 ```nix
+services.boomdrive.version = boomdrive.lib.pinnedTag ./flake.lock "boomdrive";    # the flake that pins the set gives its tag
 services.flume.settings.set.version = lib.mkForce "0.55.9";    # a host that names the set's version on purpose
 ```
 

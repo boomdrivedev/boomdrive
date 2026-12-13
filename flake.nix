@@ -219,12 +219,20 @@
             # The runner, built from this tree, for crew's flake to take;
             # no module of the set installs it
             # (boomdrives-flake-builds-the-runner-for-crews-flake).
-            boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix { platforms = systems; };
-            # Flume's own flake's package, unchanged: its tagged tree carries
-            # its version (a-build-takes-its-version-from-its-tree).
+            # It names no version, and its build is given the flake's
+            # revision, else its dirty revision, else `unknown`
+            # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+            boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix {
+              platforms = systems;
+              revision = inputs.self.rev or inputs.self.dirtyRev or "unknown";
+            };
+            # Flume's own flake's package, unchanged. The set takes Flume's
+            # version from the tag its pin names, never from the package
+            # (the-set-gives-flume-its-versions-in-host-set).
             flume = inputs.flume.packages.${system}.flume;
-            # timber's own flake's package, unchanged: its tagged tree
-            # carries its version (a-build-takes-its-version-from-its-tree).
+            # timber's own flake's package, unchanged. The set takes timber's
+            # version from the tag its pin names, never from the package
+            # (the-set-gives-flume-its-versions-in-host-set).
             timber = inputs.timber.packages.${system}.default;
             # boom's own flake's packages, unchanged: its tagged tree
             # carries its version, and its plugin is of the same tree at
@@ -247,8 +255,9 @@
               src = inputs.headwater;
               crates = import ./nix/packages/headwater-git-crates.nix;
             };
-            # sluice's own flake's package, unchanged: its tagged tree
-            # carries its version (a-build-takes-its-version-from-its-tree).
+            # sluice's own flake's package, unchanged. The set takes sluice's
+            # version from the tag its pin names, never from the package
+            # (the-set-gives-flume-its-versions-in-host-set).
             sluice = inputs.sluice.packages.${system}.default;
             inherit (inputs.herdr.packages.${system}) herdr;
             # Rex's own flake's package, unchanged: Rex's release binary at
@@ -356,14 +365,24 @@
       inherit packages nixosModules;
 
       # Each tool's version in the set and the least version the set runs
-      # with, for each system: `version` the system's package's, or null
-      # where the set holds no package of that name, and `least` the one
-      # nix/least-versions.nix names, from nix/versions.nix, which the
-      # modules read too. A release's notes name them
+      # with, for each system: `version` the tag the set's lock pins the
+      # tool at, without its `v`, as lib.pinnedTag reads it, else the
+      # system's package's, or null where the set holds no package of that
+      # name, and `least` the one nix/least-versions.nix names, from
+      # nix/versions.nix, which the modules read too
+      # (the-set-gives-flume-its-versions-in-host-set). Each release's
+      # versions.json names them
       # (each-release-names-each-tools-least-version).
       lib.versions = lib.genAttrs systems (
         system: import ./nix/versions.nix { inherit lib packages system; }
       );
+
+      # The release tag a lock pins an input at, or null: a flake that pins
+      # the set fills `services.boomdrive.version` with it from its own
+      # lock, and nix/versions.nix reads each tool's tag from the set's
+      # lock with it (the-set-gives-flume-its-versions-in-host-set;
+      # nix/pinned-tag.nix).
+      lib.pinnedTag = import ./nix/pinned-tag.nix;
 
       # The boot: a NixOS system with the module, booted on aarch64-linux,
       # the system the boxes run, and on no other system

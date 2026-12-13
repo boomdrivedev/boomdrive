@@ -28,15 +28,32 @@ fn stderr(output: &Output) -> String {
 fn started(scratch: &Scratch, kept: &str, file: &Path) -> String {
     format!(
         "boomdrive {}: keeping {kept} from {}; data {}; repository root {}",
-        env!("CARGO_PKG_VERSION"),
+        boomdrive::version::LINE,
         file.display(),
         scratch.data().display(),
         scratch.home.join("Code").display()
     )
 }
 
+/// `boomdrive --version` and `-V` print the runner's revision and its
+/// build, and no version
+/// (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 #[test]
 fn the_version() {
+    let revision = boomdrive::version::REVISION;
+    let build = boomdrive::version::BUILD;
+    assert_eq!(
+        boomdrive::version::LINE,
+        format!("revision {revision}, built by {build}")
+    );
+    assert!(
+        !revision.is_empty() && !revision.contains('.') && !revision.contains(char::is_whitespace),
+        "a revision, never a version: {revision}"
+    );
+    assert!(
+        build.starts_with("rustc ") && build.contains(" for "),
+        "the compiler and the target: {build}"
+    );
     let scratch = Scratch::new();
     for flag in ["--version", "-V"] {
         let output = scratch
@@ -47,7 +64,7 @@ fn the_version() {
         assert_eq!(output.status.code(), Some(0), "{flag}");
         assert_eq!(
             stdout(&output),
-            format!("boomdrive {}\n", env!("CARGO_PKG_VERSION")),
+            format!("boomdrive revision {revision}, built by {build}\n"),
             "{flag}"
         );
     }

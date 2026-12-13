@@ -209,20 +209,17 @@ let
   # outside the gate's sandbox.
   flakeInputs = import ./nix/inputs.nix { };
 
-  # The release's tools
+  # The notes' tools
   # (boomdrives-version-is-git-cliffs-from-its-conventional-commits):
-  # git-cliff, which makes the next version and its notes, and convco,
-  # which root:commits holds each commit to the convention with. The
-  # flake's nixpkgs' builds, the ones the workflow release runs as
-  # `nix shell --inputs-from . nixpkgs#git-cliff`, so the gate,
-  # release-preview and the release run one git-cliff. Pinned by flake.lock
-  # and asserted to be these versions as git is.
+  # git-cliff, which renders the notes under cliff.toml, for root:releases
+  # and release-preview, and convco, which root:commits holds each commit
+  # to the convention with. The flake's nixpkgs' builds, pinned by
+  # flake.lock and asserted to be these versions as git is
+  # (tools-at-their-pinned-versions).
   gitCliffVersion = "2.14.2";
   convcoVersion = "0.7.2";
-  # jq, with which `release.sh notes` adds the set's versions to
-  # git-cliff's context, for root:releases, release-preview and the
-  # workflow release, which runs it as `nix shell --inputs-from .
-  # nixpkgs#jq`: the flake's nixpkgs' build, so the three run one jq
+  # jq, which nix:test's cases of the activation's Claude Code step run,
+  # and whose version root:toolchain reads: the flake's nixpkgs' build
   # (tools-at-their-pinned-versions).
   jqVersion = "1.8.2";
   flakePkgs = flakeInputs.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
@@ -246,13 +243,6 @@ let
   # packages for this shell's system, so they are the paths the family's
   # cache holds.
   set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
-
-  # The set's versions for this shell's system, the flake's lib.versions,
-  # as `nix eval --json` prints them, which release-preview gives
-  # `release.sh notes`.
-  setVersions = pkgs.writeText "boomdrive-set-versions.json" (
-    builtins.toJSON setOutputs.lib.versions.${pkgs.stdenv.hostPlatform.system}
-  );
 
   # The packages site/bun.lock locks, as bun's install cache holds them,
   # fetched by this shell outside the gate's sandbox, from which
@@ -467,10 +457,6 @@ in
   env.BOOMDRIVE_SET_FLUME = lib.getExe set.flume;
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
 
-  # The set's versions, given to release-preview and root:releases by
-  # their store path.
-  env.BOOMDRIVE_SET_VERSIONS = "${setVersions}";
-
   # macOS's /bin/sh, given to nix:mac-sh by its path and on no PATH.
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;
   cachix.pull = [ "boomdrive" ];
@@ -574,16 +560,15 @@ in
     ];
   };
 
-  # What the workflow release would release from here: the notes
-  # `release.sh notes` makes for the version git-cliff bumps to, with the
-  # set's versions of this shell's system. It writes nothing.
+  # The notes since the newest tag: git-cliff's, under cliff.toml, headed
+  # `Unreleased`, since timber's publish names each version, so the
+  # preview names none. It writes nothing.
   scripts.release-preview = {
-    description = "The next release's notes: release.sh notes of git-cliff's bumped version and the shell's BOOMDRIVE_SET_VERSIONS";
+    description = "The notes since the newest tag, git-cliff's under cliff.toml, headed Unreleased: timber's publish names the version";
     exec = ''
       set -euo pipefail
       cd "$(git rev-parse --show-toplevel)"
-      tag=$(git-cliff --unreleased --bumped-version)
-      exec sh release.sh notes "$tag" "$BOOMDRIVE_SET_VERSIONS"
+      exec git-cliff --unreleased
     '';
   };
 

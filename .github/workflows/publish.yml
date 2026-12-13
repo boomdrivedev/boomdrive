@@ -1,0 +1,124 @@
+# The workflow `publish`: at each push to main that sluice landed, timber's
+# publish of the pushed commit, and then timber's follow of the version it
+# named (mains-ci-job-runs-timber-follow-after-its-publish). The publish
+# names the version under the flake's policy, .config/timber.toml, where
+# the landing changed the component flake, renders its notes under
+# cliff.toml, tags the landed commit v<x.y.z> and records it in the
+# drive's store; the follow then moves each channel that follows each
+# publish to it. timber signs as main, the job publish's workflow
+# identity, through its ID token
+# (timber-signs-in-a-ci-job-by-its-workflow-identity), and reaches the
+# drive's store by the repository's variables TIMBER_DRIVE and
+# TIMBER_REGISTRY (a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity).
+# A tag that a job's own token pushes starts no workflow, so where the
+# publish names a release, the job cache calls the workflow cache with
+# its tag, which builds the set and pushes it to the family's cache
+# (the-set-reaches-a-host-from-the-familys-cache). main holds only what
+# the gate passed, so it builds and tests nothing of the tree. The shape
+# is crew's .github/workflows/release.yml at a16ae388, less its job
+# conventional, since every branch's gate holds the commits to the
+# convention before a landing. The nix project's test holds this file
+# (nix/tests/publish.nix).
+name: publish
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # timber's publish of the pushed commit, where sluice landed it: a head
+  # with no Sluice-Tested trailer is no landing, and the job ends with
+  # nothing done. It is the only job granted the ID token. timber is the
+  # one the flake's lock pins, substituted from the family's cache as the
+  # flake's nixConfig names it. One run at a time, none cancelled, so each
+  # version is derived from the one before it.
+  publish:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+    concurrency:
+      group: timber-publish
+      cancel-in-progress: false
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+    steps:
+      # Every commit and tag, so timber reads the last version, and the
+      # checkout's credentials kept, which timber pushes the version's tag
+      # through.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: true
+
+      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+          extra_nix_config: |
+            extra-substituters = https://boomdrive.cachix.org
+            extra-trusted-public-keys = boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
+
+      - name: Read whether sluice landed the head
+        id: landed
+        run: |
+          tested=$(git log -1 --format='%(trailers:key=Sluice-Tested,valueonly)' "$GITHUB_SHA" | sed -n '/./{p;q;}')
+          if [ -z "$tested" ]; then
+            echo "$GITHUB_SHA has no Sluice-Tested trailer: no landing of sluice's, so nothing is published"
+          fi
+          echo "tested=$tested" >>"$GITHUB_OUTPUT"
+
+      # The publish, then the follow of the version it named. A release, a
+      # version with no prerelease part, gives its tag to the job cache; a
+      # prerelease gives none.
+      - name: Publish the landing and follow its version
+        id: publish
+        if: steps.landed.outputs.tested != ''
+        env:
+          TIMBER_DRIVE: ${{ vars.TIMBER_DRIVE }}
+          TIMBER_REGISTRY: ${{ vars.TIMBER_REGISTRY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p "$HOME/.config/timber"
+          cat >"$HOME/.config/timber/config.toml" <<EOF
+          [store]
+          registry = "$TIMBER_REGISTRY"
+
+          [landing]
+          branch = { remote = "origin" }
+
+          [signing]
+          signer = "main"
+          workflow = "github-actions"
+          EOF
+          timber() { nix run .#timber -- "$@"; }
+          timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json"
+          version=$(jq -r '[.value.components[]?.value.version // empty] | first // empty' "$RUNNER_TEMP/published.json")
+          if [ -z "$version" ]; then
+            echo "timber's publish of $GITHUB_SHA named no version of the flake"
+            exit 0
+          fi
+          timber follow "$version"
+          case $version in
+          *-*) echo "v$version is a prerelease, which the cache waits for the release of" ;;
+          *) echo "tag=v$version" >>"$GITHUB_OUTPUT" ;;
+          esac
+
+  # The release's tag, built and pushed to the family's cache by the
+  # workflow cache, once the publish has ended.
+  cache:
+    needs: publish
+    if: needs.publish.outputs.tag != ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/cache.yml
+    with:
+      tag: ${{ needs.publish.outputs.tag }}

@@ -1,32 +1,35 @@
-# git-cliff: the next version and its notes, from the Conventional
+# git-cliff: the notes of each version of the set, from the Conventional
 # Commits since the newest v* tag
-# (boomdrives-version-is-git-cliffs-from-its-conventional-commits). The
-# workflow release asks it through release.sh at each push to main, and
-# tags a release commit, cut from the commit of main that was pushed,
-# which writes the version into the tree; main names 0.0.0. The newest
-# tag names a release commit off main's history, which git-cliff's walk
-# of the history never reaches, so only --unreleased starts the range at
-# it, as release.sh and release-preview ask.
-# `devenv shell -- release-preview` shows what it would release. sluice's,
-# with boomdrive's links.
+# (boomdrives-version-is-git-cliffs-from-its-conventional-commits).
+# timber's publish names and tags each version by its version rule and
+# renders the version's notes under this file
+# (a-versions-notes-are-rendered-by-the-version-rules-tool). It names no
+# output, so Boomdrive takes no release commit and keeps no changelog
+# file (a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs),
+# and holds no [bump]: timber's [version], in .config/timber.toml, holds
+# the bump that git-cliff makes each version with. The
+# tags made before timber's publish name release commits off main's
+# history, which git-cliff's walk of the history never reaches, so only
+# --unreleased starts the range at them. `devenv shell -- release-preview`
+# shows the notes since the newest tag. sluice's, with boomdrive's links.
 #
 # After git-cliff's groups, the notes hold `### Moving a host`: one line
-# for each footer `Host-move: <the step>` of a commit of the release,
+# for each footer `Host-move: <the step>` of a commit since the tag,
 # whatever the case of its name, in the commits' order, with the commit's
 # link, or a line that says a host takes no step by hand. A commit whose
 # change asks a host to do a step by hand names that step in such a
 # footer, one for each step. The parser of the footer comes after the
 # types the notes keep and before the ones they skip: a kept commit stays
 # in its group, and a chore, a test or another skipped type with the
-# footer is released, bumping the patch version, in the group `Host
-# moves`, which the notes do not print, so no step is lost for its
-# commit's type
+# footer stays among the notes' commits, in the group `Host moves`, which
+# the notes do not print, so no step is lost for its commit's type
 # (a-release-that-changes-a-kept-field-names-the-hosts-move-in-its-notes).
 #
-# Then the notes end with `### Tools`: a table of each tool of the set,
-# its version and its least version, by name, from the release's
-# extra.tools, which `release.sh notes` sets in git-cliff's context from
-# the flake's lib.versions (each-release-names-each-tools-least-version).
+# Then the notes end with `### Tools`: one line that says each tool of
+# the set, its version in the set and its least version are in
+# versions.json, beside install.sh, which each release carries from the
+# flake's lib.versions, since the notes are rendered from the commits
+# alone (each-release-names-each-tools-least-version).
 
 [changelog]
 header = ""
@@ -59,16 +62,10 @@ body = """
 {% endfor %}
 {% if moves == 0 %}\
 A host takes no step by hand to move to this release.
-{% endif %}\
-{% if extra.tools %}
+{% endif %}
 ### Tools
 
-| Tool | Version | Least version |
-| --- | --- | --- |
-{% for tool in extra.tools %}\
-| {{ tool.name }} | {{ tool.version }} | {{ tool.least }} |
-{% endfor %}\
-{% endif %}\
+Each tool of the set, its version in the set and its least version are in `versions.json`, beside `install.sh`.
 """
 footer = ""
 trim = true
@@ -79,15 +76,15 @@ postprocessors = [
 [git]
 conventional_commits = true
 # A commit that is not conventional, a `Revert "..."` git revert wrote or
-# a merge whose subject git wrote, is in no release's notes and bumps no
-# version. root:commits holds every other commit to the convention
-# (check-commits.sh).
+# a merge whose subject git wrote, is in no notes. root:commits holds
+# every other commit to the convention (check-commits.sh).
 filter_unconventional = true
 # A commit that changes only the site, site/, its workflow pages and its
-# address's program, site-address/, is in no release's notes and bumps no
-# version, the runner's releases seeing none of the site's commits; one
-# that changes the site and anything else is read as any commit
-# (boomdrives-version-is-git-cliffs-from-its-conventional-commits).
+# address's program, site-address/, is in no notes; one that changes the
+# site and anything else is read as any commit. The component flake's
+# paths in .config/timber.toml, which timber's publish versions, leave out
+# what this leaves out, so such a commit makes no version either, and
+# root:component (check-component.sh) holds both to the tracked tree.
 exclude_paths = ["site/**", "site-address/**", ".github/workflows/pages.yml"]
 split_commits = false
 protect_breaking_commits = true
@@ -109,8 +106,3 @@ commit_parsers = [
   { message = "^chore", skip = true },
   { message = ".*", skip = true },
 ]
-
-[bump]
-features_always_bump_minor = true
-breaking_always_bump_major = false
-initial_tag = "v0.1.0"

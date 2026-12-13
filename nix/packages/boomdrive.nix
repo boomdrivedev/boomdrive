@@ -7,13 +7,18 @@
 # never lists the tree's root: a task beside the evaluation may make an
 # entry there and take it away, as cargo makes target/ by a folder of its
 # own beside it that it renames. The gate runs its tests, so the build
-# runs none.
+# runs none. It names no version, since no file of the tree carries one
+# (no-file-of-a-tree-carries-a-version), and gives its build
+# BOOMDRIVE_REVISION, the flake's `revision`, which the binary names with
+# its build in place of a version
+# (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
 {
   lib,
   makeRustPlatform,
   rust-bin,
   runCommandLocal,
   platforms,
+  revision,
 }:
 let
   rust = rust-bin.stable.${(builtins.fromTOML (builtins.readFile ../../.prototools)).rust}.minimal;
@@ -28,8 +33,8 @@ let
   ];
 in
 rustPlatform.buildRustPackage {
-  pname = "boomdrive";
-  inherit ((builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package) version;
+  name = "boomdrive";
+  env.BOOMDRIVE_REVISION = revision;
   src = runCommandLocal "boomdrive-source" { passthru = { inherit paths; }; } (
     ''
       mkdir "$out"

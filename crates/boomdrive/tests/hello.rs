@@ -66,7 +66,7 @@ fn each_tools_first_line_and_one_not_there() {
     );
     assert_eq!(
         hello.runner_version,
-        format!("boomdrive {}", env!("CARGO_PKG_VERSION"))
+        format!("boomdrive {}", boomdrive::version::LINE)
     );
     assert_eq!(
         hello.interface_version,

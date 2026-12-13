@@ -10,7 +10,7 @@ use std::process::ExitCode;
 /// The runner on each host: keeps the clones of the repositories its
 /// configuration names, and carries its control plane's work into Flume.
 #[derive(Parser)]
-#[command(name = "boomdrive", version)]
+#[command(name = "boomdrive", version = boomdrive::version::LINE)]
 struct Cli {
     #[command(subcommand)]
     command: Command,

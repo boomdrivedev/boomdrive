@@ -1,0 +1,48 @@
+{
+  "nodes": {
+    "boomdrive": {
+      "locked": {
+        "lastModified": 1797052756,
+        "narHash": "sha256-QkGWG4K40terX2Pl7Owwekx7jXOiuyVzK1A21mhgbdg=",
+        "owner": "boomdrivedev",
+        "repo": "boomdrive",
+        "rev": "ddd49f472d86998b0ffb3f8c708fc99f8f83a9e3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boomdrivedev",
+        "ref": "v0.56.0",
+        "repo": "boomdrive",
+        "type": "github"
+      }
+    },
+    "nixpkgs": {
+      "locked": {
+        "lastModified": 1797052756,
+        "narHash": "sha256-QkGWG4K40terX2Pl7Owwekx7jXOiuyVzK1A21mhgbdg=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "ddd49f472d86998b0ffb3f8c708fc99f8f83a9e3",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "v0.1.0",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "root": {
+      "inputs": {
+        "boomdrive": "boomdrive",
+        "follower": [
+          "boomdrive",
+          "nixpkgs"
+        ],
+        "nixpkgs": "nixpkgs"
+      }
+    }
+  },
+  "root": "root",
+  "version": 7
+}
