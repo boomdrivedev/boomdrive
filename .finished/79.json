@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 79,
+  "branch": "bolt/the-set-is-released-by-timbers-publish",
+  "head": "a2a26960ea41c4db2db0adfd194711a7e655d99b",
+  "from": {
+    "agent": "change/the-sets-version-is-git-cliffs-from-its-conventional-commits",
+    "worktree": "change/the-sets-version-is-git-cliffs-from-its-conventional-commits",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-sets-version-is-git-cliffs-from-its-conventional-commits",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T02:09:47Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ee01959a47baef8a183c2080543cbfbbd6babebb",
+    "on": "b351b5a2bd2fbd29e5e099e31f5afe343d7e7dc9",
+    "submissions": [
+      79
+    ]
+  },
+  "result": "passed",
+  "landed_as": "34551740507af3983b5c5136bdf4a10d9497eb9c",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 31000,
+  "span": "00-2aa9762f739d2163fd2271a5b0802c11-6a0687ecb3524d81-01"
+}

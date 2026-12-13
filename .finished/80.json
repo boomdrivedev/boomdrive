@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 80,
+  "branch": "bolt/the-set-is-released-by-timbers-publish",
+  "head": "4e750deb47d89182066e7e449f64d1f654ea5813",
+  "from": {
+    "agent": "chore/boomdrive-main-reaches-its-newest-release-tag",
+    "worktree": "chore/boomdrive-main-reaches-its-newest-release-tag",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrive-main-reaches-its-newest-release-tag",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T03:04:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "b6b59ecbd5fd3e337c8052603c6320b7a1d1740f",
+    "on": "34551740507af3983b5c5136bdf4a10d9497eb9c",
+    "submissions": [
+      80
+    ]
+  },
+  "result": "passed",
+  "landed_as": "22025923f03e287801452b91e1b9e237dae7040c",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 34000,
+  "span": "00-da4a0a9a23ed8ff668e41bec6838af6f-ee3cfaf1defe3e86-01"
+}

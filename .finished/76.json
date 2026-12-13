@@ -1,0 +1,33 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 76,
+  "branch": "bolt/the-set-is-released-by-timbers-publish",
+  "head": "dd9ae2f4e82a8a354ba877b0bae46ecd77d8227b",
+  "from": {
+    "agent": "change/boomdrive-is-versioned-by-timbers-publish",
+    "worktree": "change/boomdrive-is-versioned-by-timbers-publish",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--boomdrive-is-versioned-by-timbers-publish",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T00:57:42Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "install.sh"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-13T01:14:40Z"
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "span": "00-1a3a3d9235377abe851d0f7b32eb4032-4ac80749b015b87d-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-13T00:57:45Z"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 78,
+  "branch": "bolt/the-set-is-released-by-timbers-publish",
+  "head": "30b99c991677e48828bbab18c53b3c060f2c85e6",
+  "from": {
+    "agent": "fix/the-set-is-released-by-timbers-publish-1",
+    "worktree": "fix/the-set-is-released-by-timbers-publish-1",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--the-set-is-released-by-timbers-publish-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T01:18:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "038285c23830885372675416087952b75d0edb4d",
+    "on": "f54e2c89c92092ad271bcb0bd82086d79719ef86",
+    "submissions": [
+      78
+    ]
+  },
+  "result": "passed",
+  "landed_as": "b351b5a2bd2fbd29e5e099e31f5afe343d7e7dc9",
+  "drive": "local",
+  "under_test_ms": 82000,
+  "span": "00-6e2d8e5dfbb053ff6c3cf5bd32f23744-ba6fc6504540855e-01"
+}
