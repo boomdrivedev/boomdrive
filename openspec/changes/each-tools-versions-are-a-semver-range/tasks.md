@@ -40,7 +40,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 3. The words and the citations
 
-- [ ] 3.1 `cliff.toml`'s `Tools` line says each tool's range is in
+- [x] 3.1 `cliff.toml`'s `Tools` line says each tool's range is in
   `versions.json`. The README's example of `versions.json` gives
   `requires`, and the README, `CLAUDE.md` and the comments of
   `Cargo.toml`, `flake.nix`, `.config/timber.toml`, `nix/moon.yml`,
