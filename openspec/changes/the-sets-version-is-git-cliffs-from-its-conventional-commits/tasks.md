@@ -98,7 +98,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 5. Every branch's gate holds the commits to the convention
 
-- [ ] 5.1 `root:commits` in `moon.yml` is tagged `check-fast` and
+- [x] 5.1 `root:commits` in `moon.yml` is tagged `check-fast` and
   `check-static`, and its comment says that every branch's gate runs it,
   as design decision 6 says. `check-commits.sh`'s opening comment says the
   same. `the_static_checks_are_each_projects_format_lint_and_type_check`

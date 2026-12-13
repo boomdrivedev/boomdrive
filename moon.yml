@@ -77,11 +77,14 @@ tasks:
   # version and git-cliff renders its notes from them
   # (boomdrives-version-is-git-cliffs-from-its-conventional-commits).
   # timber's publish tags a commit of main, and the older tags name
-  # release commits off it. It reads the history, outside any input, so
-  # it never replays.
+  # release commits off it. Every branch's gate runs it, for each
+  # candidate, since it is tagged check-static: it reads only the commits'
+  # messages, a lint and no test or build. It reads the history, outside
+  # any input, so it never replays, and moon reads it as affected by every
+  # file of the tree.
   commits:
     command: 'sh check-commits.sh'
-    tags: [check-fast]
+    tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true, cache: false}
   # The component flake's paths in .config/timber.toml and cliff.toml's
   # exclude_paths hold every file git tracks between them, and no file in
