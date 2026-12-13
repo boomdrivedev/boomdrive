@@ -124,6 +124,14 @@ commit.
   that GitHub marks latest, or the tag that `--version` names, and that
   `releases/download/v<version>/install.sh` adds the latest unless given
   `--version`. True when `sluice exec main -- moon run root:format` passes.
+- [x] 5.3 The merge of `bolt/the-set-is-released-by-timbers-publish` at
+  `c5b9c1ab`, which names crew's flake at crew's stable
+  (`the-persons-machines-take-beta-and-other-peoples-take-stable`), keeps
+  both changes in `install.sh`: its last line names the set by `$tag`, as
+  5.1 has it, and crew's flake at crew's stable, the tag of GitHub's latest
+  release of crew, as the base has it, and its opening comment says both.
+  True when `sluice exec main -- moon run root:install` passes, its case
+  of no attach command naming crew's stable and the stub's `v0.56.0`.
 
 ## 6. Boomdrive makes no version, tag or release of its own
 
