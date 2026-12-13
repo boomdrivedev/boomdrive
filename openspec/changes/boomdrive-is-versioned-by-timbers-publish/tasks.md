@@ -194,7 +194,7 @@ commit.
   `set-version.sh`, names those files. True when
   `git grep -n -F -e set-version.sh -e release.sh -e release.yml -e main-names-version-0-0-0 -e a-release-tags-a-release-commit-off-main -e a-build-takes-its-version-from-its-tree -- ':!openspec' ':!check-releases.sh'`
   finds nothing and `sluice exec main -- moon run root:format` passes.
-- [ ] 7.2 `openspec/specs/releases/spec.md`'s Purpose is the one design
+- [x] 7.2 `openspec/specs/releases/spec.md`'s Purpose is the one design
   decision 8 gives, the change's one edit outside its deltas. True when
   `sluice exec main -- moon run root:changes` passes.
 

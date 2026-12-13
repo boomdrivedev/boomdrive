@@ -1,7 +1,7 @@
 # releases Specification
 
 ## Purpose
-Boomdrive's versions, tags and release notes, made by git-cliff from the Conventional Commits since the newest release tag. It covers how the next version is found, what its notes hold, the workflow `release` that tags a release commit, cut from the commit of `main` that was pushed, which writes the version into the tree, and publishes its notes, building nothing, and the gate's checks that `main`'s tree names `0.0.0` and that every commit since the newest release is conventional (core.48; record 0024).
+Boomdrive's notes and the tree's checks of its version. timber's publish names and tags each version of the set from the Conventional Commits since the newest tag, and the tree names none. It covers the notes that git-cliff makes under `cliff.toml`, `release-preview`, the check that every commit since the newest tag is conventional, and the check that no file of the tree names a version and no workflow makes a release (core.48; record 0024).
 
 ## Requirements
 
