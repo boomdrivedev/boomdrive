@@ -1,7 +1,7 @@
 # booted-system Specification
 
 ## Purpose
-The flake's boot of a NixOS system with the module on `aarch64-linux`, emulated on GitHub's arm runner, in which the service's user lingers, the runner's user unit starts and each tool of the set answers, run by the workflow `cache` as the check a box's pin reads (record 0020 as amended on 2026-11-14).
+The flake's boot of a NixOS system with the module on `aarch64-linux`, emulated on GitHub's arm runner, in which the service's user lingers, the runner's user unit starts and each tool of the set answers, run by the workflow `cache`, whose check no machine's deployer reads (record 0020 as amended on 2026-11-14; `the-persons-machines-take-beta-and-other-peoples-take-stable`).
 
 ## Requirements
 
