@@ -93,7 +93,39 @@ let
       t.expect (
         installation.name == "flake.github" || !(installation.table.target or { } ? github_release)
       ) "installations.${installation.name} gives a second target github_release"
-    ) (installations policy);
+    ) (installations policy)
+    # Every agent on a host signs with the host's key
+    # (`every-agent-on-a-host-runs-as-its-persons-user`), so a signer that
+    # may claim a promotion is main's workflow or a member's passkey alone.
+    ++ lib.concatLists (
+      lib.mapAttrsToList (
+        name: signer:
+        t.expect (
+          !(builtins.elem "promotion" (signer.kinds or [ ])) || signer ? workflow || signer ? passkey
+        ) "signers.${name} may claim a promotion, and is named by neither workflow nor passkey"
+      ) (policy.signers or { })
+    )
+    # The flake's stable stays timber's given: bound to beta, and moved by
+    # a promotion alone.
+    ++
+      lib.concatMap
+        (
+          { path, table }:
+          t.expect (!(table ? on_each_publish)) "${path} moves on each publish"
+          ++ t.expect (
+            (table.bound_to or "beta") == "beta"
+          ) "${path} is bound to ${toString table.bound_to}, not beta"
+        )
+        (
+          lib.optional (policy.channels.stable or null != null) {
+            path = "channels.stable";
+            table = policy.channels.stable;
+          }
+          ++ lib.optional (policy.channels.flake.stable or null != null) {
+            path = "channels.flake.stable";
+            table = policy.channels.flake.stable;
+          }
+        );
 
   # A copy of the tree's policy with `changed` laid over it.
   copy = changed: lib.recursiveUpdate policy changed;
@@ -135,4 +167,46 @@ in
     t.expect (
       naming "stable" (naming "github" found) != [ ]
     ) "no finding names installations.flake.github and stable where it follows beta";
+
+  "No host key moves the flake's stable" =
+    let
+      found = builtins.filter (line: lib.hasPrefix "signers." line || lib.hasPrefix "channels." line) (
+        findings policy
+      );
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "A host key that may promote is named" =
+    let
+      found = findings (copy {
+        signers.host-a = {
+          ssh = "ssh-ed25519 AAAA host-a";
+          kinds = [ "promotion" ];
+        };
+      });
+    in
+    t.expect (
+      naming "signers.host-a" found != [ ]
+    ) "no finding names signers.host-a, a host's key that may claim a promotion";
+
+  "A stable that moves on each publish is named" =
+    let
+      found = findings (copy {
+        channels.flake.stable.on_each_publish = true;
+      });
+    in
+    t.expect (
+      naming "channels.flake.stable" found != [ ]
+    ) "no finding names channels.flake.stable where it moves on each publish";
+
+  "A member's passkey may promote" =
+    let
+      found = findings (copy {
+        signers.alice = {
+          passkey = "mbr_7Q2@acme";
+          kinds = [ "promotion" ];
+        };
+      });
+    in
+    t.expect (naming "alice" found == [ ]) (lib.concatStringsSep "; " (naming "alice" found));
 }
