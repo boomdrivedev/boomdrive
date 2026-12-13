@@ -13,6 +13,11 @@ devenv.local.nix
 # cargo's build directory
 /target
 
+# What the release's output tasks, root:release-install and
+# nix:release-versions, write for timber's publish
+# (each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs)
+/dist
+
 # Claude Code's project files, which devenv writes from devenv.nix at each
 # entry to the shell (boomdrives-devenv-declares-its-mcp-servers), and the
 # settings Claude Code writes for a person's own use of a checkout, which

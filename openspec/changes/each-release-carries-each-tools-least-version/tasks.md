@@ -33,7 +33,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 2. The output tasks
 
-- [ ] 2.1 `.gitignore` gains `/dist`, with a comment that says the output
+- [x] 2.1 `.gitignore` gains `/dist`, with a comment that says the output
   tasks write there, and `root:format`'s inputs in `moon.yml` gain
   `!/dist/**/*` (design decision 4). True when
   `sluice exec main -- moon run root:format` passes.

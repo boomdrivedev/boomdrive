@@ -12,11 +12,11 @@ tasks:
   # each entry of .gitignore is negated here where git matches it, at any
   # depth where the entry has no slash but a last one, and an entry added
   # there is added here, so moon hashes only what git tracks and none of
-  # cargo's target/, the site's and the site's address's node_modules/,
-  # devenv's .devenv/, Claude Code's files or moon's own cache. moon 2.6.1
-  # has no setting for that: it walks the file system for the root
-  # project's globs whatever hasher.walkStrategy says, and hashes each file
-  # it finds.
+  # cargo's target/, the output tasks' dist/, the site's and the site's
+  # address's node_modules/, devenv's .devenv/, Claude Code's files or
+  # moon's own cache. moon 2.6.1 has no setting for that: it walks the file
+  # system for the root project's globs whatever hasher.walkStrategy says,
+  # and hashes each file it finds.
   format:
     command: 'treefmt --ci'
     inputs:
@@ -30,6 +30,7 @@ tasks:
       - '!/result/**/*'
       - '!/**/.DS_Store'
       - '!/target/**/*'
+      - '!/dist/**/*'
       - '!/.mcp.json'
       - '!/.claude/settings.json'
       - '!/.claude/settings.local.json'
