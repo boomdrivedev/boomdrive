@@ -33,4 +33,5 @@ pub mod setup;
 pub mod sluice;
 pub mod status;
 pub mod terminal;
+pub mod version;
 pub mod view;

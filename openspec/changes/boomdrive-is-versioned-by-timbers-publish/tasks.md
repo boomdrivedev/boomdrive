@@ -10,7 +10,7 @@ commit.
 
 ## 1. The runner names its revision and its build
 
-- [ ] 1.1 `crates/boomdrive/build.rs` and `crates/boomdrive/build/revision.rs`
+- [x] 1.1 `crates/boomdrive/build.rs` and `crates/boomdrive/build/revision.rs`
   are boomdrivedev/flume's `crates/flume/build.rs` and
   `crates/flume/build/revision.rs` at `b3eee8ab`, named for boomdrive:
   `BOOMDRIVE_REVISION` given to the build, else the checkout's HEAD, else
