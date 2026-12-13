@@ -281,55 +281,47 @@ in
       t.expect (named crate) "a Cargo.lock that moves weir fails naming neither ${crate} nor both revisions"
     ) (builtins.attrNames runnerCrates);
 
-  # Flume's flake builds Flume's tagged tree, which carries its version
-  # (a-build-takes-its-version-from-its-tree): the set's Flume is that
-  # package, unchanged.
+  # Flume's flake builds Flume's tagged tree: the set's Flume is that
+  # package, unchanged. Its version is its pin's tag, which versions.nix's
+  # case "A tool's package names no version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set).
   "Flume through its own flake" = each (
     system: packages:
     let
       inherit (packages) flume;
       own = inputs.flume.packages.${system}.flume;
-      version = t.lockedVersion "flume";
     in
     t.expect (
       flume.drvPath == own.drvPath
     ) "packages.${system}.flume is not Flume's flake's packages.${system}.flume"
-    ++ t.expect (
-      flume.version == version
-    ) "packages.${system}.flume says ${flume.version}, not its tag's ${version}"
   );
 
-  # sluice's flake builds sluice's tagged tree, which carries its version
-  # (a-build-takes-its-version-from-its-tree): the set's sluice is that
-  # package, unchanged.
+  # sluice's flake builds sluice's tagged tree: the set's sluice is that
+  # package, unchanged. Its version is its pin's tag, which versions.nix's
+  # case "A tool's package names no version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set).
   "sluice through its own flake" = each (
     system: packages:
     let
       inherit (packages) sluice;
       own = inputs.sluice.packages.${system}.default;
-      version = t.lockedVersion "sluice";
     in
     t.expect (
       sluice.drvPath == own.drvPath
     ) "packages.${system}.sluice is not sluice's flake's packages.${system}.default"
-    ++ t.expect (
-      sluice.version == version
-    ) "packages.${system}.sluice says ${sluice.version}, not its tag's ${version}"
   );
 
+  # herdr's own flake's package, unchanged, its version its pin's tag, as
+  # versions.nix's cases hold.
   "herdr through its own flake" = each (
     system: packages:
     let
       inherit (packages) herdr;
       own = inputs.herdr.packages.${system}.herdr;
-      version = t.lockedVersion "herdr";
     in
     t.expect (
       herdr.drvPath == own.drvPath
     ) "packages.${system}.herdr is not herdr's flake's packages.${system}.herdr"
-    ++ t.expect (
-      herdr.version == version
-    ) "packages.${system}.herdr says ${herdr.version}, not its tag's ${version}"
   );
 
   # worktrunk's flake gives its build its commit's short revision as its
@@ -360,39 +352,38 @@ in
     ) "${name}'s build is given VERGEN_GIT_DESCRIBE ${given}, not its tag v${version}"
   );
 
-  # timber's flake builds timber's tagged tree, which carries its version
-  # (a-build-takes-its-version-from-its-tree): the set's timber is its
-  # flake's `default`, unchanged.
+  # timber's flake builds timber's tagged tree: the set's timber is its
+  # flake's `default`, unchanged. Its version is its pin's tag, which
+  # versions.nix's case "A tool's package names no version but its pin's"
+  # holds (the-set-gives-flume-its-versions-in-host-set).
   "timber through its own flake" = each (
     system: packages:
     let
       inherit (packages) timber;
       own = inputs.timber.packages.${system}.default;
-      version = t.lockedVersion "timber";
       name = "packages.${system}.timber";
       program = timber.meta.mainProgram or "none";
     in
     t.expect (
       timber.drvPath == own.drvPath
     ) "${name} is not timber's flake's packages.${system}.default"
-    ++ t.expect (timber.version == version) "${name} says ${timber.version}, not its tag's ${version}"
     ++ t.expect (program == "timber") "${name}'s program is ${program}, not timber"
   );
 
-  # boom's flake builds boom's tagged tree, which carries its version
-  # (a-build-takes-its-version-from-its-tree): the set's boom is its
-  # flake's own, unchanged (the-flakes-set-is-each-tool-at-a-release-tag).
+  # boom's flake builds boom's tagged tree: the set's boom is its flake's
+  # own, unchanged (the-flakes-set-is-each-tool-at-a-release-tag). Its
+  # version is its pin's tag, which versions.nix's case "A tool's package
+  # names no version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set).
   "boom through its own flake" = each (
     system: packages:
     let
       inherit (packages) boom;
       own = inputs.boom.packages.${system}.boom;
-      version = t.lockedVersion "boom";
       name = "packages.${system}.boom";
       program = boom.meta.mainProgram or "none";
     in
     t.expect (boom.drvPath == own.drvPath) "${name} is not boom's flake's packages.${system}.boom"
-    ++ t.expect (boom.version == version) "${name} says ${boom.version}, not its tag's ${version}"
     ++ t.expect (program == "boom") "${name}'s program is ${program}, not boom"
   );
 

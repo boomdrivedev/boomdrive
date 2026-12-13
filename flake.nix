@@ -226,11 +226,13 @@
               platforms = systems;
               revision = inputs.self.rev or inputs.self.dirtyRev or "unknown";
             };
-            # Flume's own flake's package, unchanged: its tagged tree carries
-            # its version (a-build-takes-its-version-from-its-tree).
+            # Flume's own flake's package, unchanged. The set takes Flume's
+            # version from the tag its pin names, never from the package
+            # (the-set-gives-flume-its-versions-in-host-set).
             flume = inputs.flume.packages.${system}.flume;
-            # timber's own flake's package, unchanged: its tagged tree
-            # carries its version (a-build-takes-its-version-from-its-tree).
+            # timber's own flake's package, unchanged. The set takes timber's
+            # version from the tag its pin names, never from the package
+            # (the-set-gives-flume-its-versions-in-host-set).
             timber = inputs.timber.packages.${system}.default;
             # boom's own flake's packages, unchanged: its tagged tree
             # carries its version, and its plugin is of the same tree at
@@ -253,8 +255,9 @@
               src = inputs.headwater;
               crates = import ./nix/packages/headwater-git-crates.nix;
             };
-            # sluice's own flake's package, unchanged: its tagged tree
-            # carries its version (a-build-takes-its-version-from-its-tree).
+            # sluice's own flake's package, unchanged. The set takes sluice's
+            # version from the tag its pin names, never from the package
+            # (the-set-gives-flume-its-versions-in-host-set).
             sluice = inputs.sluice.packages.${system}.default;
             inherit (inputs.herdr.packages.${system}) herdr;
             # Rex's own flake's package, unchanged: Rex's release binary at
@@ -362,10 +365,13 @@
       inherit packages nixosModules;
 
       # Each tool's version in the set and the least version the set runs
-      # with, for each system: `version` the system's package's, or null
-      # where the set holds no package of that name, and `least` the one
-      # nix/least-versions.nix names, from nix/versions.nix, which the
-      # modules read too. A release's notes name them
+      # with, for each system: `version` the tag the set's lock pins the
+      # tool at, without its `v`, as lib.pinnedTag reads it, else the
+      # system's package's, or null where the set holds no package of that
+      # name, and `least` the one nix/least-versions.nix names, from
+      # nix/versions.nix, which the modules read too
+      # (the-set-gives-flume-its-versions-in-host-set). Each release's
+      # versions.json names them
       # (each-release-names-each-tools-least-version).
       lib.versions = lib.genAttrs systems (
         system: import ./nix/versions.nix { inherit lib packages system; }

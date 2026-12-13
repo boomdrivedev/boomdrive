@@ -64,7 +64,7 @@ commit.
   and a lock written with `builtins.toFile` is never there to read, the
   failure read with `builtins.tryEval`. True when
   `sluice exec main -- moon run nix:test` passes.
-- [ ] 3.2 `nix/versions.nix` gives each tool that is an input of the set's
+- [x] 3.2 `nix/versions.nix` gives each tool that is an input of the set's
   `flake.lock` the version of the tag that `pinnedTag` reads, without the
   `v`, and the package's version where it reads none or the tool is no
   input. Its opening comment and `flake.nix`'s on `lib.versions` say so,
