@@ -22,7 +22,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 2. The key is requires
 
-- [ ] 2.1 `nix/minimum-versions.nix` moves to `nix/tool-requirements.nix`,
+- [x] 2.1 `nix/minimum-versions.nix` moves to `nix/tool-requirements.nix`,
   each tool's range `>=<its minimum version>, <<the next breaking
   release after the set's version>>`, as design Decision 2 gives it.
   `nix/versions.nix` gives each tool `requires` from it, and
