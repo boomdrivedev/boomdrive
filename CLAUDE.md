@@ -170,9 +170,14 @@ and then timber's follow of that version
 are every path of the tree but the site's, `site/`, `site-address/` and
 `.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
 leaves out, so a landing that changes only the site makes no version and
-is in no notes; `root:component` holds both to the tracked tree. Its
-`[version]` holds the bump, a breaking change bumping the minor version
-while the major is 0, and a version counts only with a provenance that
+is in no notes; `root:component` holds both to the tracked tree. It has
+the two outputs `install.sh` and `versions.json`, each a file that its
+moon task makes, `root:release-install` and `nix:release-versions`,
+which timber's publish runs through the moon that `.prototools` pins,
+and the GitHub release that follows `stable` attaches both
+(`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
+Its `[version]` holds the bump, a breaking change bumping the minor
+version while the major is 0, and a version counts only with a provenance that
 `main`, the job `publish`'s workflow identity, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
 reaches the family's cache through the workflow `cache`, which
