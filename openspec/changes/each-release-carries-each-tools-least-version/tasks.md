@@ -101,7 +101,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 5. The words
 
-- [ ] 5.1 The README's paragraph on a release's notes says that each
+- [x] 5.1 The README's paragraph on a release's notes says that each
   release attaches `versions.json` beside `install.sh`, that it lists
   each tool of the set with its `version` and its `least`, with the
   example of design decision 3, and that the flake's `lib.versionsJson`
