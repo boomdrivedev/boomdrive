@@ -37,7 +37,7 @@ commit.
 
 ## 2. The flake's packages name no version
 
-- [ ] 2.1 `nix/packages/boomdrive.nix` takes `name = "boomdrive"`, reads
+- [x] 2.1 `nix/packages/boomdrive.nix` takes `name = "boomdrive"`, reads
   nothing of `Cargo.toml`'s version, and gives `env.BOOMDRIVE_REVISION` from
   an argument `revision`, which `flake.nix` gives as `self.rev or
   self.dirtyRev or "unknown"`. `nix/packages/launcher.nix` names the

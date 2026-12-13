@@ -14,7 +14,6 @@ let
   tags = import ./tags.nix { inherit lib; };
   runnerCrates = import ../packages/git-crates.nix;
   runnerLock = builtins.fromTOML (builtins.readFile ../../Cargo.lock);
-  runnerManifest = builtins.fromTOML (builtins.readFile ../../Cargo.toml);
 
   # A check's failures over each system's packages of a set of outputs.
   eachOf = given: check: lib.concatMap (system: check system given.packages.${system}) systems;
@@ -230,18 +229,24 @@ in
     ) held
   );
 
-  # The runner's version is its tree's, Cargo.toml's under
-  # [workspace.package]: 0.0.0 at a commit of main
-  # (main-names-version-0-0-0), and the release's at its tag, whose
-  # release commit writes it (a-release-tags-a-release-commit-off-main).
-  "The runner at its tree's version" = each (
+  # The runner names no version, since no file of the tree carries one
+  # (no-file-of-a-tree-carries-a-version), and its build is given the
+  # flake's revision, else its dirty revision, else `unknown`, which the
+  # binary names with its build
+  # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+  "The runner names no version and is given its revision" = each (
     system: packages:
     let
-      inherit (runnerManifest.workspace.package) version;
+      name = "packages.${system}.boomdrive";
+      runner = packages.boomdrive;
+      revision = self.rev or self.dirtyRev or "unknown";
+      given = runner.drvAttrs.BOOMDRIVE_REVISION or null;
     in
-    t.expect (
-      packages.boomdrive.version == version
-    ) "packages.${system}.boomdrive says ${packages.boomdrive.version}, not Cargo.toml's ${version}"
+    t.expect (runner.name == "boomdrive") "${name} is named ${runner.name}, not boomdrive"
+    ++ t.expect (!(runner ? version)) "${name} gives the version ${runner.version or ""}"
+    ++ t.expect (
+      given == revision
+    ) "${name}'s build is given BOOMDRIVE_REVISION ${builtins.toJSON given}, not the flake's ${revision}"
   );
 
   "The runner's git crates" = gitCrates "nix/packages/git-crates.nix" runnerLock runnerCrates;
@@ -569,7 +574,8 @@ in
 
   # The set's herdr plugins in one package: linkFarm's entries, each its
   # path under the package and what it links, are the two plugins and
-  # nothing else, so no bin is there to clash in a profile.
+  # nothing else, so no bin is there to clash in a profile, and it names
+  # no version (no-file-of-a-tree-carries-a-version).
   "The set's herdr plugins in one package" = each (
     system: packages:
     let
@@ -594,9 +600,9 @@ in
       path:
       t.expect (path != "bin" && !lib.hasPrefix "bin/" path) "${name} holds ${path}, a bin of its own"
     ) (builtins.attrNames entries)
-    ++
-      t.expect (packages.herdr-plugins.version == runnerManifest.workspace.package.version)
-        "${name} says ${packages.herdr-plugins.version}, not Cargo.toml's ${runnerManifest.workspace.package.version}"
+    ++ t.expect (
+      !(packages.herdr-plugins ? version)
+    ) "${name} gives the version ${packages.herdr-plugins.version or ""}"
   );
 
   "A tag moved without the lock" =

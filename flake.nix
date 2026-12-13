@@ -219,7 +219,13 @@
             # The runner, built from this tree, for crew's flake to take;
             # no module of the set installs it
             # (boomdrives-flake-builds-the-runner-for-crews-flake).
-            boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix { platforms = systems; };
+            # It names no version, and its build is given the flake's
+            # revision, else its dirty revision, else `unknown`
+            # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+            boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix {
+              platforms = systems;
+              revision = inputs.self.rev or inputs.self.dirtyRev or "unknown";
+            };
             # Flume's own flake's package, unchanged: its tagged tree carries
             # its version (a-build-takes-its-version-from-its-tree).
             flume = inputs.flume.packages.${system}.flume;
