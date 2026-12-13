@@ -17,7 +17,7 @@
 # (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
 # nix/tests/channels.nix, a case of nix:test, holds what this file says of
 # the flake's channels and installations, and nix/tests/publish.nix what
-# it says of the component, its bump and its signer.
+# it says of the component, its outputs, its bump and its signer.
 
 # The flake, the one component, its name the one the installation below
 # and `the-flakes-github-release-follows-its-stable` give. Its paths are
@@ -27,11 +27,16 @@
 # (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`): the
 # same paths that cliff.toml's exclude_paths leaves out, which
 # root:component holds to the tracked tree. timber matches each pattern
-# with `*` matching `/` too, so each opens with a top-level name. It
-# packs no output yet, and its prefix carries on the tags from v0.1.0.
+# with `*` matching `/` too, so each opens with a top-level name. Its
+# prefix carries on the tags from v0.1.0. Each version packs two outputs,
+# each a file of its own bytes by timber's `file` projection, under the
+# name a reader asks GitHub's latest release for: install.sh, the tree's
+# install, and versions.json, each tool of the set with its version and
+# its least version (`each-release-names-each-tools-least-version`;
+# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 [[component]]
 name = "flake"
-outputs = []
+outputs = ["install.sh", "versions.json"]
 paths = [
   ".claude/**",
   ".config/**",
@@ -69,6 +74,19 @@ paths = [
   "treefmt.nix",
 ]
 prefix = "v"
+projections = { "install.sh" = "file", "versions.json" = "file" }
+
+# The moon task that makes each output, which timber's publish runs once
+# in a checkout of the landed revision, packing the one file it declares:
+# root:release-install copies the tree's install.sh, and
+# nix:release-versions writes the flake's lib.versionsJson, each under the
+# ignored dist/ (`each-release-names-each-tools-least-version`;
+# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
+[build.outputs."install.sh"]
+task = "root:release-install"
+
+[build.outputs."versions.json"]
+task = "nix:release-versions"
 
 # The flake's bump, which cliff.toml's [bump] gave every version from
 # v0.1.0: a feature bumps the minor version, and while the major version
@@ -92,13 +110,16 @@ kinds = ["provenance", "promotion"]
 require = [{ kind = "provenance", signers = ["main"] }]
 
 # The flake's GitHub release follows the flake's stable, so GitHub's latest
-# release, which serves install.sh to another person's Mac, is a version
-# stable held (`the-flakes-github-release-follows-its-stable`). The job
-# that applies it is the one timber's setup writes for GitHub Actions.
+# release, which serves install.sh to another person's Mac and
+# versions.json beside it, is a version stable held
+# (`the-flakes-github-release-follows-its-stable`;
+# `each-release-names-each-tools-least-version`). It attaches both outputs
+# of the version. The job that applies it is the one timber's setup writes
+# for GitHub Actions.
 [installations.flake.github]
 channel = "stable"
 runs = { ci = "github-actions" }
 
 [installations.flake.github.target.github_release]
 credential = "boomdrive-releases"
-assets = ["install.sh"]
+assets = ["install.sh", "versions.json"]

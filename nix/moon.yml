@@ -50,7 +50,7 @@ tasks:
   # file, so it has no test-files.
   test:
     script: 'sh nix/check.sh test'
-    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*', '/.github/workflows/**/*', '/.config/timber.toml']
+    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/.gitignore']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # The release's versions.json, which timber's publish packs as the

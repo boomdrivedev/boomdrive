@@ -61,7 +61,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 3. The policy declares the outputs and the release attaches them
 
-- [ ] 3.1 `.config/timber.toml` gives the component `flake` the outputs
+- [x] 3.1 `.config/timber.toml` gives the component `flake` the outputs
   `install.sh` and `versions.json`, the `projections` of design decision
   1, and the tables `[build.outputs."install.sh"]` and
   `[build.outputs."versions.json"]` with their tasks, and gives the

@@ -1,9 +1,11 @@
 # The cases on how timber's publish versions the flake
 # (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
 # First, the flake's timber policy, .config/timber.toml, read as TOML,
-# holds what the spec releases says of the component `flake`, its bump and
-# the signer whose provenance a version counts on
-# (`timber-signs-in-a-ci-job-by-its-workflow-identity`). One function,
+# holds what the spec releases says of the component `flake`, its outputs,
+# its bump and the signer whose provenance a version counts on
+# (`timber-signs-in-a-ci-job-by-its-workflow-identity`;
+# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
+# One function,
 # `findings`, gives a line for each break of those requirements, each
 # naming its table or key, as channels.nix's does; the cases run it on the
 # tree's policy and on copies that each case changes. timber reads the
@@ -16,7 +18,9 @@
 # (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
 # `cache` calls the workflow `cache` with each release's tag
 # (`the-set-reaches-a-host-from-the-familys-cache`). GitHub runs it; the
-# gate holds what it says.
+# gate holds what it says. Last, moon.yml, nix/moon.yml and .gitignore,
+# read line by line as they are laid out: the moon task that makes each
+# output, and dist/, where both write, which git ignores.
 t:
 let
   inherit (t) lib;
@@ -45,15 +49,29 @@ let
     }
   ];
 
+  # The flake's outputs, each a file of its own bytes, and the moon task
+  # that makes each.
+  outputs = [
+    "install.sh"
+    "versions.json"
+  ];
+  tasks = {
+    "install.sh" = "root:release-install";
+    "versions.json" = "nix:release-versions";
+  };
+
   # A line for each break of the releases requirements `The flake is one
-  # component of timber's policy`, `timber's policy keeps the flake's bump`
-  # and `A version of the flake counts on main's provenance` in `policy`.
+  # component of timber's policy`, `Each output of the flake is a file that
+  # its moon task makes`, `timber's policy keeps the flake's bump` and `A
+  # version of the flake counts on main's provenance` in `policy`.
   findings =
     policy:
     let
       components = policy.component or [ ];
       flakes = builtins.filter (component: (component.name or null) == "flake") components;
       flake = if flakes == [ ] then null else builtins.head flakes;
+      projections = if flake == null then { } else flake.projections or { };
+      built = policy.build.outputs or { };
       version = policy.version or { };
       signer = policy.signers.main or null;
       json = builtins.toJSON;
@@ -73,13 +91,39 @@ let
       ) "[[component]] ${name} is a second component beside flake"
     ) components
     ++ lib.optionals (flake != null) (
-      t.expect (
-        (flake.outputs or null) == [ ]
-      ) "[[component]] flake gives outputs ${json (flake.outputs or null)}, not none"
+      t.expect ((flake.outputs or null) == outputs)
+        "[[component]] flake gives outputs ${json (flake.outputs or null)}, not install.sh and versions.json"
       ++ t.expect (
         (flake.prefix or null) == "v"
       ) "[[component]] flake gives the prefix ${json (flake.prefix or null)}, not v"
     )
+    # Each output, a file that its moon task makes.
+    ++ lib.concatMap (
+      output:
+      t.expect ((projections.${output} or null) == "file")
+        "[[component]] flake packs ${output} by the projection ${
+          json (projections.${output} or null)
+        }, not file"
+      ++ (
+        if built ? ${output} then
+          t.expect ((built.${output}.task or null) == tasks.${output})
+            "build.outputs.\"${output}\" names the task ${
+              json (built.${output}.task or null)
+            }, not ${tasks.${output}}"
+        else
+          [
+            "build.outputs.\"${output}\" is not declared: no task makes ${output}, which ${tasks.${output}} makes"
+          ]
+      )
+    ) outputs
+    ++ lib.concatMap (
+      name:
+      t.expect (builtins.elem name outputs) "[[component]] flake packs by a projection ${name}, which is no output of it"
+    ) (builtins.attrNames projections)
+    ++ lib.concatMap (
+      name:
+      t.expect (builtins.elem name outputs) "build.outputs.\"${name}\" names a task for ${name}, which is no output of the flake"
+    ) (builtins.attrNames built)
     # Its bump, the one cliff.toml's [bump] gave.
     ++
       t.expect ((version.features_always_bump_minor or null) == true)
@@ -129,6 +173,17 @@ let
 
   # A copy of the tree's policy with `changed` laid over it.
   copy = changed: lib.recursiveUpdate policy changed;
+  # A copy of the tree's policy with `changed` laid over its component
+  # flake.
+  copyFlake =
+    changed:
+    policy
+    // {
+      component = map (
+        component:
+        if (component.name or null) == "flake" then lib.recursiveUpdate component changed else component
+      ) policy.component;
+    };
   # The lines of `found` that name `word`.
   naming = word: found: builtins.filter (names word) found;
   # The lines of `found` that open with one of `tables`.
@@ -229,6 +284,37 @@ let
   before =
     a: b: what:
     t.expect (a != null && b != null && a < b) what;
+
+  # A moon.yml, a line each, and the lines of its task `name`, after its
+  # own line, up to the next line of the tasks' indent or less, a task's
+  # or a comment's.
+  moonOf = file: lib.splitString "\n" (builtins.readFile file);
+  taskOf =
+    from: name:
+    let
+      start = lib.lists.findFirstIndex (l: l == "  ${name}:") null from;
+      after = lib.drop (start + 1) from;
+      end = lib.lists.findFirstIndex (
+        l: builtins.match " {0,2}[^ ].*" l != null
+      ) (builtins.length after) after;
+    in
+    if start == null then [ ] else lib.take end after;
+  rootMoon = moonOf ../../moon.yml;
+  releaseInstall = taskOf rootMoon "release-install";
+  releaseVersions = taskOf (moonOf ../moon.yml) "release-versions";
+  format = taskOf rootMoon "format";
+  ignored = lib.splitString "\n" (builtins.readFile ../../.gitignore);
+
+  # An output task's breaks: it is declared, carries no layer's tag, and
+  # runs from the workspace root by moon's system toolchain alone.
+  outputTask =
+    name: task:
+    if task == [ ] then
+      [ "moon declares no task ${name}" ]
+    else
+      t.expect (!(has " *tags:.*" task)) "the task ${name} carries a layer's tag"
+      ++ t.expect (holds "toolchains: ['system']" task) "the task ${name} does not run by moon's system toolchain alone"
+      ++ t.expect (holds "options: {runFromWorkspaceRoot: true}" task) "the task ${name} does not run from the workspace root";
 in
 {
   "The component" =
@@ -236,6 +322,70 @@ in
       found = of [ "[[component]]" ] (findings policy);
     in
     t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "A component with no versions.json" =
+    let
+      found = findings (copyFlake {
+        outputs = [ "install.sh" ];
+      });
+    in
+    t.expect (
+      naming "versions.json" (naming "outputs" found) != [ ]
+    ) "no finding names outputs and versions.json where the flake's outputs are install.sh alone";
+
+  "The outputs' projections and tasks" =
+    let
+      found = of [
+        "[[component]] flake packs"
+        "build."
+      ] (findings policy);
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "An output with no task" =
+    let
+      found = findings (
+        policy
+        // {
+          build = policy.build // {
+            outputs = removeAttrs policy.build.outputs [ "versions.json" ];
+          };
+        }
+      );
+    in
+    t.expect (
+      naming "nix:release-versions" (naming "versions.json" found) != [ ]
+    ) "no finding names versions.json and nix:release-versions where no task makes versions.json";
+
+  "An output of another projection" =
+    let
+      found = findings (copyFlake {
+        projections."install.sh" = "npm";
+      });
+    in
+    t.expect (
+      naming "npm" (naming "install.sh" found) != [ ]
+    ) "no finding names install.sh and npm where install.sh is packed by npm";
+
+  # root:release-install copies the tree's install.sh, unchanged, to
+  # dist/install.sh, reading install.sh alone.
+  "The release's install.sh is the tree's" =
+    outputTask "release-install" releaseInstall
+    ++ t.expect (holds "script: 'mkdir -p dist && cp install.sh dist/install.sh'" releaseInstall) "the task release-install does not copy install.sh to dist/install.sh"
+    ++ t.expect (holds "inputs: ['/install.sh']" releaseInstall) "the task release-install does not read install.sh alone"
+    ++ t.expect (holds "outputs: ['/dist/install.sh']" releaseInstall) "the task release-install does not declare dist/install.sh as its one output";
+
+  # nix:release-versions writes the flake's lib.versionsJson, unchanged, to
+  # dist/versions.json, reading the flake's files.
+  "The release's versions.json is the flake's" =
+    outputTask "release-versions" releaseVersions
+    ++ t.expect (has " *script: 'mkdir -p dist && .*nix eval --raw \\.#lib\\.versionsJson > dist/versions\\.json'" releaseVersions) "the task release-versions does not write the flake's lib.versionsJson to dist/versions.json"
+    ++ t.expect (holds "inputs: ['/flake.nix', '/flake.lock', '/nix/**/*']" releaseVersions) "the task release-versions does not read the flake's files"
+    ++ t.expect (holds "outputs: ['/dist/versions.json']" releaseVersions) "the task release-versions does not declare dist/versions.json as its one output";
+
+  "git ignores what the output tasks write" =
+    t.expect (builtins.elem "/dist" ignored) ".gitignore does not hold the line /dist"
+    ++ t.expect (holds "- '!/dist/**/*'" format) "the task format does not give !/dist/**/* among its inputs";
 
   "A second component" =
     let
