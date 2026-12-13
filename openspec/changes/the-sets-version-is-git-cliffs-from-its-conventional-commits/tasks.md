@@ -130,7 +130,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 7. The claim says what was built
 
-- [ ] 7.1 The claim
+- [x] 7.1 The claim
   `the-flake-is-one-component-that-mains-publish-job-versions`, which the
   propose stage proposed from design.md, says what the tasks built. Where
   a task departed from design.md, a new version of the claim, proposed
