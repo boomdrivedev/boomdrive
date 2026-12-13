@@ -83,7 +83,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 4. The cache takes each release from the workflow publish
 
-- [ ] 4.1 `.github/workflows/cache.yml` takes the triggers, the input, each
+- [x] 4.1 `.github/workflows/cache.yml` takes the triggers, the input, each
   checkout's `ref` and the concurrency group of design decision 5, and
   its opening comment says that the workflow `publish` calls it with each
   release's tag, since a tag that a job's own token pushes starts no
