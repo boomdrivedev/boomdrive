@@ -145,9 +145,12 @@ The plugins and the companions' herdr plugins are no tools of
 `lib.versions`, so they are not in it.
 
 `nix:release-versions` runs `mkdir -p dist && nix eval --raw
-.#lib.versionsJson > dist/versions.json` from the workspace root. Its
-inputs are `/flake.nix`, `/flake.lock` and `/nix/**/*`, and its one
-output `/dist/versions.json`, workspace-relative.
+.#lib.versionsJson > dist/versions.json` from the workspace root, with
+`XDG_CACHE_HOME` a scratch folder that it removes after, so nix keeps its
+caches there and never in the home, which sluice's sandbox does not let a
+task write, as `nix/check.sh` keeps its own. Its inputs are
+`/flake.nix`, `/flake.lock` and `/nix/**/*`, and its one output
+`/dist/versions.json`, workspace-relative.
 
 - Not taken: `nix eval --json .#lib.versions` shaped by jq in the task.
   The file's shape and its check would live in a shell line that no case

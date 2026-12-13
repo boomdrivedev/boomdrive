@@ -47,9 +47,10 @@ change carries a `Host-move` footer: no host takes a step by hand.
   True when `sluice exec main -- moon run root:release-install` passes,
   `cmp install.sh dist/install.sh` reports no difference, and
   `git status --short` lists nothing under `dist/`.
-- [ ] 2.3 `nix/moon.yml` gives the task `release-versions` of design
+- [x] 2.3 `nix/moon.yml` gives the task `release-versions` of design
   decision 3: `mkdir -p dist && nix eval --raw .#lib.versionsJson >
-  dist/versions.json`, its inputs `/flake.nix`, `/flake.lock` and
+  dist/versions.json`, with `XDG_CACHE_HOME` a scratch folder that it
+  removes after, its inputs `/flake.nix`, `/flake.lock` and
   `/nix/**/*`, its one output `/dist/versions.json`, no layer's tag,
   `runFromWorkspaceRoot: true` and moon's `system` toolchain alone, with
   a comment that says it makes the release's `versions.json` for
