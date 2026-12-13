@@ -62,12 +62,15 @@ list, and where a host turns it on the modules give Flume's agents
 each agent Flume starts reads and writes boom's records of its place's
 drive, a host's own list winning whole
 (`flumes-agents-take-booms-drive-variable-where-boom-is-on`). Wherever
-the modules install Flume, with the set's switch or without, they give
-Flume's configuration the set's version, from the tree's `Cargo.toml`,
-and each tool's version, from `nix/versions.nix`, which `lib.versions`
-reads too, in `[set]`, by `services.flume.settings.set`, for flume host
-to tell the cloud
-(`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
+the modules install Flume, with the set's switch or without, and
+`services.boomdrive.version` holds the set's tag, which the flake that
+pins the set fills with `lib.pinnedTag`, they give Flume's configuration
+the set's version, that tag without its `v`, and each tool's version,
+the tag the set's lock pins it at, from `nix/versions.nix`, which
+`lib.versions` reads too, in `[set]`, by `services.flume.settings.set`,
+for flume host to tell the cloud
+(`the-set-gives-flume-its-versions-in-host-set`;
+`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
 that sets an option of the runner's, `accounts` or `settings` among
 them, fails evaluation, since the set declares none.
 With the set's switch and sluice, the modules keep the host's check caches,
@@ -150,26 +153,35 @@ account names Claude Code, under zsh and NixOS's own startup files, and
 passes only once its one stage ends delivered at its first start
 (`the-boot-starts-a-place-before-a-set-reaches-a-box`).
 
-Boomdrive's versions are git-cliff's, from its Conventional Commits
-(`cliff.toml`;
-`boomdrives-version-is-git-cliffs-from-its-conventional-commits`). At each push to `main`, the
-workflow `.github/workflows/release.yml` asks `release.sh` for the next
-version since the newest tag `v*` by version, and where it is new tags
-its release commit, cut from the commit of `main` that was pushed,
-which writes the version into the tree (`set-version.sh`), so a build
-from the tag reports it. It pushes that tag alone and publishes its
-GitHub release with git-cliff's notes and the release commit's
-`install.sh`, building nothing, then runs `cache` at the tag. A
-release's notes name, after git-cliff's groups, each step that a host
-takes by hand to move to it, from the commits' footer
-`Host-move: <the step>`, which keeps a commit in the release whatever
-its type, a change that moves sluice or Flume to a breaking release
-naming the reset that release asks
-(`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder of
-that state by name as the README gives them, and each tool of the set, its version and its least version,
-from the flake's `lib.versions` and `nix/least-versions.nix`
+Boomdrive's versions come from its Conventional Commits
+(`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
+timber's publish names and tags each version of the set, `v<version>`,
+on the commit of `main` that landed
+(`a-versions-tag-names-the-commit-that-main-landed`), and renders its
+notes under `cliff.toml`, which names no output and holds no `[bump]`
+(`a-versions-notes-are-rendered-by-the-version-rules-tool`;
+`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`).
+No file of the tree names a version, and no workflow of the tree makes
+a commit, a tag or a release, which `root:versions` holds it to
+(`no-file-of-a-tree-carries-a-version`). The runner names its revision
+and its build, never a version
+(`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+A flake that pins the set fills `services.boomdrive.version` with
+`lib.pinnedTag` of its own lock, and the modules give Flume's `[set]`
+that tag's version and each tool's, the tag the set's lock pins it at,
+or no `[set]` without it
+(`the-set-gives-flume-its-versions-in-host-set`). A version's notes
+name, after git-cliff's groups, each step that a host takes by hand to
+move to it, from the commits' footer `Host-move: <the step>`, which
+keeps a commit in the notes whatever its type, a change that moves
+sluice or Flume to a breaking release naming the reset that release
+asks (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder
+of that state by name as the README gives them, and end with one line
+that names `versions.json`, beside `install.sh`, which holds each tool
+of the set, its version and its least version
 (`each-release-names-each-tools-least-version`). The
-install, `install.sh` at the root, adds the set at its release's tag,
+install, `install.sh` at the root, adds the set at the tag of the
+release that GitHub marks latest, or at the tag `--version` names,
 flume, sluice, herdr with its plugins and git, with no runner and no
 crew, to a Mac's Nix profile, installing Nix at the person's asking,
 then runs `flume host attach --cloud <address> <code>` with the
@@ -186,9 +198,9 @@ Nix, the cache's lines, each tool's data and settings, and the
 repositories
 (`the-one-install-is-a-script-that-adds-the-set-from-the-flake`).
 `root:install` tests its choices, the command line's refusals as one
-table of cases in `install-cases/usage/`. `main`'s tree names `0.0.0`, which `root:versions`
-holds it to. `devenv shell -- release-preview` shows what it would
-release.
+table of cases in `install-cases/usage/`.
+`devenv shell -- release-preview` shows the notes since the newest tag,
+headed `Unreleased`, since timber's publish names the version.
 
 Boomdrive's site is `site/`: the Method, its field notes and the
 fleet's measurements, an Astro site on bun, the moon project `site`,
@@ -202,7 +214,7 @@ records in Cloudflare and the Pages site's custom domain on GitHub
 Its apply, `devenv shell -- moon run site-address:apply`, is the user's
 alone, from their Mac, signed in by their own logins: no agent, gate or
 workflow runs it. A commit that changes only the site or its address is
-in no release's notes and bumps no version.
+in no version's notes.
 
 ## The family
 

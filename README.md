@@ -680,14 +680,19 @@ Distrust costs only the time to build. Rex, which publishes no source,
 is the one exception: such a host downloads Rex's release binary from
 where Rex's flake names.
 
-The flake at `main` moves with each change that lands. Each landing
-that git-cliff finds a new version in, from its Conventional Commits, is
-released as a tag `v<version>` on a release commit, cut from that commit
-of `main`, which writes the version into the tree, so a build from the
-tag reports it; `main`'s tree names `0.0.0`. The release has its notes,
-and the cache is built once for it, at its tag; no push of `main` builds
-it. To stay on one set, pin a tag, `github:boomdrivedev/boomdrive/<tag>`,
-whose `cache` run passed:
+The flake at `main` moves with each change that lands. timber's publish
+names and tags each version of the set, `v<version>`, from the
+Conventional Commits since the newest tag, on the commit of `main` that
+landed (`a-versions-tag-names-the-commit-that-main-landed`). No file of
+the tree names a version (`no-file-of-a-tree-carries-a-version`): a
+build of the runner names its revision and its build, as
+`cargo run -p boomdrive -- --version` prints them, and a flake that pins
+the set gives the set's modules its tag with `lib.pinnedTag`. Each
+release has its notes, and the cache is built once for it, at its tag;
+no push of `main` builds it. `devenv shell -- release-preview` shows the
+notes of the commits since the newest tag, headed `Unreleased`, since
+timber's publish names the version. To stay on one set, pin a tag,
+`github:boomdrivedev/boomdrive/<tag>`, whose `cache` run passed:
 
     gh run list --repo boomdrivedev/boomdrive --workflow cache.yml --event workflow_dispatch --status success --limit 1 --json headBranch --jq '.[0].headBranch'
 
@@ -705,10 +710,11 @@ the place's one stage ends delivered at its first start
 (`the-boot-starts-a-place-before-a-set-reaches-a-box`). A NixOS host
 pins a tag whose boot passed.
 
-A release's notes name, after git-cliff's groups of its commits, each
-step that a host takes by hand to move to it, under **Moving a host**,
-and each tool of the set, its version and its least version, under
-**Tools**. A step comes from its commit's footer `Host-move`, one footer
+A release's notes, which git-cliff renders under `cliff.toml`, name,
+after git-cliff's groups of its commits, each step that a host takes by
+hand to move to it, under **Moving a host**, and under **Tools** say
+that each tool of the set, its version and its least version are in
+`versions.json`, beside `install.sh`. A step comes from its commit's footer `Host-move`, one footer
 for each step, whatever the commit's type, and the notes give it with a
 link to its commit:
 
@@ -730,7 +736,7 @@ folders of its herdr plugin under
 places under `~/.local/share/flume/places`. A reset empties each of
 these folders and keeps the folder itself, which a host's layout can make
 a link to another disk, and deletes the `refs/sluice/*` refs. A tool's
-version is the one the set's package reports, from the flake's
+version is the tag that the set's lock pins it at, from the flake's
 `lib.versions.<system>`, and its least version is the oldest release of
 the tool that the set runs with, from `nix/least-versions.nix`, which
 the change that moves the tool's tag sets.

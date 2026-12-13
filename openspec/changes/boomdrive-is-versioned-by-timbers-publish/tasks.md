@@ -182,14 +182,17 @@ commit.
 
 ## 7. The pages say how Boomdrive is versioned
 
-- [ ] 7.1 `README.md`'s paragraphs on releases and their notes, and
+- [x] 7.1 `README.md`'s paragraphs on releases and their notes, and
   `CLAUDE.md`'s, say what design decision 8 says. Neither names
   `set-version.sh`, `release.sh`, `release.yml`, a release commit off
   `main` or `0.0.0`, and the README's command `cargo run -p boomdrive --
   --version` stays. No file of the tree but `openspec/` cites
   `main-names-version-0-0-0`, `a-release-tags-a-release-commit-off-main` or
-  `a-build-takes-its-version-from-its-tree`. True when
-  `git grep -n -F -e set-version.sh -e release.sh -e release.yml -e main-names-version-0-0-0 -e a-release-tags-a-release-commit-off-main -e a-build-takes-its-version-from-its-tree -- ':!openspec'`
+  `a-build-takes-its-version-from-its-tree`, and no file but those of
+  `openspec/` and `check-releases.sh`, whose scenarios plant a workflow
+  `release.yml` and hold the tree to have no `release.sh` and no
+  `set-version.sh`, names those files. True when
+  `git grep -n -F -e set-version.sh -e release.sh -e release.yml -e main-names-version-0-0-0 -e a-release-tags-a-release-commit-off-main -e a-build-takes-its-version-from-its-tree -- ':!openspec' ':!check-releases.sh'`
   finds nothing and `sluice exec main -- moon run root:format` passes.
 - [ ] 7.2 `openspec/specs/releases/spec.md`'s Purpose is the one design
   decision 8 gives, the change's one edit outside its deltas. True when
