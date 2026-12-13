@@ -58,7 +58,7 @@ tasks:
   # text of the flake's lib.versionsJson in the ignored dist/, made from
   # lib.versions only where every system agrees
   # (each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs;
-  # each-release-names-each-tools-least-version). It makes an output and
+  # each-release-names-each-tools-minimum-version). It makes an output and
   # checks nothing, so it is in no layer and no gate runs its evaluation
   # (one-task-per-check), and moon's system toolchain alone runs it, so
   # moon sets up no Rust for it. nix keeps its caches in a scratch folder,

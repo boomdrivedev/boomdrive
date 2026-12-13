@@ -1,12 +1,12 @@
 # The text of each release's versions.json, from the flake's lib.versions
-# of every system: each tool of the set to its `version` and its `least`,
+# of every system: each tool of the set to its `version` and its `minimum`,
 # made only where each tool has both on every system and every system gives
 # it the same, so a release lists the versions the set was checked against
-# on each (each-release-names-each-tools-least-version;
+# on each (each-release-names-each-tools-minimum-version;
 # each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
-# It answers `findings`, one line for each tool with no version or no least
+# It answers `findings`, one line for each tool with no version or no minimum
 # version on a system, naming the tool and the system, and one for each tool
-# to which two systems give different versions or least versions, naming the
+# to which two systems give different versions or minimum versions, naming the
 # tool and what each system gives it; and `text`, one line of JSON whose
 # keys builtins.toJSON sorts, or null where any finding stands. The text
 # names no version of the set and no runner, since the release's own version
@@ -23,10 +23,10 @@ let
   );
   given = tool: system: {
     version = versions.${system}.${tool}.version or null;
-    least = versions.${system}.${tool}.least or null;
+    minimum = versions.${system}.${tool}.minimum or null;
   };
 
-  # A tool with no version or no least version on a system.
+  # A tool with no version or no minimum version on a system.
   missing =
     tool:
     lib.concatMap (
@@ -35,7 +35,7 @@ let
         pair = given tool system;
       in
       lib.optional (pair.version == null) "${tool} has no version on ${system}"
-      ++ lib.optional (pair.least == null) "${tool} has no least version on ${system}"
+      ++ lib.optional (pair.minimum == null) "${tool} has no minimum version on ${system}"
     ) systems;
 
   # A tool to which the systems that give it both versions give two pairs.
@@ -48,7 +48,7 @@ let
         let
           pair = given tool system;
         in
-        pair.version != null && pair.least != null
+        pair.version != null && pair.minimum != null
       ) systems;
       pairs = map (system: given tool system) complete;
       shown =
@@ -56,7 +56,7 @@ let
         let
           pair = given tool system;
         in
-        "${pair.version} with the least version ${pair.least} on ${system}";
+        "${pair.version} with the minimum version ${pair.minimum} on ${system}";
     in
     lib.optional (
       builtins.length (lib.unique pairs) > 1

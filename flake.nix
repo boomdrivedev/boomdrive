@@ -361,7 +361,7 @@
         // lib.genAttrs tools toolOf;
       nixosModules = modulesOf "nixos" ./nix/modules/nixos.nix;
 
-      # Each tool's version in the set and the least version the set runs
+      # Each tool's version in the set and the minimum version the set runs
       # with, for each system, as lib.versions gives them.
       versions = lib.genAttrs systems (
         system: import ./nix/versions.nix { inherit lib packages system; }
@@ -373,24 +373,24 @@
       # The flake's library: each tool's versions, the text of each
       # release's versions.json, and the release tag a lock pins.
       lib = {
-        # Each tool's version in the set and the least version the set runs
+        # Each tool's version in the set and the minimum version the set runs
         # with, for each system: `version` the tag the set's lock pins the
         # tool at, without its `v`, as lib.pinnedTag reads it, else the
         # system's package's, or null where the set holds no package of that
-        # name, and `least` the one nix/least-versions.nix names, from
+        # name, and `minimum` the one nix/minimum-versions.nix names, from
         # nix/versions.nix, which the modules read too
         # (the-set-gives-flume-its-versions-in-host-set). lib.versionsJson
         # makes each release's versions.json from them
-        # (each-release-names-each-tools-least-version).
+        # (each-release-names-each-tools-minimum-version).
         inherit versions;
 
         # The text of each release's versions.json: each tool of
-        # lib.versions to its `version` and its `least`, one line of JSON,
+        # lib.versions to its `version` and its `minimum`, one line of JSON,
         # which nix:release-versions writes for timber's publish. Its
         # evaluation fails with nix/versions-json.nix's findings, one to a
-        # line, where a tool has no version or no least version on a system
+        # line, where a tool has no version or no minimum version on a system
         # or two systems give it two, so a release lists only versions every
-        # system agrees on (each-release-names-each-tools-least-version;
+        # system agrees on (each-release-names-each-tools-minimum-version;
         # each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
         versionsJson =
           let
