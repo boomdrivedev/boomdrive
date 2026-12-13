@@ -825,9 +825,9 @@ impl Runner {
         Ok(())
     }
 
-    /// The line the runner starts with: its version, the repositories
-    /// both layers keep, its configuration file, data directory and
-    /// repository root.
+    /// The line the runner starts with: `boomdrive --version`'s words,
+    /// its revision and its build, then the repositories both layers
+    /// keep, its configuration file, data directory and repository root.
     pub fn started(&self) -> String {
         let kept = match self.config.repositories().count() {
             1 => "1 repository".to_string(),
@@ -835,7 +835,7 @@ impl Runner {
         };
         format!(
             "boomdrive {}: keeping {kept} from {}; data {}; repository root {}",
-            env!("CARGO_PKG_VERSION"),
+            crate::version::LINE,
             self.file.display(),
             self.data.display(),
             self.config.repository_root.display()

@@ -376,7 +376,7 @@ fn left_for_the_user() {
         stderr,
         format!(
             "boomdrive {}: keeping 0 repositories from {}; data {}; repository root {}\n{HELD_BY_WIP}\n",
-            env!("CARGO_PKG_VERSION"),
+            boomdrive::version::LINE,
             file.display(),
             scratch.data().display(),
             scratch.home.join("Code").display()

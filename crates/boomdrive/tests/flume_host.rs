@@ -74,7 +74,10 @@ fn a_status_ask() {
     assert_eq!(
         asked,
         [
-            format!(r#"{{"hello":"boomdrive/{}"}}"#, env!("CARGO_PKG_VERSION")),
+            format!(
+                r#"{{"hello":"boomdrive/{}"}}"#,
+                boomdrive::version::REVISION
+            ),
             r#"{"ask":"status"}"#.to_string()
         ]
     );
@@ -229,7 +232,10 @@ fn a_subscription() {
     assert_eq!(
         served.join().unwrap(),
         [
-            format!(r#"{{"hello":"boomdrive/{}"}}"#, env!("CARGO_PKG_VERSION")),
+            format!(
+                r#"{{"hello":"boomdrive/{}"}}"#,
+                boomdrive::version::REVISION
+            ),
             r#"{"ask":"subscribe"}"#.to_string()
         ]
     );

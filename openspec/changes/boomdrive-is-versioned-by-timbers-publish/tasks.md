@@ -21,7 +21,7 @@ commit.
   (design decision 2). True when
   `devenv shell -- cargo test -p boomdrive --lib version` passes both
   tests.
-- [ ] 1.2 `boomdrive --version` and `-V` print `boomdrive ` and
+- [x] 1.2 `boomdrive --version` and `-V` print `boomdrive ` and
   `version::LINE` through clap's `version`. `hello::runner_version` gives
   the same words, the line `boomdrive run` starts with (`run.rs`) opens
   with them, and the hello to flume host (`flume_host.rs`) is

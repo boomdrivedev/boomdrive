@@ -203,8 +203,8 @@ enum Read {
 }
 
 impl Connection {
-    /// Connects to `socket`, says the runner's hello and takes flume
-    /// host's answer, within [`HELLO_WAIT`].
+    /// Connects to `socket`, says the runner's hello, `boomdrive/` and its
+    /// revision, and takes flume host's answer, within [`HELLO_WAIT`].
     fn open(socket: &Path) -> Result<Connection, String> {
         let stream = UnixStream::connect(socket)
             .map_err(|error| format!("no flume host answers on {}: {error}", socket.display()))?;
@@ -220,7 +220,7 @@ impl Connection {
             partial: Vec::new(),
         };
         connection.send(&serde_json::json!({
-            "hello": format!("boomdrive/{}", env!("CARGO_PKG_VERSION"))
+            "hello": format!("boomdrive/{}", crate::version::REVISION)
         }))?;
         let line = connection.line_within(HELLO_WAIT, "its hello")?;
         let hello: Hello = serde_json::from_str(&line).map_err(|error| {
