@@ -351,6 +351,26 @@ in
       boots == length bootSteps - 1
     ) "the boot's last step is not nix build --no-link --print-build-logs .#checks.aarch64-linux.boot";
 
+  # No machine's deployer reads the boot's check, and no job waits on it:
+  # each machine takes the version its channel names
+  # (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
+  "Nothing waits on the boot" =
+    let
+      namesBoot = value: builtins.match ".*(^|[^A-Za-z0-9_-])boot([^A-Za-z0-9_-]|$).*" value != null;
+      # Each job's `needs`, in its one-line form or as the items of its
+      # list.
+      needs = concatMap (
+        name:
+        let
+          job = jobOf name;
+        in
+        captures " *needs: *(.+)" job ++ itemsOf "    " "needs" job
+      ) (captures "  ([a-z_-]+):.*" jobs);
+      waiting = builtins.filter namesBoot needs;
+    in
+    t.expect (waiting == [ ]) "a job waits on the boot: needs ${toString waiting}"
+    ++ t.expect (!has " *outputs:.*" bootJob) "the job boot gives outputs";
+
   "No token for the boot" =
     t.expect (!has " *environment:.*" bootJob) "the job boot names an environment"
     ++ t.expect (

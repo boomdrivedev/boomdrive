@@ -146,7 +146,8 @@ on Cachix, once for each release, at its tag `v*`, which `release`
 runs it at, and at no push of a branch
 (`the-set-reaches-a-host-from-the-familys-cache`). It also boots a NixOS system with the module
 on `aarch64-linux`, its guest emulated on GitHub's arm runner, the job
-`boot (aarch64-linux)`, whose check is the one a box's pin reads. The
+`boot (aarch64-linux)`, whose check no machine's deployer reads
+(`the-persons-machines-take-beta-and-other-peoples-take-stable`). The
 boot also starts one place with the set's Flume, its agent Flume's
 stand-in for Claude Code under an account that names it as a host's
 account names Claude Code, under zsh and NixOS's own startup files, and
