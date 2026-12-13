@@ -168,7 +168,7 @@ commit.
   comment in `moon.yml` names `no-file-of-a-tree-carries-a-version` and
   `a-versions-tag-names-the-commit-that-main-landed`. True when
   `sluice exec main -- moon run root:versions` passes.
-- [ ] 6.5 `check-releases.sh` holds each scenario of the requirements of
+- [x] 6.5 `check-releases.sh` holds each scenario of the requirements of
   `releases` that this change adds or modifies, as design decision 7 says:
   the notes by `git cliff --unreleased --tag <tag>` under the tree's
   `cliff.toml` in scratch repositories, `root:commits` by
