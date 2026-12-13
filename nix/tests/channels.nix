@@ -1,8 +1,9 @@
 # The cases on the flake's timber policy, .config/timber.toml, read as
 # TOML: what the spec flake-channels holds of the flake's channels and
-# installations (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
-# The flake's GitHub release follows the flake's stable
-# (`the-flakes-github-release-follows-its-stable`). One function,
+# installations (`the-persons-machines-take-beta-and-other-peoples-take-stable`):
+# the flake's GitHub release follows the flake's stable
+# (`the-flakes-github-release-follows-its-stable`), no host key moves
+# stable, and the policy names none of the person's machines. One function,
 # `findings`, gives a line for each break of the spec, each naming its
 # table; the cases run it on the tree's policy and on copies that each
 # case changes. timber reads the policy only at a landed revision
@@ -125,7 +126,20 @@ let
             path = "channels.flake.stable";
             table = policy.channels.flake.stable;
           }
-        );
+        )
+    # The person's machines take the flake's beta through crew and the
+    # repository that keeps them, which orders them, so the flake's policy
+    # names none of them
+    # (`no-private-text-or-real-host-name-in-the-repository`).
+    ++ lib.concatMap (
+      { name, table }:
+      t.expect (
+        (table.channel or null) != "beta"
+      ) "installations.${name} follows beta, as a machine's installation would"
+      ++
+        t.expect (!(table ? after))
+          "installations.${name} comes after ${toString (table.after or [ ])}, as a machine's installation would"
+    ) (installations policy);
 
   # A copy of the tree's policy with `changed` laid over it.
   copy = changed: lib.recursiveUpdate policy changed;
@@ -209,4 +223,29 @@ in
       });
     in
     t.expect (naming "alice" found == [ ]) (lib.concatStringsSep "; " (naming "alice" found));
+
+  "The flake's policy names none of the person's machines" =
+    let
+      found = builtins.filter (lib.hasInfix "as a machine's installation would") (findings policy);
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "A host's installation is named" =
+    let
+      found = findings (copy {
+        installations.flake.host-b = {
+          channel = "beta";
+          after = [ "host-a" ];
+        };
+      });
+    in
+    t.expect (
+      naming "installations.flake.host-b" found != [ ]
+    ) "no finding names installations.flake.host-b, which follows beta after host-a";
+
+  "The flake's policy has no finding" =
+    let
+      found = findings policy;
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
 }
