@@ -144,7 +144,7 @@ commit.
   when `devenv shell -- cargo test -p boomdrive --test rules the_static_checks_are_each_projects_format_lint_and_type_check`
   passes and `git ls-files -- .github/workflows/release.yml release.sh set-version.sh`
   prints nothing.
-- [ ] 6.3 `cliff.toml` names no `output` and holds no `[bump]`. Its body
+- [x] 6.3 `cliff.toml` names no `output` and holds no `[bump]`. Its body
   ends with `### Tools` and the one line that names `versions.json` and
   `install.sh`, in place of the table. Its opening comment says that
   timber's publish renders the set's notes under it, that it names no
