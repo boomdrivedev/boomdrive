@@ -33,7 +33,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 2. The component and the notes leave out the same paths
 
-- [ ] 2.1 A new `check-component.sh [<root>]` checks what design decision 1
+- [x] 2.1 A new `check-component.sh [<root>]` checks what design decision 1
   says, its opening comment saying its point and naming
   `boomdrives-version-is-git-cliffs-from-its-conventional-commits`.
   `moon.yml` gives the task `root:component`, `sh check-component.sh`,

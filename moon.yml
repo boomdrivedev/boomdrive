@@ -83,6 +83,18 @@ tasks:
     command: 'sh check-commits.sh'
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true, cache: false}
+  # The component flake's paths in .config/timber.toml and cliff.toml's
+  # exclude_paths hold every file git tracks between them, and no file in
+  # both: the site's alone are left out, by both, so a landing that changes
+  # only the site makes no version and is in no notes
+  # (check-component.sh;
+  # boomdrives-version-is-git-cliffs-from-its-conventional-commits). It
+  # reads the files git tracks, the whole tree, and a file git begins to
+  # track changes no input moon would hash, so it never replays.
+  component:
+    command: 'sh check-component.sh'
+    tags: [check-fast]
+    options: {runFromWorkspaceRoot: true, cache: false}
   # No file of the tree names Boomdrive's version, and no workflow makes a
   # commit, a tag or a release: no version in Cargo.toml's workspace or a
   # crate's manifest, no version= in install.sh, no output or [bump] in
