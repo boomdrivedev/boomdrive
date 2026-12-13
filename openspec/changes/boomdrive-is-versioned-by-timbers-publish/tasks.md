@@ -200,7 +200,7 @@ commit.
 
 ## 8. The claim says what was built
 
-- [ ] 8.1 The claim
+- [x] 8.1 The claim
   `boomdrive-names-no-version-in-its-tree-and-takes-no-release-commit`,
   which the propose stage proposed from design.md, says what the tasks
   built. Where a task departed from design.md, a new version of the
