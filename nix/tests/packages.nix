@@ -244,9 +244,9 @@ in
     in
     t.expect (runner.name == "boomdrive") "${name} is named ${runner.name}, not boomdrive"
     ++ t.expect (!(runner ? version)) "${name} gives the version ${runner.version or ""}"
-    ++ t.expect (
-      given == revision
-    ) "${name}'s build is given BOOMDRIVE_REVISION ${builtins.toJSON given}, not the flake's ${revision}"
+    ++
+      t.expect (given == revision)
+        "${name}'s build is given BOOMDRIVE_REVISION ${builtins.toJSON given}, not the flake's ${revision}"
   );
 
   "The runner's git crates" = gitCrates "nix/packages/git-crates.nix" runnerLock runnerCrates;
@@ -600,9 +600,9 @@ in
       path:
       t.expect (path != "bin" && !lib.hasPrefix "bin/" path) "${name} holds ${path}, a bin of its own"
     ) (builtins.attrNames entries)
-    ++ t.expect (
-      !(packages.herdr-plugins ? version)
-    ) "${name} gives the version ${packages.herdr-plugins.version or ""}"
+    ++
+      t.expect (!(packages.herdr-plugins ? version))
+        "${name} gives the version ${packages.herdr-plugins.version or ""}"
   );
 
   "A tag moved without the lock" =

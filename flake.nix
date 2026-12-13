@@ -371,6 +371,13 @@
         system: import ./nix/versions.nix { inherit lib packages system; }
       );
 
+      # The release tag a lock pins an input at, or null: a flake that pins
+      # the set fills `services.boomdrive.version` with it from its own
+      # lock, and nix/versions.nix reads each tool's tag from the set's
+      # lock with it (the-set-gives-flume-its-versions-in-host-set;
+      # nix/pinned-tag.nix).
+      lib.pinnedTag = import ./nix/pinned-tag.nix;
+
       # The boot: a NixOS system with the module, booted on aarch64-linux,
       # the system the boxes run, and on no other system
       # (the-boot-starts-a-place-before-a-set-reaches-a-box; nix/boot.nix).

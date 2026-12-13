@@ -55,12 +55,14 @@ commit.
 
 ## 3. One function reads a pin's tag
 
-- [ ] 3.1 `nix/pinned-tag.nix` gives `pinnedTag lock input` as design
+- [x] 3.1 `nix/pinned-tag.nix` gives `pinnedTag lock input` as design
   decision 4 says, and `flake.nix` gives it as `lib.pinnedTag`. A new
   `nix/tests/pinned-tag.nix`, listed in `nix/tests/default.nix`, holds the
   three scenarios of the requirement `The flake gives the tag that a lock
-  pins an input at`, on locks written with `builtins.toFile`, the failure
-  read with `builtins.tryEval`. True when
+  pins an input at`, on locks that are files under
+  `nix/tests/files/pinned-tag/`, since nix/check.sh's store is read-only
+  and a lock written with `builtins.toFile` is never there to read, the
+  failure read with `builtins.tryEval`. True when
   `sluice exec main -- moon run nix:test` passes.
 - [ ] 3.2 `nix/versions.nix` gives each tool that is an input of the set's
   `flake.lock` the version of the tag that `pinnedTag` reads, without the
