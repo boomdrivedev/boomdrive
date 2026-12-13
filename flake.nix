@@ -43,7 +43,7 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.126.0: sluice host records each worktree's claim in its
+    # sluice at v0.130.0: sluice host records each worktree's claim in its
     # store, which it speaks at versions 1 to 5, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
     # it answers a change, it sends its client a `stderr` line every ten
@@ -52,11 +52,18 @@
     # the cloud whose settings name no `[forge]`, it pushes as the cloud's
     # app, asking the cloud for each repository's token; a `[forge]` wins.
     # It fetches a repository only when an act asks, the acts that ask at
-    # once sharing one fetch, and its overview gives the age of its copy of
-    # each repository. On nix-darwin its agent waits at a Mac's first
-    # switch until the switch has put sluice in place.
+    # once sharing one fetch, at most 4 reads of a remote at one time on
+    # the host, and its overview gives the age of its copy of each
+    # repository; `sluice exec` and equip read the branch as the host last
+    # fetched it. `sluice exec` and the gate's runs name the host's system
+    # one way, so a host's signed passes prove its gate's replays. A
+    # branch's gate reads `require`, `policy` and `approvers`, and still
+    # reads `required`, with a warning. On nix-darwin its agent waits at a
+    # Mac's first switch until the switch has put sluice in place. Its
+    # settings are v0.126.0's and `[clones]` and `[conflicts]`, which the
+    # set leaves unset.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.126.0";
+      url = "github:boomdrivedev/sluice/v0.130.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
