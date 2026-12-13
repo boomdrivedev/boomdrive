@@ -41,7 +41,7 @@ crew's names crew's file and commit, `a16ae388`.
   `cache: false`, and a comment that says what it holds and why it reads
   the tracked tree. True when
   `sluice exec main -- moon run root:component` passes.
-- [ ] 2.2 `check-releases.sh` holds each scenario of the releases
+- [x] 2.2 `check-releases.sh` holds each scenario of the releases
   requirement `The component's paths are every path but the site's`. For
   each, it makes a scratch git repository that tracks an empty file at
   each path that `git ls-files` lists in the tree, with the tree's

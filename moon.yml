@@ -110,11 +110,14 @@ tasks:
   # under cliff.toml, as timber's publish renders each version's, and
   # check-commits.sh, in scratch repositories after a tag on main and
   # after one on a release commit off it; release-preview's notes since
-  # the newest tag; and check-versions.sh on scratch copies of the files
-  # it reads, with each break planted (check-releases.sh).
+  # the newest tag; check-versions.sh on scratch copies of the files it
+  # reads, with each break planted; and check-component.sh on scratch
+  # repositories that track an empty file at each path the tree tracks,
+  # with each break planted, which proves that the component flake's paths
+  # are every path but the site's (check-releases.sh).
   releases:
     command: 'sh check-releases.sh'
-    inputs: ['/cliff.toml', '/.versionrc', '/check-commits.sh', '/check-versions.sh', '/check-releases.sh', '/Cargo.toml', '/crates/*/Cargo.toml', '/install.sh', '/.github/workflows/**/*', '/devenv.nix', '/devenv.lock']
+    inputs: ['/cliff.toml', '/.versionrc', '/check-commits.sh', '/check-versions.sh', '/check-component.sh', '/.config/timber.toml', '/check-releases.sh', '/Cargo.toml', '/crates/*/Cargo.toml', '/install.sh', '/.github/workflows/**/*', '/devenv.nix', '/devenv.lock']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # The install: install.sh's choices, each run on a scratch home with
