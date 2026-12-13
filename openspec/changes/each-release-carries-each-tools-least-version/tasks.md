@@ -86,7 +86,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 4. The publish job runs moon at the tree's pin
 
-- [ ] 4.1 The job `publish` of `.github/workflows/publish.yml`, before
+- [x] 4.1 The job `publish` of `.github/workflows/publish.yml`, before
   the step that runs `timber publish`, runs `moonrepo/setup-toolchain`
   pinned by its commit with its version in a comment, as the job's other
   actions are, installing no tool of `.prototools` by itself, and then a

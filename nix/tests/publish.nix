@@ -205,34 +205,36 @@ let
   # indent, or null.
   at = text: lib.lists.findFirstIndex (l: builtins.match " *${lib.escapeRegex text}" l != null) null;
 
-  # The lines of the top-level block `key`, after its own line, less the
-  # empty ones.
-  blockOf =
-    key:
+  # The lines of the top-level block `key` of the workflow `workflow`,
+  # after its own line, less the empty ones.
+  blockIn =
+    workflow: key:
     let
-      from = lib.lists.findFirstIndex (l: l == "${key}:") null lines;
-      after = lib.drop (from + 1) lines;
+      from = lib.lists.findFirstIndex (l: l == "${key}:") null workflow;
+      after = lib.drop (from + 1) workflow;
       end = lib.lists.findFirstIndex (
         l: l != "" && builtins.match " .*" l == null
       ) (builtins.length after) after;
     in
     if from == null then [ ] else builtins.filter (l: l != "") (lib.take end after);
+  blockOf = blockIn lines;
   on = blockOf "on";
   jobs = blockOf "jobs";
   jobNames = captures "  ([a-z_-]+):.*" jobs;
 
-  # The lines of the job `name`, after its own line, up to the next line
-  # of the jobs' indent, a job's or a comment's.
-  jobOf =
-    name:
+  # The lines of the job `name` of the jobs `given`, after its own line, up
+  # to the next line of the jobs' indent, a job's or a comment's.
+  jobIn =
+    given: name:
     let
-      from = lib.lists.findFirstIndex (l: l == "  ${name}:") null jobs;
-      after = lib.drop (from + 1) jobs;
+      from = lib.lists.findFirstIndex (l: l == "  ${name}:") null given;
+      after = lib.drop (from + 1) given;
       end = lib.lists.findFirstIndex (
         l: builtins.match "  [^ ].*" l != null
       ) (builtins.length after) after;
     in
     if from == null then [ ] else lib.take end after;
+  jobOf = jobIn jobs;
   publishJob = jobOf "publish";
   cacheJob = jobOf "cache";
 
@@ -284,6 +286,56 @@ let
   before =
     a: b: what:
     t.expect (a != null && b != null && a < b) what;
+
+  # A line for each break of the releases requirement `The publish job runs
+  # moon at the tree's pin` in the workflow `workflow`, a line each: its job
+  # publish runs moonrepo/setup-toolchain, which installs proto and no tool
+  # of .prototools, and then proto install moon, both before the line that
+  # runs timber publish, and no line names a version of moon.
+  moonFindings =
+    workflow:
+    let
+      job = jobIn (blockIn workflow "jobs") "publish";
+      setup = lib.lists.findFirstIndex (
+        l: builtins.match " *(- )?uses: moonrepo/setup-toolchain@.*" l != null
+      ) null job;
+      install = at "run: proto install moon" job;
+      published = at "timber publish \"$GITHUB_SHA\" --json >\"$RUNNER_TEMP/published.json\"" job;
+      versioned = builtins.filter (
+        l: builtins.match ".*(moon-version|moon(@| *[=:]? *)v?[0-9]+\\.[0-9]+).*" l != null
+      ) workflow;
+    in
+    t.expect (setup != null) "the job publish runs no moonrepo/setup-toolchain, which installs proto"
+    ++ t.expect (
+      install != null
+    ) "the job publish runs no proto install moon, which installs the moon .prototools pins"
+    ++ t.expect (
+      setup == null || install == null || setup < install
+    ) "the job publish runs proto install moon before moonrepo/setup-toolchain installs proto"
+    ++ t.expect (
+      install == null || published == null || install < published
+    ) "the job publish installs moon after the step that runs timber publish"
+    ++ t.expect (
+      !(has " *auto-install: *'?true'?" job)
+    ) "the job publish installs every tool of .prototools, Rust among them"
+    ++ t.expect (
+      versioned == [ ]
+    ) "the workflow names a version of moon: ${lib.concatStringsSep "; " versioned}";
+
+  # The tree's step that installs moon, and a copy of the workflow with it
+  # moved after the step that runs timber publish.
+  installStep = [
+    "      - name: Install the moon .prototools pins"
+    "        if: steps.landed.outputs.tested != ''"
+    "        run: proto install moon"
+  ];
+  installAt = lib.lists.findFirstIndex (l: l == builtins.head installStep) null lines;
+  moonAfterPublish =
+    let
+      without = lib.take installAt lines ++ lib.drop (installAt + builtins.length installStep) lines;
+      esacAt = lib.lists.findFirstIndex (l: l == "          esac") null without;
+    in
+    lib.take (esacAt + 1) without ++ installStep ++ lib.drop (esacAt + 1) without;
 
   # A moon.yml, a line each, and the lines of its task `name`, after its
   # own line, up to the next line of the tasks' indent or less, a task's
@@ -531,6 +583,23 @@ in
     ++
       t.expect (outputs == [ (builtins.elemAt caseOf 2) ])
         "the step publish writes ${toString (builtins.length outputs)} lines to GITHUB_OUTPUT, not the release's tag alone";
+
+  "The publish job's moon" =
+    let
+      found = moonFindings lines;
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "moon after the publish" =
+    t.expect (
+      installAt != null && lib.sublist installAt (builtins.length installStep) lines == installStep
+    ) "the workflow's step that installs moon is not ${lib.concatStringsSep " / " installStep}"
+    ++
+      t.expect
+        (
+          installAt == null || naming "timber publish" (naming "moon" (moonFindings moonAfterPublish)) != [ ]
+        )
+        "no finding names moon and timber publish where moon is installed after the step that runs timber publish";
 
   "Each action of the publish pinned by its commit" =
     let
