@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/each-boomdrive-release-names-each-tools-least-version",
+  "log": "sluice/log@1",
+  "base": "31e6a2505852dade5984c3bff85dfcf2dbf2198c",
+  "verified": true,
+  "covered_by": {
+    "at": "31e6a2505852dade5984c3bff85dfcf2dbf2198c",
+    "result": "passed",
+    "ran": 28,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "31e6a2505852dade5984c3bff85dfcf2dbf2198c",
+  "kept": "2026-12-13T23:39:59Z"
+}

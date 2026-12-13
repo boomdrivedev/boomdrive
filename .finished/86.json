@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 86,
+  "branch": "bolt/each-boomdrive-release-names-each-tools-least-version",
+  "head": "89f238efbc4609a78ea53276b14e4bcf40d64ab3",
+  "from": {
+    "agent": "fix/each-boomdrive-release-names-each-tools-least-version--each-tools-versions-are-a-semver-range",
+    "worktree": "fix/each-boomdrive-release-names-each-tools-least-version--each-tools-versions-are-a-semver-range",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--each-boomdrive-release-names-each-tools-least-version--each-tools-versions-are-a-semver-range",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-13T23:38:02Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "e07c4e7670180130ec6c10dd2fe0d750e0c9b13d",
+    "on": "6fef637ec7cae5d60ed1fd8bd744c38d631300ec",
+    "submissions": [
+      86
+    ]
+  },
+  "result": "passed",
+  "landed_as": "31e6a2505852dade5984c3bff85dfcf2dbf2198c",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 87000,
+  "span": "00-5c4271545440c9d18050d0eab17a15d9-52c4280d130f427e-01"
+}
