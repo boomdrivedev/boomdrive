@@ -61,7 +61,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 3. Main's publish job publishes and follows each landing
 
-- [ ] 3.1 A new `.github/workflows/publish.yml` is the workflow of design
+- [x] 3.1 A new `.github/workflows/publish.yml` is the workflow of design
   decision 4, laid out as yamlfmt lays it out, its actions pinned by commit
   as `cache.yml`'s are, its opening comment saying what it runs and why
   and naming `mains-ci-job-runs-timber-follow-after-its-publish`,

@@ -18,9 +18,11 @@ tasks:
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # statix and deadnix over the flake's own files, and actionlint over the
-  # cache's workflow, which the project owns.
+  # two workflows the project owns, the cache's,
+  # .github/workflows/cache.yml, and timber's publish's,
+  # .github/workflows/publish.yml, which calls it.
   lint:
-    script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix && actionlint .github/workflows/cache.yml'
+    script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix && actionlint .github/workflows/cache.yml .github/workflows/publish.yml'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/.github/workflows/**/*']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}

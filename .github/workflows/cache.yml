@@ -1,11 +1,13 @@
 # The workflow `cache` (the-set-reaches-a-host-from-the-familys-cache):
 # every package the flake gives, the runner's among them, built for each
 # system on GitHub's hosted runner of that system and pushed to the
-# family's cache, boomdrive on Cachix, once for each release, at a push
-# of its tag v*, and by hand; no push of a branch runs it, so a release
-# never waits behind a second build of the same work. main holds only
-# what the gate passed, and timber's publish tags a commit that main
-# landed (a-versions-tag-names-the-commit-that-main-landed). The cache's
+# family's cache, boomdrive on Cachix, once for each release, and by hand.
+# The workflow publish calls it with each release's tag, since a tag that
+# a job's own token pushes starts no workflow; no push runs it, so a
+# release never waits behind a second build of the same work. main holds
+# only what the gate passed, and timber's publish tags a commit that main
+# landed (a-versions-tag-names-the-commit-that-main-landed). A called job
+# runs under its caller's ref, main, and checks out the tag. The cache's
 # token is read from 1Password through a service account whose token is
 # the one secret of the environment cachix, which
 # admits main and tags v* alone. Beside the systems' builds, the job boot
@@ -18,18 +20,21 @@
 name: cache
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_call:
+    inputs:
+      tag:
+        description: The release's tag, v<x.y.z>, whose set is built and pushed.
+        required: true
+        type: string
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One run for each ref at a time, none cancelled, so every release's tag
-# is pushed.
+# One run for each tag, or each dispatched ref, at a time, none
+# cancelled, so every release's tag is pushed.
 concurrency:
-  group: cache-${{ github.ref }}
+  group: cache-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -81,6 +86,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
@@ -159,6 +165,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ inputs.tag || github.ref }}
           persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
