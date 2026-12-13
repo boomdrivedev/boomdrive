@@ -8,7 +8,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 1. The crate that reads the ranges
 
-- [ ] 1.1 `crates/boomdrive-versions`, a member of the workspace and the
+- [x] 1.1 `crates/boomdrive-versions`, a member of the workspace and the
   moon project `boomdrive-versions` that `.moon/workspace.yml` lists,
   with `format`, `lint` and `typecheck` tagged `check-fast` and
   `check-static`, `test` tagged `check-fast`, and `test-files` in no

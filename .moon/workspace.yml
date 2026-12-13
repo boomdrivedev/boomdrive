@@ -7,6 +7,9 @@
 #   boomdrive-crew     crew's implementation of the interface
 #   boomdrive-hosted   the hosted control plane's implementation, which
 #                     holds the runner's protocol
+#   boomdrive-versions the reader of a release's versions.json, which
+#                     reads each tool's version and range with the
+#                     semver crate
 #   nix                the flake: the family's packages, the service's
 #                     modules and the cache's workflow
 #                     (boomdrive-is-the-familys-distribution)
@@ -57,6 +60,7 @@ projects:
   boomdrive-control: 'crates/boomdrive-control'
   boomdrive-crew: 'crates/boomdrive-crew'
   boomdrive-hosted: 'crates/boomdrive-hosted'
+  boomdrive-versions: 'crates/boomdrive-versions'
   nix: 'nix'
   site: 'site'
   site-address: 'site-address'
