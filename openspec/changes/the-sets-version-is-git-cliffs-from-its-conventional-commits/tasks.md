@@ -11,7 +11,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 1. The flake is one component of timber's policy
 
-- [ ] 1.1 `.config/timber.toml` declares, above the installation it holds,
+- [x] 1.1 `.config/timber.toml` declares, above the installation it holds,
   the `[[component]]` `flake` of design decision 1, with its paths exactly
   as the decision lists them, the `[version]` of decision 2, and the
   `[signers.main]` and `[acceptance]` of decision 3. The header comment
