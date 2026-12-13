@@ -360,6 +360,12 @@
         }
         // lib.genAttrs tools toolOf;
       nixosModules = modulesOf "nixos" ./nix/modules/nixos.nix;
+
+      # Each tool's version in the set and the least version the set runs
+      # with, for each system, as lib.versions gives them.
+      versions = lib.genAttrs systems (
+        system: import ./nix/versions.nix { inherit lib packages system; }
+      );
     in
     {
       inherit packages nixosModules;
@@ -370,12 +376,24 @@
       # system's package's, or null where the set holds no package of that
       # name, and `least` the one nix/least-versions.nix names, from
       # nix/versions.nix, which the modules read too
-      # (the-set-gives-flume-its-versions-in-host-set). Each release's
-      # versions.json names them
+      # (the-set-gives-flume-its-versions-in-host-set). lib.versionsJson
+      # makes each release's versions.json from them
       # (each-release-names-each-tools-least-version).
-      lib.versions = lib.genAttrs systems (
-        system: import ./nix/versions.nix { inherit lib packages system; }
-      );
+      lib.versions = versions;
+
+      # The text of each release's versions.json: each tool of lib.versions
+      # to its `version` and its `least`, one line of JSON, which
+      # nix:release-versions writes for timber's publish. Its evaluation
+      # fails with nix/versions-json.nix's findings, one to a line, where a
+      # tool has no version or no least version on a system or two systems
+      # give it two, so a release lists only versions every system agrees on
+      # (each-release-names-each-tools-least-version;
+      # each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs).
+      lib.versionsJson =
+        let
+          made = import ./nix/versions-json.nix { inherit lib versions; };
+        in
+        if made.findings == [ ] then made.text else throw (lib.concatStringsSep "\n" made.findings);
 
       # The release tag a lock pins an input at, or null: a flake that pins
       # the set fills `services.boomdrive.version` with it from its own

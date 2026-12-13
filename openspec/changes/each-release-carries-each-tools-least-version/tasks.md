@@ -9,7 +9,7 @@ change carries a `Host-move` footer: no host takes a step by hand.
 
 ## 1. The flake gives the text of versions.json
 
-- [ ] 1.1 A new `nix/versions-json.nix` takes `{ lib, versions }` and
+- [x] 1.1 A new `nix/versions-json.nix` takes `{ lib, versions }` and
   answers `{ findings, text }` as design decision 3 says: a finding for
   each tool with a null `version` or `least` on a system, naming the tool
   and the system, and for each tool to which two systems give different

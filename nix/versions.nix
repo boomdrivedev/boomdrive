@@ -8,8 +8,9 @@
 # tool's version is the tag of its pin, never what its package names,
 # since a tool's tree carries no version
 # (the-set-gives-flume-its-versions-in-host-set;
-# no-file-of-a-tree-carries-a-version). Each release's versions.json names
-# them (each-release-names-each-tools-least-version). It is one file
+# no-file-of-a-tree-carries-a-version). flake.nix's lib.versionsJson makes
+# each release's versions.json from them, by versions-json.nix
+# (each-release-names-each-tools-least-version). It is one file
 # because two read it: flake.nix's lib.versions, for each system, and the
 # modules' set-versions.nix, for the host's, which gives Flume each tool's
 # version, so the two never differ, and a tool that joins the set joins
