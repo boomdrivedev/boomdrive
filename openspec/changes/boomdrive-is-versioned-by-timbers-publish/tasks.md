@@ -205,6 +205,18 @@ commit.
 - [x] 7.2 `openspec/specs/releases/spec.md`'s Purpose is the one design
   decision 8 gives, the change's one edit outside its deltas. True when
   `sluice exec main -- moon run root:changes` passes.
+- [x] 7.3 No file of the tree but `openspec/` names the workflow `release`,
+  which 7.1's search for its file misses. `CLAUDE.md`'s paragraph on
+  `.github/workflows/cache.yml` says that a push of a tag `v*`, which
+  timber's publish pushes, runs it, as the workflow's opening comment
+  says (design decision 8). `site/check-site.sh`'s comment on the workflow
+  pages names no reading of a workflow release by `check-releases.sh`,
+  which reads none (`a-code-comment-says-its-point-or-names-a-claim`).
+  `.github/workflows/cache.yml`'s opening comment runs to no line over 80
+  characters. True when
+  `git grep -n -E -e 'workflow release' -e 'which .release.' -- ':!openspec'`
+  finds nothing, `awk '/^name:/ { exit } length > 80' .github/workflows/cache.yml`
+  prints nothing and `sluice exec main -- moon run root:format` passes.
 
 ## 8. The claim says what was built
 

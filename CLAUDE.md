@@ -142,8 +142,8 @@ flake gives a shell, `devShells.<system>.default`, that starts herdr.
 The
 workflow `.github/workflows/cache.yml` builds every package of every
 system the flake gives and pushes it to the family's cache, `boomdrive`
-on Cachix, once for each release, at its tag `v*`, which `release`
-runs it at, and at no push of a branch
+on Cachix, once for each release, at a push of its tag `v*`, which
+timber's publish pushes, and at no push of a branch
 (`the-set-reaches-a-host-from-the-familys-cache`). It also boots a NixOS system with the module
 on `aarch64-linux`, its guest emulated on GitHub's arm runner, the job
 `boot (aarch64-linux)`, whose check no machine's deployer reads
