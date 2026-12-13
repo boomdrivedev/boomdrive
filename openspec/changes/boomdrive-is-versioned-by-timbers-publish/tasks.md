@@ -127,7 +127,7 @@ commit.
 
 ## 6. Boomdrive makes no version, tag or release of its own
 
-- [ ] 6.1 `Cargo.toml`'s `[workspace.package]` gives no `version`, and no
+- [x] 6.1 `Cargo.toml`'s `[workspace.package]` gives no `version`, and no
   crate under `crates/` gives `version` or `version.workspace`.
   `Cargo.toml`'s comment says that no file of the tree carries Boomdrive's
   version and that timber's publish names it, citing
