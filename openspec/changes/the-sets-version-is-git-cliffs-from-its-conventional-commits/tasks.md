@@ -109,7 +109,7 @@ crew's names crew's file and commit, `a16ae388`.
 
 ## 6. The pages say how a version is made
 
-- [ ] 6.1 `check-versions.sh`'s opening comment and its line of a pass say
+- [x] 6.1 `check-versions.sh`'s opening comment and its line of a pass say
   that no workflow line makes a commit, a tag or a release, and that
   timber's publish, which the workflow `publish` runs, tags each version
   (design decision 7). Its checks do not change. True when

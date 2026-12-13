@@ -1,9 +1,10 @@
 #!/bin/sh
 # shellcheck disable=SC2016 # awk programs name their own $fields.
-# No file of the tree names Boomdrive's version, and no workflow makes a
-# version, a tag or a release (no-file-of-a-tree-carries-a-version;
-# a-versions-tag-names-the-commit-that-main-landed): timber's publish
-# names and tags each version of the set from its Conventional Commits.
+# No file of the tree names Boomdrive's version, and no workflow line
+# makes a commit, a tag or a release (no-file-of-a-tree-carries-a-version;
+# a-versions-tag-names-the-commit-that-main-landed): timber's publish,
+# which the workflow publish runs, names and tags each version of the set
+# from its Conventional Commits.
 # It fails, with one line for each finding that names the file and what
 # it found, where Cargo.toml's [workspace.package] gives a version, where
 # a crate that [workspace] members lists gives a version or
@@ -116,6 +117,6 @@ awk '
 done | grep -q failed && status=1
 
 if [ "$status" -eq 0 ]; then
-  echo "versions: no manifest, install.sh or cliff.toml names a version, and no workflow makes a commit, a tag or a release"
+  echo "versions: no manifest, install.sh or cliff.toml names a version, and no workflow line makes a commit, a tag or a release: timber's publish, which the workflow publish runs, tags each version"
 fi
 exit "$status"
