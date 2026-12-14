@@ -95,7 +95,12 @@ jobs:
 
       # The publish, then the follow of the version it named. A release, a
       # version with no prerelease part, gives its tag to the job cache; a
-      # prerelease gives none.
+      # prerelease gives none. Where the publish fails, the step prints the
+      # JSON answer timber wrote, its refusal among them, and ends with
+      # timber's own exit code
+      # (absent-refused-and-unreadable-are-three-answers). The follow writes
+      # its answer to the log itself, and its failure ends the step with its
+      # exit code.
       - name: Publish the landing and follow its version
         id: publish
         if: steps.landed.outputs.tested != ''
@@ -117,7 +122,12 @@ jobs:
           workflow = "github-actions"
           EOF
           timber() { nix run .#timber -- "$@"; }
-          timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json"
+          published=0
+          timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json" || published=$?
+          if [ "$published" -ne 0 ]; then
+            cat "$RUNNER_TEMP/published.json"
+            exit "$published"
+          fi
           version=$(jq -r '[.value.components[]?.value.version // empty] | first // empty' "$RUNNER_TEMP/published.json")
           if [ -z "$version" ]; then
             echo "timber's publish of $GITHUB_SHA named no version of the flake"
