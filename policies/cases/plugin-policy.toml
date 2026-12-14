@@ -1,0 +1,7 @@
+# passes: a plugin's policy names its plugin and requires its own check at
+# one gate of one tier, and nothing else.
+format = 2
+plugin = "acme-accessibility"
+
+[tier.critical.stable]
+require = ["#check-accessibility"]

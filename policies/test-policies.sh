@@ -6,6 +6,11 @@
 # passes; and it refuses a schema that admits another version than its
 # own, on a scratch copy of the library
 # (a-policy-names-its-format-and-every-released-format-stays-readable).
+# The plugin's cases, cases/plugin-*.toml, hold a plugin's policy of
+# format 2 to only adding, its plugin's name and a check at each gate it
+# names alone, and a repository's file to adding a plugin's policy by its
+# name and the exact version of its release
+# (a-plugin-gives-policies-that-require-its-own-checks).
 # The recommended policy gives the decision's table: the tiers low,
 # standard and critical alone, each with all seven gates, extending no
 # policy and naming no approvers, and each gate as the table gives it

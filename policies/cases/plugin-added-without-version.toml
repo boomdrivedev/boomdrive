@@ -1,0 +1,4 @@
+# refused: acme-accessibility/accessibility
+format = 2
+extends = "boomdrive/recommended@0.1.0"
+adds = ["acme-accessibility/accessibility"]
