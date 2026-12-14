@@ -99,7 +99,12 @@ jobs:
       # by its component's name, never by its place: the flake's, whose
       # release, a version with no prerelease part, gives its tag to the
       # job cache, and a prerelease none; then the library's, which gives
-      # the cache nothing to build.
+      # the cache nothing to build. Where the publish fails, the step
+      # prints the JSON answer timber wrote, its refusal among them, and
+      # ends with timber's own exit code
+      # (absent-refused-and-unreadable-are-three-answers). Each follow
+      # writes its answer to the log itself, and its failure ends the step
+      # with its exit code.
       - name: Publish the landing and follow its version
         id: publish
         if: steps.landed.outputs.tested != ''
@@ -121,7 +126,12 @@ jobs:
           workflow = "github-actions"
           EOF
           timber() { nix run .#timber -- "$@"; }
-          timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json"
+          published=0
+          timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json" || published=$?
+          if [ "$published" -ne 0 ]; then
+            cat "$RUNNER_TEMP/published.json"
+            exit "$published"
+          fi
           version_of() {
             jq -r --arg component "$1" '[.value.components[]? | select(.component == $component) | .value.version // empty] | first // empty' "$RUNNER_TEMP/published.json"
           }
