@@ -4,7 +4,10 @@
 # holds what the spec releases says of the component `flake`, its outputs,
 # its bump and the signer whose provenance a version counts on
 # (`timber-signs-in-a-ci-job-by-its-workflow-identity`;
-# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
+# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`),
+# and of the component `policies`, the policy library, beside it alone,
+# its paths, its prefix and its one output
+# (`a-policy-is-a-released-file-that-a-repository-extends`).
 # One function,
 # `findings`, gives a line for each break of those requirements, each
 # naming its table or key, as channels.nix's does; the cases run it on the
@@ -19,8 +22,9 @@
 # `cache` calls the workflow `cache` with each release's tag
 # (`the-set-reaches-a-host-from-the-familys-cache`). GitHub runs it; the
 # gate holds what it says. Last, moon.yml, nix/moon.yml and .gitignore,
-# read line by line as they are laid out: the moon task that makes each
-# output, and dist/, where both write, which git ignores.
+# read line by line as they are laid out, with policies/moon.yml: the moon
+# task that makes each output, and dist/, where each writes, which git
+# ignores.
 t:
 let
   inherit (t) lib;
@@ -60,16 +64,31 @@ let
     "versions.json" = "nix:release-versions";
   };
 
+  # The policy library's component: its paths, its prefix, and its one
+  # output, a file that its moon task makes.
+  library = {
+    paths = [ "policies/**" ];
+    prefix = "policies-v";
+    outputs = [ "recommended.toml" ];
+    projections = {
+      "recommended.toml" = "file";
+    };
+    task = "policies:release-recommended";
+  };
+
   # A line for each break of the releases requirements `The flake is one
-  # component of timber's policy`, `Each output of the flake is a file that
-  # its moon task makes`, `timber's policy keeps the flake's bump` and `A
-  # version of the flake counts on main's provenance` in `policy`.
+  # component of timber's policy`, `The policy library is a component of
+  # timber's policy`, `Each output of the flake is a file that its moon
+  # task makes`, `timber's policy keeps the flake's bump` and `A version of
+  # the flake counts on main's provenance` in `policy`.
   findings =
     policy:
     let
       components = policy.component or [ ];
       flakes = builtins.filter (component: (component.name or null) == "flake") components;
       flake = if flakes == [ ] then null else builtins.head flakes;
+      libraries = builtins.filter (component: (component.name or null) == "policies") components;
+      policies = if libraries == [ ] then null else builtins.head libraries;
       projections = if flake == null then { } else flake.projections or { };
       built = policy.build.outputs or { };
       version = policy.version or { };
@@ -86,9 +105,10 @@ let
       let
         name = toString (component.name or "with no name");
       in
-      t.expect (
-        (component.name or null) == "flake"
-      ) "[[component]] ${name} is a second component beside flake"
+      t.expect (builtins.elem (component.name or null) [
+        "flake"
+        "policies"
+      ]) "[[component]] ${name} is a component beside flake and policies"
     ) components
     ++ lib.optionals (flake != null) (
       t.expect ((flake.outputs or null) == outputs)
@@ -97,6 +117,34 @@ let
         (flake.prefix or null) == "v"
       ) "[[component]] flake gives the prefix ${json (flake.prefix or null)}, not v"
     )
+    # The library, the second component, beside the flake.
+    ++ t.expect (
+      policies != null
+    ) "[[component]] policies is not declared: the policy names no component policies"
+    ++ t.expect (
+      builtins.length libraries <= 1
+    ) "[[component]] policies is declared ${toString (builtins.length libraries)} times, not once"
+    ++ lib.optionals (policies != null) (
+      t.expect (
+        (policies.paths or null) == library.paths
+      ) "[[component]] policies gives the paths ${json (policies.paths or null)}, not policies/**"
+      ++ t.expect (
+        (policies.prefix or null) == library.prefix
+      ) "[[component]] policies gives the prefix ${json (policies.prefix or null)}, not policies-v"
+      ++
+        t.expect ((policies.outputs or null) == library.outputs)
+          "[[component]] policies gives outputs ${json (policies.outputs or null)}, not recommended.toml"
+      ++
+        t.expect ((policies.projections or null) == library.projections)
+          "[[component]] policies packs by the projections ${
+            json (policies.projections or null)
+          }, not recommended.toml by file"
+    )
+    ++
+      t.expect ((built."recommended.toml".task or null) == library.task)
+        "build.outputs.\"recommended.toml\" names the task ${
+          json (built."recommended.toml".task or null)
+        }, not ${library.task}"
     # Each output, a file that its moon task makes.
     ++ lib.concatMap (
       output:
@@ -122,7 +170,8 @@ let
     ) (builtins.attrNames projections)
     ++ lib.concatMap (
       name:
-      t.expect (builtins.elem name outputs) "build.outputs.\"${name}\" names a task for ${name}, which is no output of the flake"
+      t.expect (builtins.elem name (outputs ++ library.outputs))
+        "build.outputs.\"${name}\" names a task for ${name}, which is no output of the flake or the library"
     ) (builtins.attrNames built)
     # Its bump, the one cliff.toml's [bump] gave.
     ++
@@ -174,16 +223,17 @@ let
   # A copy of the tree's policy with `changed` laid over it.
   copy = changed: lib.recursiveUpdate policy changed;
   # A copy of the tree's policy with `changed` laid over its component
-  # flake.
-  copyFlake =
-    changed:
+  # `name`.
+  copyComponent =
+    name: changed:
     policy
     // {
       component = map (
         component:
-        if (component.name or null) == "flake" then lib.recursiveUpdate component changed else component
+        if (component.name or null) == name then lib.recursiveUpdate component changed else component
       ) policy.component;
     };
+  copyFlake = copyComponent "flake";
   # The lines of `found` that name `word`.
   naming = word: found: builtins.filter (names word) found;
   # The lines of `found` that open with one of `tables`.
@@ -354,6 +404,7 @@ let
   rootMoon = moonOf ../../moon.yml;
   releaseInstall = taskOf rootMoon "release-install";
   releaseVersions = taskOf (moonOf ../moon.yml) "release-versions";
+  releaseRecommended = taskOf (moonOf ../../policies/moon.yml) "release-recommended";
   format = taskOf rootMoon "format";
   ignored = lib.splitString "\n" (builtins.readFile ../../.gitignore);
 
@@ -435,6 +486,14 @@ in
     ++ t.expect (holds "inputs: ['/flake.nix', '/flake.lock', '/nix/**/*']" releaseVersions) "the task release-versions does not read the flake's files"
     ++ t.expect (holds "outputs: ['/dist/versions.json']" releaseVersions) "the task release-versions does not declare dist/versions.json as its one output";
 
+  # policies:release-recommended copies the tree's recommended.toml,
+  # unchanged, to dist/recommended.toml, reading it alone.
+  "The library's release carries the recommended policy as it is" =
+    outputTask "release-recommended" releaseRecommended
+    ++ t.expect (holds "script: 'mkdir -p dist && cp policies/recommended.toml dist/recommended.toml'" releaseRecommended) "the task release-recommended does not copy policies/recommended.toml to dist/recommended.toml"
+    ++ t.expect (holds "inputs: ['/policies/recommended.toml']" releaseRecommended) "the task release-recommended does not read policies/recommended.toml alone"
+    ++ t.expect (holds "outputs: ['/dist/recommended.toml']" releaseRecommended) "the task release-recommended does not declare dist/recommended.toml as its one output";
+
   "git ignores what the output tasks write" =
     t.expect (builtins.elem "/dist" ignored) ".gitignore does not hold the line /dist"
     ++ t.expect (holds "- '!/dist/**/*'" format) "the task format does not give !/dist/**/* among its inputs";
@@ -452,7 +511,30 @@ in
         ];
       });
     in
-    t.expect (naming "runner" found != [ ]) "no finding names runner, a second [[component]]";
+    t.expect (
+      naming "runner" found != [ ]
+    ) "no finding names runner, a [[component]] beside flake and policies";
+
+  "The library's component" =
+    let
+      found = of [
+        "[[component]] policies"
+        "build.outputs.\"recommended.toml\""
+      ] (findings policy);
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "The library under the flake's prefix" =
+    let
+      found = findings (
+        copyComponent "policies" {
+          prefix = "v";
+        }
+      );
+    in
+    t.expect (
+      naming "prefix" (naming "policies" found) != [ ]
+    ) "no finding names policies and prefix where the library's prefix is v";
 
   "The bump" =
     let

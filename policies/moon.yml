@@ -42,3 +42,16 @@ tasks:
     inputs: ['**/*', '/devenv.nix', '/devenv.lock', '/.prototools']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
+  # The release's recommended.toml, which timber's publish packs as the
+  # output recommended.toml of the component policies (.config/timber.toml):
+  # a copy of the tree's policy in the ignored dist/, so the bytes a release
+  # carries are the ones policies:typecheck reads, and name no version of
+  # the library (a-policy-is-a-released-file-that-a-repository-extends;
+  # no-file-of-a-tree-carries-a-version). It makes an output and checks
+  # nothing, so it is in no layer (one-task-per-check).
+  release-recommended:
+    script: 'mkdir -p dist && cp policies/recommended.toml dist/recommended.toml'
+    inputs: ['/policies/recommended.toml']
+    outputs: ['/dist/recommended.toml']
+    toolchains: ['system']
+    options: {runFromWorkspaceRoot: true}
