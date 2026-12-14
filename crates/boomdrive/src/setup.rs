@@ -1899,14 +1899,14 @@ mod answers {
     /// The questions a terminal is asked, and its answers, `said` in
     /// order.
     struct Terminal {
-        said: std::vec::IntoIter<&'static str>,
+        said: std::iter::Copied<std::slice::Iter<'static, &'static str>>,
         questions: Vec<String>,
     }
 
     impl Terminal {
-        fn new(said: &[&'static str]) -> Terminal {
+        fn new(said: &'static [&'static str]) -> Terminal {
             Terminal {
-                said: said.to_vec().into_iter(),
+                said: said.iter().copied(),
                 questions: Vec::new(),
             }
         }
