@@ -1,11 +1,18 @@
 #!/bin/sh
+# shellcheck disable=SC2016 # jq and awk programs name their own $names.
 # The policy library's tests, policies:test. The type check refuses each
 # wrong policy under cases/, naming the case's file and the words its
 # first comment gives, and passes each case whose first comment says it
 # passes; and it refuses a schema that admits another version than its
 # own, on a scratch copy of the library
 # (a-policy-names-its-format-and-every-released-format-stays-readable).
-# It fails with one line for each case that does not hold.
+# The recommended policy gives the decision's table: the tiers low,
+# standard and critical alone, each with all seven gates, extending no
+# policy and naming no approvers, and each gate as the table gives it
+# (the-recommended-policy-gives-three-risk-tiers;
+# every-gate-names-its-approvers-as-members); a copy whose critical tier
+# has no deploy gate is refused, naming both. It fails with one line for
+# each case that does not hold.
 #
 #   sh policies/test-policies.sh
 set -u
@@ -75,6 +82,103 @@ elif ! printf '%s\n' "$words" | grep -q -F '1.schema.json'; then
   fail "a schema that admits format 2: the type check refused it without naming 1.schema.json: $words"
 else
   pass "a schema that admits format 2: refused, naming 1.schema.json"
+fi
+
+# The table of the recommended policy, each gate with its defaults filled
+# in as format 1 gives them, so a gate reads the same whether it writes a
+# default or leaves it out. The checks a gate requires are a set.
+table='
+  def gates: ["submit", "bolt", "main", "beta", "stable", "deploy", "flaky"];
+  def checks: (.require // []) | sort;
+  def read($gate):
+    if $gate == "submit" then {require: checks}
+    elif $gate == "flaky" then
+      (.reads // "quarantine") as $reads
+      | {reads: $reads}
+        + (if $reads == "quarantine" then {policy: (.policy // "auto")} else {} end)
+    else
+      {require: checks, policy: (.policy // "auto")}
+      + (if $gate == "stable" then {ran_for: (.ran_for // null)} else {} end)
+      + (if $gate == "deploy" then {canary: (.canary // false)} else {} end)
+    end;
+  def static: ["#check-static"];
+  def unit: static + ["#check-unit"];
+  def subcutaneous: unit + ["#check-subcutaneous"];
+  def expected: {
+    low: {
+      submit: {require: unit},
+      bolt: {require: static, policy: "auto"},
+      main: {require: static, policy: "auto"},
+      beta: {require: [], policy: "auto"},
+      stable: {require: [], policy: "auto", ran_for: null},
+      deploy: {require: [], policy: "auto", canary: false},
+      flaky: {reads: "pass"}
+    },
+    standard: {
+      submit: {require: subcutaneous},
+      bolt: {require: subcutaneous, policy: "auto"},
+      main: {require: subcutaneous, policy: "auto"},
+      beta: {require: [], policy: "auto"},
+      stable: {require: ["#check-contract", "#check-e2e"], policy: "auto", ran_for: null},
+      deploy: {require: [], policy: "auto", canary: false},
+      flaky: {reads: "quarantine", policy: "auto"}
+    },
+    critical: {
+      submit: {require: subcutaneous},
+      bolt: {require: (subcutaneous + ["#check-contract"]), policy: "auto"},
+      main: {require: (subcutaneous + ["#check-contract", "#check-e2e"]), policy: "auto"},
+      beta: {require: [], policy: "auto"},
+      stable: {require: ["#check-ui"], policy: "manual", ran_for: "2d"},
+      deploy: {require: ["#check-smoke"], policy: "auto", canary: true},
+      flaky: {reads: "quarantine", policy: "manual"}
+    }
+  } | map_values(map_values(if has("require") then .require |= sort else . end));
+  . as $policy
+  | (if has("extends") then "it extends \($policy.extends), and the recommended policy extends none" else empty end),
+    ([paths(type == "object" and has("approvers"))] | map(map(tostring) | join("."))[]
+      | "\(.) names approvers, and the recommended policy names none"),
+    (((($policy.tier // {}) | keys) - (expected | keys))[]
+      | "it gives the tier \(.), which the table has not"),
+    ((expected | to_entries[]) as {key: $tier, value: $gates}
+    | if ($policy.tier[$tier] // null) == null then "it has no tier \($tier)"
+      else
+        ((($policy.tier[$tier] | keys) - gates)[] | "\($tier) names the gate \(.), which format 1 has not"),
+        (gates[] as $gate
+          | if ($policy.tier[$tier] | has($gate)) | not then "\($tier) has no \($gate) gate"
+            else ($policy.tier[$tier][$gate] | read($gate)) as $read
+            | if $read != $gates[$gate] then
+                "\($tier)'"'"'s \($gate) gate is \($read | tojson), and the table gives \($gates[$gate] | tojson)"
+              else empty end
+            end)
+      end)
+'
+
+# The ways the policy `$1` departs from the table, a line each.
+departures() {
+  RUST_LOG=error taplo --colors never get -f "$1" -o json | jq -r "$table"
+}
+
+found=$(departures "$library/recommended.toml")
+if [ -n "$found" ]; then
+  printf '%s\n' "$found" | while IFS= read -r line; do
+    echo "test-policies: $library/recommended.toml: $line" >&2
+  done
+  status=1
+else
+  pass "$library/recommended.toml: gives the decision's table"
+fi
+
+# A copy of the recommended policy whose critical tier has no deploy gate.
+mkdir -p "$scratch/no-deploy"
+awk '
+  /^\[/ { skip = ($0 == "[tier.critical.deploy]") }
+  !skip
+' "$library/recommended.toml" >"$scratch/no-deploy/recommended.toml"
+found=$(departures "$scratch/no-deploy/recommended.toml")
+if printf '%s\n' "$found" | grep -q 'critical.*deploy'; then
+  pass "a critical tier with no deploy gate: refused, naming critical and deploy"
+else
+  fail "a critical tier with no deploy gate: the table test did not name critical and deploy: $found"
 fi
 
 exit $status
