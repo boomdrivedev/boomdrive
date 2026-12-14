@@ -108,6 +108,16 @@ Each format version SHALL be defined by one JSON Schema, `policies/format/<versi
 - **WHEN** `policies:test` runs the type check on a case policy whose stable gate names the approver `ada`, which is not written `@<name>`
 - **THEN** the type check fails, naming the case's file and `ada`
 
+#### Scenario: A number of approvals on an auto gate
+
+- **WHEN** `policies:test` runs the type check on a case policy whose beta gate, `auto`, asks for `approvals = 2`
+- **THEN** the type check fails, naming the case's file and `approvals`, since a gate whose policy is `auto` asks for no approval (`a-manual-gate-asks-for-a-number-of-approvals-one-unless-set@882eb460356b`)
+
+#### Scenario: More approvals than approvers
+
+- **WHEN** `policies:typecheck` reads a policy whose manual stable gate names the one approver `@release-managers` and asks for `approvals = 2`
+- **THEN** it passes, since each approver is a team of many members
+
 #### Scenario: A schema that admits another version
 
 - **WHEN** `policies:test` runs the type check over a copy of the library whose `policies/format/1.schema.json` admits format 2

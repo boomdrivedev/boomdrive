@@ -43,10 +43,11 @@ releases the library.
 - The workflow `publish` follows each component that a publish names,
   by `timber follow --component`, and gives the cache the flake's tag
   alone.
-- The keys and values of format 1 are a draft. The person settles them
-  on the draft documentation that `design.md` holds, and each task
-  writes them as that review settled them
-  (`a-settings-names-are-settled-on-its-draft-documentation@0a38fb85ae53`).
+- The keys and values of format 1 are those the person settled on the
+  draft documentation that `design.md` holds
+  (`a-settings-names-are-settled-on-its-draft-documentation@0a38fb85ae53`),
+  among them a manual gate's number of approvals
+  (`a-manual-gate-asks-for-a-number-of-approvals-one-unless-set@882eb460356b`).
 
 ## Capabilities
 
@@ -77,7 +78,9 @@ releases the library.
   `nix/tests/publish.nix`, `crates/boomdrive/tests/rules.rs`,
   `CLAUDE.md` and `README.md`.
 - Boom: one decision claim, proposed with this design as its provenance,
-  records the design's decisions and names no key.
+  records the design's decisions and names no key; and a new version of
+  `a-manual-gate-asks-for-a-number-of-approvals-one-unless-set`, from the
+  person's ruling, refuses no number above the approvers a gate names.
 - Not in this change: how boom, sluice and timber find a released policy
   by its name and version, read it and merge a policy over the one it
   extends; a repository's own policy file; and a plugin's policies. Each

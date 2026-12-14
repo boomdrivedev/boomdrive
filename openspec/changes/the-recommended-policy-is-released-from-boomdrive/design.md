@@ -14,12 +14,15 @@ which has each policy name its format and keeps each released format's
 meaning. A gate is spelled `require`, `policy` and `approvers`
 (`every-tools-policy-spells-a-gate-with-require-policy-and-approvers@cbc088199b9d`),
 and approvers are teams written `@<name>`
-(`every-gate-names-its-approvers-as-members`). The keys rest on
+(`every-gate-names-its-approvers-as-members`), and a manual gate can
+set how many approvals it asks for, one where it sets none
+(`a-manual-gate-asks-for-a-number-of-approvals-one-unless-set@882eb460356b`).
+The keys rest on
 `a-settings-names-are-settled-on-its-draft-documentation@0a38fb85ae53`:
-the section "Draft documentation" below is what the person reviews, and
-the keys and values it names are a draft until that review settles them.
-The narrative `a-test-and-release-policy-for-agents@b28575f14e4e` holds
-the reviewed examples that the draft starts from.
+the section "Draft documentation" below is what the person reviewed, and
+its keys and values are as the person settled them on 2026-12-14. The
+narrative `a-test-and-release-policy-for-agents@b28575f14e4e` holds the
+reviewed examples that the draft starts from.
 
 Boomdrive's tree is one timber component today. `.config/timber.toml`
 declares `flake`, whose paths list each top-level name but the site's,
@@ -132,8 +135,17 @@ Format 1 holds the keys the narrative's reviewed examples use,
 no example names: `format`, the seven gates, the stable gate's time on
 beta, the deploy gate's one installation first, and how a flaky test
 reads. `require` takes moon tags alone, as sluice's file names a layer.
-A gate's `approvers` take teams, `@<name>`. A plugin's additions are a
-later format's, which only adds.
+A gate's `approvers` take teams, `@<name>`, and `extends` names the
+exact release it extends, `@0.1.0`. A manual gate's `approvals` is the
+number of approvals it asks for, a whole number from 1, and 1 where it
+sets none; a gate whose policy is `auto` refuses it
+(`a-manual-gate-asks-for-a-number-of-approvals-one-unless-set@882eb460356b`).
+Format 1 does not refuse a number of approvals above the number of
+approvers a gate names, since each approver is a team of many members:
+the person's ruling of 2026-12-14, which departs from that claim's
+refusal of a larger number, written when an approver was one member. A
+new version of the claim, proposed to Boom, carries the ruling. A
+plugin's additions are a later format's, which only adds.
 
 ### 7. The recommended policy names no approvers
 
@@ -141,8 +153,8 @@ The library cannot know a drive's teams. A manual gate that names no
 approvers lets each person who may approve in the drive approve it
 (`every-gate-names-its-approvers-as-members`), and a team's policy that
 extends the recommended one names its teams. The time on beta that the
-critical tier's stable waits for is the draft's `2d`, a value the
-review settles, since the decision says only "for a time".
+critical tier's stable waits for is `2d`, as the person settled it,
+since the decision says only "for a time".
 
 ### 8. The tools: taplo and jq, in POSIX sh
 
@@ -187,12 +199,13 @@ cache builds nothing.
 One decision claim, proposed through the proposing-claims skill with
 this design as its provenance, records decisions 1 to 6, 9 and 10 with
 the paths not taken, resting on the three claims of the Context. It
-names no key: the draft documentation's review settles them.
+names no key: the documentation holds them, as the person settled
+them.
 
 ## Draft documentation
 
 The section below is `policies/README.md` as its reader will read it.
-Its keys and values are a draft for the person to settle.
+Its keys and values are as the person settled them on 2026-12-14.
 
 > # Boomdrive's policy library
 >
@@ -235,6 +248,7 @@ Its keys and values are a draft for the person to settle.
 > require   = ["#check-contract", "#check-e2e"]
 > policy    = "manual"
 > approvers = ["@release-managers"]
+> approvals = 2
 > ```
 >
 > A repository's own file extends one policy and gives its paths their
@@ -267,6 +281,7 @@ Its keys and values are a draft for the person to settle.
 > | `require` | each but `flaky` | the checks the gate requires, each a moon tag written `#<tag>` | `[]` |
 > | `policy` | each but `submit`; on `flaky` with `reads = "quarantine"` | `"auto"`: moves once each required check passes; `"manual"`: waits for an approval as well | `"auto"` |
 > | `approvers` | where `policy` is | teams of your account, each `"@<name>"` | none: each person who may approve in the drive |
+> | `approvals` | where `policy` is `"manual"` | how many approvals of the version the gate waits for, one from each person: a whole number from `1` | `1` |
 > | `ran_for` | `stable` | how long beta ran the version with no failed deploy and no move back: a whole number and `m`, `h` or `d`, such as `"2d"` | none |
 > | `canary` | `deploy` | `true`: one installation takes the version first, and the rest after it | `false` |
 > | `reads` | `flaky` | `"pass"`: a test that failed and then passed reads as a pass, and is reported; `"quarantine"`: it is quarantined through the gate | `"quarantine"` |
@@ -285,9 +300,6 @@ Its keys and values are a draft for the person to settle.
 
 ## Risks / Trade-offs
 
-- [The keys are a draft, and the review may rename them] → They live in
-  the schema, the recommended policy, the cases and the documentation;
-  a rename is a sweep of those four before the apply builds on them.
 - [A released format's mistake can never be fixed in place] → A fix is
   a new format that only adds; the lint holds the old one, and its
   readers keep it.
