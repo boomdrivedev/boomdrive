@@ -13,6 +13,9 @@
 #   nix                the flake: the family's packages, the service's
 #                     modules and the cache's workflow
 #                     (boomdrive-is-the-familys-distribution)
+#   policies           the policy library Boomdrive releases: the
+#                     recommended policy and the format each policy
+#                     names, a timber component of its own
 #   site               the site: the Method, its field notes and the
 #                     fleet's measurements
 #   site-address       the Alchemy program that declares where the site
@@ -25,7 +28,8 @@
 #                 (an evaluation), the root's format, its workflow's
 #                 lint and its crates' licenses (cargo-deny), the site's
 #                 type check and its workflow's lint, the site's
-#                 address's format, lint and type check, and the models'
+#                 address's format, lint and type check, the policy
+#                 library's format, lint and type check, and the models'
 #                 check; and boomdrive:count, the one test, the count of
 #                 a crew part's passes on a paused clock
 #                 (a-host-fetches-only-for-an-act-even-under-load). Every
@@ -40,7 +44,8 @@
 #                 release, the release's tests and its workflow's lint;
 #                 the site's
 #                 type check, build, tests and workflow's lint; the site's
-#                 address's format, lint, type check and tests
+#                 address's format, lint, type check and tests; the
+#                 policy library's format, lint, type check and tests
 # A task whose inputs are identical to a run that passed on this host, in
 # any worktree, replays from .moon/cache/outputs (a link into the git common
 # dir, made by devenv.nix) instead of running again.
@@ -62,6 +67,7 @@ projects:
   boomdrive-hosted: 'crates/boomdrive-hosted'
   boomdrive-versions: 'crates/boomdrive-versions'
   nix: 'nix'
+  policies: 'policies'
   site: 'site'
   site-address: 'site-address'
   models: 'models'

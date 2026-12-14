@@ -1,18 +1,20 @@
 # The workflow `publish`: at each push to main that sluice landed, timber's
-# publish of the pushed commit, and then timber's follow of the version it
+# publish of the pushed commit, and then timber's follow of each version it
 # named (mains-ci-job-runs-timber-follow-after-its-publish). The publish
-# names the version under the flake's policy, .config/timber.toml, where
-# the landing changed the component flake, renders its notes under
-# cliff.toml, tags the landed commit v<x.y.z> and records it in the
-# drive's store; the follow then moves each channel that follows each
-# publish to it. timber signs as main, the job publish's workflow
+# names a version under the policy, .config/timber.toml, of each component
+# the landing changed, the flake and the policy library, renders its notes
+# under cliff.toml, tags the landed commit v<x.y.z> for the flake and
+# policies-v<x.y.z> for the library, and records each in the drive's
+# store; the follow of each component, by its name, then moves each of its
+# channels that follows each publish to it
+# (a-policy-is-a-released-file-that-a-repository-extends). timber signs as main, the job publish's workflow
 # identity, through its ID token
 # (timber-signs-in-a-ci-job-by-its-workflow-identity), and reaches the
 # drive's store by the repository's variables TIMBER_DRIVE and
 # TIMBER_REGISTRY (a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity).
 # A tag that a job's own token pushes starts no workflow, so where the
-# publish names a release, the job cache calls the workflow cache with
-# its tag, which builds the set and pushes it to the family's cache
+# publish names a release of the flake, the job cache calls the workflow
+# cache with its tag, which builds the set and pushes it to the family's cache
 # (the-set-reaches-a-host-from-the-familys-cache). main holds only what
 # the gate passed, so it tests nothing of the tree. timber's publish makes
 # the flake's two outputs, install.sh and versions.json, by their moon
@@ -93,9 +95,11 @@ jobs:
         if: steps.landed.outputs.tested != ''
         run: proto install moon
 
-      # The publish, then the follow of the version it named. A release, a
-      # version with no prerelease part, gives its tag to the job cache; a
-      # prerelease gives none.
+      # The publish, then the follow of each version it named, each taken
+      # by its component's name, never by its place: the flake's, whose
+      # release, a version with no prerelease part, gives its tag to the
+      # job cache, and a prerelease none; then the library's, which gives
+      # the cache nothing to build.
       - name: Publish the landing and follow its version
         id: publish
         if: steps.landed.outputs.tested != ''
@@ -118,16 +122,25 @@ jobs:
           EOF
           timber() { nix run .#timber -- "$@"; }
           timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json"
-          version=$(jq -r '[.value.components[]?.value.version // empty] | first // empty' "$RUNNER_TEMP/published.json")
-          if [ -z "$version" ]; then
+          version_of() {
+            jq -r --arg component "$1" '[.value.components[]? | select(.component == $component) | .value.version // empty] | first // empty' "$RUNNER_TEMP/published.json"
+          }
+          flake=$(version_of flake)
+          policies=$(version_of policies)
+          if [ -n "$flake" ]; then
+            timber follow --component flake "$flake"
+            case $flake in
+            *-*) echo "v$flake is a prerelease, which the cache waits for the release of" ;;
+            *) echo "tag=v$flake" >>"$GITHUB_OUTPUT" ;;
+            esac
+          else
             echo "timber's publish of $GITHUB_SHA named no version of the flake"
-            exit 0
           fi
-          timber follow "$version"
-          case $version in
-          *-*) echo "v$version is a prerelease, which the cache waits for the release of" ;;
-          *) echo "tag=v$version" >>"$GITHUB_OUTPUT" ;;
-          esac
+          if [ -n "$policies" ]; then
+            timber follow --component policies "$policies"
+          else
+            echo "timber's publish of $GITHUB_SHA named no version of the policy library"
+          fi
 
   # The release's tag, built and pushed to the family's cache by the
   # workflow cache, once the publish has ended.

@@ -731,15 +731,21 @@ of `main`, the workflow `publish` runs timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of that version. timber's one component, `flake`, is every path
-of the tree but the site's, `site/`, `site-address/` and
-`.github/workflows/pages.yml`, so a landing that changes only the site
-makes no version and is in no notes. No file of the tree names a version
+follow of each version it named. timber's policy declares two
+components. The flake, `flake`, is every path of the tree but the
+site's, `site/`, `site-address/` and `.github/workflows/pages.yml`, so a
+landing that changes only the site makes no version and is in no notes,
+and but the policy library's. The policy library, `policies`, is
+`policies/`: the recommended policy and the format every policy is
+written in, released apart from the flake, each version tagged
+`policies-v<version>` and carrying `recommended.toml`, which a
+repository's policy extends by name and exact version
+(`policies/README.md`). No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): a build of the runner names its
 revision and its build, as `cargo run -p boomdrive -- --version` prints
 them, and a flake that pins the set gives the set's modules its tag with
-`lib.pinnedTag`. Each release has its notes, and reaches the family's
-cache through the workflow `cache`, which `publish` calls with the
+`lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
+family's cache through the workflow `cache`, which `publish` calls with the
 release's tag, so the cache is built once for it; a prerelease, and a
 landing that makes no version, builds nothing.
 `devenv shell -- release-preview` shows the notes of the commits since
@@ -1974,7 +1980,8 @@ The rules and decisions every change keeps are claims in Boom, which
 `boom query --repository boomdrive` gives. The checks are moon tasks, run
 in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
 `.config/sluice.toml`, requires of every branch the tasks tagged
-`check-static` alone, each project's format, lint and type check,
+`check-static` alone, each project's format, lint and type check, the
+policy library's among them,
 `root:licenses`, which reads the license of each crate the workspace's
 build resolves with cargo-deny against `deny.toml`, and
 `boomdrive:count`, the count of a crew part's passes on a paused clock,
@@ -1982,6 +1989,7 @@ the one test it runs. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
+`policies`, which holds the policy library, `policies/`,
 `site`, which holds the site, `site/`, and the workflow that publishes
 it, and `root`, which holds what spans the tree. The site's working rules
 are `site/CLAUDE.md`.

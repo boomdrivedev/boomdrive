@@ -1,0 +1,5 @@
+# refused: check-unit
+format = 1
+
+[tier.standard.bolt]
+require = ["#check-static", "check-unit"]
