@@ -58,7 +58,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 # directory's `children/`, under the runner's bound, and ends with its
 # owner (the-runners-processes-go-through-weir-residents-child-call). The
 # revision is e1109212, the one Flume v0.48.0, the runner's least Flume,
-# takes. v0.52.0, the set's Flume, takes 47487cc3, whose weir-attach reads
+# takes. v0.55.0, the set's Flume, takes 47487cc3, whose weir-attach reads
 # and writes host.toml as e1109212's does, so the runner reads host.toml,
 # its drives and each drive's registered repositories, in the form that
 # Flume writes.

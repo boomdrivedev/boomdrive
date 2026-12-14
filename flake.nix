@@ -70,7 +70,7 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.52.0: flume host claims each place's worktree in sluice
+    # Flume at v0.55.0: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
@@ -81,14 +81,23 @@
     # on Linux in a systemd user scope of its own, under the PATH a start
     # with no hold has; `flume confirm` takes every key `flume inbox` gives;
     # and a stage that proposes waits on the person's round in Boom, by the
-    # claims profile `boom`, which needs boom 0.38.0 or later. Status,
-    # settles, wakes and the binding read the host's copy of each
-    # repository and give its age. flume host's service PATH ends with the
-    # user's ~/.local/bin, where Claude Code's own installer puts `claude`.
-    # Its settings are v0.48.0's and `[host] clones`, the root of the
-    # host's clones, which the set leaves unset.
+    # claims profile `boom`, which needs boom 0.38.0 or later. Status
+    # names an agent's own work, each background task Claude Code holds
+    # for it, and a settle reports once to the place's recipients a stage
+    # whose agent waits on its own work past its limit. Status, settles,
+    # wakes, the binding and each offer read the host's copy of each
+    # repository in Flume's own process, with no git process, and give its
+    # age, and a base place's forecast is asked on sluice host's socket.
+    # An account past its threshold, 100 where its pool states none, is
+    # held an hour at most before one start tries it; a stream may state
+    # its own threshold on its pool's accounts; and each attached drive's
+    # places run in a stream of the drive's own, named by the drive.
+    # flume host's service PATH ends with the user's ~/.local/bin, where
+    # Claude Code's own installer puts `claude`. Its settings are v0.48.0's,
+    # `[host] clones`, the root of the host's clones, and
+    # `[streams.<stream>] threshold`, which the set leaves unset.
     flume = {
-      url = "github:boomdrivedev/flume/v0.52.0";
+      url = "github:boomdrivedev/flume/v0.55.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";

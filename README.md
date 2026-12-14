@@ -775,11 +775,11 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.48.0, <0.53.0","version":"0.52.0"},...}
+    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.48.0, <0.56.0","version":"0.55.0"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
-range above, and its flume 0.53.0 is not. The flake's `lib.versionsJson`
+range above, and its flume 0.56.0 is not. The flake's `lib.versionsJson`
 makes the file from `lib.versions`, only where every system gives each
 tool a version and a range, and the same ones, and fails otherwise,
 naming the tool, so no one writes it by hand; `nix:test` gives it to

@@ -16,7 +16,7 @@
 # (nix/tests/versions.nix; nix/check.sh).
 {
   boom = ">=0.38.0, <0.40.0";
-  flume = ">=0.48.0, <0.53.0";
+  flume = ">=0.48.0, <0.56.0";
   ghostty = ">=1.4.0, <2.0.0";
   headwater = ">=0.4.0, <0.5.0";
   herdr = ">=0.9.5, <0.10.0";
