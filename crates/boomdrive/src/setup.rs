@@ -14,6 +14,15 @@
 //! answers in one JSON object with `--json`, and exits 0 answered, 1
 //! refused by a tool or on a host Nix manages, and 2 for a usage error or
 //! a host to fix.
+//!
+//! Setup asks where the drive's release history is kept: in timber's
+//! cloud, under an account on any of its plans, or in a timber that the
+//! person runs, on this host or at an address of their own. Where the
+//! answer is a cloud, it attaches the host there by flume's own command,
+//! `flume host attach`, once, and a later setup of the drive asks nothing
+//! of it (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
+//! Its answer names a host whose attachments name no account Boomdrive
+//! Local (boomdrive-local).
 
 use crate::children::Deferred;
 use crate::clone;
@@ -63,6 +72,13 @@ pub struct Flags {
     /// `--review <after_changes> <after_hours>`, passed to the
     /// implementation as given.
     pub review: Option<(String, String)>,
+    /// `--releases`, where the drive's release history is kept: `cloud`
+    /// or `own`.
+    pub releases: Option<String>,
+    /// `--cloud`, the address of a timber the person hosts.
+    pub cloud: Option<String>,
+    /// `--code`, the attach code the cloud's page shows.
+    pub code: Option<String>,
 }
 
 /// The answers setup gathers itself: the account, the drive, the state
