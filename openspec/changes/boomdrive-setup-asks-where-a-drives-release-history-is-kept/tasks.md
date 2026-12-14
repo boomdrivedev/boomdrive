@@ -28,7 +28,7 @@
 
 ## 4. No output but setup's question offers a product
 
-- [ ] 4.1 `crates/boomdrive/tests/rules.rs` gains `only_setup_names_a_products_app`, which reads every file under `crates/*/src` and `install.sh` and finds `app.timber.dev` in `crates/boomdrive/src/setup.rs` alone and `app.boomdrive.dev` in none, citing `boomdrive-setup-asks-where-a-drives-release-history-is-kept`; the module comment names the rule. Verify `devenv shell -- cargo test -p boomdrive --test rules only_setup_names_a_products_app` passes.
+- [x] 4.1 `crates/boomdrive/tests/rules.rs` gains `only_setup_names_a_products_app`, which reads every file under `crates/*/src` and `install.sh` and finds `app.timber.dev` in `crates/boomdrive/src/setup.rs` alone and `app.boomdrive.dev` in none, citing `boomdrive-setup-asks-where-a-drives-release-history-is-kept`; the module comment names the rule. Verify `devenv shell -- cargo test -p boomdrive --test rules only_setup_names_a_products_app` passes.
 
 ## 5. The README
 
