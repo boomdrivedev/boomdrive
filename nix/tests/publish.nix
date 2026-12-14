@@ -272,8 +272,18 @@ let
     in
     if from == null then [ ] else lib.take end after;
 
-  # The publish's script, from its configuration to the tag.
-  publishLine = at "timber publish \"$GITHUB_SHA\" --json >\"$RUNNER_TEMP/published.json\"" publish;
+  # The publish's script, from its configuration to the tag. The line that
+  # runs timber publish keeps its exit code in `published`.
+  publishText = "timber publish \"$GITHUB_SHA\" --json >\"$RUNNER_TEMP/published.json\" || published=$?";
+  publishLine = at publishText publish;
+  # What the step does where the publish fails: it prints the answer
+  # timber wrote, and nothing of its own, and ends with timber's exit code.
+  failed = [
+    "          if [ \"$published\" -ne 0 ]; then"
+    "            cat \"$RUNNER_TEMP/published.json\""
+    "            exit \"$published\""
+    "          fi"
+  ];
   followLine = at "timber follow \"$version\"" publish;
   caseLine = at "case $version in" publish;
   # The lines of the case that gives the tag, from its own line to esac.
@@ -300,7 +310,7 @@ let
         l: builtins.match " *(- )?uses: moonrepo/setup-toolchain@.*" l != null
       ) null job;
       install = at "run: proto install moon" job;
-      published = at "timber publish \"$GITHUB_SHA\" --json >\"$RUNNER_TEMP/published.json\"" job;
+      published = at publishText job;
       versioned = builtins.filter (
         l: builtins.match ".*(moon-version|moon(@| *[=:]? *)v?[0-9]+\\.[0-9]+).*" l != null
       ) workflow;
@@ -583,6 +593,21 @@ in
     ++
       t.expect (outputs == [ (builtins.elemAt caseOf 2) ])
         "the step publish writes ${toString (builtins.length outputs)} lines to GITHUB_OUTPUT, not the release's tag alone";
+
+  # Where timber's publish fails, the step prints the JSON answer timber
+  # wrote, its refusal among them, and ends with timber's own exit code,
+  # before it reads a version
+  # (absent-refused-and-unreadable-are-three-answers).
+  "A publish that fails" =
+    t.expect (
+      publishLine != null
+      && publishLine > 0
+      && builtins.elemAt publish (publishLine - 1) == "          published=0"
+    ) "the step publish does not set published=0 on the line before timber publish"
+    ++
+      t.expect
+        (publishLine != null && lib.sublist (publishLine + 1) (builtins.length failed) publish == failed)
+        "the step publish does not print the answer timber wrote and end with timber's exit code, and nothing else, where its publish fails";
 
   "The publish job's moon" =
     let
