@@ -32,7 +32,7 @@ const EVERY: [&str; 13] = [
     "--repository",
     "agentplot/sluice",
     "--releases",
-    "own",
+    "self-hosted",
     "--json",
 ];
 
@@ -235,7 +235,7 @@ fn a_second_drive_keeps_the_first() {
         "--repository",
         "example/app",
         "--releases",
-        "own",
+        "self-hosted",
         "--json",
     ]);
     let file: toml::Table =
@@ -576,7 +576,7 @@ fn the_answer() {
             "drive": "home",
             "repositories": ["agentplot/flume", "agentplot/sluice"],
             "releases": {
-                "kept": "own_timber",
+                "kept": "self_hosted_timber",
                 "cloud": null,
                 "outcome": "on_this_host",
                 "attach": null,
@@ -803,14 +803,14 @@ fn attached_to_timbers_cloud() {
     assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
 }
 
-/// One the person hosts: `--releases own --cloud <address>` attaches the
+/// One the person hosts: `--releases self-hosted --cloud <address>` attaches the
 /// host to that address.
 #[test]
 fn one_the_person_hosts() {
     let stand = Stand::new();
     let answer = stand.set_up(&every_with(&[
         "--releases",
-        "own",
+        "self-hosted",
         "--cloud",
         "https://timber.example.com",
         "--code",
@@ -820,7 +820,7 @@ fn one_the_person_hosts() {
         stand.calls("flume"),
         ["host attach --cloud https://timber.example.com ABCD-1234 --json"]
     );
-    assert_eq!(answer["releases"]["kept"], json!("own_timber"));
+    assert_eq!(answer["releases"]["kept"], json!("self_hosted_timber"));
     assert_eq!(
         answer["releases"]["cloud"],
         json!("https://timber.example.com")
@@ -883,7 +883,7 @@ fn run_again_once_attached() {
     assert_eq!(second["releases"]["outcome"], json!("was_attached"));
 }
 
-/// On this machine: `--releases own` alone runs no flume and opens no
+/// On this machine: `--releases self-hosted` alone runs no flume and opens no
 /// page.
 #[test]
 fn on_this_machine() {
@@ -897,7 +897,7 @@ fn on_this_machine() {
     assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
     assert_eq!(
         answer["releases"],
-        json!({"kept": "own_timber", "cloud": null, "outcome": "on_this_host", "attach": null})
+        json!({"kept": "self_hosted_timber", "cloud": null, "outcome": "on_this_host", "attach": null})
     );
 }
 

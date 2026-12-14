@@ -107,13 +107,13 @@ enum Command {
         )]
         review: Option<Vec<String>>,
         /// Where the drive's release history is kept: `cloud`, in
-        /// timber's cloud under an account on any of its plans, or `own`,
-        /// in a timber that you run, on this machine or at the address
-        /// `--cloud` names.
-        #[arg(long, value_name = "cloud|own")]
+        /// timber's cloud under an account on any of its plans, or
+        /// `self-hosted`, in a timber that you run, on this machine or at
+        /// the address `--cloud` names.
+        #[arg(long, value_name = "cloud|self-hosted")]
         releases: Option<String>,
         /// The address of a timber that you host, which the host is
-        /// attached to: with `--releases own` alone.
+        /// attached to: with `--releases self-hosted` alone.
         #[arg(long, value_name = "ADDRESS")]
         cloud: Option<String>,
         /// The attach code that the cloud's page shows once you sign up
