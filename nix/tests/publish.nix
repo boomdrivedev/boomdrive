@@ -16,10 +16,11 @@
 # (`the-policy-is-read-from-a-landed-revision`), so a case reads the
 # worktree's file itself. Then the workflow `publish`,
 # .github/workflows/publish.yml, read line by line as yamlfmt lays it out,
-# as workflow.nix reads cache.yml: its job `publish` publishes and follows
-# each landing that sluice made
+# as workflow.nix reads cache.yml: its job `publish` publishes each landing
+# that sluice made and follows each version it named, of the flake and of
+# the library, each by its component's name
 # (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
-# `cache` calls the workflow `cache` with each release's tag
+# `cache` calls the workflow `cache` with each release's tag of the flake
 # (`the-set-reaches-a-host-from-the-familys-cache`). GitHub runs it; the
 # gate holds what it says. Last, moon.yml, nix/moon.yml and .gitignore,
 # read line by line as they are laid out, with policies/moon.yml: the moon
@@ -324,8 +325,9 @@ let
 
   # The publish's script, from its configuration to the tag.
   publishLine = at "timber publish \"$GITHUB_SHA\" --json >\"$RUNNER_TEMP/published.json\"" publish;
-  followLine = at "timber follow \"$version\"" publish;
-  caseLine = at "case $version in" publish;
+  followFlake = at "timber follow --component flake \"$flake\"" publish;
+  followLibrary = at "timber follow --component policies \"$policies\"" publish;
+  caseLine = at "case $flake in" publish;
   # The lines of the case that gives the tag, from its own line to esac.
   caseOf =
     let
@@ -336,6 +338,22 @@ let
   before =
     a: b: what:
     t.expect (a != null && b != null && a < b) what;
+
+  # A line for each line of the step `step` that runs timber follow with no
+  # --component, which timber needs where the policy declares two.
+  followFindings =
+    step:
+    map (l: "the step publish runs timber follow with no --component: ${l}") (
+      builtins.filter (l: names "timber follow" l && !(names "--component" l)) step
+    );
+  # The step publish with its follow of the flake naming no component.
+  followUnnamed = map (
+    l:
+    if holds "timber follow --component flake \"$flake\"" [ l ] then
+      "            timber follow \"$flake\""
+    else
+      l
+  ) publish;
 
   # A line for each break of the releases requirement `The publish job runs
   # moon at the tree's pin` in the workflow `workflow`, a line each: its job
@@ -383,9 +401,13 @@ let
   moonAfterPublish =
     let
       without = lib.take installAt lines ++ lib.drop (installAt + builtins.length installStep) lines;
-      esacAt = lib.lists.findFirstIndex (l: l == "          esac") null without;
+      # The step publish's last line, the last `fi` of the job's steps.
+      lastAt =
+        builtins.length without
+        - 1
+        - lib.lists.findFirstIndex (l: l == "          fi") null (lib.reverseList without);
     in
-    lib.take (esacAt + 1) without ++ installStep ++ lib.drop (esacAt + 1) without;
+    lib.take (lastAt + 1) without ++ installStep ++ lib.drop (lastAt + 1) without;
 
   # A moon.yml, a line each, and the lines of its task `name`, after its
   # own line, up to the next line of the tasks' indent or less, a task's
@@ -612,8 +634,15 @@ in
       publishLine != null
     ) "the step publish does not run timber publish \"$GITHUB_SHA\" --json"
     ++
-      before publishLine followLine
-        "the step publish does not run timber follow \"$version\" after timber publish"
+      before publishLine followFlake
+        "the step publish does not run timber follow --component flake \"$flake\" after timber publish"
+    ++
+      before followFlake followLibrary
+        "the step publish does not run timber follow --component policies \"$policies\" after the flake's follow"
+    ++ t.expect (
+      holds "flake=$(version_of flake)" publish && holds "policies=$(version_of policies)" publish
+    ) "the step publish does not take the flake's and the library's versions by their names"
+    ++ (followFindings publish)
     ++
       t.expect
         (
@@ -655,16 +684,33 @@ in
     let
       outputs = builtins.filter (l: builtins.match ".*GITHUB_OUTPUT.*" l != null) publish;
     in
-    before followLine caseLine "the step publish does not give the tag after timber follow"
-    ++ t.expect (
-      builtins.length caseOf == 4
-      && builtins.match " *\\*-\\*\\) echo .*" (builtins.elemAt caseOf 1) != null
-      && builtins.match ".*GITHUB_OUTPUT.*" (builtins.elemAt caseOf 1) == null
-      && holds "*) echo \"tag=v$version\" >>\"$GITHUB_OUTPUT\" ;;" [ (builtins.elemAt caseOf 2) ]
-    ) "the step publish's case on the version does not give tag=v$version for a version with no - alone"
+    before followFlake caseLine "the step publish does not give the tag after the flake's timber follow"
+    ++
+      t.expect
+        (
+          builtins.length caseOf == 4
+          && builtins.match " *\\*-\\*\\) echo .*" (builtins.elemAt caseOf 1) != null
+          && builtins.match ".*GITHUB_OUTPUT.*" (builtins.elemAt caseOf 1) == null
+          && holds "*) echo \"tag=v$flake\" >>\"$GITHUB_OUTPUT\" ;;" [ (builtins.elemAt caseOf 2) ]
+        )
+        "the step publish's case on the flake's version does not give tag=v$flake for a version with no - alone"
     ++
       t.expect (outputs == [ (builtins.elemAt caseOf 2) ])
         "the step publish writes ${toString (builtins.length outputs)} lines to GITHUB_OUTPUT, not the release's tag alone";
+
+  # The version the tag is made of is the flake's, selected by the
+  # component's name from the publish's answer, never the first
+  # component's.
+  "The flake's version alone" =
+    t.expect (holds "jq -r --arg component \"$1\" '[.value.components[]? | select(.component == $component) | .value.version // empty] | first // empty' \"$RUNNER_TEMP/published.json\"" publish) "the step publish does not select a component's version by its name"
+    ++ t.expect (holds "flake=$(version_of flake)" publish) "the step publish does not take the flake's version by its name"
+    ++ t.expect (
+      !(lib.any (lib.hasInfix ".value.components[]?.value.version") publish)
+    ) "the step publish takes a version of the first component, whatever its name";
+
+  "A follow that names no component" = t.expect (
+    naming "--component" (naming "timber follow" (followFindings followUnnamed)) != [ ]
+  ) "no finding names timber follow and --component where the flake's follow names no component";
 
   "The publish job's moon" =
     let
