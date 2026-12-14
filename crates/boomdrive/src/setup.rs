@@ -2188,6 +2188,237 @@ mod answers {
         let got = gathered(&flags, &file, &held, None).unwrap();
         assert_eq!(got.releases, Releases::Unchanged);
     }
+
+    /// `flags`' refusal on a [`Bare`] host with no terminal, as the host's
+    /// to fix, holding each of `words`, with no program run.
+    fn checked(flags: &Flags, words: &[&str]) -> Refusal {
+        let bare = Bare::new();
+        let refusal = bare.answers(flags, &[], &none, None).unwrap_err();
+        assert!(refusal.host_to_fix);
+        for word in words {
+            assert!(refusal.words.contains(word), "{}", refusal.words);
+        }
+        assert!(bare.calls().is_empty(), "{:?}", bare.calls());
+        refusal
+    }
+
+    /// A place that is neither is a usage error naming `--releases`, the
+    /// value, `cloud` and `own`.
+    #[test]
+    fn checked_a_place_that_is_neither() {
+        let flags = Flags {
+            releases: Some("github".to_string()),
+            ..every_but_releases()
+        };
+        checked(&flags, &["`--releases`", "\"github\"", "`cloud`", "`own`"]);
+    }
+
+    /// An address for timber's cloud is a usage error naming `--cloud` as
+    /// given with `own` alone.
+    #[test]
+    fn checked_an_address_for_timbers_cloud() {
+        let flags = Flags {
+            releases: Some("cloud".to_string()),
+            cloud: Some("https://timber.example.com".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &[
+                "`--cloud`",
+                "\"https://timber.example.com\"",
+                "`--releases own` alone",
+            ],
+        );
+    }
+
+    /// An address weir's attachment takes as no origin is a usage error
+    /// naming `--cloud`, the address and weir's reason.
+    #[test]
+    fn checked_an_address_weir_refuses() {
+        for address in ["http://timber.example.com", "timber.example.com"] {
+            let flags = Flags {
+                releases: Some("own".to_string()),
+                cloud: Some(address.to_string()),
+                ..every_but_releases()
+            };
+            let reason = Origin::of_address(address).unwrap_err().reason;
+            checked(
+                &flags,
+                &["`--cloud`", &format!("{address:?}"), reason.as_str()],
+            );
+        }
+    }
+
+    /// A code with nothing to attach is a usage error naming `--code` and
+    /// `--cloud`, and never the code.
+    #[test]
+    fn checked_a_code_with_nothing_to_attach() {
+        let flags = Flags {
+            releases: Some("own".to_string()),
+            code: Some("ABCD-1234".to_string()),
+            ..every_but_releases()
+        };
+        let refusal = checked(&flags, &["`--code`", "`--cloud`"]);
+        assert!(!refusal.words.contains("ABCD-1234"), "{}", refusal.words);
+    }
+
+    /// An address or a code with no `--releases` is a usage error naming
+    /// the flag and `--releases`, nothing asked of a terminal.
+    #[test]
+    fn checked_an_address_with_no_releases() {
+        let flags = Flags {
+            cloud: Some("https://timber.example.com".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &[
+                "`--cloud`",
+                "\"https://timber.example.com\"",
+                "`--releases`",
+            ],
+        );
+        let flags = Flags {
+            code: Some("ABCD-1234".to_string()),
+            ..every_but_releases()
+        };
+        let refusal = checked(&flags, &["`--code`", "`--releases`"]);
+        assert!(!refusal.words.contains("ABCD-1234"), "{}", refusal.words);
+        let mut terminal = Terminal::new(&[]);
+        let mut ask = |question: &str| terminal.ask(question);
+        assert!(gathered(&flags, &[], &none, Some(&mut ask)).is_err());
+        assert!(terminal.questions.is_empty(), "{:?}", terminal.questions);
+    }
+
+    /// Every answer and `--releases cloud`, with no code.
+    fn timbers_with_no_code() -> Flags {
+        Flags {
+            releases: Some("cloud".to_string()),
+            ..every_but_releases()
+        }
+    }
+
+    /// timber's cloud, with `code`.
+    fn timbers(code: Option<&str>) -> Releases {
+        Releases::Cloud(Cloud {
+            whose: Whose::Timbers,
+            address: TIMBER_CLOUD.to_string(),
+            code: code.map(str::to_string),
+        })
+    }
+
+    /// With a terminal and no code, the cloud's page is opened by `open`,
+    /// once every other answer is read, then the code is asked.
+    #[test]
+    fn code_asked_once_the_page_is_opened() {
+        let bare = Bare::new();
+        bare.run.script(
+            "/stand-in/open",
+            &["https://app.timber.dev"],
+            Answer::code(0),
+        );
+        let flags = Flags {
+            repositories: Vec::new(),
+            ..timbers_with_no_code()
+        };
+        let mut opened_by_then = Vec::new();
+        let mut terminal = Terminal::new(&["agentplot/flume", "", "ABCD-1234"]);
+        let mut ask = |question: &str| {
+            opened_by_then.push(bare.run.calls().len());
+            terminal.ask(question)
+        };
+        let got = bare.answers(&flags, &[], &none, Some(&mut ask)).unwrap();
+        assert_eq!(got.releases, timbers(Some("ABCD-1234")));
+        assert_eq!(bare.calls(), ["/stand-in/open https://app.timber.dev"]);
+        assert_eq!(terminal.asked(), ["Repository", "Repository", "Attach"]);
+        assert_eq!(opened_by_then, [0, 0, 1]);
+        assert!(
+            terminal.questions[2].contains("https://app.timber.dev"),
+            "{}",
+            terminal.questions[2]
+        );
+    }
+
+    /// Where `open` is not found, or fails, the code is asked with the
+    /// address named.
+    #[test]
+    fn code_asked_with_the_address_named_where_open_is_missing() {
+        let mut lacking = Bare::new();
+        lacking.lacking = vec!["open"];
+        let failing = Bare::new();
+        failing.run.script(
+            "/stand-in/open",
+            &["https://app.timber.dev"],
+            Answer::code(1).stderr("no browser\n"),
+        );
+        for bare in [lacking, failing] {
+            let mut terminal = Terminal::new(&["ABCD-1234"]);
+            let mut ask = |question: &str| terminal.ask(question);
+            let got = bare
+                .answers(&timbers_with_no_code(), &[], &none, Some(&mut ask))
+                .unwrap();
+            assert_eq!(got.releases, timbers(Some("ABCD-1234")));
+            assert_eq!(terminal.asked(), ["Attach"]);
+            assert!(
+                terminal.questions[0].contains("open https://app.timber.dev"),
+                "{}",
+                terminal.questions[0]
+            );
+        }
+    }
+
+    /// With no terminal and no code, `--code` is named as missing, and
+    /// no program runs.
+    #[test]
+    fn code_missing_with_no_terminal_names_code() {
+        let refusal = checked(&timbers_with_no_code(), &["`--code`", "no terminal"]);
+        assert!(
+            refusal.words.starts_with("setup is not given `--code`"),
+            "{}",
+            refusal.words
+        );
+    }
+
+    /// Where an attachment is at the cloud's origin, no code is asked,
+    /// none is needed, a `--code` given is left unspent and no page is
+    /// opened; the origins are compared as weir's attachment reads one.
+    #[test]
+    fn code_not_asked_where_an_attachment_is_at_the_address() {
+        let bare = Bare::new();
+        bare.attached("acct_a", "https://app.timber.dev");
+        let mut terminal = Terminal::new(&[]);
+        let mut ask = |question: &str| terminal.ask(question);
+        let got = bare
+            .answers(&timbers_with_no_code(), &[], &none, Some(&mut ask))
+            .unwrap();
+        assert_eq!(got.releases, timbers(None));
+        assert!(terminal.questions.is_empty(), "{:?}", terminal.questions);
+        let flags = Flags {
+            code: Some("ABCD-1234".to_string()),
+            ..timbers_with_no_code()
+        };
+        let got = bare.answers(&flags, &[], &none, None).unwrap();
+        assert_eq!(got.releases, timbers(None));
+        assert!(bare.calls().is_empty(), "{:?}", bare.calls());
+
+        let bare = Bare::new();
+        bare.attached("acct_b", "https://timber.example.com");
+        let flags = Flags {
+            releases: Some("own".to_string()),
+            cloud: Some("https://Timber.Example.com/console/".to_string()),
+            ..every_but_releases()
+        };
+        let got = bare.answers(&flags, &[], &none, None).unwrap();
+        assert_eq!(
+            got.releases,
+            Releases::Cloud(Cloud {
+                whose: Whose::Own,
+                address: "https://Timber.Example.com/console/".to_string(),
+                code: None,
+            })
+        );
+    }
 }
 
 /// `check_host`'s tests, named by it.
