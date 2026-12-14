@@ -26,7 +26,12 @@
 # (no-private-text-or-real-host-name-in-the-repository). README.md names
 # each key that each schema under format/ defines, as code
 # (a-settings-names-are-settled-on-its-draft-documentation); a copy from
-# which canary is gone is refused, naming canary and format 1. It fails
+# which canary is gone is refused, naming canary and format 1. The type
+# check passes each fenced TOML example of README.md, a plugin's policy
+# and a repository's file that adds it among them, and a copy whose
+# plugin's example also names its gate's policy is refused, naming
+# README.md and policy, so a plugin's author copies only a policy a
+# reader takes (a-plugin-gives-policies-that-require-its-own-checks). It fails
 # with one line for each case that does not hold.
 #
 #   sh policies/test-policies.sh
@@ -336,6 +341,73 @@ if printf '%s\n' "$found" | grep -q -x 'canary of format 1'; then
   pass "documentation with no canary: refused, naming canary and format 1"
 else
   fail "documentation with no canary: the documentation test did not name canary and format 1: $found"
+fi
+
+# Each fenced TOML block of the documentation `$1`, a file of its own
+# under `$2`, example-<line>.toml by the line its block starts on.
+examples() {
+  mkdir -p "$2"
+  awk -v dir="$2" '
+    fenced && /^```/ { fenced = 0; close(file); next }
+    /^```toml[[:space:]]*$/ { fenced = 1; file = dir "/example-" (NR + 1) ".toml"; printf "" >file; next }
+    fenced { print >file }
+  ' "$1"
+}
+
+# The type check's refusal of each example of the documentation `$1`,
+# written under `$2`, a line for each, naming the documentation and the
+# line its example starts on; nothing where the type check passes each.
+refused_examples() {
+  examples "$1" "$2"
+  for example in "$2"/example-*.toml; do
+    [ -e "$example" ] || continue
+    at=$(basename "$example" .toml)
+    if ! words=$(sh "$library/check-policies.sh" "$example" 2>&1); then
+      echo "$1: the example at line ${at#example-} is refused: $words"
+    fi
+  done
+}
+
+# The documentation's examples, each a policy a reader takes, among them a
+# plugin's policy and a repository's file that adds one, each of format 2.
+found=$(refused_examples "$library/README.md" "$scratch/examples")
+if [ -n "$found" ]; then
+  printf '%s\n' "$found" | while IFS= read -r line; do
+    echo "test-policies: $line" >&2
+  done
+  status=1
+else
+  kinds=$(for example in "$scratch/examples"/example-*.toml; do
+    [ -e "$example" ] || continue
+    RUST_LOG=error taplo --colors never get -f "$example" -o json |
+      jq -r 'select(.format == 2) | if has("plugin") then "plugin" elif has("adds") then "adds" else empty end'
+  done)
+  if ! printf '%s\n' "$kinds" | grep -q -x plugin || ! printf '%s\n' "$kinds" | grep -q -x adds; then
+    fail "$library/README.md: its examples hold no plugin's example of format 2 naming plugin, or none of a repository's file of format 2 naming adds"
+  else
+    pass "$library/README.md: the type check passes each example, a plugin's and a repository's file that adds it among them"
+  fi
+fi
+
+# A copy of the documentation whose plugin's example also names its gate's
+# policy, after the first require line of the block that names its plugin.
+mkdir -p "$scratch/plugin-manual"
+if ! awk '
+  /^```/ { fenced = !fenced; plugin = 0; print; next }
+  fenced && /^plugin[[:space:]]*=/ { plugin = 1 }
+  { print }
+  fenced && plugin && !done && /^require[[:space:]]*=/ { print "policy = \"manual\""; done = 1 }
+  END { exit !done }
+' "$library/README.md" >"$scratch/plugin-manual/README.md"; then
+  fail "a plugin's example that names its gate's policy: $library/README.md has no plugin's example with a require line"
+else
+  found=$(refused_examples "$scratch/plugin-manual/README.md" "$scratch/plugin-manual/examples")
+  if printf '%s\n' "$found" | grep -q -F 'README.md' &&
+    printf '%s\n' "$found" | grep -q -F "'policy'"; then
+    pass "a plugin's example that names its gate's policy: refused, naming README.md and policy"
+  else
+    fail "a plugin's example that names its gate's policy: the examples' test did not name README.md and policy: $found"
+  fi
 fi
 
 exit $status
