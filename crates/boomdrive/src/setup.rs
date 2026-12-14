@@ -93,7 +93,7 @@ pub struct Flags {
     /// implementation as given.
     pub review: Option<(String, String)>,
     /// `--releases`, where the drive's release history is kept: `cloud`
-    /// or `own`.
+    /// or `self-hosted`.
     pub releases: Option<String>,
     /// `--cloud`, the address of a timber the person hosts.
     pub cloud: Option<String>,
@@ -136,7 +136,7 @@ pub enum Whose {
     /// plans.
     Timbers,
     /// A timber the person hosts, at the address `--cloud` names.
-    Own,
+    SelfHosted,
 }
 
 /// A cloud that keeps a drive's release history.
@@ -465,14 +465,14 @@ fn attach(releases: &Releases, find: Find<'_>, run: &dyn Run) -> Result<Value, R
         Releases::Unchanged => return Ok(json!({"outcome": "unchanged"})),
         Releases::OnThisHost => {
             return Ok(json!({
-                "kept": "own_timber", "cloud": null, "outcome": "on_this_host", "attach": null
+                "kept": "self_hosted_timber", "cloud": null, "outcome": "on_this_host", "attach": null
             }));
         }
         Releases::Cloud(cloud) => cloud,
     };
     let kept = match cloud.whose {
         Whose::Timbers => "timber_cloud",
-        Whose::Own => "own_timber",
+        Whose::SelfHosted => "self_hosted_timber",
     };
     let Some(code) = &cloud.code else {
         return Ok(json!({
@@ -515,7 +515,7 @@ fn attach(releases: &Releases, find: Find<'_>, run: &dyn Run) -> Result<Value, R
 fn releases_words(releases: &Value) -> String {
     let kept = match releases["kept"].as_str() {
         Some("timber_cloud") => "timber Cloud",
-        Some("own_timber") => "your own timber",
+        Some("self_hosted_timber") => "self-hosted timber",
         _ => return "releases: kept where the host keeps them".to_string(),
     };
     match (releases["cloud"].as_str(), releases["outcome"].as_str()) {
@@ -587,7 +587,7 @@ fn ask_terminal(question: &str) -> Result<String, String> {
 /// `written` holds the drive, else from `ask`, a terminal's questions,
 /// asked in that order, the repositories one a line until an empty one,
 /// the history by the decision's question, `1` read as `cloud` and `2` as
-/// `own`, which asks for the address of the person's timber, an empty
+/// `self-hosted`, which asks for the address of the person's timber, an empty
 /// line keeping it on this host. `--add-repository` adds each after the
 /// drive's own, one it holds changing nothing, and `--remove-repository`
 /// removes each, one it does not hold changing nothing. Where the history
@@ -597,10 +597,10 @@ fn ask_terminal(question: &str) -> Result<String, String> {
 /// every other answer is read and checked, the cloud's address is opened
 /// by `open` through `reach` and the attach code is asked, the question
 /// naming the address. Refused as a usage error, before anything is
-/// asked: a `--releases` other than `cloud` or `own`, `--cloud` with
-/// `cloud`, a `--cloud` weir's attachment takes as no origin, with its
-/// reason, `--code` with `own` and no `--cloud`, and `--cloud` or
-/// `--code` with no `--releases`. Refused as a usage error too: an answer
+/// asked: a `--releases` other than `cloud` or `self-hosted`, `--cloud`
+/// with `cloud`, a `--cloud` weir's attachment takes as no origin, with
+/// its reason, `--code` with `self-hosted` and no `--cloud`, and `--cloud`
+/// or `--code` with no `--releases`. Refused as a usage error too: an answer
 /// missing with no terminal, naming each missing flag; two drives in
 /// `written` and no drive named with no terminal, naming them; the whole
 /// list beside a change to it; a name or an address out of form; an
@@ -858,17 +858,17 @@ pub fn answers(
 /// Where the history is kept as `--releases` and `--cloud` give it, the
 /// code as `--code` gives it; none where `--releases` is not given.
 /// Refused as a usage error, naming the flag and its value, but never an
-/// attach code's: a `--releases` other than `cloud` or `own`; `--cloud`
-/// with `cloud`, whose address is timber's own; a `--cloud` weir's
-/// attachment takes as no origin, with weir's reason; `--code` with `own`
-/// and no `--cloud`, which attaches nothing; and `--cloud` or `--code`
-/// with no `--releases`.
+/// attach code's: a `--releases` other than `cloud` or `self-hosted`;
+/// `--cloud` with `cloud`, whose address is timber's own; a `--cloud`
+/// weir's attachment takes as no origin, with weir's reason; `--code`
+/// with `self-hosted` and no `--cloud`, which attaches nothing; and
+/// `--cloud` or `--code` with no `--releases`.
 fn releases_flags(flags: &Flags) -> Result<Option<Releases>, Refusal> {
     let Some(releases) = &flags.releases else {
         if let Some(address) = &flags.cloud {
             return Err(host(format!(
                 "`--cloud` is {address:?}, and `--releases` is not given: `--cloud` names the \
-                 address of your timber with `--releases own`"
+                 address of your timber with `--releases self-hosted`"
             )));
         }
         if flags.code.is_some() {
@@ -891,22 +891,22 @@ fn releases_flags(flags: &Flags) -> Result<Option<Releases>, Refusal> {
         ("cloud", None) => cloud(Whose::Timbers, TIMBER_CLOUD),
         ("cloud", Some(address)) => Err(host(format!(
             "`--cloud` is {address:?} with `--releases cloud`, whose address is timber's own: \
-             `--cloud` goes with `--releases own` alone, for a timber that you host"
+             `--cloud` goes with `--releases self-hosted` alone, for a timber that you host"
         ))),
-        ("own", Some(address)) => {
+        ("self-hosted", Some(address)) => {
             origin_of("--cloud", address)?;
-            cloud(Whose::Own, address)
+            cloud(Whose::SelfHosted, address)
         }
-        ("own", None) if flags.code.is_some() => Err(host(
-            "`--code` is given with `--releases own` and no `--cloud`, which keeps the history on \
-             this host and attaches nothing: give `--cloud` with your timber's address, or no \
-             `--code`"
+        ("self-hosted", None) if flags.code.is_some() => Err(host(
+            "`--code` is given with `--releases self-hosted` and no `--cloud`, which keeps the \
+             history on this host and attaches nothing: give `--cloud` with your timber's \
+             address, or no `--code`"
                 .to_string(),
         )),
-        ("own", None) => Ok(Some(Releases::OnThisHost)),
+        ("self-hosted", None) => Ok(Some(Releases::OnThisHost)),
         (other, _) => Err(host(format!(
             "`--releases` is {other:?}: where the drive's release history is kept is `cloud`, \
-             timber's cloud, or `own`, a timber that you run"
+             timber's cloud, or `self-hosted`, a timber that you run"
         ))),
     }
 }
@@ -937,14 +937,14 @@ fn asked_releases(
             }
             origin_of("--cloud", &address)?;
             Ok(Some(Releases::Cloud(Cloud {
-                whose: Whose::Own,
+                whose: Whose::SelfHosted,
                 address,
                 code: None,
             })))
         }
         other => Err(host(format!(
             "`--releases` is answered {other:?}, which is neither choice: 1 is `cloud`, timber's \
-             cloud, and 2 is `own`, a timber that you run"
+             cloud, and 2 is `self-hosted`, a timber that you run"
         ))),
     }
 }
@@ -2178,11 +2178,8 @@ mod answers {
     #[test]
     fn an_account_out_of_form() {
         let every = Flags {
-            account: Some("own".to_string()),
-            drive: Some("home".to_string()),
-            state_repository: Some("example/state".to_string()),
-            repositories: texts(&["agentplot/flume"]),
-            ..Flags::default()
+            releases: Some("self-hosted".to_string()),
+            ..every_but_releases()
         };
         let cases = [
             (
@@ -2309,18 +2306,35 @@ mod answers {
     }
 
     /// A place that is neither is a usage error naming `--releases`, the
-    /// value, `cloud` and `own`.
+    /// value, `cloud` and `self-hosted`.
     #[test]
     fn checked_a_place_that_is_neither() {
         let flags = Flags {
             releases: Some("github".to_string()),
             ..every_but_releases()
         };
-        checked(&flags, &["`--releases`", "\"github\"", "`cloud`", "`own`"]);
+        checked(
+            &flags,
+            &["`--releases`", "\"github\"", "`cloud`", "`self-hosted`"],
+        );
+    }
+
+    /// `own` is no value of `--releases`: a timber that the person runs
+    /// is `self-hosted`, and `own` is refused as a place that is neither.
+    #[test]
+    fn checked_own_is_neither() {
+        let flags = Flags {
+            releases: Some("own".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &["`--releases`", "\"own\"", "`cloud`", "`self-hosted`"],
+        );
     }
 
     /// An address for timber's cloud is a usage error naming `--cloud` as
-    /// given with `own` alone.
+    /// given with `self-hosted` alone.
     #[test]
     fn checked_an_address_for_timbers_cloud() {
         let flags = Flags {
@@ -2333,7 +2347,7 @@ mod answers {
             &[
                 "`--cloud`",
                 "\"https://timber.example.com\"",
-                "`--releases own` alone",
+                "`--releases self-hosted` alone",
             ],
         );
     }
@@ -2344,7 +2358,7 @@ mod answers {
     fn checked_an_address_weir_refuses() {
         for address in ["http://timber.example.com", "timber.example.com"] {
             let flags = Flags {
-                releases: Some("own".to_string()),
+                releases: Some("self-hosted".to_string()),
                 cloud: Some(address.to_string()),
                 ..every_but_releases()
             };
@@ -2361,7 +2375,7 @@ mod answers {
     #[test]
     fn checked_a_code_with_nothing_to_attach() {
         let flags = Flags {
-            releases: Some("own".to_string()),
+            releases: Some("self-hosted".to_string()),
             code: Some("ABCD-1234".to_string()),
             ..every_but_releases()
         };
@@ -2511,7 +2525,7 @@ mod answers {
         let bare = Bare::new();
         bare.attached("acct_b", "https://timber.example.com");
         let flags = Flags {
-            releases: Some("own".to_string()),
+            releases: Some("self-hosted".to_string()),
             cloud: Some("https://Timber.Example.com/console/".to_string()),
             ..every_but_releases()
         };
@@ -2519,7 +2533,7 @@ mod answers {
         assert_eq!(
             got.releases,
             Releases::Cloud(Cloud {
-                whose: Whose::Own,
+                whose: Whose::SelfHosted,
                 address: "https://Timber.Example.com/console/".to_string(),
                 code: None,
             })

@@ -11,7 +11,7 @@
 
 #### Scenario: Every answer given
 
-- **WHEN** `boomdrive setup --account own --drive home --state-repository example/state --repository agentplot/flume --repository agentplot/sluice --releases own --json` runs with no terminal on a scratch home
+- **WHEN** `boomdrive setup --account own --drive home --state-repository example/state --repository agentplot/flume --repository agentplot/sluice --releases self-hosted --json` runs with no terminal on a scratch home
 - **THEN** it sets up the drive `home` of the account `own`, keeping `agentplot/flume` and `agentplot/sluice`, and asks nothing
 
 #### Scenario: The whole list beside a change to it
@@ -58,7 +58,7 @@ Where neither a flag nor the host gives them, the blueprints SHALL be the drive'
 
 #### Scenario: The first setup's own answers
 
-- **WHEN** setup runs with the account, the drive, the state repository, the repositories `agentplot/flume` and `agentplot/sluice` and `--releases own`, and no other answer, on a home setup has not set up
+- **WHEN** setup runs with the account, the drive, the state repository, the repositories `agentplot/flume` and `agentplot/sluice` and `--releases self-hosted`, and no other answer, on a home setup has not set up
 - **THEN** crew is given `agentplot/flume` as the blueprints, `standing` for each of the five roles and the review `5 4`
 
 ### Requirement: Each answer is checked before any program runs
@@ -363,7 +363,7 @@ Setup SHALL write `~/Library/LaunchAgents/io.github.agentplot.sluice.plist`, slu
 
 ### Requirement: Setup takes where a drive's release history is kept as flags
 
-`--releases` SHALL say where the drive's release history is kept: `cloud`, in timber's cloud at `https://app.timber.dev` under an account on any of its plans, or `own`, in a timber that the person runs. `--cloud <address>` SHALL name the address of a timber that the person hosts, with `own` alone. `--code <code>` SHALL give the attach code that the cloud's page shows (Boom: `boomdrive-setup-asks-where-a-drives-release-history-is-kept`).
+`--releases` SHALL say where the drive's release history is kept: `cloud`, in timber's cloud at `https://app.timber.dev` under an account on any of its plans, or `self-hosted`, in a timber that the person runs. `--cloud <address>` SHALL name the address of a timber that the person hosts, with `self-hosted` alone. `--code <code>` SHALL give the attach code that the cloud's page shows (Boom: `boomdrive-setup-asks-where-a-drives-release-history-is-kept`).
 
 #### Scenario: The history in timber's cloud, every answer given
 
@@ -372,7 +372,7 @@ Setup SHALL write `~/Library/LaunchAgents/io.github.agentplot.sluice.plist`, slu
 
 ### Requirement: A terminal is asked where the history is kept
 
-Where neither a flag nor the host gives it, setup SHALL ask on a terminal, after the repositories, the question of `boomdrive-setup-asks-where-a-drives-release-history-is-kept` in its words, which name no plan, and read `1` as `cloud` and `2` as `own`. After `2`, it SHALL ask for the address of the person's timber, an empty answer keeping the history on this host. Any other answer SHALL be a usage error naming `--releases` and the answer.
+Where neither a flag nor the host gives it, setup SHALL ask on a terminal, after the repositories, the question of `boomdrive-setup-asks-where-a-drives-release-history-is-kept` in its words, which name no plan, and read `1` as `cloud` and `2` as `self-hosted`. After `2`, it SHALL ask for the address of the person's timber, an empty answer keeping the history on this host. Any other answer SHALL be a usage error naming `--releases` and the answer.
 
 #### Scenario: The question's words
 
@@ -400,21 +400,21 @@ Where setup's runner file holds the drive and `--releases` is not given, setup S
 
 ### Requirement: The history's answers are checked before any program runs
 
-Before it runs any program, setup SHALL refuse as a usage error, naming the flag and the value: a `--releases` other than `cloud` or `own`; a `--cloud` given with `cloud`; a `--cloud` whose origin weir's attachment does not take, with weir's reason; a `--code` given with `own` and no `--cloud`; and a `--cloud` or `--code` given with no `--releases`.
+Before it runs any program, setup SHALL refuse as a usage error, naming the flag and the value: a `--releases` other than `cloud` or `self-hosted`; a `--cloud` given with `cloud`; a `--cloud` whose origin weir's attachment does not take, with weir's reason; a `--code` given with `self-hosted` and no `--cloud`; and a `--cloud` or `--code` given with no `--releases`.
 
 #### Scenario: A place that is neither
 
 - **WHEN** setup runs with every other answer and `--releases github`
-- **THEN** it exits 2, naming `--releases`, `github`, `cloud` and `own`, and runs no program
+- **THEN** it exits 2, naming `--releases`, `github`, `cloud` and `self-hosted`, and runs no program
 
 #### Scenario: An address for timber's cloud
 
 - **WHEN** setup runs with every other answer, `--releases cloud` and `--cloud https://timber.example.com`
-- **THEN** it exits 2, naming `--cloud` as given with `own` alone, and runs no program
+- **THEN** it exits 2, naming `--cloud` as given with `self-hosted` alone, and runs no program
 
 #### Scenario: A code with nothing to attach
 
-- **WHEN** setup runs with every other answer, `--releases own` and `--code ABCD-1234`
+- **WHEN** setup runs with every other answer, `--releases self-hosted` and `--code ABCD-1234`
 - **THEN** it exits 2, naming `--code` and `--cloud`, and runs no program
 
 ### Requirement: The answer for a cloud attaches the host by flume's own command
@@ -442,17 +442,17 @@ Where the answer attaches the host, no `--code` is given and standard input is a
 
 ### Requirement: A timber the person runs keeps the history on this host or at its address
 
-`--releases own` with no `--cloud` SHALL keep the drive's release history in timber's store on this host: setup SHALL open no page, ask no code and run no `flume`. With `--cloud <address>`, setup SHALL attach the host to that address as it attaches timber's cloud (Boom: `an-account-on-a-timber-plan-alone-syncs-timbers-store-alone`).
+`--releases self-hosted` with no `--cloud` SHALL keep the drive's release history in timber's store on this host: setup SHALL open no page, ask no code and run no `flume`. With `--cloud <address>`, setup SHALL attach the host to that address as it attaches timber's cloud (Boom: `an-account-on-a-timber-plan-alone-syncs-timbers-store-alone`).
 
 #### Scenario: On this machine
 
-- **WHEN** setup runs with every answer and `--releases own`
-- **THEN** it runs no `flume` and no `open`, exits 0, and its answer's `releases` is `{"kept":"own_timber","cloud":null,"outcome":"on_this_host","attach":null}`
+- **WHEN** setup runs with every answer and `--releases self-hosted`
+- **THEN** it runs no `flume` and no `open`, exits 0, and its answer's `releases` is `{"kept":"self_hosted_timber","cloud":null,"outcome":"on_this_host","attach":null}`
 
 #### Scenario: One the person hosts
 
-- **WHEN** setup runs with every answer, `--releases own`, `--cloud https://timber.example.com` and `--code ABCD-1234`, on a host that no attachment names
-- **THEN** flume is run once as `flume host attach --cloud https://timber.example.com ABCD-1234 --json`, and the answer's `releases` has `kept` `own_timber` and `cloud` `https://timber.example.com`
+- **WHEN** setup runs with every answer, `--releases self-hosted`, `--cloud https://timber.example.com` and `--code ABCD-1234`, on a host that no attachment names
+- **THEN** flume is run once as `flume host attach --cloud https://timber.example.com ABCD-1234 --json`, and the answer's `releases` has `kept` `self_hosted_timber` and `cloud` `https://timber.example.com`
 
 ### Requirement: A host attached at the address is not attached again
 
@@ -478,7 +478,7 @@ Once its steps are done, setup SHALL read the host's attachments again. Where no
 
 #### Scenario: Boomdrive Local
 
-- **WHEN** setup runs with every answer and `--releases own` on a host that no attachment names
+- **WHEN** setup runs with every answer and `--releases self-hosted` on a host that no attachment names
 - **THEN** its answer's `host` is `Boomdrive Local` and `accounts` is `[]`, and its words say `host: Boomdrive Local, attached to no account`
 
 #### Scenario: An attached host

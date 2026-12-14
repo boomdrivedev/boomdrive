@@ -1448,15 +1448,15 @@ Each answer is a flag:
     boomdrive setup --account own --drive home --state-repository example/state \
       --repository boomdrivedev/flume --repository boomdrivedev/sluice \
       --blueprints boomdrivedev/flume --runs ops standing --review 5 4 \
-      --releases own --cloud https://timber.example.com --code ABCD-1234 --json
+      --releases self-hosted --cloud https://timber.example.com --code ABCD-1234 --json
 
 `--account` and `--drive` name the account and its drive, `--repository`
 each repository the drive keeps, and `--state-repository` the account's
 crew state repository. `--releases` says where the drive's release
 history is kept: `cloud`, in timber's cloud at `https://app.timber.dev`,
-under an account on any of its plans, or `own`, in a timber that you
-run, on this machine or, with `--cloud <address>`, at the address of one
-you host. `--code` gives the attach code that the cloud's page shows,
+under an account on any of its plans, or `self-hosted`, in a timber
+that you run, on this machine or, with `--cloud <address>`, at the
+address of one you host. `--code` gives the attach code that the cloud's page shows,
 where the host is not attached there yet. `--blueprints` names the
 drive's blueprints repository, its first repository where none is
 given. `--runs <role> <how>` runs one of crew's roles `standing` or
