@@ -1,0 +1,15 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/a-digest-kind-writes-reports",
+  "log": "sluice/log@1",
+  "base": null,
+  "verified": false,
+  "window": 0,
+  "next_place": 1,
+  "next_candidate": 1,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "landed": "e3dc5a9d297733d081d4de2116674d0d563aeaee"
+}
