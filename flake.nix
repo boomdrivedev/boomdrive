@@ -43,8 +43,9 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.130.0: sluice host records each worktree's claim in its
-    # store, which it speaks at versions 1 to 5, and takes a claimed
+    # sluice at v0.133.0: sluice host records each worktree's claim in its
+    # store of the host, `sluice_host`, which belongs to no drive and never
+    # syncs, each store speaking versions 1 to 5, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
     # it answers a change, it sends its client a `stderr` line every ten
     # seconds, which Flume's submit passes over, and a submit asked again
@@ -56,14 +57,21 @@
     # the host, and its overview gives the age of its copy of each
     # repository; `sluice exec` and equip read the branch as the host last
     # fetched it. `sluice exec` and the gate's runs name the host's system
-    # one way, so a host's signed passes prove its gate's replays. A
-    # branch's gate reads `require`, `policy` and `approvers`, and still
-    # reads `required`, with a warning. On nix-darwin its agent waits at a
-    # Mac's first switch until the switch has put sluice in place. Its
-    # settings are v0.126.0's and `[clones]` and `[conflicts]`, which the
-    # set leaves unset.
+    # one way, so a host's signed passes prove its gate's replays, and
+    # `sluice exec` refuses a branch's checks where the signer the branch
+    # trusts may not claim the host's system. A branch's gate reads
+    # `require`, `policy`, `approvers` and the number of `approvals`, and
+    # still reads `required`, with a warning. After each landing on a
+    # branch, sluice takes it into each branch it made from that one,
+    # through that branch's own queue, unless its `follow_base` is false.
+    # Its early check of each worktree with work against its branch runs
+    # where `[conflicts]` is unset. A held run fetches its locked
+    # dependencies first. On nix-darwin its agent waits at a Mac's first
+    # switch until the switch has put sluice in place. Its settings are
+    # v0.126.0's and `[clones]` and `[conflicts]`, which the set leaves
+    # unset.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.130.0";
+      url = "github:boomdrivedev/sluice/v0.133.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
