@@ -2,9 +2,10 @@
 //! test runs on a `Scratch` home under neutral names
 //! (no-private-text-or-real-host-name-in-the-repository), and no test
 //! runs the host's `crew`, `gh`, `herdr`, `hostname`, `launchctl`,
-//! `claude` or `pendingyou`: each is a stand-in of `common::stand`, first
-//! on the binary's `PATH`, which appends each call's arguments to a calls
-//! file and answers what the test has put beside it.
+//! `claude`, `pendingyou`, `flume` or `open`: each is a stand-in of
+//! `common::stand`, first on the binary's `PATH`, which appends each
+//! call's arguments to a calls file and answers what the test has put
+//! beside it.
 //! Nothing reaches the network. They run on macOS, where setup runs and
 //! the gate runs.
 
@@ -17,8 +18,9 @@ use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
 /// Every answer of the drive `home` of `own`, keeping `agentplot/flume`
-/// and `agentplot/sluice`, with `--json`.
-const EVERY: [&str; 11] = [
+/// and `agentplot/sluice`, its release history in a timber on this host,
+/// with `--json`.
+const EVERY: [&str; 13] = [
     "--account",
     "own",
     "--drive",
@@ -29,8 +31,21 @@ const EVERY: [&str; 11] = [
     "agentplot/flume",
     "--repository",
     "agentplot/sluice",
+    "--releases",
+    "own",
     "--json",
 ];
+
+/// Every answer of [`EVERY`] but where the history is kept, then each of
+/// `history`, then `--json`.
+fn every_with<'a>(history: &[&'a str]) -> Vec<&'a str> {
+    EVERY[..10]
+        .iter()
+        .chain(history)
+        .chain(&["--json"])
+        .copied()
+        .collect()
+}
 
 /// The login's uid, as `id -u` gives it.
 fn uid() -> String {
@@ -200,6 +215,8 @@ fn a_second_drive_keeps_the_first() {
         "example/work",
         "--repository",
         "example/app",
+        "--releases",
+        "own",
         "--json",
     ]);
     let file: toml::Table =
