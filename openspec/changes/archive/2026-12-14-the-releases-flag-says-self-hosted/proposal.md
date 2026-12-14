@@ -27,4 +27,4 @@ None.
 - `crates/boomdrive/src/main.rs`: the help of `--releases` and `--cloud`.
 - `crates/boomdrive/tests/setup.rs`: every case given `--releases self-hosted`, and `self_hosted_timber` in the answers.
 - `README.md`: the setup section.
-- Claims relied on: `boomdrive-setup-asks-where-a-drives-release-history-is-kept`, whose words the question keeps, and which a new version proposes to name the flag's two values.
+- Claims relied on: `boomdrive-setup-asks-where-a-drives-release-history-is-kept`, whose words the question keeps, and whose proposed version `1251bc733830` names the flag's two values.
