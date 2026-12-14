@@ -16,7 +16,11 @@
 # policy and naming no approvers, and each gate as the table gives it
 # (the-recommended-policy-gives-three-risk-tiers;
 # every-gate-names-its-approvers-as-members); a copy whose critical tier
-# has no deploy gate is refused, naming both. The lint holds each format
+# has no deploy gate is refused, naming both; and a copy that names format
+# 2 passes the type check and gives the same table, since a new format
+# only adds
+# (a-policy-names-its-format-and-every-released-format-stays-readable).
+# The lint holds each format
 # a library release holds unchanged, on scratch repositories whose git
 # reads no configuration of the host's and whose names are neutral
 # (no-private-text-or-real-host-name-in-the-repository). README.md names
@@ -199,6 +203,27 @@ if printf '%s\n' "$found" | grep -q 'critical.*deploy'; then
   pass "a critical tier with no deploy gate: refused, naming critical and deploy"
 else
   fail "a critical tier with no deploy gate: the table test did not name critical and deploy: $found"
+fi
+
+# A copy of the recommended policy that names format 2, which holds each
+# key of format 1 with its meaning, so the type check passes it and it
+# gives the same table.
+mkdir -p "$scratch/format-2"
+sed 's/^format = 1$/format = 2/' "$library/recommended.toml" >"$scratch/format-2/recommended.toml"
+if ! grep -q -x 'format = 2' "$scratch/format-2/recommended.toml"; then
+  fail "the recommended policy under format 2: the copy names no format 2, since $library/recommended.toml has no line 'format = 1'"
+elif ! words=$(sh "$library/check-policies.sh" "$scratch/format-2/recommended.toml" 2>&1); then
+  fail "the recommended policy under format 2: the type check refused it: $words"
+else
+  found=$(departures "$scratch/format-2/recommended.toml")
+  if [ -n "$found" ]; then
+    printf '%s\n' "$found" | while IFS= read -r line; do
+      echo "test-policies: the recommended policy under format 2: $line" >&2
+    done
+    status=1
+  else
+    pass "the recommended policy under format 2: the type check passes it, and it gives the decision's table"
+  fi
 fi
 
 # A scratch repository `$1` on main, whose one commit holds the library's
