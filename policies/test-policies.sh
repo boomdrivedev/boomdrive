@@ -11,8 +11,11 @@
 # policy and naming no approvers, and each gate as the table gives it
 # (the-recommended-policy-gives-three-risk-tiers;
 # every-gate-names-its-approvers-as-members); a copy whose critical tier
-# has no deploy gate is refused, naming both. It fails with one line for
-# each case that does not hold.
+# has no deploy gate is refused, naming both. The lint holds each format
+# a library release holds unchanged, on scratch repositories whose git
+# reads no configuration of the host's and whose names are neutral
+# (no-private-text-or-real-host-name-in-the-repository). It fails with
+# one line for each case that does not hold.
 #
 #   sh policies/test-policies.sh
 set -u
@@ -20,6 +23,15 @@ set -u
 library=$(dirname "$0")
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
+
+GIT_CONFIG_GLOBAL=/dev/null
+GIT_CONFIG_NOSYSTEM=1
+GIT_AUTHOR_NAME=Ada
+GIT_AUTHOR_EMAIL=ada@example.com
+GIT_COMMITTER_NAME=Ada
+GIT_COMMITTER_EMAIL=ada@example.com
+export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL \
+  GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL
 
 status=0
 fail() {
@@ -180,5 +192,69 @@ if printf '%s\n' "$found" | grep -q 'critical.*deploy'; then
 else
   fail "a critical tier with no deploy gate: the table test did not name critical and deploy: $found"
 fi
+
+# A scratch repository `$1` on main, whose one commit holds the library's
+# format 1 schema, tagged policies-v0.1.0 unless `$2` is `untagged`. It is
+# `$dir`.
+released() {
+  dir=$scratch/$1
+  git init -q -b main "$dir"
+  mkdir -p "$dir/policies/format"
+  cp "$library/format/1.schema.json" "$dir/policies/format/"
+  git -C "$dir" add policies
+  git -C "$dir" commit -q -m "feat(policies): format 1"
+  [ "${2:-}" = untagged ] || git -C "$dir" tag policies-v0.1.0
+}
+
+# A later commit of each change in `$dir`, its message `$1`.
+later() {
+  git -C "$dir" add -A
+  git -C "$dir" commit -q -m "$1"
+}
+
+# The lint on `$dir` fails, naming policies/format/1.schema.json and
+# policies-v0.1.0, for the case `$1`.
+refuses() {
+  if words=$(sh "$library/check-formats.sh" "$dir" 2>&1); then
+    fail "$1: the lint passed it, and it is to fail naming policies/format/1.schema.json and policies-v0.1.0"
+  elif ! printf '%s\n' "$words" | grep -q -F 'policies/format/1.schema.json' ||
+    ! printf '%s\n' "$words" | grep -q -F 'policies-v0.1.0'; then
+    fail "$1: the lint failed without naming policies/format/1.schema.json and policies-v0.1.0: $words"
+  else
+    pass "$1: the lint fails, naming policies/format/1.schema.json and policies-v0.1.0"
+  fi
+}
+
+# The lint on `$dir` passes, for the case `$1`.
+admits() {
+  if words=$(sh "$library/check-formats.sh" "$dir" 2>&1); then
+    pass "$1: the lint passes"
+  else
+    fail "$1: the lint failed, and it is to pass: $words"
+  fi
+}
+
+released changed
+jq '.title = "Another title"' "$library/format/1.schema.json" >"$dir/policies/format/1.schema.json"
+later "fix(policies): format 1's title"
+refuses "a released schema changed"
+
+released gone
+git -C "$dir" rm -q policies/format/1.schema.json
+later "fix(policies): no format 1"
+refuses "a released schema gone"
+
+released added
+jq '.properties.format.const = 2' "$library/format/1.schema.json" >"$dir/policies/format/2.schema.json"
+later "feat(policies): format 2"
+admits "a new format beside a released one"
+
+released laid-out
+jq -c . "$library/format/1.schema.json" >"$dir/policies/format/1.schema.json"
+later "style(policies): format 1 on one line"
+admits "a released schema laid out again"
+
+released untagged untagged
+admits "no library release yet"
 
 exit $status
