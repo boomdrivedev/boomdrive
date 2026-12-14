@@ -130,13 +130,16 @@ library's lint, tagged `check-static`, so each gate holds it.
 ### 6. Format 1 holds the reviewed keys and the gates of the decision's table
 
 Format 1 holds the keys the narrative's reviewed examples use,
-`extends`, `tier`, `[[paths]]` with `match` and `tier`, and each gate's
+`extends`, `[[paths]]` with `match` and `tier`, and each gate's
 `require`, `policy` and `approvers`, and adds what the table needs and
 no example names: `format`, the seven gates, the stable gate's time on
 beta, the deploy gate's one installation first, and how a flaky test
 reads. `require` takes moon tags alone, as sluice's file names a layer.
 A gate's `approvers` take teams, `@<name>`, and `extends` names the
-exact release it extends, `@0.1.0`. A manual gate's `approvals` is the
+exact release it extends, `@0.1.0`. A repository's default tier is
+`default_tier`, never `tier`, since TOML holds one value under a key and
+`tier` is the table of the tiers' gates: so one file can set its default
+tier and replace a gate (the person's choice of 2026-12-14). A manual gate's `approvals` is the
 number of approvals it asks for, a whole number from 1, and 1 where it
 sets none; a gate whose policy is `auto` refuses it
 (`a-manual-gate-asks-for-a-number-of-approvals-one-unless-set@882eb460356b`).
@@ -255,9 +258,9 @@ Its keys and values are as the person settled them on 2026-12-14.
 > tiers:
 >
 > ```toml
-> format  = 1
-> extends = "boomdrive/recommended@0.1.0"
-> tier    = "standard"
+> format       = 1
+> extends      = "boomdrive/recommended@0.1.0"
+> default_tier = "standard"
 >
 > [[paths]]
 > match = ["crates/payments/**"]
@@ -270,7 +273,7 @@ Its keys and values are as the person settled them on 2026-12-14.
 > |---|---|---|
 > | `format` | the format's version, `1` | required |
 > | `extends` | the one policy this one extends, `"<owner>/<name>@<version>"`, the exact version of its release | none: the policy is a base |
-> | `tier` | in a repository's own file, the tier of each path that no `[[paths]]` names | none |
+> | `default_tier` | in a repository's own file, the tier of each path that no `[[paths]]` names | none |
 > | `[[paths]]` | `match`, a list of globs over the repository's paths, `**` for any depth; `tier`, the tier they take | none |
 > | `[tier.<tier>.<gate>]` | one gate of one tier; `<tier>` a lower-case word, `<gate>` one of `submit`, `bolt`, `main`, `beta`, `stable`, `deploy`, `flaky` | none |
 >
