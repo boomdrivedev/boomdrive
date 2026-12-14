@@ -1,0 +1,108 @@
+# The recommended policy, boomdrive/recommended: three risk tiers, low,
+# standard and critical, and what each requires at each gate
+# (the-recommended-policy-gives-three-risk-tiers). A team uses it as it is
+# or extends it by its name and the exact version of its release
+# (a-policy-is-a-released-file-that-a-repository-extends). It names no
+# approvers, since the library cannot know a drive's teams: each person
+# who may approve in the drive approves a manual gate
+# (every-gate-names-its-approvers-as-members). README.md documents each
+# key of format 1, which format/1.schema.json defines
+# (a-policy-names-its-format-and-every-released-format-stays-readable).
+format = 1
+
+# A site, documents or a prototype: the static checks alone past an
+# agent's run, every move by itself, and a flaky test read as a pass.
+[tier.low.submit]
+require = ["#check-static", "#check-unit"]
+
+[tier.low.bolt]
+require = ["#check-static"]
+policy = "auto"
+
+[tier.low.main]
+require = ["#check-static"]
+policy = "auto"
+
+[tier.low.beta]
+policy = "auto"
+
+[tier.low.stable]
+policy = "auto"
+
+[tier.low.deploy]
+policy = "auto"
+
+[tier.low.flaky]
+reads = "pass"
+
+# Most code: the subcutaneous tests at each merge, and stable once the
+# contract and end-to-end tests pass, each move by itself, and a flaky
+# test quarantined by itself.
+[tier.standard.submit]
+require = ["#check-static", "#check-unit", "#check-subcutaneous"]
+
+[tier.standard.bolt]
+require = ["#check-static", "#check-unit", "#check-subcutaneous"]
+policy = "auto"
+
+[tier.standard.main]
+require = ["#check-static", "#check-unit", "#check-subcutaneous"]
+policy = "auto"
+
+[tier.standard.beta]
+policy = "auto"
+
+[tier.standard.stable]
+require = ["#check-contract", "#check-e2e"]
+policy = "auto"
+
+[tier.standard.deploy]
+policy = "auto"
+
+[tier.standard.flaky]
+reads = "quarantine"
+policy = "auto"
+
+# The code that keeps money, data, security or signing: the contract tests
+# from the bolt and the end-to-end tests from main, stable on an approval
+# once the UI tests pass and beta ran the version for two days with
+# nothing sent back, one installation first at deploy with a smoke test on
+# each, and a flaky test quarantined on an approval.
+[tier.critical.submit]
+require = ["#check-static", "#check-unit", "#check-subcutaneous"]
+
+[tier.critical.bolt]
+require = [
+  "#check-static",
+  "#check-unit",
+  "#check-subcutaneous",
+  "#check-contract",
+]
+policy = "auto"
+
+[tier.critical.main]
+require = [
+  "#check-static",
+  "#check-unit",
+  "#check-subcutaneous",
+  "#check-contract",
+  "#check-e2e",
+]
+policy = "auto"
+
+[tier.critical.beta]
+policy = "auto"
+
+[tier.critical.stable]
+require = ["#check-ui"]
+policy = "manual"
+ran_for = "2d"
+
+[tier.critical.deploy]
+require = ["#check-smoke"]
+policy = "auto"
+canary = true
+
+[tier.critical.flaky]
+reads = "quarantine"
+policy = "manual"
