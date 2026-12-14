@@ -1,0 +1,5 @@
+# refused: nightly
+format = 1
+
+[tier.standard.nightly]
+require = ["#check-e2e"]

@@ -1,0 +1,5 @@
+# refused: names format 2
+format = 2
+
+[tier.standard.submit]
+require = ["#check-static"]

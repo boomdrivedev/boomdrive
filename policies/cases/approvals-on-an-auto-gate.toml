@@ -1,0 +1,6 @@
+# refused: approvals
+format = 1
+
+[tier.standard.beta]
+policy = "auto"
+approvals = 2
