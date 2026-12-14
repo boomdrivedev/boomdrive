@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 89,
+  "branch": "bolt/boomdrive-setup-asks-where-release-history-is-kept",
+  "head": "2e954b0cdc570f1f797e47d2e7acfbfb5969cbab",
+  "from": {
+    "agent": "change/boomdrive-setup-asks-where-a-drives-release-history-is-kept",
+    "worktree": "change/boomdrive-setup-asks-where-a-drives-release-history-is-kept",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--boomdrive-setup-asks-where-a-drives-release-history-is-kept",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T17:15:44Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cf3888feb4d339b6a1e0b6de240aa5ea02a9af29",
+    "on": "e3dc5a9d297733d081d4de2116674d0d563aeaee",
+    "submissions": [
+      89
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e5b8ec7731465367f2cb81701072839fd1c71753",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 38000,
+  "span": "00-4118c1790f51bfc0dc60f2c56b0e03f7-005096878b590abc-01"
+}

@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-setup-asks-where-release-history-is-kept",
+  "log": "sluice/log@1",
+  "base": "ffaed3b079165d8626f679bec26fce235af9b336",
+  "verified": true,
+  "covered_by": {
+    "at": "ffaed3b079165d8626f679bec26fce235af9b336",
+    "result": "passed",
+    "ran": 6,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "ffaed3b079165d8626f679bec26fce235af9b336",
+  "kept": "2026-12-14T22:15:58Z"
+}
