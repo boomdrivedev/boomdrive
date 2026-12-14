@@ -1447,67 +1447,101 @@ Each answer is a flag:
 
     boomdrive setup --account own --drive home --state-repository example/state \
       --repository boomdrivedev/flume --repository boomdrivedev/sluice \
-      --blueprints boomdrivedev/flume --runs ops standing --review 5 4 --json
+      --blueprints boomdrivedev/flume --runs ops standing --review 5 4 \
+      --releases own --cloud https://timber.example.com --code ABCD-1234 --json
 
 `--account` and `--drive` name the account and its drive, `--repository`
 each repository the drive keeps, and `--state-repository` the account's
-crew state repository. `--blueprints` names the drive's blueprints
-repository, its first repository where none is given. `--runs <role>
-<how>` runs one of crew's roles `standing` or `on-demand`, each role
-`standing` where none is given, and `--review <after_changes>
-<after_hours>` sets when a review's batch is due, `5 4` where none is
-given. `--json` answers in one object, `{"set_up": …}`, or
+crew state repository. `--releases` says where the drive's release
+history is kept: `cloud`, in timber's cloud at `https://app.timber.dev`,
+under an account on any of its plans, or `own`, in a timber that you
+run, on this machine or, with `--cloud <address>`, at the address of one
+you host. `--code` gives the attach code that the cloud's page shows,
+where the host is not attached there yet. `--blueprints` names the
+drive's blueprints repository, its first repository where none is
+given. `--runs <role> <how>` runs one of crew's roles `standing` or
+`on-demand`, each role `standing` where none is given, and `--review
+<after_changes> <after_hours>` sets when a review's batch is due, `5 4`
+where none is given. `--json` answers in one object, `{"set_up": …}`, or
 `{"refused":{"refusal":{"reason":…}}}`. Setup exits 0 when the drive is
 set up, 1 when a tool refused or the host is Nix's, and 2 for a usage
 error or a host to fix.
 
 Where standard input is a terminal, setup asks on standard error for the
-account, the drive, the state repository and the repositories, in that
-order, the repositories one a line until an empty one, each only where
-no flag gives it and setup's own file on the host does not. With no
-terminal, a missing answer is a usage error naming each missing flag,
-so an agent learns every flag it must give from one run.
+account, the drive, the state repository, the repositories and where the
+drive's release history is kept, in that order, the repositories one a
+line until an empty one, each only where no flag gives it and setup's
+own file on the host does not. After the repositories, it asks:
+
+    Releases: timber versions, signs and promotes what this drive lands.
+    Where should its history be kept?
+      1. timber Cloud: an account at app.timber.dev, on the plan you choose
+      2. Your own timber: on this machine, or one you host
+
+`1` keeps it in timber's cloud, and `2` asks for the address of your
+timber, an empty line keeping it on this machine. Where the answer is a
+cloud the host is not attached to and no `--code` is given, setup opens
+its address with `open`, once every other answer is read and checked,
+for you to sign up or sign in, then asks for the attach code its page
+shows. With no terminal, a missing answer is a usage error naming each
+missing flag, `--releases` and, for a cloud, `--code` among them, so an
+agent learns every flag it must give from one run.
 
 Setup checks before it makes or writes anything: that the host is macOS;
-that `gh`, `herdr`, `launchctl`, `hostname` and `crew` are on its `PATH`;
-that `hostname -s` gives a name crew takes; each answer's form; and
-GitHub's sign-in, `gh auth status`, which the state repository needs. It
-names Claude Code's sign-in, `claude auth login`, and Pending You's,
-`npx -y pendingyou@latest init`, where either is missing, and goes on,
-since only crew's agents need them. Then, in order, it:
+that `gh`, `herdr`, `launchctl`, `hostname` and `crew` are on its `PATH`,
+and `flume` where the answer attaches the host; that `hostname -s` gives
+a name crew takes; each answer's form; and GitHub's sign-in, `gh auth
+status`, which the state repository needs. It names Claude Code's
+sign-in, `claude auth login`, and Pending You's, `npx -y
+pendingyou@latest init`, where either is missing, and goes on, since
+only crew's agents need them. Then, in order, it:
 
-1. makes the state repository private with `gh repo create`, where `gh
+1. attaches the host by flume's own command, `flume host attach --cloud
+   <address> <code> --json`, where the answer is a cloud and no
+   attachment of the host, `~/.config/flume/accounts/<account>/host.toml`,
+   is at its address. flume makes the host's key and writes that file;
+   setup writes neither. flume's refusal, a lapsed code among them,
+   refuses setup before anything is made. A host already attached there
+   is left as it is, and no code is spent;
+2. makes the state repository private with `gh repo create`, where `gh
    repo view` finds none;
-2. names the drive in crew's file, `~/.config/crew/teams.json`, by `crew
+3. names the drive in crew's file, `~/.config/crew/teams.json`, by `crew
    drive set <drive>`, with each role's `--runs` and the drive's
    `--review`, never `--flume`, and the Mac's own values: this host, a
    session named for the drive, the repository root as its folder, the
    account for each role, and the runner's clone and view of each
    repository;
-3. writes the runner's file, `~/.config/boomdrive/config.toml`, by the
+4. writes the runner's file, `~/.config/boomdrive/config.toml`, by the
    keys Nix's module writes for the same account, its first line saying
    setup wrote it, only where it changed. A file of your own there is
    moved once to `config.toml.before-setup`, and named; `config.local.toml`
    is left as it is;
-4. links the set's herdr plugins from `share/herdr/plugins` of
+5. links the set's herdr plugins from `share/herdr/plugins` of
    `~/.nix-profile`, else `~/.local/state/nix/profile`, by `herdr plugin
    link`, each one herdr already lists left as it is. Where the profile
    holds none, it names `github:boomdrivedev/boomdrive#herdr-plugins`;
-5. writes `~/Library/LaunchAgents/io.github.agentplot.sluice.plist`,
+6. writes `~/Library/LaunchAgents/io.github.agentplot.sluice.plist`,
    sluice's nix-darwin agent under setup's own label, which runs `sluice
    daemon` from your profile once the Nix store is mounted and logs to
    `~/Library/Logs/sluice-daemon.log`, so sluice's host answers each of
    Flume's reads, and loads it into your login with `launchctl
    bootstrap`, booting it out first only where the plist changed. It
    writes no file of sluice's;
-6. writes `~/Library/LaunchAgents/io.github.agentplot.boomdrive.plist`,
+7. writes `~/Library/LaunchAgents/io.github.agentplot.boomdrive.plist`,
    nix-darwin's agent under setup's own label, which runs `boomdrive run`
    from your profile once the Nix store is mounted and logs to
    `~/Library/Logs/boomdrive.log`, and loads it the same way.
 
+Last, setup names the host as flume left it: a host whose attachments
+name no account is Boomdrive Local, `host: Boomdrive Local, attached to
+no account`, and an attached host has a line for each account and its
+cloud. Its answer holds them as `host` and `accounts`, and where the
+history is kept as `releases`.
+
 Run again with the same answers, setup changes nothing. A later change
 to the drive's repositories is setup's too, every other answer taken
-from what the host holds:
+from what the host holds, and asks nothing of where its history is
+kept:
 
     boomdrive setup --add-repository boomdrivedev/crew
     boomdrive setup --remove-repository boomdrivedev/sluice
