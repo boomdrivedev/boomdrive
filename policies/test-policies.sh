@@ -14,8 +14,11 @@
 # has no deploy gate is refused, naming both. The lint holds each format
 # a library release holds unchanged, on scratch repositories whose git
 # reads no configuration of the host's and whose names are neutral
-# (no-private-text-or-real-host-name-in-the-repository). It fails with
-# one line for each case that does not hold.
+# (no-private-text-or-real-host-name-in-the-repository). README.md names
+# each key that each schema under format/ defines, as code
+# (a-settings-names-are-settled-on-its-draft-documentation); a copy from
+# which canary is gone is refused, naming canary and format 1. It fails
+# with one line for each case that does not hold.
 #
 #   sh policies/test-policies.sh
 set -u
@@ -256,5 +259,53 @@ admits "a released schema laid out again"
 
 released untagged untagged
 admits "no library release yet"
+
+# The code of the documentation `$1`, a line each: each inline span, and
+# each line of a fenced block.
+code() {
+  awk '
+    /^```/ { fenced = !fenced; next }
+    fenced { print; next }
+    {
+      line = $0
+      while (match(line, /`[^`]+`/)) {
+        print substr(line, RSTART + 1, RLENGTH - 2)
+        line = substr(line, RSTART + RLENGTH)
+      }
+    }
+  ' "$1"
+}
+
+# The keys that the documentation `$1` does not name as code, for each
+# schema under `$2`, a line each: `<key> of format <version>`.
+undocumented() {
+  named=$(code "$1")
+  for schema in "$2"/*.schema.json; do
+    version=$(basename "$schema" .schema.json)
+    for key in $(jq -r '[.. | objects | select(has("properties")) | .properties | keys[]] | unique[]' "$schema"); do
+      printf '%s\n' "$named" | grep -q -E "(^|[^A-Za-z0-9_])$key([^A-Za-z0-9_]|\$)" ||
+        echo "$key of format $version"
+    done
+  done
+}
+
+found=$(undocumented "$library/README.md" "$library/format")
+if [ -n "$found" ]; then
+  printf '%s\n' "$found" | while IFS= read -r line; do
+    echo "test-policies: $library/README.md does not name the key $line" >&2
+  done
+  status=1
+else
+  pass "$library/README.md: names each key of each format"
+fi
+
+# A copy of the documentation from which canary is gone.
+grep -v canary "$library/README.md" >"$scratch/README.md"
+found=$(undocumented "$scratch/README.md" "$library/format")
+if printf '%s\n' "$found" | grep -q -x 'canary of format 1'; then
+  pass "documentation with no canary: refused, naming canary and format 1"
+else
+  fail "documentation with no canary: the documentation test did not name canary and format 1: $found"
+fi
 
 exit $status
