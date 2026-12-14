@@ -2178,11 +2178,8 @@ mod answers {
     #[test]
     fn an_account_out_of_form() {
         let every = Flags {
-            account: Some("own".to_string()),
-            drive: Some("home".to_string()),
-            state_repository: Some("example/state".to_string()),
-            repositories: texts(&["agentplot/flume"]),
-            ..Flags::default()
+            releases: Some("self-hosted".to_string()),
+            ..every_but_releases()
         };
         let cases = [
             (
