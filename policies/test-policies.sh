@@ -16,23 +16,24 @@
 # policy and naming no approvers, and each gate as the table gives it
 # (the-recommended-policy-gives-three-risk-tiers;
 # every-gate-names-its-approvers-as-members); a copy whose critical tier
-# has no deploy gate is refused, naming both; and a copy that names format
-# 2 passes the type check and gives the same table, since a new format
-# only adds
+# has no deploy gate is refused, naming both; and a copy that names
+# format 2 passes the type check and gives the same table, since a new
+# format only adds
 # (a-policy-names-its-format-and-every-released-format-stays-readable).
-# The lint holds each format
-# a library release holds unchanged, on scratch repositories whose git
-# reads no configuration of the host's and whose names are neutral
+# The lint holds each format a library release holds unchanged, on
+# scratch repositories whose git reads no configuration of the host's and
+# whose names are neutral
 # (no-private-text-or-real-host-name-in-the-repository). README.md names
 # each key that each schema under format/ defines, as code
 # (a-settings-names-are-settled-on-its-draft-documentation); a copy from
-# which canary is gone is refused, naming canary and format 1. The type
-# check passes each fenced TOML example of README.md, a plugin's policy
-# and a repository's file that adds it among them, and a copy whose
-# plugin's example also names its gate's policy is refused, naming
-# README.md and policy, so a plugin's author copies only a policy a
-# reader takes (a-plugin-gives-policies-that-require-its-own-checks). It fails
-# with one line for each case that does not hold.
+# which canary is gone is refused, naming canary and format 1, and one
+# from which adds is gone, naming adds and format 2. The type check
+# passes each fenced TOML example of README.md, a plugin's policy and a
+# repository's file that adds it among them, and a copy whose plugin's
+# example also names its gate's policy is refused, naming README.md and
+# policy, so a plugin's author copies only a policy a reader takes
+# (a-plugin-gives-policies-that-require-its-own-checks). It fails with
+# one line for each case that does not hold.
 #
 #   sh policies/test-policies.sh
 set -u
@@ -341,6 +342,16 @@ if printf '%s\n' "$found" | grep -q -x 'canary of format 1'; then
   pass "documentation with no canary: refused, naming canary and format 1"
 else
   fail "documentation with no canary: the documentation test did not name canary and format 1: $found"
+fi
+
+# A copy of the documentation from which each line naming adds is gone.
+mkdir -p "$scratch/no-adds"
+grep -v -w adds "$library/README.md" >"$scratch/no-adds/README.md"
+found=$(undocumented "$scratch/no-adds/README.md" "$library/format")
+if printf '%s\n' "$found" | grep -q -x 'adds of format 2'; then
+  pass "documentation with no adds: refused, naming adds and format 2"
+else
+  fail "documentation with no adds: the documentation test did not name adds and format 2: $found"
 fi
 
 # Each fenced TOML block of the documentation `$1`, a file of its own

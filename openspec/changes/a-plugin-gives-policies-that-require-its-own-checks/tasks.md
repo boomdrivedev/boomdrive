@@ -22,7 +22,7 @@ and each comment names the claims it holds, by name.
 ## 3. The documentation's tests
 
 - [x] 3.1 Add to `policies/test-policies.sh` the documentation's examples: each fenced TOML block of `policies/README.md` is written to a scratch file and passes `check-policies.sh`, failing naming `README.md` and the type check's words; and a scratch copy of the documentation whose plugin's policy example has `policy = "manual"` after its `require` line is refused, naming `README.md` and `policy` (design 8; spec policy-library, "Each example of the documentation is a policy the type check passes"). Check: `sluice exec main -- moon run policies:test`.
-- [ ] 3.2 Add to `policies/test-policies.sh` a scratch copy of the documentation from which each line naming `adds` is gone, refused by `undocumented` naming `adds of format 2`, beside the copy with no `canary`, which still names `canary of format 1` (spec policy-library, "A key of format 2 left out"). Check: `sluice exec main -- moon run policies:test`.
+- [x] 3.2 Add to `policies/test-policies.sh` a scratch copy of the documentation from which each line naming `adds` is gone, refused by `undocumented` naming `adds of format 2`, beside the copy with no `canary`, which still names `canary of format 1` (spec policy-library, "A key of format 2 left out"). Check: `sluice exec main -- moon run policies:test`.
 
 ## 4. Boom
 
