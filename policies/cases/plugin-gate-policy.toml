@@ -1,0 +1,7 @@
+# refused: policy
+format = 2
+plugin = "acme-accessibility"
+
+[tier.critical.stable]
+require = ["#check-accessibility"]
+policy = "manual"

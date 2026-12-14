@@ -101,11 +101,13 @@ struct Task {
     command: String,
     inputs: Vec<String>,
     tags: Vec<String>,
+    uncached: bool,
 }
 
 /// A moon project's `language` and tasks, read from its `moon.yml` as
 /// this tree writes one: each task's `command` or `script` on one line,
-/// and its `inputs` and `tags` each a list on one line.
+/// its `inputs` and `tags` each a list on one line, and its `options` a
+/// map on one line.
 #[derive(Debug, Default)]
 struct Project {
     language: Option<String>,
@@ -185,6 +187,7 @@ fn project_at(path: &str) -> Project {
             "command" | "script" => task.command = unquoted(value),
             "inputs" if !value.trim().is_empty() => task.inputs = listed(value),
             "tags" => task.tags = listed(value),
+            "options" => task.uncached = value.contains("cache: false"),
             _ => {}
         }
     }
@@ -246,8 +249,10 @@ fn only_crews_crate_names_crew() {
 /// The crates depend as an interface and its implementations:
 /// `boomdrive-control` depends on no implementation; `boomdrive-crew` on
 /// `boomdrive-control`, weir-branch and weir-capture; `boomdrive-hosted`
-/// on `boomdrive-control` alone of the tree's crates; and the binary's
-/// crate on the interface and the implementations it lists. weir's crate
+/// on `boomdrive-control` alone of the tree's crates; `boomdrive-versions`,
+/// the reader of a release's `versions.json`, on none of them; and the
+/// binary's crate on the interface and the implementations it lists.
+/// weir's crate
 /// `weir-bounded`, which runs a git call to a remote to the family's
 /// limit, is the binary's crate's and crew's implementation's, and no
 /// crate of the tree's own holds it
@@ -273,6 +278,7 @@ fn the_crates_depend_as_decision_1_has_them() {
             ("boomdrive-control".to_string(), set(&[])),
             ("boomdrive-crew".to_string(), set(&["boomdrive-control"])),
             ("boomdrive-hosted".to_string(), set(&["boomdrive-control"])),
+            ("boomdrive-versions".to_string(), set(&[])),
         ])
     );
     let crew = manifest("boomdrive-crew");
@@ -508,6 +514,9 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "site-address:lint",
         "site-address:typecheck",
         "models:typecheck",
+        "policies:format",
+        "policies:lint",
+        "policies:typecheck",
     ]
     .iter()
     .map(|task| task.to_string())
@@ -543,6 +552,70 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     assert_eq!(
         boomdrive.tasks["test"].command,
         "cargo nextest run -p boomdrive"
+    );
+}
+
+/// The policy library is the moon project `policies`, at `policies`,
+/// with one task for each check: `format`, `lint` and `typecheck` in
+/// `check-fast` and `check-static`, and `test` in `check-fast` alone, each
+/// one command, and each naming the shell's pins among its inputs where it
+/// is cached (the spec policy-library, "The library is a moon project of
+/// its own"; each-part-is-a-moon-project; one-task-per-check).
+#[test]
+fn the_policy_library_is_a_moon_project_of_its_own() {
+    assert_eq!(
+        workspace_projects().get("policies").map(String::as_str),
+        Some("policies"),
+        "policies is no project of .moon/workspace.yml"
+    );
+    let project = project_at("policies");
+    for (check, command, tags) in [
+        (
+            "format",
+            "taplo fmt --check",
+            &["check-fast", "check-static"][..],
+        ),
+        (
+            "lint",
+            "sh policies/check-formats.sh",
+            &["check-fast", "check-static"][..],
+        ),
+        (
+            "typecheck",
+            "sh policies/check-policies.sh",
+            &["check-fast", "check-static"][..],
+        ),
+        ("test", "sh policies/test-policies.sh", &["check-fast"][..]),
+    ] {
+        let task = project
+            .tasks
+            .get(check)
+            .unwrap_or_else(|| panic!("policies has no task {check}"));
+        assert!(
+            task.command == command || task.command.starts_with(&format!("{command} ")),
+            "policies:{check} runs {:?}",
+            task.command
+        );
+        for joined in ["&&", "||", ";", "|"] {
+            assert!(
+                !task.command.contains(joined),
+                "policies:{check} runs more than one command"
+            );
+        }
+        assert_eq!(task.tags, tags, "policies:{check}");
+        if !task.uncached {
+            for pin in ["/devenv.nix", "/devenv.lock", "/.prototools"] {
+                assert!(
+                    task.inputs.iter().any(|input| input == pin),
+                    "policies:{check} is cached and names no {pin}: {:?}",
+                    task.inputs
+                );
+            }
+        }
+    }
+    assert!(
+        project.tasks["lint"].uncached,
+        "policies:lint reads tags, so it never replays"
     );
 }
 

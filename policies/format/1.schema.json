@@ -1,0 +1,292 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Boomdrive policy, format 1",
+  "description": "A policy of format 1: what each risk tier requires at each gate, and in a repository's own file the tier of each path. It admits format 1 alone and refuses every key it does not define, so a policy that uses a later format's key names that format. README.md beside format/ documents each key.",
+  "type": "object",
+  "required": [
+    "format"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "format": {
+      "description": "The format's version.",
+      "const": 1
+    },
+    "extends": {
+      "description": "The one policy this one extends, \"<owner>/<name>@<version>\", the exact version of its release.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]*/[a-z0-9][a-z0-9-]*@(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+    },
+    "default_tier": {
+      "description": "In a repository's own file, the tier of each path that no [[paths]] names.",
+      "$ref": "#/definitions/tier_name"
+    },
+    "paths": {
+      "description": "In a repository's own file, the tier of the paths each entry matches.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/paths"
+      }
+    },
+    "tier": {
+      "description": "Each tier's gates, by the tier's name.",
+      "type": "object",
+      "propertyNames": {
+        "$ref": "#/definitions/tier_name"
+      },
+      "additionalProperties": {
+        "$ref": "#/definitions/gates"
+      }
+    }
+  },
+  "definitions": {
+    "tier_name": {
+      "description": "A tier's name, a lower-case word.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$"
+    },
+    "paths": {
+      "type": "object",
+      "required": [
+        "match",
+        "tier"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "match": {
+          "description": "Globs over the repository's paths, ** for any depth.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "tier": {
+          "description": "The tier the matched paths take.",
+          "$ref": "#/definitions/tier_name"
+        }
+      }
+    },
+    "gates": {
+      "description": "One tier's gates, the seven of format 1 alone.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "submit": {
+          "$ref": "#/definitions/submit"
+        },
+        "bolt": {
+          "$ref": "#/definitions/promotion"
+        },
+        "main": {
+          "$ref": "#/definitions/promotion"
+        },
+        "beta": {
+          "$ref": "#/definitions/promotion"
+        },
+        "stable": {
+          "$ref": "#/definitions/stable"
+        },
+        "deploy": {
+          "$ref": "#/definitions/deploy"
+        },
+        "flaky": {
+          "$ref": "#/definitions/flaky"
+        }
+      }
+    },
+    "require": {
+      "description": "The checks the gate requires, each a moon tag written #<tag>.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^#[a-z0-9][a-z0-9_-]*$"
+      }
+    },
+    "policy": {
+      "description": "auto: the gate moves once each required check passes; manual: it waits for its approvals as well.",
+      "enum": [
+        "auto",
+        "manual"
+      ]
+    },
+    "approvers": {
+      "description": "The teams of the account whose members may approve, each written @<name>.",
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^@[a-z0-9][a-z0-9_-]*$"
+      }
+    },
+    "approvals": {
+      "description": "How many approvals a manual gate waits for, one from each person: 1 where unset.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "approvals_on_a_manual_gate_alone": {
+      "description": "A gate whose policy is auto, by its own key or by default, asks for no approval.",
+      "if": {
+        "not": {
+          "required": [
+            "policy"
+          ],
+          "properties": {
+            "policy": {
+              "const": "manual"
+            }
+          }
+        }
+      },
+      "then": {
+        "propertyNames": {
+          "not": {
+            "const": "approvals"
+          }
+        }
+      }
+    },
+    "submit": {
+      "description": "The agent's checks before it submits.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require": {
+          "$ref": "#/definitions/require"
+        }
+      }
+    },
+    "promotion": {
+      "description": "A merge into a bolt, a merge onto main, or beta.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require": {
+          "$ref": "#/definitions/require"
+        },
+        "policy": {
+          "$ref": "#/definitions/policy"
+        },
+        "approvers": {
+          "$ref": "#/definitions/approvers"
+        },
+        "approvals": {
+          "$ref": "#/definitions/approvals"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/approvals_on_a_manual_gate_alone"
+        }
+      ]
+    },
+    "stable": {
+      "description": "stable, which can wait for a time on beta.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require": {
+          "$ref": "#/definitions/require"
+        },
+        "policy": {
+          "$ref": "#/definitions/policy"
+        },
+        "approvers": {
+          "$ref": "#/definitions/approvers"
+        },
+        "approvals": {
+          "$ref": "#/definitions/approvals"
+        },
+        "ran_for": {
+          "description": "How long beta ran the version with no failed deploy and no move back: a whole number and m, h or d.",
+          "type": "string",
+          "pattern": "^[1-9][0-9]*[mhd]$"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/approvals_on_a_manual_gate_alone"
+        }
+      ]
+    },
+    "deploy": {
+      "description": "A deploy to the installations, which can take one first.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "require": {
+          "$ref": "#/definitions/require"
+        },
+        "policy": {
+          "$ref": "#/definitions/policy"
+        },
+        "approvers": {
+          "$ref": "#/definitions/approvers"
+        },
+        "approvals": {
+          "$ref": "#/definitions/approvals"
+        },
+        "canary": {
+          "description": "true: one installation takes the version first, and the rest after it.",
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/approvals_on_a_manual_gate_alone"
+        }
+      ]
+    },
+    "flaky": {
+      "description": "How a flaky test reads.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "reads": {
+          "description": "pass: a test that failed and then passed reads as a pass, and is reported; quarantine: it is quarantined through the gate.",
+          "enum": [
+            "pass",
+            "quarantine"
+          ]
+        },
+        "policy": {
+          "$ref": "#/definitions/policy"
+        },
+        "approvers": {
+          "$ref": "#/definitions/approvers"
+        },
+        "approvals": {
+          "$ref": "#/definitions/approvals"
+        }
+      },
+      "allOf": [
+        {
+          "$ref": "#/definitions/approvals_on_a_manual_gate_alone"
+        },
+        {
+          "description": "A flaky test that reads as a pass passes no gate, so it takes no policy.",
+          "if": {
+            "required": [
+              "reads"
+            ],
+            "properties": {
+              "reads": {
+                "const": "pass"
+              }
+            }
+          },
+          "then": {
+            "propertyNames": {
+              "enum": [
+                "reads"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

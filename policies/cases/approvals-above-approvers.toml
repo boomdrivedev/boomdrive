@@ -1,0 +1,8 @@
+# passes: each approver is a team of many members, so a gate may ask for
+# more approvals than it names approvers.
+format = 1
+
+[tier.standard.stable]
+policy = "manual"
+approvers = ["@release-managers"]
+approvals = 2

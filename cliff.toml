@@ -31,6 +31,13 @@
 # each release carries from the flake's lib.versions, since the notes are
 # rendered from the commits alone
 # (each-release-names-each-tools-version-range).
+#
+# Both sections are the flake's. timber renders every component's notes
+# under this one file, and hands it the full tag as the version, so a
+# version of the policy library, whose tag opens policies-v, holds
+# git-cliff's groups alone: a library version asks no host to move and
+# changes no tool of the set
+# (a-policy-is-a-released-file-that-a-repository-extends).
 
 [changelog]
 header = ""
@@ -50,6 +57,9 @@ body = """
 {% endfor %}
 {% endif %}\
 {% endfor %}
+{% set_global flake = true %}\
+{% if version %}{% if version is starting_with("policies-v") %}{% set_global flake = false %}{% endif %}{% endif %}\
+{% if flake %}\
 ### Moving a host
 {% set_global moves = 0 %}\
 {% for commit in commits %}\
@@ -67,6 +77,7 @@ A host takes no step by hand to move to this release.
 ### Tools
 
 Each tool of the set, its version in the set and the SemVer range of its versions that the set runs with are in `versions.json`, beside `install.sh`.
+{%- endif %}\
 """
 footer = ""
 trim = true
@@ -82,10 +93,11 @@ conventional_commits = true
 filter_unconventional = true
 # A commit that changes only the site, site/, its workflow pages and its
 # address's program, site-address/, is in no notes; one that changes the
-# site and anything else is read as any commit. The component flake's
-# paths in .config/timber.toml, which timber's publish versions, leave out
-# what this leaves out, so such a commit makes no version either, and
-# root:component (check-component.sh) holds both to the tracked tree.
+# site and anything else is read as any commit. The components' paths in
+# .config/timber.toml, the flake's and the policy library's, which
+# timber's publish versions, leave out what this leaves out, so such a
+# commit makes no version either, and root:component (check-component.sh)
+# holds each tracked file to exactly one of the three.
 exclude_paths = ["site/**", "site-address/**", ".github/workflows/pages.yml"]
 split_commits = false
 protect_breaking_commits = true

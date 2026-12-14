@@ -4,7 +4,9 @@
 # in scratch repositories made in a temporary directory: the notes that
 # `git cliff --unreleased --tag <tag>` renders under the tree's
 # cliff.toml, as timber's publish renders each version's
-# (a-versions-notes-are-rendered-by-the-version-rules-tool), after a tag
+# (a-versions-notes-are-rendered-by-the-version-rules-tool), the flake's
+# with Moving a host and Tools and the policy library's with the groups
+# alone, after a tag
 # on main and after one on a release commit off it, which the tags made
 # before timber's publish name; release-preview's notes since the newest
 # tag; check-commits.sh under the tree's .versionrc; and
@@ -14,7 +16,8 @@
 # check-component.sh on scratch repositories that track an empty file at
 # each path the tree tracks, with the tree's .config/timber.toml and
 # cliff.toml, with each break planted, so the component flake's paths are
-# every path but the site's. The scratch
+# every path but the site's and the policy library's, and the library's
+# component holds the library's. The scratch
 # repositories' git reads no configuration of the host's, and their names
 # are neutral (no-private-text-or-real-host-name-in-the-repository).
 set -eu
@@ -160,6 +163,26 @@ if printf '%s\n' "$release_notes" | grep -q -i -e 'a chore' -e 'co-authored-by';
 $release_notes"
 else
   pass "the notes hold nothing of the chore or the trailer"
+fi
+
+# Scenario: A library version's notes. timber hands the template the
+# library's full tag, and its notes hold git-cliff's groups alone: Moving a
+# host and Tools are the flake's.
+repo library
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "feat(policies): a gate"
+library_notes=$(notes policies-v0.2.0)
+case $(heading "$library_notes") in
+"## policies-v0.2.0 ("*) pass "a library version's notes are headed policies-v0.2.0" ;;
+*) fail "a library version's notes are not headed policies-v0.2.0: $(heading "$library_notes")" ;;
+esac
+if [ "$(section "$library_notes" Features)" = "- **policies**: A gate $(link HEAD)" ] &&
+  [ "$(headings "$library_notes")" = "### Features|" ]; then
+  pass "a library version's notes hold the feature under Features, and no Moving a host and no Tools"
+else
+  fail "a library version's notes do not hold the feature under Features alone, or hold Moving a host or Tools:
+$library_notes"
 fi
 
 # Scenario: The tools of a release.
@@ -541,5 +564,31 @@ component_repo audit
 : >"$dir/.github/workflows/audit.yml"
 git -C "$dir" add .github/workflows/audit.yml
 component_refused "a copy that tracks .github/workflows/audit.yml" .github/workflows/audit.yml
+
+# Scenario: The library in the flake.
+component_repo libraryin
+awk '{ print } /^paths = \[$/ { print "  \"policies/**\"," }' \
+  "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
+component_refused "a copy whose component flake's paths also hold policies/**" policies/
+
+# Scenario: The library with no paths of its own.
+component_repo nolibrary
+awk '
+  function flush() {
+    if (table !~ /\nname = "policies"\n/) printf "%s", table
+    table = ""
+  }
+  /^\[/ {
+    flush()
+    collecting = ($0 == "[[component]]")
+  }
+  collecting { table = table $0 "\n"; next }
+  { print }
+  END { flush() }
+' "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
+if grep -q 'name = "policies"' "$dir/.config/timber.toml"; then
+  fail "the copy with no component policies still declares it"
+fi
+component_refused "a copy whose .config/timber.toml declares no component policies" policies/
 
 exit "$status"
