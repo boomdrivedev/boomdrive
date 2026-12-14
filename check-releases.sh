@@ -14,7 +14,8 @@
 # check-component.sh on scratch repositories that track an empty file at
 # each path the tree tracks, with the tree's .config/timber.toml and
 # cliff.toml, with each break planted, so the component flake's paths are
-# every path but the site's. The scratch
+# every path but the site's and the policy library's, and the library's
+# component holds the library's. The scratch
 # repositories' git reads no configuration of the host's, and their names
 # are neutral (no-private-text-or-real-host-name-in-the-repository).
 set -eu
@@ -541,5 +542,31 @@ component_repo audit
 : >"$dir/.github/workflows/audit.yml"
 git -C "$dir" add .github/workflows/audit.yml
 component_refused "a copy that tracks .github/workflows/audit.yml" .github/workflows/audit.yml
+
+# Scenario: The library in the flake.
+component_repo libraryin
+awk '{ print } /^paths = \[$/ { print "  \"policies/**\"," }' \
+  "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
+component_refused "a copy whose component flake's paths also hold policies/**" policies/
+
+# Scenario: The library with no paths of its own.
+component_repo nolibrary
+awk '
+  function flush() {
+    if (table !~ /\nname = "policies"\n/) printf "%s", table
+    table = ""
+  }
+  /^\[/ {
+    flush()
+    collecting = ($0 == "[[component]]")
+  }
+  collecting { table = table $0 "\n"; next }
+  { print }
+  END { flush() }
+' "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
+if grep -q 'name = "policies"' "$dir/.config/timber.toml"; then
+  fail "the copy with no component policies still declares it"
+fi
+component_refused "a copy whose .config/timber.toml declares no component policies" policies/
 
 exit "$status"
