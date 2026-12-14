@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 92,
+  "branch": "bolt/the-recommended-test-policy-is-released",
+  "head": "c18b9507aa375d19f2c6c5438965663f5ecca8f3",
+  "from": {
+    "agent": "change/a-plugin-gives-policies-that-require-its-own-checks",
+    "worktree": "change/a-plugin-gives-policies-that-require-its-own-checks",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--a-plugin-gives-policies-that-require-its-own-checks",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T18:37:07Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "a3e4b1f23ba203f46fff8c855a89c3db73dc6daa",
+    "on": "aeca21c4643180df548bd823798c4a210db65d89",
+    "submissions": [
+      92
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e9435cae00c37d445d5e63194213fba1186542cd",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 36000,
+  "span": "00-55edd43f63140dd1de80f3862f02f9d9-feb6555d6a658576-01"
+}

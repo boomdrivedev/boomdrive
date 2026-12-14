@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 88,
+  "branch": "bolt/the-recommended-test-policy-is-released",
+  "head": "5d6245e562282ef08ff19a530076f0753abb9b8a",
+  "from": {
+    "agent": "change/the-recommended-policy-is-released-from-boomdrive",
+    "worktree": "change/the-recommended-policy-is-released-from-boomdrive",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-recommended-policy-is-released-from-boomdrive",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T16:41:08Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ffba27a1af2707c27393db5ae3c235e75b594fd0",
+    "on": "e3dc5a9d297733d081d4de2116674d0d563aeaee",
+    "submissions": [
+      88
+    ]
+  },
+  "result": "passed",
+  "landed_as": "aeca21c4643180df548bd823798c4a210db65d89",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 39000,
+  "span": "00-9ab025bfde6f0cc5f86de64b87d1fe78-496508553bd83c50-01"
+}

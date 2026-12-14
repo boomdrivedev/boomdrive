@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-recommended-test-policy-is-released",
+  "log": "sluice/log@1",
+  "base": "45a780fa230c81631027664fdbf0b5b920bf22f5",
+  "verified": true,
+  "covered_by": {
+    "at": "45a780fa230c81631027664fdbf0b5b920bf22f5",
+    "result": "passed",
+    "ran": 23,
+    "replayed": 8
+  },
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "45a780fa230c81631027664fdbf0b5b920bf22f5",
+  "kept": "2026-12-14T20:26:01Z"
+}

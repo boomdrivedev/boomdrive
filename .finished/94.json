@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 94,
+  "branch": "bolt/the-recommended-test-policy-is-released",
+  "head": "ddf52c0b29802dd9d964e80b86215b5945f891a7",
+  "from": {
+    "agent": "fix/the-recommended-test-policy-is-released-1",
+    "worktree": "fix/the-recommended-test-policy-is-released-1",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--the-recommended-test-policy-is-released-1",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-14T20:23:20Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "763182b9589e201262117d027649b2089ec363ae",
+    "on": "e9435cae00c37d445d5e63194213fba1186542cd",
+    "submissions": [
+      94
+    ]
+  },
+  "result": "passed",
+  "landed_as": "45a780fa230c81631027664fdbf0b5b920bf22f5",
+  "drive": "local",
+  "under_test_ms": 116000,
+  "span": "00-e3799ef9f4efc1b2766b58a4ae9bc5ef-1223086c8b30e035-01"
+}
