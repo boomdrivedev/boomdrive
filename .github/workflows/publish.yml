@@ -7,9 +7,18 @@
 # drive's store; the follow then moves each channel that follows each
 # publish to it. timber signs as main, the job publish's workflow
 # identity, through its ID token
-# (timber-signs-in-a-ci-job-by-its-workflow-identity), and reaches the
-# drive's store by the repository's variables TIMBER_DRIVE and
-# TIMBER_REGISTRY (a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity).
+# (timber-signs-in-a-ci-job-by-its-workflow-identity). The records go to
+# the drive's timber store, which the repository's variable TIMBER_DRIVE
+# names, reached by a sync token that the cloud trades for that ID token
+# (a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity). The
+# bytes go to GitHub's registry, under the root that the repository's
+# variable TIMBER_REGISTRY names, reached by the job's own GITHUB_TOKEN,
+# which timber reads from Docker's configuration at each use
+# (timber-keeps-no-credential;
+# the-registry-store-on-githubs-registry-asks-to-pull-and-push). GitHub
+# makes that token for the job and ends it with the job, so the job holds
+# no host key and no stored token
+# (a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity).
 # A tag that a job's own token pushes starts no workflow, so where the
 # publish names a release, the job cache calls the workflow cache with
 # its tag, which builds the set and pushes it to the family's cache
@@ -41,15 +50,19 @@ defaults:
 jobs:
   # timber's publish of the pushed commit, where sluice landed it: a head
   # with no Sluice-Tested trailer is no landing, and the job ends with
-  # nothing done. It is the only job granted the ID token. timber is the
-  # one the flake's lock pins, substituted from the family's cache as the
-  # flake's nixConfig names it. One run at a time, none cancelled, so each
-  # version is derived from the one before it.
+  # nothing done. It is the only job granted the ID token, and the only
+  # one granted packages: write, by which its GITHUB_TOKEN pushes to
+  # GitHub's registry
+  # (the-registry-store-on-githubs-registry-asks-to-pull-and-push).
+  # timber is the one the flake's lock pins, substituted from the family's
+  # cache as the flake's nixConfig names it. One run at a time, none
+  # cancelled, so each version is derived from the one before it.
   publish:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
       id-token: write
+      packages: write
     concurrency:
       group: timber-publish
       cancel-in-progress: false
@@ -92,6 +105,19 @@ jobs:
       - name: Install the moon .prototools pins
         if: steps.landed.outputs.tested != ''
         run: proto install moon
+
+      # The registry's login: docker login writes the job's GITHUB_TOKEN
+      # for ghcr.io under auths in Docker's configuration,
+      # ~/.docker/config.json. timber's registry profile reads the
+      # credential for the registry's host from that file, by the
+      # docker_credential crate, at each request that the registry
+      # challenges, and keeps it nowhere (timber-keeps-no-credential).
+      - name: Log in to GitHub's registry
+        id: login
+        if: steps.landed.outputs.tested != ''
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
 
       # The publish, then the follow of the version it named. A release, a
       # version with no prerelease part, gives its tag to the job cache; a
