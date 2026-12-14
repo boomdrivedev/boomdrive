@@ -16,9 +16,10 @@
 # (`the-policy-is-read-from-a-landed-revision`), so a case reads the
 # worktree's file itself. Then the workflow `publish`,
 # .github/workflows/publish.yml, read line by line as yamlfmt lays it out,
-# as workflow.nix reads cache.yml: its job `publish` publishes each landing
-# that sluice made and follows each version it named, of the flake and of
-# the library, each by its component's name
+# as workflow.nix reads cache.yml: its job `publish` logs in to GitHub's
+# registry with its own token, then publishes each landing that sluice
+# made and follows each version it named, of the flake and of the
+# library, each by its component's name
 # (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
 # `cache` calls the workflow `cache` with each release's tag of the flake
 # (`the-set-reaches-a-host-from-the-familys-cache`). GitHub runs it; the
@@ -308,6 +309,7 @@ let
     in
     if found == [ ] then [ ] else builtins.head found;
   landed = stepOf "landed";
+  login = stepOf "login";
   publish = stepOf "publish";
 
   # The lines of the job `name` under its key `key`, at the job's keys'
@@ -626,8 +628,9 @@ in
       underOf publishJob "permissions" == [
         "      contents: write"
         "      id-token: write"
+        "      packages: write"
       ]
-    ) "the job publish is not granted contents: write and id-token: write alone"
+    ) "the job publish is not granted contents: write, id-token: write and packages: write alone"
     ++ t.expect (
       underOf publishJob "concurrency" == [
         "      group: timber-publish"
@@ -673,6 +676,27 @@ in
     ++ t.expect (
       blockOf "permissions" == [ "  contents: read" ]
     ) "the workflow's permissions are not contents: read alone";
+
+  # Before the publish, the job logs in to GitHub's registry with its own
+  # GITHUB_TOKEN by docker login, which writes it to Docker's
+  # configuration, where timber's registry profile reads it at use
+  # (timber-keeps-no-credential;
+  # the-registry-store-on-githubs-registry-asks-to-pull-and-push). No
+  # other job may push to the registry.
+  "The registry's login" =
+    let
+      granted = builtins.filter (name: holds "packages: write" (jobOf name)) jobNames;
+    in
+    t.expect (login != [ ]) "the job publish has no step login"
+    ++ t.expect (holds "if: steps.landed.outputs.tested != ''" login) "the step login does not run only where landed found the trailer"
+    ++ t.expect (holds "GITHUB_TOKEN: \${{ github.token }}" login) "the step login is not given GITHUB_TOKEN from the job's own token"
+    ++ t.expect (holds "run: docker login ghcr.io --username \"$GITHUB_ACTOR\" --password-stdin <<<\"$GITHUB_TOKEN\"" login) "the step login does not log in to ghcr.io with GITHUB_TOKEN on standard input"
+    ++
+      before (at "id: login" publishJob) (at "id: publish" publishJob)
+        "the step login does not come before the step publish"
+    ++ t.expect (
+      granted == [ "publish" ]
+    ) "jobs ${toString granted} are granted packages: write, not publish alone";
 
   # The job cache calls the workflow cache with the release's tag, once
   # the publish has ended and given one.
