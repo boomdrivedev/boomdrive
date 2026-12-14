@@ -575,6 +575,12 @@ fn the_answer() {
             "account": "own",
             "drive": "home",
             "repositories": ["agentplot/flume", "agentplot/sluice"],
+            "releases": {
+                "kept": "own_timber",
+                "cloud": null,
+                "outcome": "on_this_host",
+                "attach": null,
+            },
             "control_plane": {
                 "state_repository": {"repository": "example/state", "outcome": "made"},
                 "drive": crews,
@@ -600,6 +606,8 @@ fn the_answer() {
                 {"plugin": "sluice", "folder": stand.plugin("sluice").display().to_string(), "outcome": "linked"},
             ],
             "missing": [],
+            "host": "Boomdrive Local",
+            "accounts": [],
         })
     );
 
@@ -915,4 +923,53 @@ fn a_repository_added_later_keeps_where_its_history_is_kept() {
         stand.calls("flume")
     );
     assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
+}
+
+/// Boomdrive Local: a host that no attachment names is called Boomdrive
+/// Local, in its answer and in its words, said before `start`.
+#[test]
+fn boomdrive_local() {
+    let stand = Stand::new();
+    let answer = stand.set_up(&EVERY);
+    assert_eq!(answer["host"], json!("Boomdrive Local"));
+    assert_eq!(answer["accounts"], json!([]));
+
+    let stand = Stand::new();
+    let output = stand.setup(&EVERY[..EVERY.len() - 1]);
+    assert_eq!(output.status.code(), Some(0), "{}", said(&output));
+    let words = String::from_utf8(output.stdout).unwrap();
+    let lines: Vec<&str> = words.lines().collect();
+    assert_eq!(
+        lines[lines.len() - 2..],
+        [
+            "host: Boomdrive Local, attached to no account",
+            "start: crew main up home"
+        ],
+        "{words}"
+    );
+}
+
+/// An attached host: its answer names each attachment's account and
+/// cloud, a line for each, and no Boomdrive Local.
+#[test]
+fn an_attached_host() {
+    let stand = Stand::new();
+    stand.attached("acct_a", "https://app.timber.dev");
+    let answer = stand.set_up(&every_with(&["--releases", "cloud"]));
+    assert_eq!(answer["host"], json!("attached"));
+    assert_eq!(
+        answer["accounts"],
+        json!([{"account": "acct_a", "cloud": "https://app.timber.dev"}])
+    );
+
+    let output = stand.setup(&every_with(&["--releases", "cloud"])[..12]);
+    assert_eq!(output.status.code(), Some(0), "{}", said(&output));
+    let words = String::from_utf8(output.stdout).unwrap();
+    assert!(!words.contains("Boomdrive Local"), "{words}");
+    assert!(
+        words
+            .lines()
+            .any(|line| line == "host: attached to the account acct_a at https://app.timber.dev"),
+        "{words}"
+    );
 }

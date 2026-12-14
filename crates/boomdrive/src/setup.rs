@@ -413,6 +413,29 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     for gap in &missing {
         say(&format!("missing: {}; {}", gap.what, gap.fix));
     }
+    // The host as flume left it, read again once every step is done:
+    // Boomdrive Local where no attachment names an account
+    // (boomdrive-local).
+    let attached: Vec<Value> = attachments
+        .read()
+        .iter()
+        .map(|attachment| {
+            json!({"account": attachment.account_id, "cloud": attachment.cloud_origin.as_str()})
+        })
+        .collect();
+    let host_is = if attached.is_empty() {
+        say("host: Boomdrive Local, attached to no account");
+        "Boomdrive Local"
+    } else {
+        for account in &attached {
+            say(&format!(
+                "host: attached to the account {} at {}",
+                account["account"].as_str().unwrap_or_default(),
+                account["cloud"].as_str().unwrap_or_default()
+            ));
+        }
+        "attached"
+    };
     say(&format!("start: {}", done.start));
     Ok(json!({
         "account": answers.account,
@@ -425,6 +448,8 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         "service": service,
         "plugins": plugins,
         "missing": missing.iter().map(Missing::json).collect::<Vec<_>>(),
+        "host": host_is,
+        "accounts": attached,
     }))
 }
 

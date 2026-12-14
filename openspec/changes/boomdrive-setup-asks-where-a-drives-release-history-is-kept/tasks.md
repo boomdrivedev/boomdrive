@@ -22,9 +22,9 @@
 
 ## 3. The answer, and Boomdrive Local
 
-- [ ] 3.1 Once every step is done, setup lists the host's attachments again: where none names an account, its answer's `host` is `Boomdrive Local` and `accounts` `[]`, and it says `host: Boomdrive Local, attached to no account` before `start`. Add the test `boomdrive_local`. Verify `devenv shell -- cargo test -p boomdrive --test setup boomdrive_local` passes.
-- [ ] 3.2 Where an attachment names an account, `host` is `attached`, `accounts` holds each attachment's `account` and `cloud`, and setup says a line for each, naming no Boomdrive Local. Add the test `an_attached_host`. Verify `devenv shell -- cargo test -p boomdrive --test setup an_attached_host` passes.
-- [ ] 3.3 `the_answer` in `crates/boomdrive/tests/setup.rs` holds `releases`, `host` and `accounts` beside the keys it holds. Verify `devenv shell -- cargo test -p boomdrive --test setup the_answer` passes.
+- [x] 3.1 Once every step is done, setup lists the host's attachments again: where none names an account, its answer's `host` is `Boomdrive Local` and `accounts` `[]`, and it says `host: Boomdrive Local, attached to no account` before `start`. Add the test `boomdrive_local`. Verify `devenv shell -- cargo test -p boomdrive --test setup boomdrive_local` passes.
+- [x] 3.2 Where an attachment names an account, `host` is `attached`, `accounts` holds each attachment's `account` and `cloud`, and setup says a line for each, naming no Boomdrive Local. Add the test `an_attached_host`. Verify `devenv shell -- cargo test -p boomdrive --test setup an_attached_host` passes.
+- [x] 3.3 `the_answer` in `crates/boomdrive/tests/setup.rs` holds `releases`, `host` and `accounts` beside the keys it holds. Verify `devenv shell -- cargo test -p boomdrive --test setup the_answer` passes.
 
 ## 4. No output but setup's question offers a product
 
