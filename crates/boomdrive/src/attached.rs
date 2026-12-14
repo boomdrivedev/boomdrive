@@ -102,6 +102,18 @@ impl Attachments {
     pub fn target(&self, cloud_drive: Option<CloudDrive>) -> Target {
         target_in(&self.named(), cloud_drive)
     }
+
+    /// Each attachment of the host that `weir_attach` reads, read now, in
+    /// order of its account folder's name. No folder, a missing folder and
+    /// a file that does not read give none.
+    pub fn read(&self) -> Vec<weir_attach::Attachment> {
+        self.folder()
+            .map(|folder| attachments_in(&folder))
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|account| account.read.ok())
+            .collect()
+    }
 }
 
 /// The drive a launch names, from the drive in the cloud its repository's
