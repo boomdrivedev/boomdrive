@@ -164,13 +164,24 @@ landed (`a-versions-tag-names-the-commit-that-main-landed`), and renders
 its notes under `cliff.toml`, which names no output and holds no
 `[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
 `a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
-and then timber's follow of that version
+and then timber's follow of each version it named, by its component
 (`mains-ci-job-runs-timber-follow-after-its-publish`). timber's policy,
-`.config/timber.toml`, declares the one component `flake`, whose paths
-are every path of the tree but the site's, `site/`, `site-address/` and
+`.config/timber.toml`, declares two components, the flake, `flake`, and
+the policy library, `policies`. The flake's paths are every path of the
+tree but the site's, `site/`, `site-address/` and
 `.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
 leaves out, so a landing that changes only the site makes no version and
-is in no notes; `root:component` holds both to the tracked tree. It has
+is in no notes, and but the library's, `policies/`. The library,
+`policies/`, holds the recommended policy, `policies/recommended.toml`,
+and the policy format, one JSON Schema for each version under
+`policies/format/`, documented in `policies/README.md`; its versions
+are tagged `policies-v<version>`, its one output is `recommended.toml`,
+which `policies:release-recommended` makes, and its notes hold
+git-cliff's groups alone
+(`a-policy-is-a-released-file-that-a-repository-extends`;
+`a-policy-names-its-format-and-every-released-format-stays-readable`).
+`root:component` holds each tracked file to exactly one of the flake's
+paths, the library's and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
 which timber's publish runs through the moon that `.prototools` pins,
@@ -180,8 +191,8 @@ Its `[version]` holds the bump, a breaking change bumping the minor
 version while the major is 0, and a version counts only with a provenance that
 `main`, the job `publish`'s workflow identity, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
-reaches the family's cache through the workflow `cache`, which
-`publish` calls with the release's tag. Every branch's gate runs
+of the flake reaches the family's cache through the workflow `cache`,
+which `publish` calls with the release's tag. Every branch's gate runs
 `root:commits`, which holds every commit since the newest release tag
 to the convention. No file of the tree names a version, and no workflow
 line makes a commit, a tag or a release, which `root:versions` holds it
@@ -300,8 +311,8 @@ runs (`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
@@ -314,7 +325,8 @@ queue runs the gate, `#check-static`, one time. Do not run
 (`crates/boomdrive-versions`, the reader of a release's `versions.json`,
 which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
-`.github/workflows/publish.yml`), `site` (`site/`,
+`.github/workflows/publish.yml`), `policies` (`policies/`, the policy
+library), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
 (`site-address/`) and `root`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly. A project's

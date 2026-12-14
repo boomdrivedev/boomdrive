@@ -224,6 +224,17 @@ let
   jqVersion = "1.8.2";
   flakePkgs = flakeInputs.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
+  # taplo, which the policies project's checks run: its format over the
+  # library's TOML, its type check of each policy against the JSON Schema
+  # of the format it names, and its reading of a policy as JSON. The
+  # flake's nixpkgs' build, asserted to be this version as jq is, and the
+  # package treefmt's taplo runs, so the root's format and the library's
+  # read TOML alike (tools-at-their-pinned-versions).
+  taploVersion = "0.10.0";
+  taplo =
+    assert flakePkgs.taplo.version == taploVersion;
+    flakePkgs.taplo;
+
   # The flake's outputs, called with the lock's inputs as nix/tests calls
   # them.
   setOutputs =
@@ -336,8 +347,9 @@ in
   # release's flake.lock's; moon and Rust are .prototools', installed by
   # the boomdrive:proto:install task on entering the shell and activated by
   # enterShell. git, gh, recutils, OpenSpec, the nix project's tools, the
-  # release's, the site's and clang-format are the releases pinned above,
-  # never the host's (tools-at-their-pinned-versions).
+  # release's, the policy library's taplo, the site's and clang-format are
+  # the releases pinned above, never the host's
+  # (tools-at-their-pinned-versions).
   packages = [
     # Allium's checker (models:typecheck).
     allium
@@ -417,6 +429,7 @@ in
       assert flakePkgs.convco.version == convcoVersion;
       flakePkgs.convco
     )
+    taplo
     proto
     openspec
   ];
@@ -656,5 +669,6 @@ in
   treefmt.config = {
     imports = [ ./treefmt.nix ];
     projectRootFile = "devenv.nix";
+    programs.taplo.package = taplo;
   };
 }

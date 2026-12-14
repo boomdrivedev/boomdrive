@@ -1,0 +1,7 @@
+# refused: extends
+format = 2
+plugin = "acme-accessibility"
+extends = "boomdrive/recommended@0.1.0"
+
+[tier.critical.stable]
+require = ["#check-accessibility"]

@@ -1,0 +1,6 @@
+# passes: a repository's own file extends one policy and adds a plugin's
+# policy by its name and the exact version of the plugin's release.
+format = 2
+extends = "boomdrive/recommended@0.1.0"
+default_tier = "standard"
+adds = ["acme-accessibility/accessibility@1.2.0"]

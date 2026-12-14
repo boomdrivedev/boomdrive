@@ -19,14 +19,15 @@
 # the flake's channels and installations, and nix/tests/publish.nix what
 # it says of the component, its outputs, its bump and its signer.
 
-# The flake, the one component, its name the one the installation below
-# and `the-flakes-github-release-follows-its-stable` give. Its paths are
-# every path of the tree but the site's, site/, site-address/ and
-# .github/workflows/pages.yml, so a landing that changes only the site
-# makes no version
+# The flake, the first of two components, its name the one the
+# installation below and `the-flakes-github-release-follows-its-stable`
+# give. Its paths are every path of the tree but the site's, site/,
+# site-address/ and .github/workflows/pages.yml, so a landing that changes
+# only the site makes no version
 # (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`): the
 # same paths that cliff.toml's exclude_paths leaves out, which
-# root:component holds to the tracked tree. timber matches each pattern
+# root:component holds to the tracked tree; and but the policy library's,
+# policies/, the second component's. timber matches each pattern
 # with `*` matching `/` too, so each opens with a top-level name. Its
 # prefix carries on the tags from v0.1.0. Each version packs two outputs,
 # each a file of its own bytes by timber's `file` projection, under the
@@ -87,6 +88,30 @@ task = "root:release-install"
 
 [build.outputs."versions.json"]
 task = "nix:release-versions"
+
+# The policy library, the second component: the recommended policy and the
+# format every policy is written in, released apart from the flake, so a
+# landing that changes only the library is a version of the library alone
+# and one that changes only the flake makes none of it
+# (`a-policy-is-a-released-file-that-a-repository-extends`). Its versions
+# are tagged policies-v<x.y.z> under the repository's one version rule
+# below. Each policy is one output, packed as a file of its own bytes by
+# timber's `file` projection, so a reader takes one policy at one version
+# (`the-recommended-policy-gives-three-risk-tiers`). No file of the
+# library names the library's version: a policy names its format
+# (`no-file-of-a-tree-carries-a-version`;
+# `a-policy-names-its-format-and-every-released-format-stays-readable`).
+[[component]]
+name = "policies"
+outputs = ["recommended.toml"]
+paths = ["policies/**"]
+prefix = "policies-v"
+projections = { "recommended.toml" = "file" }
+
+# policies:release-recommended copies the tree's recommended.toml, the
+# bytes policies:typecheck read, under the ignored dist/.
+[build.outputs."recommended.toml"]
+task = "policies:release-recommended"
 
 # The flake's bump, which cliff.toml's [bump] gave every version from
 # v0.1.0: a feature bumps the minor version, and while the major version

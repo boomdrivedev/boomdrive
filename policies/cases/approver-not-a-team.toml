@@ -1,0 +1,6 @@
+# refused: ada
+format = 1
+
+[tier.standard.stable]
+policy = "manual"
+approvers = ["ada"]

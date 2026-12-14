@@ -1,0 +1,5 @@
+# refused: sometimes
+format = 1
+
+[tier.standard.stable]
+policy = "sometimes"
