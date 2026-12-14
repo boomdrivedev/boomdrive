@@ -22,7 +22,8 @@
 # library, each by its component's name
 # (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
 # `cache` calls the workflow `cache` with each release's tag of the flake
-# (`the-set-reaches-a-host-from-the-familys-cache`). GitHub runs it; the
+# (`the-set-reaches-a-host-from-the-familys-cache`), passing it the
+# service account's token by name. GitHub runs it; the
 # gate holds what it says. Last, moon.yml, nix/moon.yml and .gitignore,
 # read line by line as they are laid out, with policies/moon.yml: the moon
 # task that makes each output, and dist/, where each writes, which git
@@ -711,6 +712,19 @@ in
     ++ t.expect (
       underOf cacheJob "permissions" == [ "      contents: read" ]
     ) "the job cache is not granted contents: read alone";
+
+  # The job cache passes the workflow cache the service account's token by
+  # name: a called workflow gets no secret that its caller does not pass,
+  # an environment's among them, and inherit would pass every secret.
+  "The token passed by name" =
+    t.expect
+      (
+        underOf cacheJob "secrets" == [
+          "      OP_SERVICE_ACCOUNT_TOKEN: \${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}"
+        ]
+      )
+      "the job cache does not pass the workflow cache OP_SERVICE_ACCOUNT_TOKEN by name, and no other secret"
+    ++ t.expect (!has " *secrets: *inherit.*" lines) "a job passes every secret by secrets: inherit";
 
   # The publish gives a tag for a release alone: a version with a `-` is
   # a prerelease, and gives none.
