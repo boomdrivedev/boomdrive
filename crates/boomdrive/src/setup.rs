@@ -321,6 +321,12 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
             words_of(&signed_in)
         )));
     }
+    // The host attached where the drive's release history is kept in a
+    // cloud it is not attached to, by flume's own command, before anything
+    // is made, so a refused attach leaves nothing made and the code is
+    // spent before the long steps (a-host-has-no-runner).
+    let releases = attach(&answers.releases, find, run)?;
+    say(&releases_words(&releases));
     let mut missing = sign_ins(find, run);
 
     // The drive set up by its implementation, its views under the
@@ -412,6 +418,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         "account": answers.account,
         "drive": answers.drive,
         "repositories": repositories,
+        "releases": releases,
         "control_plane": done.answer,
         "config": config,
         "sluice_daemon": sluice_daemon,
@@ -419,6 +426,80 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         "plugins": plugins,
         "missing": missing.iter().map(Missing::json).collect::<Vec<_>>(),
     }))
+}
+
+/// Where the drive's release history is kept, as setup's answer gives
+/// it, the host attached where `releases` is a cloud with a code: by
+/// `flume host attach --cloud <address> <code> --json`, found by `find`
+/// and run through `run`, once, flume's answer carried as it printed it,
+/// and flume's refusal refusing setup with its words. It writes no file of
+/// flume's (a-host-has-no-runner;
+/// a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
+fn attach(releases: &Releases, find: Find<'_>, run: &dyn Run) -> Result<Value, Refusal> {
+    let cloud = match releases {
+        Releases::Unchanged => return Ok(json!({"outcome": "unchanged"})),
+        Releases::OnThisHost => {
+            return Ok(json!({
+                "kept": "own_timber", "cloud": null, "outcome": "on_this_host", "attach": null
+            }));
+        }
+        Releases::Cloud(cloud) => cloud,
+    };
+    let kept = match cloud.whose {
+        Whose::Timbers => "timber_cloud",
+        Whose::Own => "own_timber",
+    };
+    let Some(code) = &cloud.code else {
+        return Ok(json!({
+            "kept": kept, "cloud": cloud.address, "outcome": "was_attached", "attach": null
+        }));
+    };
+    let flume = find("flume").ok_or_else(|| {
+        host(format!(
+            "`flume` (`nix profile add {FLUME_FROM}`) is not on setup's PATH"
+        ))
+    })?;
+    let attached = ran(
+        run,
+        &flume,
+        &[
+            "host",
+            "attach",
+            "--cloud",
+            cloud.address.as_str(),
+            code.as_str(),
+            "--json",
+        ],
+        &[],
+    )
+    .map_err(refused)?;
+    if !attached.status.success() {
+        return Err(refused(format!(
+            "`flume host attach --cloud {}` exited {}: {}",
+            cloud.address,
+            exit_of(&attached),
+            words_of(&attached)
+        )));
+    }
+    let printed = String::from_utf8_lossy(&attached.stdout).trim().to_string();
+    let answer = serde_json::from_str::<Value>(&printed).unwrap_or(Value::String(printed));
+    Ok(json!({"kept": kept, "cloud": cloud.address, "outcome": "attached", "attach": answer}))
+}
+
+/// The line setup says of where the drive's release history is kept.
+fn releases_words(releases: &Value) -> String {
+    let kept = match releases["kept"].as_str() {
+        Some("timber_cloud") => "timber Cloud",
+        Some("own_timber") => "your own timber",
+        _ => return "releases: kept where the host keeps them".to_string(),
+    };
+    match (releases["cloud"].as_str(), releases["outcome"].as_str()) {
+        (Some(cloud), Some("was_attached")) => {
+            format!("releases: {kept} at {cloud}, which the host was attached to")
+        }
+        (Some(cloud), _) => format!("releases: {kept} at {cloud}, the host attached"),
+        (None, _) => format!("releases: {kept}, on this host"),
+    }
 }
 
 /// A refusal the host or the answers must fix.

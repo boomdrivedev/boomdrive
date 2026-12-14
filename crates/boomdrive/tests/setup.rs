@@ -13,7 +13,7 @@
 
 mod common;
 
-use common::stand::{refused, said, Stand, CREWS};
+use common::stand::{refused, said, Stand, CREWS, FLUMES};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 
@@ -108,6 +108,25 @@ fn crew_missing() {
         assert!(reason.contains(words), "{reason}");
     }
     assert!(stand.calls("gh").is_empty(), "{:?}", stand.calls("gh"));
+    nothing_written(&stand);
+}
+
+/// flume missing where the host is attached: setup refuses, naming
+/// `flume` and the package that gives it, and asks GitHub nothing and
+/// writes nothing.
+#[test]
+fn flume_missing_where_the_host_is_attached() {
+    let stand = Stand::new();
+    stand.remove("flume");
+    let reason = refused(
+        &stand.setup(&every_with(&["--releases", "cloud", "--code", "ABCD-1234"])),
+        2,
+    );
+    for words in ["`flume`", "github:boomdrivedev/boomdrive#flume"] {
+        assert!(reason.contains(words), "{reason}");
+    }
+    assert!(stand.calls("gh").is_empty(), "{:?}", stand.calls("gh"));
+    assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
     nothing_written(&stand);
 }
 
@@ -740,4 +759,160 @@ fn a_repository_removed_leaves_both() {
         "{file}"
     );
     assert!(clone.is_dir() && view.is_dir());
+}
+
+/// Attached to timber's cloud: flume's attach runs once, after GitHub's
+/// sign-in is read and before any `gh repo` and any `crew`, and its
+/// answer is carried as flume printed it.
+#[test]
+fn attached_to_timbers_cloud() {
+    let stand = Stand::new();
+    let answer = stand.set_up(&every_with(&["--releases", "cloud", "--code", "ABCD-1234"]));
+    assert_eq!(
+        stand.calls("flume"),
+        ["host attach --cloud https://app.timber.dev ABCD-1234 --json"]
+    );
+    let order = stand.order();
+    let at = |name: &str| {
+        order
+            .iter()
+            .position(|call| call.starts_with(name))
+            .unwrap_or_else(|| panic!("no {name} in {order:?}"))
+    };
+    assert!(at("gh auth status") < at("flume"), "{order:?}");
+    assert!(at("flume") < at("gh repo"), "{order:?}");
+    assert!(at("flume") < at("crew"), "{order:?}");
+    let flumes: Value = serde_json::from_str(FLUMES).unwrap();
+    assert_eq!(
+        answer["releases"],
+        json!({
+            "kept": "timber_cloud",
+            "cloud": "https://app.timber.dev",
+            "outcome": "attached",
+            "attach": flumes,
+        })
+    );
+    assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
+}
+
+/// One the person hosts: `--releases own --cloud <address>` attaches the
+/// host to that address.
+#[test]
+fn one_the_person_hosts() {
+    let stand = Stand::new();
+    let answer = stand.set_up(&every_with(&[
+        "--releases",
+        "own",
+        "--cloud",
+        "https://timber.example.com",
+        "--code",
+        "ABCD-1234",
+    ]));
+    assert_eq!(
+        stand.calls("flume"),
+        ["host attach --cloud https://timber.example.com ABCD-1234 --json"]
+    );
+    assert_eq!(answer["releases"]["kept"], json!("own_timber"));
+    assert_eq!(
+        answer["releases"]["cloud"],
+        json!("https://timber.example.com")
+    );
+    assert_eq!(answer["releases"]["outcome"], json!("attached"));
+}
+
+/// A lapsed code: flume's refusal refuses setup with flume's words, and
+/// setup makes no repository, runs no crew, writes no runner file and
+/// loads no agent.
+#[test]
+fn a_lapsed_code_refuses_setup() {
+    let stand = Stand::new();
+    stand.answer("flume", None, "", "the attach code has lapsed\n", 1);
+    let reason = refused(
+        &stand.setup(&every_with(&["--releases", "cloud", "--code", "ABCD-1234"])),
+        1,
+    );
+    assert!(reason.contains("the attach code has lapsed"), "{reason}");
+    assert!(!reason.contains("ABCD-1234"), "{reason}");
+    assert_eq!(stand.calls("flume").len(), 1);
+    nothing_written(&stand);
+    assert!(!stand.sluice_plist().exists());
+}
+
+/// Already attached to timber's cloud: setup runs no flume and opens no
+/// page, needing no code.
+#[test]
+fn already_attached_to_timbers_cloud() {
+    let stand = Stand::new();
+    stand.attached("acct_a", "https://app.timber.dev");
+    let answer = stand.set_up(&every_with(&["--releases", "cloud"]));
+    assert!(
+        stand.calls("flume").is_empty(),
+        "{:?}",
+        stand.calls("flume")
+    );
+    assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
+    assert_eq!(answer["releases"]["outcome"], json!("was_attached"));
+    assert_eq!(answer["releases"]["kept"], json!("timber_cloud"));
+    assert_eq!(answer["releases"]["attach"], Value::Null);
+}
+
+/// Run again once attached: the second run, with the same code, runs no
+/// flume, the code left unspent.
+#[test]
+fn run_again_once_attached() {
+    let stand = Stand::new();
+    let args = every_with(&["--releases", "cloud", "--code", "ABCD-1234"]);
+    let first = stand.set_up(&args);
+    assert_eq!(first["releases"]["outcome"], json!("attached"));
+    stand.attached("acct_a", "https://app.timber.dev");
+    stand.forget();
+    let second = stand.set_up(&args);
+    assert!(
+        stand.calls("flume").is_empty(),
+        "{:?}",
+        stand.calls("flume")
+    );
+    assert_eq!(second["releases"]["outcome"], json!("was_attached"));
+}
+
+/// On this machine: `--releases own` alone runs no flume and opens no
+/// page.
+#[test]
+fn on_this_machine() {
+    let stand = Stand::new();
+    let answer = stand.set_up(&EVERY);
+    assert!(
+        stand.calls("flume").is_empty(),
+        "{:?}",
+        stand.calls("flume")
+    );
+    assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
+    assert_eq!(
+        answer["releases"],
+        json!({"kept": "own_timber", "cloud": null, "outcome": "on_this_host", "attach": null})
+    );
+}
+
+/// A repository added later keeps where its history is kept: with no
+/// terminal and no `--releases`, setup asks nothing, runs no flume and
+/// opens no page.
+#[test]
+fn a_repository_added_later_keeps_where_its_history_is_kept() {
+    let stand = Stand::new();
+    stand.set_up(&EVERY);
+    stand.forget();
+    let output = stand.setup(&["--add-repository", "agentplot/crew", "--json"]);
+    assert_eq!(output.status.code(), Some(0), "{}", said(&output));
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    let answer: Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        answer["set_up"]["releases"],
+        json!({"outcome": "unchanged"})
+    );
+    assert!(
+        stand.calls("flume").is_empty(),
+        "{:?}",
+        stand.calls("flume")
+    );
+    assert!(stand.calls("open").is_empty(), "{:?}", stand.calls("open"));
 }
