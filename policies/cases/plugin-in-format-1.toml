@@ -1,0 +1,6 @@
+# refused: plugin
+format = 1
+plugin = "acme-accessibility"
+
+[tier.critical.stable]
+require = ["#check-accessibility"]

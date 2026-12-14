@@ -6,19 +6,34 @@
 # passes; and it refuses a schema that admits another version than its
 # own, on a scratch copy of the library
 # (a-policy-names-its-format-and-every-released-format-stays-readable).
+# The plugin's cases, cases/plugin-*.toml, hold a plugin's policy of
+# format 2 to only adding, its plugin's name and a check at each gate it
+# names alone, and a repository's file to adding a plugin's policy by its
+# name and the exact version of its release
+# (a-plugin-gives-policies-that-require-its-own-checks).
 # The recommended policy gives the decision's table: the tiers low,
 # standard and critical alone, each with all seven gates, extending no
 # policy and naming no approvers, and each gate as the table gives it
 # (the-recommended-policy-gives-three-risk-tiers;
 # every-gate-names-its-approvers-as-members); a copy whose critical tier
-# has no deploy gate is refused, naming both. The lint holds each format
-# a library release holds unchanged, on scratch repositories whose git
-# reads no configuration of the host's and whose names are neutral
+# has no deploy gate is refused, naming both; and a copy that names
+# format 2 passes the type check and gives the same table, since a new
+# format only adds
+# (a-policy-names-its-format-and-every-released-format-stays-readable).
+# The lint holds each format a library release holds unchanged, on
+# scratch repositories whose git reads no configuration of the host's and
+# whose names are neutral
 # (no-private-text-or-real-host-name-in-the-repository). README.md names
 # each key that each schema under format/ defines, as code
 # (a-settings-names-are-settled-on-its-draft-documentation); a copy from
-# which canary is gone is refused, naming canary and format 1. It fails
-# with one line for each case that does not hold.
+# which canary is gone is refused, naming canary and format 1, and one
+# from which adds is gone, naming adds and format 2. The type check
+# passes each fenced TOML example of README.md, a plugin's policy and a
+# repository's file that adds it among them, and a copy whose plugin's
+# example also names its gate's policy is refused, naming README.md and
+# policy, so a plugin's author copies only a policy a reader takes
+# (a-plugin-gives-policies-that-require-its-own-checks). It fails with
+# one line for each case that does not hold.
 #
 #   sh policies/test-policies.sh
 set -u
@@ -196,6 +211,27 @@ else
   fail "a critical tier with no deploy gate: the table test did not name critical and deploy: $found"
 fi
 
+# A copy of the recommended policy that names format 2, which holds each
+# key of format 1 with its meaning, so the type check passes it and it
+# gives the same table.
+mkdir -p "$scratch/format-2"
+sed 's/^format = 1$/format = 2/' "$library/recommended.toml" >"$scratch/format-2/recommended.toml"
+if ! grep -q -x 'format = 2' "$scratch/format-2/recommended.toml"; then
+  fail "the recommended policy under format 2: the copy names no format 2, since $library/recommended.toml has no line 'format = 1'"
+elif ! words=$(sh "$library/check-policies.sh" "$scratch/format-2/recommended.toml" 2>&1); then
+  fail "the recommended policy under format 2: the type check refused it: $words"
+else
+  found=$(departures "$scratch/format-2/recommended.toml")
+  if [ -n "$found" ]; then
+    printf '%s\n' "$found" | while IFS= read -r line; do
+      echo "test-policies: the recommended policy under format 2: $line" >&2
+    done
+    status=1
+  else
+    pass "the recommended policy under format 2: the type check passes it, and it gives the decision's table"
+  fi
+fi
+
 # A scratch repository `$1` on main, whose one commit holds the library's
 # format 1 schema, tagged policies-v0.1.0 unless `$2` is `untagged`. It is
 # `$dir`.
@@ -306,6 +342,83 @@ if printf '%s\n' "$found" | grep -q -x 'canary of format 1'; then
   pass "documentation with no canary: refused, naming canary and format 1"
 else
   fail "documentation with no canary: the documentation test did not name canary and format 1: $found"
+fi
+
+# A copy of the documentation from which each line naming adds is gone.
+mkdir -p "$scratch/no-adds"
+grep -v -w adds "$library/README.md" >"$scratch/no-adds/README.md"
+found=$(undocumented "$scratch/no-adds/README.md" "$library/format")
+if printf '%s\n' "$found" | grep -q -x 'adds of format 2'; then
+  pass "documentation with no adds: refused, naming adds and format 2"
+else
+  fail "documentation with no adds: the documentation test did not name adds and format 2: $found"
+fi
+
+# Each fenced TOML block of the documentation `$1`, a file of its own
+# under `$2`, example-<line>.toml by the line its block starts on.
+examples() {
+  mkdir -p "$2"
+  awk -v dir="$2" '
+    fenced && /^```/ { fenced = 0; close(file); next }
+    /^```toml[[:space:]]*$/ { fenced = 1; file = dir "/example-" (NR + 1) ".toml"; printf "" >file; next }
+    fenced { print >file }
+  ' "$1"
+}
+
+# The type check's refusal of each example of the documentation `$1`,
+# written under `$2`, a line for each, naming the documentation and the
+# line its example starts on; nothing where the type check passes each.
+refused_examples() {
+  examples "$1" "$2"
+  for example in "$2"/example-*.toml; do
+    [ -e "$example" ] || continue
+    at=$(basename "$example" .toml)
+    if ! words=$(sh "$library/check-policies.sh" "$example" 2>&1); then
+      echo "$1: the example at line ${at#example-} is refused: $words"
+    fi
+  done
+}
+
+# The documentation's examples, each a policy a reader takes, among them a
+# plugin's policy and a repository's file that adds one, each of format 2.
+found=$(refused_examples "$library/README.md" "$scratch/examples")
+if [ -n "$found" ]; then
+  printf '%s\n' "$found" | while IFS= read -r line; do
+    echo "test-policies: $line" >&2
+  done
+  status=1
+else
+  kinds=$(for example in "$scratch/examples"/example-*.toml; do
+    [ -e "$example" ] || continue
+    RUST_LOG=error taplo --colors never get -f "$example" -o json |
+      jq -r 'select(.format == 2) | if has("plugin") then "plugin" elif has("adds") then "adds" else empty end'
+  done)
+  if ! printf '%s\n' "$kinds" | grep -q -x plugin || ! printf '%s\n' "$kinds" | grep -q -x adds; then
+    fail "$library/README.md: its examples hold no plugin's example of format 2 naming plugin, or none of a repository's file of format 2 naming adds"
+  else
+    pass "$library/README.md: the type check passes each example, a plugin's and a repository's file that adds it among them"
+  fi
+fi
+
+# A copy of the documentation whose plugin's example also names its gate's
+# policy, after the first require line of the block that names its plugin.
+mkdir -p "$scratch/plugin-manual"
+if ! awk '
+  /^```/ { fenced = !fenced; plugin = 0; print; next }
+  fenced && /^plugin[[:space:]]*=/ { plugin = 1 }
+  { print }
+  fenced && plugin && !done && /^require[[:space:]]*=/ { print "policy = \"manual\""; done = 1 }
+  END { exit !done }
+' "$library/README.md" >"$scratch/plugin-manual/README.md"; then
+  fail "a plugin's example that names its gate's policy: $library/README.md has no plugin's example with a require line"
+else
+  found=$(refused_examples "$scratch/plugin-manual/README.md" "$scratch/plugin-manual/examples")
+  if printf '%s\n' "$found" | grep -q -F 'README.md' &&
+    printf '%s\n' "$found" | grep -q -F "'policy'"; then
+    pass "a plugin's example that names its gate's policy: refused, naming README.md and policy"
+  else
+    fail "a plugin's example that names its gate's policy: the examples' test did not name README.md and policy: $found"
+  fi
 fi
 
 exit $status

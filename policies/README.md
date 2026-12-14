@@ -2,10 +2,11 @@
 
 A policy says what each risk tier requires at each gate. This folder
 is the library Boomdrive releases: the recommended policy,
-`boomdrive/recommended`, and the format every policy is written in.
-timber releases the library as the component `policies`, each version
-tagged `policies-v<version>`. A released version never changes: a
-repository takes a new one only by a pin bump through its gate.
+`boomdrive/recommended`, and the format every policy is written in, a
+Boomdrive plugin's among them. timber releases the library as the
+component `policies`, each version tagged `policies-v<version>`. A
+released version never changes: a repository takes a new one only by a
+pin bump through its gate.
 
 ## The recommended policy
 
@@ -55,6 +56,43 @@ match = ["crates/payments/**"]
 tier  = "critical"
 ```
 
+## A plugin's policies
+
+A Boomdrive plugin gives its policies with its other additions, at the
+plugin's one version. Each is a file of the plugin's package,
+`policies/<name>.toml`, named `<plugin>/<name>` at the plugin's
+version. A plugin's policy only adds: it requires the plugin's own
+checks, those its flake gives your repository as tasks, by their moon
+tags, at the gates of the tiers it names, and changes nothing else.
+
+```toml
+# the acme-accessibility plugin: policies/accessibility.toml
+format = 2
+plugin = "acme-accessibility"
+
+[tier.critical.stable]
+require = ["#check-accessibility"]
+```
+
+A repository that turns the plugin on adds its policy to its own file,
+in the same chore:
+
+```toml
+format       = 2
+extends      = "boomdrive/recommended@0.1.0"
+adds         = ["acme-accessibility/accessibility@1.2.0"]
+default_tier = "standard"
+```
+
+A reader takes your repository's policy in one order: the policy it
+extends, each policy that extends another replacing each gate it
+names, and your file's own gates; then each policy your file `adds`,
+whose checks join the `require` of the gate they name. So a gate that a
+policy replaces never removes a plugin's check, and a plugin changes no
+gate's `policy`, `approvers`, `approvals`, `ran_for` or `canary`. A
+plugin's policy adds no tier: each tier it names is one your policy
+gives. Two plugins that require checks at one gate both add to it.
+
 ## Format 1
 
 | Key | Values | Default |
@@ -81,13 +119,30 @@ A policy that extends another replaces each gate of a tier that it
 names, whole, and keeps the rest. It may add a tier, and never removes
 one.
 
+## Format 2
+
+Format 2 holds each key of format 1 with its meaning, `format` being
+`2`, and adds two:
+
+| Key | Values | Default |
+|---|---|---|
+| `adds` | in a repository's own file, the plugins' policies it adds, each `"<plugin>/<name>@<version>"`, the exact version of the plugin's release | none |
+| `plugin` | in a plugin's policy, the plugin's name, a lower-case word: the policy only adds | none: the policy is no plugin's |
+
+A plugin's policy holds `format`, `plugin` and its tiers' gates alone.
+It names one gate or more, each one of `submit`, `bolt`, `main`,
+`beta`, `stable` and `deploy`, and each gate holds `require` alone,
+with one check or more.
+
 ## Versions of the format
 
 Each policy names its format in `format`. A new format only adds keys
 and values, so a policy keeps its meaning under the format it names.
 Boom, sluice and timber read every released format, and refuse a
-policy whose format is newer than any they know, naming its version.
-Format N's definition is the JSON Schema `format/N.schema.json`.
+policy whose format is newer than any they know, naming its version:
+a reader that knows format 1 alone refuses a plugin's policy, and never
+reads it as a policy that replaces gates. Format N's definition is the
+JSON Schema `format/N.schema.json`.
 
 ## The library's checks
 
@@ -97,5 +152,7 @@ refuses a format the library does not define, naming its version.
 `policies:lint` holds each format that the newest `policies-v*` release
 holds unchanged. `policies:format` lays out the TOML with taplo.
 `policies:test` holds the recommended policy to its table, the type
-check to each refusal under `cases/`, the lint to its cases, and this
-page to each key that a schema under `format/` defines.
+check to each refusal under `cases/`, the lint to its cases, this page
+to each key that a schema under `format/` defines, and each example on
+this page to the type check. A plugin's author checks a policy with
+`sh policies/check-policies.sh <policy>` from this tree.

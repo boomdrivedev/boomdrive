@@ -1,0 +1,6 @@
+# refused: flaky
+format = 2
+plugin = "acme-accessibility"
+
+[tier.critical.flaky]
+reads = "quarantine"
