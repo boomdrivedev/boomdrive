@@ -66,6 +66,10 @@
 # caches under the primary user's home, and the module declares their two
 # compiler cache servers as user agents of that login
 # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
+# agent-users.nix makes the agents' two users where the host turns on
+# `services.boomdrive.agentUsers.enable`, off by default
+# (a-persons-own-mac-with-no-cloud-runs-agents-as-the-person;
+# agents-run-as-two-users-of-their-own).
 { packages }:
 {
   config,
@@ -188,6 +192,7 @@ in
     })
     (import ./headwater.nix { inherit packages; })
     (import ./secretspec.nix { inherit packages; })
+    (import ./agent-users.nix { platform = "darwin"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
