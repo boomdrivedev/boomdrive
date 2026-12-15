@@ -278,15 +278,82 @@ $(cat "$out" "$err")"
   fi
 }
 
-# The end of the run, however it ends: the folder is removed unless
-# --keep is given, and its path printed where it stays.
+# The processes the run starts in the background, which keep running
+# while it runs: flume host, and sluice's host process.
+flume_host=''
+sluice_host=''
+
+# Stops the process $1, by TERM, and by KILL where it still runs five
+# seconds later.
+stop() {
+  [ -n "$1" ] || return 0
+  kill -TERM "$1" 2>/dev/null || return 0
+  tries=0
+  while kill -0 "$1" 2>/dev/null && [ "$tries" -lt 50 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  kill -KILL "$1" 2>/dev/null
+  wait "$1" 2>/dev/null
+}
+
+# Starts the command in $@ in the background, its words kept in the
+# folder's file named $1.log, and prints it. Sets $started, its process.
+start() {
+  log=$1
+  shift
+  echo "\$ $(words_of "$@") &"
+  "$@" >"$folder/$log.log" 2>&1 </dev/null &
+  started=$!
+}
+
+# Waits up to a minute for the process $1, started as `start` does, to
+# write words that match $3 to the log of $2, or for the file $3 where $3
+# is a path. A process that ends first or never writes them ends the run.
+ready() {
+  tries=0
+  while :; do
+    case $3 in
+    /*) [ -e "$3" ] && return 0 ;;
+    *) grep -q "$3" "$folder/$2.log" 2>/dev/null && return 0 ;;
+    esac
+    kill -0 "$1" 2>/dev/null || failed "$2 ended, saying:
+$(cat "$folder/$2.log")"
+    tries=$((tries + 1))
+    [ "$tries" -lt 300 ] || failed "$2 was not ready within a minute, saying:
+$(cat "$folder/$2.log")"
+    sleep 0.2
+  done
+}
+
+# The end of the run, however it ends: each process the run started is
+# stopped, the folder is removed unless --keep is given, and its path
+# printed where it stays.
 finish() {
-  [ -n "$child" ] && kill -TERM "$child" 2>/dev/null
+  [ -n "$child" ] && stop "$child"
+  stop "$flume_host"
+  stop "$sluice_host"
   if [ -n "$keep" ]; then
     echo "$me: the run's folder stays: $folder"
-  else
-    rm -rf "$folder"
+    return
   fi
+  # sluice keeps each place's scratch outside the folder, under the host
+  # user's own /tmp/sluice-<uid>, in a folder of the repository's own,
+  # named by the first 10 hex digits of the SHA-1 of the repository's git
+  # folder: the run removes its repository's.
+  if command -v sha1sum >/dev/null 2>&1; then
+    key=$(printf '%s' "$shop/.git" | sha1sum | cut -c1-10)
+  elif command -v shasum >/dev/null 2>&1; then
+    key=$(printf '%s' "$shop/.git" | shasum -a 1 | cut -c1-10)
+  else
+    key=''
+  fi
+  case $key in
+  [0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f])
+    rm -rf "$(cd /tmp && pwd -P)/sluice-$(id -u)/$key"
+    ;;
+  esac
+  rm -rf "$folder"
 }
 
 # One folder holds all the run makes: each tool's settings and stores, by
@@ -297,6 +364,8 @@ folder=$(mktemp -d "${tmp%/}/claim-to-main.XXXXXX") || {
   exit 1
 }
 folder=$(cd "$folder" && pwd -P)
+origin=$folder/origin.git
+shop=$folder/shop
 trap finish EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -306,9 +375,8 @@ exec 3<&0
 
 # The run's environment, which every command of the run takes. git reads
 # the folder's settings alone, so no setting of the person's signs or
-# changes a commit; sluice keeps its scratch in the folder.
-mkdir -p "$folder/config" "$folder/data" "$folder/state" "$folder/cache" "$folder/bin" "$folder/scratch"
-chmod 700 "$folder/scratch"
+# changes a commit.
+mkdir -p "$folder/config" "$folder/data" "$folder/state" "$folder/cache" "$folder/bin"
 cat >"$folder/gitconfig" <<'EOF'
 [user]
 	name = Example
@@ -326,11 +394,10 @@ XDG_STATE_HOME=$folder/state
 XDG_CACHE_HOME=$folder/cache
 GIT_CONFIG_GLOBAL=$folder/gitconfig
 GIT_CONFIG_NOSYSTEM=1
-SLUICE_USER_SCRATCH=$folder/scratch
 PATH=$folder/bin:$PATH
 SHELL=$folder/bin/login-shell
 export XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
-export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM SLUICE_USER_SCRATCH PATH SHELL
+export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM PATH SHELL
 
 # The same environment as a file of exports, which the folder's login
 # shell and its sluice read: Flume makes a place ready under a scrubbed
@@ -340,7 +407,7 @@ quoted() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
 for name in XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME \
-  GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM SLUICE_USER_SCRATCH PATH SHELL; do
+  GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM PATH SHELL; do
   eval "value=\$$name"
   echo "export $name=$(quoted "$value")"
 done >"$folder/environment"
@@ -376,8 +443,6 @@ done
 # HEAD names main. Its first commit holds Flume's settings, which declare
 # the unit's kind, the kind's command, and sluice's, whose gate on main
 # is one check that the README greets its reader.
-origin=$folder/origin.git
-shop=$folder/shop
 quietly git init -q --bare "$origin"
 quietly git --git-dir="$origin" symbolic-ref HEAD refs/heads/main
 quietly git init -q "$shop"
@@ -529,3 +594,40 @@ if [ -z "$unit" ] || [ -z "$kind" ] || [ -z "$words" ]; then
   failed "Rollway's plan names no unit: $(cat "$out")"
 fi
 echo "Rollway's plan queues the unit $unit, of the kind $kind: $words"
+
+# Launch: the run's own flume host, attached to no cloud, and sluice's
+# host process, which a host's service manager runs and Flume asks to
+# land each place, then Flume's launch of the unit by the plan's kind,
+# name and words. Flume's terminal on a host with no multiplexer,
+# printed, runs nothing: it prints the line of each start, which the run
+# runs in your terminal.
+heading Launch
+echo "Rollway takes this step itself once it asks Flume to run each unit. Until then, the run takes it by hand."
+start flume-host flume host --every 2s
+flume_host=$started
+ready "$flume_host" flume-host "keeps watch over the host"
+start sluice-host sluice daemon
+sluice_host=$started
+ready "$sluice_host" sluice-host "$XDG_STATE_HOME/sluice/host/version"
+cd "$shop" || failed "the run cannot enter $shop"
+place=$kind--$unit
+run flume launch --kind "$kind" --name "$unit" --brief "$words" --recipient you
+echo "Flume makes the place $place ready, and prints the line that runs its stage."
+tries=0
+while :; do
+  run_quietly flume status "$place" --json
+  printed=$(json_string printed <"$out")
+  session=$(json_string stage agent <"$out")
+  [ -n "$printed" ] && [ -n "$session" ] && break
+  tries=$((tries + 1))
+  if [ "$tries" -ge 300 ]; then
+    run_quietly flume status "$place"
+    failed "Flume printed no line for the stage of $place within five minutes:
+$(cat "$out" "$err")"
+  fi
+  sleep 1
+done
+echo "\$ $printed"
+code=0
+sh -c "$printed" <&3 || code=$?
+[ "$code" -eq 0 ] || failed "the run of the stage $session exited $code"

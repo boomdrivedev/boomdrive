@@ -44,7 +44,7 @@ script=$copy/claim-to-main.sh
 tools=$scratch/tools
 mkdir -p "$tools"
 for tool in sh cat cp mkdir rm rmdir mktemp mv ln awk sed grep env printf tr \
-  chmod head tail wc sleep date dirname basename id uname cut sort ls touch git; do
+  chmod head tail wc sleep date dirname basename id uname cut sort ls touch shasum sha1sum git; do
   found=$(command -v "$tool" 2>/dev/null) || continue
   case $found in
   /*) ln -s "$found" "$tools/$tool" ;;
@@ -179,16 +179,45 @@ STUB
 {
   printf '%s' "$prologue"
   cat <<'STUB'
-case $1 in
---version) printf 'flume 0.55.0\n\n' ;;
+# Flume v0.55.0's answers. Its host stays until TERM, its process
+# logged; its status gives the line of the stage's run as the printed
+# terminal does, a line of shell that JSON escapes, which logs where it
+# runs.
+case " $* " in
+" --version ") printf 'flume 0.55.0\n\n' ;;
+" host --every 2s ")
+  echo "$$" >>"$STUB_PIDS"
+  echo "flume host: flume 0.55.0 keeps watch over the host, at least every 2 seconds, and serves status on $STUB_SCRATCH/flume.sock" >&2
+  trap 'exit 0' TERM INT
+  while :; do
+    sleep 0.1
+  done
+  ;;
+*" launch "*) echo "launched $XDG_DATA_HOME/flume/places/0123456789ab/greet--greet" ;;
+" status greet--greet --json ")
+  cat <<'EOF'
+{"status":{"places":[{"place":"/places/greet--greet","kind":"greet","name":"greet","agent":{"stage":"main.greet#1/1","program":"/places/greet--greet/.config/bin/greet","state":"unknown","printed":"sh -c 'echo \"the stage runs in $PWD\" >>\"$STUB_LOG\"'"}}],"host":{}}}
+EOF
+  ;;
 esac
 STUB
 } >"$stubs/flume"
 {
   printf '%s' "$prologue"
   cat <<'STUB'
-case $1 in
---version) echo "sluice 0.133.0" ;;
+# sluice v0.133.0's answers. Its daemon writes its host process's
+# version file and stays until TERM, its process logged.
+case " $* " in
+" --version ") echo "sluice 0.133.0" ;;
+" daemon ")
+  echo "$$" >>"$STUB_PIDS"
+  mkdir -p "$XDG_STATE_HOME/sluice/host"
+  echo "{\"pid\":$$,\"daemon\":true}" >"$XDG_STATE_HOME/sluice/host/version"
+  trap 'exit 0' TERM INT
+  while :; do
+    sleep 0.1
+  done
+  ;;
 esac
 STUB
 } >"$stubs/sluice"
@@ -482,6 +511,60 @@ $touched"
 $before
 $after"
   fi
+  reap
+
+  # Scenario: The launch's commands.
+  run launch
+  host=$(grep -nxF "flume host --every 2s" "$log" | cut -d: -f1)
+  launch=$(grep -nxF 'flume launch --kind greet --name greet --brief Greet the reader, as the claim says: "The README greets its reader." --recipient you' "$log" | cut -d: -f1)
+  stage=$(grep -nx "the stage runs in $tmp/claim-to-main\..*/shop" "$log" | cut -d: -f1)
+  if [ "$code" -eq 0 ] && [ -n "$host" ] && [ -n "$launch" ] && [ -n "$stage" ] &&
+    [ "$host" -lt "$launch" ] && [ "$launch" -lt "$stage" ]; then
+    case $said in
+    *"Rollway takes this step itself"*) pass "$shell: the launch is flume host, then flume launch by the plan's kind, name and words, then the run of the line the status printed, and names Rollway" ;;
+    *) fail "$shell: the launch names no Rollway: $said" ;;
+    esac
+  else
+    fail "$shell: the launch's commands are not flume host, flume launch by the plan's unit and the stage's line, in order, exit $code:
+$(cat "$log")"
+  fi
+  reap
+
+  # Scenario: The default stage.
+  run default-stage --keep
+  folder=$(kept)
+  origin=${folder:-$tmp}/origin.git
+  flume_toml=$(git --git-dir="$origin" show "$(git --git-dir="$origin" rev-list --max-parents=0 main 2>/dev/null):.config/flume.toml" 2>/dev/null)
+  if [ "$code" -eq 0 ] && printf '%s\n' "$flume_toml" | grep -qx 'machine = "command"' &&
+    printf '%s\n' "$flume_toml" | grep -qxF 'params = { command = ["bin/greet"] }' &&
+    ! grep -qs 'accounts' "$folder/config/flume/config.toml"; then
+    pass "$shell: by default the kind's one stage is a command stage, and Flume's settings name no account"
+  else
+    fail "$shell: by default the kind's stage is no command stage, or Flume's settings name an account, exit $code:
+$flume_toml"
+  fi
+  [ -n "$folder" ] && rm -rf "$folder"
+  reap
+
+  # Scenario: The agent's stage.
+  with="boom rollway flume sluice claude"
+  run agent-stage --agent --keep
+  with="boom rollway flume sluice"
+  folder=$(kept)
+  origin=${folder:-$tmp}/origin.git
+  first=$(git --git-dir="$origin" rev-list --max-parents=0 main 2>/dev/null)
+  flume_toml=$(git --git-dir="$origin" show "$first:.config/flume.toml" 2>/dev/null)
+  if [ "$code" -eq 0 ] && printf '%s\n' "$flume_toml" | grep -qx 'machine = "stage"' &&
+    git --git-dir="$origin" cat-file -e "$first:.config/prompts/greet.md" 2>/dev/null &&
+    grep -qxF 'accounts = [{ name = "you", program = "claude" }]' "$folder/config/flume/config.toml" &&
+    ! grep -q CLAUDE_CONFIG_DIR "$folder/config/flume/config.toml"; then
+    pass "$shell: with --agent the kind's one stage is an agent's, with its prompt, and Flume's settings hold one account, claude, with no CLAUDE_CONFIG_DIR"
+  else
+    fail "$shell: with --agent the kind's stage is no agent's, or Flume's settings hold no account claude in the person's own home, exit $code:
+$flume_toml
+$(cat "$folder/config/flume/config.toml" 2>/dev/null)"
+  fi
+  [ -n "$folder" ] && rm -rf "$folder"
   reap
 
   # Scenario: The drive of each command.

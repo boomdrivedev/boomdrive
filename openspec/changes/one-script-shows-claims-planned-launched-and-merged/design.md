@@ -7,7 +7,8 @@ See proposal.md for why. The research `design/research/2026-12-15-one-script-fam
 - boom and Rollway take only the two security-key types, and require the user-presence flag on each signature. Both take `--key <path>`, read the public key from `<path>.pub`, and hand `<path>` to `ssh-keygen -Y sign -f`. The fallback that `timbers-key-store-decides-which-key-signs-and-an-ssh-key-is-the-fallback@c47c0f04b190` decides, any SSH key marked when no touch signed it, is in no release yet.
 - On the drive `local`, boom and Rollway sync nothing and read no network. Each keeps its store under the XDG folders.
 - Every Flume command but `flume host` needs a `flume host` that answers on a socket named by a digest of Flume's state folder. Flume's default terminal, `printed`, runs nothing: it prints each start's line in `flume status --json`, a command stage's run among them, for a person to run in the place.
-- Flume runs a place's readiness, `sluice equip`, under `$SHELL -l` with a scrubbed environment.
+- Flume runs a place's readiness, `sluice equip`, under `bash -c` with a scrubbed environment, which keeps `HOME`, `SHELL` and `TMPDIR` and takes its `PATH` from `$SHELL -l`, and starts an agent with the environment that `$SHELL -l` gives.
+- Flume starts no host process of sluice's, which a host's service manager runs as `sluice daemon`, and a host process that is no daemon ends once it is idle. sluice keeps each place's scratch under the host user's own `/tmp/sluice-<uid>`, in a folder named by the first 10 hex digits of the SHA-1 of the repository's git folder.
 - sluice's least policy, `[tests] runner = "command"` with one command and `[branches.main] remote = "origin"`, lands on a bare origin on disk with no forge, token or daemon. Flume submits a delivered place of a kind with `lands = true`, and a hand-run `sluice submit` of a place that Flume claims is refused.
 - Rollway `v0.2.2`'s plan gives each unit's name, kind and words, and names no launch.
 
@@ -57,7 +58,7 @@ The script makes one folder with `mktemp -d`. Every command it runs takes:
 - `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_STATE_HOME` and `XDG_CACHE_HOME` under the folder, so boom's, Rollway's, Flume's and sluice's stores, settings and sockets are the run's own;
 - `GIT_CONFIG_GLOBAL`, a file of the folder that names the author `Example <example@example.com>`, `init.defaultBranch = main` and `commit.gpgsign = false`, and `GIT_CONFIG_NOSYSTEM=1`, so no git configuration of the person's signs or changes a commit;
 - `--drive local` on each boom and Rollway command;
-- `SHELL`, a login shell of the folder's own that sets the same XDG folders and `PATH` again, since Flume runs readiness under `$SHELL -l` with a scrubbed environment.
+- `SHELL`, a login shell of the folder's own that reads a file of the run's exports, and a `sluice` of the folder's own, first on the `PATH`, that reads it too, since Flume makes a place ready with the `PATH` that `$SHELL -l` gives, and starts an agent with the environment it gives.
 
 It unsets each variable of a caller's session that starts with `FLUME_`, `SLUICE_`, `BOOM_`, `ROLLWAY_`, `HERDR_`, `REX_` or `CLAUDE_CODE_`, and `CLAUDECODE`, so a run inside an agent's session reaches none of it.
 
@@ -107,8 +108,8 @@ with `.config/bin/greet`, which writes `Hello, reader.` into `README.md` and com
 
 1. **Claim.** `boom init` (touch 1), then `boom --json propose invariant the-readme-greets-its-reader "The README greets its reader." --provenance <the script's words>`, which gives the version, then `boom accept` (touch 2).
 2. **Plan.** A draft of one bolt, `greet-the-reader`, in `example/shop`, and one unit, `greet`, of the kind `greet`, with 1 point and the claim `the-readme-greets-its-reader@<version>`. `rollway --json propose <draft>` gives the proposal; `rollway approve` (touch 3); `rollway --json plan` gives the unit queued.
-3. **Launch.** The script starts `flume host --every 2s` in the background, then runs `flume launch` with the unit's kind, name and words from the plan. It prints that Rollway takes this step itself once it asks Flume to run each unit. It reads the stage's printed line from `flume status --json` and runs it in the foreground.
-4. **Merge.** `flume wait <place> --stage greet` until the stage is delivered, then `flume wait <place> --submission` until sluice has landed it (`a-landing-is-never-a-persons-act@8915e4e81ed3`). The script prints `git log` of the origin's `main` and the README it holds.
+3. **Launch.** The script starts `flume host --every 2s` and `sluice daemon` in the background, as a host's service manager runs them, then runs `flume launch` with the unit's kind, name and words from the plan, its words as the brief and `you` as the recipient. It prints that Rollway takes this step itself once it asks Flume to run each unit. It reads the stage's session, `main.greet#1/1`, and its printed line from `flume status greet--greet --json`, and runs the line in the foreground.
+4. **Merge.** `flume wait <place> --stage <session>` until the stage is delivered, then `flume wait <place> --submission` until sluice has landed it (`a-landing-is-never-a-persons-act@8915e4e81ed3`). The script prints `git log` of the origin's `main` and the README it holds.
 
 Each step prints a heading, `Claim`, `Plan`, `Launch` or `Merge`, and the command it runs, so the output reads as the four steps that the change's name gives.
 
@@ -120,7 +121,7 @@ Considered options: herdr or Rex as the terminal, which adds a program and a ses
 
 ### 6. The run's end
 
-A trap on `EXIT`, `INT` and `TERM` stops `flume host` and sluice's host process, which the run's Flume started, and removes the folder unless `--keep` is given. With `--keep` the script prints the folder's path. A failed step exits 1 and names the step and the words its command gave. A refusal before the folder exists exits 2. The run's end exits 0.
+A trap on `EXIT`, `INT` and `TERM` stops `flume host` and sluice's host process, which the run started, and removes the folder and sluice's scratch of the run's repository unless `--keep` is given. Each command but the stage's run is a child that the script waits for, so an interrupt reaches the trap at once. With `--keep` the script prints the folder's path. A failed step exits 1 and names the step and the words its command gave. A refusal before the folder exists exits 2. The run's end exits 0.
 
 ### 7. The project, its gate and its test
 
@@ -154,6 +155,6 @@ The person's ruling is the decision `the-familys-example-signs-with-the-persons-
 - [The test proves the script's logic, not the tools' real answers.] → The stubs give the answers of each tool's pinned tag, cited in the research. The person's hand run is the proof of the whole (`a-units-proof-is-its-gate-and-its-preview@435021c2821a`), and the script prints each tool's version.
 - [A pin move changes a command's shape, and only a hand run finds it.] → The script names each step and the words of a command that fails. A move of boom's or Rollway's pin to the SSH-key fallback changes no step of the script.
 - [A key that requires verification asks for its PIN at each touch.] → The help and the page say so.
-- [sluice keeps its checkouts' scratch under the system's temporary folder.] → The script removes what its run left there at its end, or gives sluice a scratch folder of its own where the pinned sluice reads one.
+- [sluice keeps its checkouts' scratch under the host user's `/tmp/sluice-<uid>`, outside the folder.] → The script removes the folder of its own repository there at its end, which it names as sluice does. It sets no `SLUICE_USER_SCRATCH`, which the pinned sluice reads for its tests alone, and whose socket would pass the length of a socket's path under macOS's `TMPDIR`.
 - [With `--agent`, Claude Code asks whether to trust the place's folder.] → The printed line runs in the foreground, where the person answers it, and the page says so.
 - [The key handle is missing and the key is not in the agent.] → `ssh-keygen` fails at touch 1, and the script names the step and `ssh-keygen`'s words.
