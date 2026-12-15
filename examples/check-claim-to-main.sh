@@ -63,33 +63,80 @@ echo "sk-ssh-ed25519@openssh.com AAAAno-key-of-anyones example@example.com" >"$k
 echo "ssh-ed25519 AAAAno-key-of-anyones example@example.com" >"$keys/plain.pub"
 
 # The stubs. STUB_* are the scenario's, which the script reads none of.
+# Each logs its arguments, a line, and its environment, a block headed by
+# its arguments, then answers as its tool's pinned tag does.
 stubs=$scratch/stubs
 mkdir -p "$stubs"
-for stub in boom rollway flume sluice claude; do
-  cat >"$stubs/$stub" <<EOF
-#!/bin/sh
-echo "$stub \$*" >>"\$STUB_LOG"
+prologue='#!/bin/sh
+stub=${0##*/}
+echo "$stub $*" >>"$STUB_LOG"
+{
+  echo "== $stub $*"
+  env
+} >>"$STUB_LOG.env"
+'
+{
+  printf '%s' "$prologue"
+  cat <<'EOF'
+case $1 in
+--version) echo "boom 0.39.0" ;;
+esac
 EOF
-done
+} >"$stubs/boom"
+{
+  printf '%s' "$prologue"
+  cat <<'EOF'
+case $1 in
+--version) echo "rollway revision 0000000, built by rustc 1.99.1 for aarch64-apple-darwin" ;;
+esac
+EOF
+} >"$stubs/rollway"
+{
+  printf '%s' "$prologue"
+  cat <<'EOF'
+case $1 in
+--version) printf 'flume 0.55.0\n\n' ;;
+esac
+EOF
+} >"$stubs/flume"
+{
+  printf '%s' "$prologue"
+  cat <<'EOF'
+case $1 in
+--version) echo "sluice 0.133.0" ;;
+esac
+EOF
+} >"$stubs/sluice"
+{
+  printf '%s' "$prologue"
+  cat <<'EOF'
+case $1 in
+--version) echo "2.1.0 (Claude Code)" ;;
+esac
+EOF
+} >"$stubs/claude"
 chmod +x "$stubs"/*
 
 shells="sh"
 [ -n "${BOOMDRIVE_MAC_SH:-}" ] && shells="sh mac"
 
-# Runs the script under the shell `$shell` for the scenario `$1`, from the
-# folder of keys, with the stubs `$with` names and the arguments after
-# it, and no terminal on its standard input. Sets $code, $said, $log and
-# $tmp, the folder the script's mktemp makes its folder in.
-run() {
+# Readies the scenario `$1` under the shell `$shell`: its home, whose
+# default key is a security key's public key, its folder of stubs, which
+# holds those `$with` names, its log and the folder the script's mktemp
+# makes its folder in. Sets $case_dir, $home, $bin, $log, $pids, $tmp and
+# $runner.
+ready() {
   case_dir=$scratch/$shell/$1
-  shift
   home=$case_dir/home
   bin=$case_dir/bin
   tmp=$case_dir/tmp
   log=$case_dir/log
-  mkdir -p "$home/.ssh" "$bin" "$tmp"
-  cp "$keys/sk.pub" "$home/.ssh/id_ed25519_sk.pub"
+  pids=$case_dir/pids
+  mkdir -p "$home/.ssh" "$bin" "$tmp" "$case_dir/stub"
+  [ -f "$home/.ssh/id_ed25519_sk.pub" ] || cp "$keys/sk.pub" "$home/.ssh/id_ed25519_sk.pub"
+  tmp=$(cd "$tmp" && pwd -P)
   : >"$log"
+  : >"$pids"
   for stub in $with; do
     cp "$stubs/$stub" "$bin/$stub"
   done
@@ -98,16 +145,46 @@ run() {
   else
     runner="sh"
   fi
+}
+
+# Runs the script for the scenario `$1`, readied as `ready` does, from
+# the folder of keys, with the variables `$extra` names and the arguments
+# after it, and no terminal on its standard input. Sets $code and $said.
+run() {
+  ready "$1"
+  shift
   code=0
-  # shellcheck disable=SC2086 # $runner is a shell and its flag.
+  # shellcheck disable=SC2086 # $runner is a shell and its flag, $extra its variables.
   said=$(cd "$keys" && env -i HOME="$home" PATH="$bin:$tools" TMPDIR="$tmp" \
-    STUB_LOG="$log" \
+    STUB_LOG="$log" STUB_PIDS="$pids" STUB_SCRATCH="$case_dir/stub" ${extra:-} \
     $runner "$script" "$@" 2>&1 </dev/null) || code=$?
 }
 
 # Whether the scenario's run made no folder and ran no stub.
 untouched() {
   [ ! -s "$log" ] && [ -z "$(ls -A "$tmp")" ]
+}
+
+# The run's folder, as a kept run names it.
+kept() {
+  printf '%s\n' "$said" | sed -n "s/^claim-to-main: the run's folder stays: //p"
+}
+
+# Each process a stub started that still runs half a second after the
+# run ends, a pid a line (a-leaked-child-fails-its-test).
+left() {
+  sleep 0.5
+  while read -r pid; do
+    kill -0 "$pid" 2>/dev/null && echo "$pid"
+  done <"$pids"
+}
+
+# Stops each process a stub started that still runs, so no scenario
+# leaves one.
+reap() {
+  while read -r pid; do
+    kill -KILL "$pid" 2>/dev/null
+  done <"$pids"
 }
 
 for shell in $shells; do
@@ -156,6 +233,104 @@ $got"
   else
     fail "$shell: --agent with no claude on the PATH exits $code, or makes a folder or runs a stub: $said"
   fi
+
+  with="boom rollway flume sluice"
+
+  # Scenario: A run to its end, from a copy of the script alone.
+  run end
+  if [ "$code" -eq 0 ] && [ -z "$(ls -A "$tmp")" ] && [ -z "$(left)" ]; then
+    named=yes
+    for version in "git version" "boom 0.39.0" "rollway revision 0000000" "flume 0.55.0" "sluice 0.133.0"; do
+      case $said in
+      *"  $version"*) ;;
+      *) named="$version" ;;
+      esac
+    done
+    if [ "$named" = yes ]; then
+      pass "$shell: a run to its end exits 0, names each command's version, removes its folder and leaves no process"
+    else
+      fail "$shell: a run to its end names no $named: $said"
+    fi
+  else
+    fail "$shell: a run to its end exits $code, leaves its folder or a process: $said
+$(ls -A "$tmp")"
+  fi
+  reap
+
+  # Scenario: A kept run.
+  run kept --keep
+  folder=$(kept)
+  if [ "$code" -eq 0 ] && [ -n "$folder" ] && [ -d "$folder" ] && [ -z "$(left)" ]; then
+    pass "$shell: a kept run names its folder, which stays, and leaves no process"
+  else
+    fail "$shell: a kept run exits $code, names no folder that stays, or leaves a process: $said"
+  fi
+  reap
+
+  # Scenario: The repository that a kept run leaves.
+  origin=${folder:-$tmp}/origin.git
+  first=$(git --git-dir="$origin" rev-list --max-parents=0 main 2>/dev/null)
+  flume_toml=$(git --git-dir="$origin" show "$first:.config/flume.toml" 2>/dev/null)
+  sluice_toml=$(git --git-dir="$origin" show "$first:.config/sluice.toml" 2>/dev/null)
+  if [ "$(git --git-dir="$origin" symbolic-ref HEAD 2>/dev/null)" = refs/heads/main ] &&
+    [ "$(git --git-dir="$origin" rev-parse --is-bare-repository 2>/dev/null)" = true ] &&
+    printf '%s\n' "$flume_toml" | grep -qx 'place = "git-worktree"' &&
+    printf '%s\n' "$flume_toml" | grep -qx 'merge_queue = "sluice"' &&
+    printf '%s\n' "$flume_toml" | grep -qx '\[kinds.greet\]' &&
+    printf '%s\n' "$sluice_toml" | grep -qx 'runner = "command"' &&
+    printf '%s\n' "$sluice_toml" | grep -qxF "command = \"grep -q '^Hello, reader' README.md\""; then
+    pass "$shell: a kept run leaves a bare origin whose HEAD names main, and whose first commit holds Flume's profiles and kind and sluice's one check"
+  else
+    fail "$shell: a kept run leaves no bare origin whose HEAD names main, or its first commit lacks Flume's or sluice's settings:
+$flume_toml
+$sluice_toml"
+  fi
+  [ -n "$folder" ] && rm -rf "$folder"
+
+  # Scenario: Each command's environment.
+  extra="FLUME_AGENT=agent SLUICE_PLACE=place BOOM_DRIVE=elsewhere ROLLWAY_DRIVE=elsewhere HERDR_ENV=1 CLAUDE_CODE_ENTRYPOINT=cli"
+  run environment
+  extra=''
+  blocks=$(grep -c '^== ' "$log.env")
+  inside=$(awk -v tmp="$tmp" '
+    /^== / { block++ }
+    index($0, "XDG_CONFIG_HOME=" tmp "/claim-to-main.") == 1 && $0 ~ /\/config$/ { config[block] = 1 }
+    index($0, "XDG_DATA_HOME=" tmp "/claim-to-main.") == 1 && $0 ~ /\/data$/ { data[block] = 1 }
+    index($0, "XDG_STATE_HOME=" tmp "/claim-to-main.") == 1 && $0 ~ /\/state$/ { state[block] = 1 }
+    index($0, "XDG_CACHE_HOME=" tmp "/claim-to-main.") == 1 && $0 ~ /\/cache$/ { cache[block] = 1 }
+    END {
+      n = 0
+      for (b = 1; b <= block; b++) if (config[b] && data[b] && state[b] && cache[b]) n++
+      print n
+    }' "$log.env")
+  caller=$(grep -E '^(FLUME_AGENT|SLUICE_PLACE|BOOM_DRIVE|ROLLWAY_DRIVE|HERDR_ENV|CLAUDE_CODE_ENTRYPOINT)=' "$log.env")
+  if [ "$code" -eq 0 ] && [ "$blocks" -gt 0 ] && [ "$inside" = "$blocks" ] && [ -z "$caller" ]; then
+    pass "$shell: each command of the run takes the four XDG folders under the run's folder, and none of the caller's session"
+  else
+    fail "$shell: a command of the run takes an XDG folder outside the run's folder, or the caller's session ($inside of $blocks; $caller): $said"
+  fi
+  reap
+
+  # Scenario: The person's git configuration.
+  ready git-configuration
+  cat >"$home/.gitconfig" <<'EOF'
+[user]
+	signingkey = no-key-of-anyones
+[commit]
+	gpgsign = true
+[gpg]
+	program = false
+EOF
+  run git-configuration --keep
+  folder=$(kept)
+  if [ "$code" -eq 0 ] && [ -n "$folder" ] &&
+    [ "$(git --git-dir="$folder/origin.git" log --format=%an main 2>/dev/null | sed -n 1p)" = Example ]; then
+    pass "$shell: a home whose git signs each commit with a program that fails takes nothing from it, and the run's commits are made"
+  else
+    fail "$shell: a home whose git signs each commit with a program that fails stops the run, exit $code: $said"
+  fi
+  [ -n "$folder" ] && rm -rf "$folder"
+  reap
 done
 
 exit "$status"

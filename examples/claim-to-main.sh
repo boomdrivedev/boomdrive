@@ -136,3 +136,278 @@ if [ -n "$lacked" ]; then
   echo "$me: the run takes git, and boom, rollway, flume and sluice from boomdrive's set${agent:+, and claude, Claude Code}" >&2
   exit 2
 fi
+
+# The key as an absolute path, and the private key's path beside it, which
+# boom and Rollway hand to ssh-keygen: the key handle, or the public half
+# that finds the key in the person's agent.
+case $key in
+/*) ;;
+*) key=$PWD/$key ;;
+esac
+signing_key=${key%.pub}
+sluice_program=$(command -v sluice)
+
+# The caller's session: no variable of Flume's, sluice's, boom's,
+# Rollway's, herdr's, Rex's or Claude Code's reaches a command of the run,
+# so a run inside an agent's session reaches none of it.
+for name in $(env | awk -F= '/^(FLUME|SLUICE|BOOM|ROLLWAY|HERDR|REX|CLAUDE_CODE)_[A-Za-z0-9_]*=/ || /^CLAUDECODE=/ { print $1 }'); do
+  unset "$name"
+done
+
+# The words of a command as a person would type them, each word with a
+# space or a quote in it quoted.
+words_of() {
+  line=''
+  for word in "$@"; do
+    case $word in
+    '' | *[!A-Za-z0-9_./:=@%+,~-]*) word="'$word'" ;;
+    esac
+    line="$line${line:+ }$word"
+  done
+  printf '%s' "$line"
+}
+
+# What the run is at, for a failure's words.
+step="the run's setup"
+child=''
+
+# A failure of the run: what failed and its words, exit 1.
+failed() {
+  echo "$me: $step failed: $*" >&2
+  exit 1
+}
+
+# Runs the command in $@ with its output kept in the folder, and the
+# terminal on its standard input, as a child the run waits for, so an
+# interrupt reaches the run at once. Sets $code; its output is in $out
+# and $err.
+run_quietly() {
+  "$@" >"$out" 2>"$err" <&3 &
+  child=$!
+  code=0
+  wait "$child" || code=$?
+  child=''
+}
+
+# Runs the command in $@, printing it first and its words after. A
+# command that fails ends the run, naming it, its exit and its words.
+run() {
+  echo "\$ $(words_of "$@")"
+  run_quietly "$@"
+  cat "$out" "$err"
+  [ "$code" -eq 0 ] || failed "$(words_of "$@") exited $code"
+}
+
+# Runs the command in $@, printing it first; its answer, in $out, is the
+# run's to read. A command that fails ends the run, naming it, its exit
+# and its words.
+ask() {
+  echo "\$ $(words_of "$@")"
+  run_quietly "$@"
+  if [ "$code" -ne 0 ]; then
+    failed "$(words_of "$@") exited $code, saying:
+$(cat "$out" "$err")"
+  fi
+}
+
+# Runs the command in $@ for the run's setup, printing nothing but a
+# failure, which ends the run, naming the command, its exit and its words.
+quietly() {
+  run_quietly "$@"
+  if [ "$code" -ne 0 ]; then
+    failed "$(words_of "$@") exited $code, saying:
+$(cat "$out" "$err")"
+  fi
+}
+
+# The end of the run, however it ends: the folder is removed unless
+# --keep is given, and its path printed where it stays.
+finish() {
+  [ -n "$child" ] && kill -TERM "$child" 2>/dev/null
+  if [ -n "$keep" ]; then
+    echo "$me: the run's folder stays: $folder"
+  else
+    rm -rf "$folder"
+  fi
+}
+
+# One folder holds all the run makes: each tool's settings and stores, by
+# the four XDG folders, git's settings, the repository and its origin.
+tmp=${TMPDIR:-/tmp}
+folder=$(mktemp -d "${tmp%/}/claim-to-main.XXXXXX") || {
+  echo "$me: mktemp made no folder under $tmp" >&2
+  exit 1
+}
+folder=$(cd "$folder" && pwd -P)
+trap finish EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+out=$folder/out
+err=$folder/err
+exec 3<&0
+
+# The run's environment, which every command of the run takes. git reads
+# the folder's settings alone, so no setting of the person's signs or
+# changes a commit; sluice keeps its scratch in the folder.
+mkdir -p "$folder/config" "$folder/data" "$folder/state" "$folder/cache" "$folder/bin" "$folder/scratch"
+chmod 700 "$folder/scratch"
+cat >"$folder/gitconfig" <<'EOF'
+[user]
+	name = Example
+	email = example@example.com
+[init]
+	defaultBranch = main
+[commit]
+	gpgsign = false
+[tag]
+	gpgsign = false
+EOF
+XDG_CONFIG_HOME=$folder/config
+XDG_DATA_HOME=$folder/data
+XDG_STATE_HOME=$folder/state
+XDG_CACHE_HOME=$folder/cache
+GIT_CONFIG_GLOBAL=$folder/gitconfig
+GIT_CONFIG_NOSYSTEM=1
+SLUICE_USER_SCRATCH=$folder/scratch
+PATH=$folder/bin:$PATH
+SHELL=$folder/bin/login-shell
+export XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME
+export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM SLUICE_USER_SCRATCH PATH SHELL
+
+# The same environment as a file of exports, which the folder's login
+# shell and its sluice read: Flume makes a place ready under a scrubbed
+# environment, with the PATH that `$SHELL -l` gives, and starts an agent
+# with the environment it gives.
+quoted() {
+  printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+}
+for name in XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME \
+  GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM SLUICE_USER_SCRATCH PATH SHELL; do
+  eval "value=\$$name"
+  echo "export $name=$(quoted "$value")"
+done >"$folder/environment"
+cat >"$SHELL" <<EOF
+#!/bin/sh
+# The run's login shell, which Flume runs as \`\$SHELL -l\`.
+. $(quoted "$folder/environment")
+case \${1:-} in
+-l) shift ;;
+-lc)
+  shift
+  set -- -c "\$@"
+  ;;
+esac
+exec /bin/sh "\$@"
+EOF
+cat >"$folder/bin/sluice" <<EOF
+#!/bin/sh
+# sluice, in the run's environment wherever Flume runs it.
+. $(quoted "$folder/environment")
+exec $(quoted "$sluice_program") "\$@"
+EOF
+chmod 755 "$SHELL" "$folder/bin/sluice"
+
+echo "The run keeps all it makes in $folder."
+echo "The commands of your PATH:"
+for command in $needed; do
+  quietly "$command" --version
+  echo "  $(sed -n 1p "$out")"
+done
+
+# The repository, shop, and its origin, a bare repository on disk whose
+# HEAD names main. Its first commit holds Flume's settings, which declare
+# the unit's kind, the kind's command, and sluice's, whose gate on main
+# is one check that the README greets its reader.
+origin=$folder/origin.git
+shop=$folder/shop
+quietly git init -q --bare "$origin"
+quietly git --git-dir="$origin" symbolic-ref HEAD refs/heads/main
+quietly git init -q "$shop"
+mkdir -p "$shop/.config/bin"
+cat >"$shop/README.md" <<'EOF'
+# shop
+
+A throwaway repository of boomdrive's example, claim-to-main.sh.
+EOF
+if [ -n "$agent" ]; then
+  stage='machine = "stage"
+params = { agents = [{}], deliverables = ["commits"], prompt = "prompts/greet.md" }'
+else
+  stage='machine = "command"
+params = { command = ["bin/greet"] }'
+fi
+cat >"$shop/.config/flume.toml" <<EOF
+# Flume's settings: a place is a git worktree, and sluice lands it.
+[profiles]
+place = "git-worktree"
+merge_queue = "sluice"
+
+# The unit's kind, whose one stage greets the reader, and whose place
+# lands on main once the stage delivers.
+[kinds.greet]
+title = "Greet the reader"
+lands = true
+
+[kinds.greet.regions.main]
+initial = "greet"
+
+[kinds.greet.regions.main.states.greet]
+$stage
+transitions = [{ when = { final = "passed" }, to = "passed" }]
+
+[kinds.greet.regions.main.states.passed]
+final = true
+EOF
+cat >"$shop/.config/sluice.toml" <<'EOF'
+# sluice's settings: main's gate is one check that the README greets its
+# reader, and a landing pushes main to origin.
+[tests]
+runner = "command"
+command = "grep -q '^Hello, reader' README.md"
+
+[branches.main]
+remote = "origin"
+EOF
+cat >"$shop/.config/bin/greet" <<'EOF'
+#!/bin/sh
+# The kind's command stage: it writes the greeting at the top of the
+# README and commits it.
+set -eu
+{
+  echo "Hello, reader."
+  echo
+  cat README.md
+} >README.md.greeted
+mv README.md.greeted README.md
+git add README.md
+git commit -q -m "docs: greet the reader"
+EOF
+chmod 755 "$shop/.config/bin/greet"
+if [ -n "$agent" ]; then
+  mkdir -p "$shop/.config/prompts"
+  cat >"$shop/.config/prompts/greet.md" <<'EOF'
+{{brief}}
+
+The claim the-readme-greets-its-reader says: The README greets its
+reader. Write the line `Hello, reader.` at the top of README.md, and
+commit it. That commit is the stage's one deliverable.
+EOF
+  # Flume's settings in the folder: one pool of one account, Claude Code
+  # in the person's own Claude Code home.
+  mkdir -p "$XDG_CONFIG_HOME/flume"
+  cat >"$XDG_CONFIG_HOME/flume/config.toml" <<'EOF'
+[host]
+pool = "you"
+
+[pools.you]
+strategy = "fill-first"
+accounts = [{ name = "you", program = "claude" }]
+EOF
+fi
+quietly git -C "$shop" add -A
+quietly git -C "$shop" commit -q -m "chore: start the shop"
+quietly git -C "$shop" remote add origin "$origin"
+quietly git -C "$shop" push -q origin main
+quietly git -C "$shop" remote set-head origin main
+quietly git -C "$shop" checkout -q --detach
+cd "$folder" || failed "the run cannot enter $folder"
