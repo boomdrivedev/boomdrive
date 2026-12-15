@@ -49,7 +49,7 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 #### Scenario: Each tool's answer
 
 - **WHEN** the boot is evaluated
-- **THEN** its answers are `flume`, `sluice`, `timber`, `millpond`, `headwater`, `herdr`, `rex`, `wt` and `ghostty`, each with its command and the version of the flake's `aarch64-linux` package of that tool, and its script runs each answer
+- **THEN** its answers are `flume`, `sluice`, `timber`, `millpond`, `headwater`, `rollway`, `herdr`, `rex`, `wt` and `ghostty`, each with its command and the version of the flake's `aarch64-linux` package of that tool, and its script runs each answer
 
 #### Scenario: Every tool installed answers
 
@@ -65,6 +65,11 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 
 - **WHEN** the booted system's timber is asked `timber --version`
 - **THEN** its answer holds the revision of timber's tag the set names, since timber's `--version` names the revision it was built from and its build, and no release
+
+#### Scenario: Rollway's answer is its revision
+
+- **WHEN** the booted system's Rollway is asked `rollway --version`
+- **THEN** its answer holds the revision of Rollway's tag the set names, since Rollway's `--version` names the revision it was built from and its build, and no release
 
 ### Requirement: The workflow boots the commit of each run
 

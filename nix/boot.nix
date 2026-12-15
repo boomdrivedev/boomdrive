@@ -22,13 +22,16 @@ let
   # version of it, which its answer holds: its program's `--version`, and
   # Rex's `version`, since Rex takes no `--version`. millpond's and
   # timber's `--version` name the revision each was built from and no
-  # release, so each one's answer holds the revision of the set's tag.
+  # release, and Rollway's names the revision it was built from and its
+  # build, and no release (rollway-is-released-as-millpond-is), so each
+  # one's answer holds the revision of the set's tag.
   tools = [
     "flume"
     "sluice"
     "timber"
     "millpond"
     "headwater"
+    "rollway"
     "herdr"
     "rex"
     "worktrunk"
@@ -45,6 +48,7 @@ let
         if
           pkgs.lib.elem name [
             "millpond"
+            "rollway"
             "timber"
           ]
         then

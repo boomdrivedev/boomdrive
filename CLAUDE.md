@@ -31,8 +31,8 @@ same way.
 The flake at the root, `flake.nix` and `flake.lock`, with everything
 else of it under `nix/`, gives Flume, sluice, timber and boom, with
 boom's Claude Code plugin, pinned together, with herdr, its plugins,
-Rex, Ghostty, worktrunk, millpond and headwater, with headwater's
-Boomdrive plugin, and the set's marketplace of every
+Rex, Ghostty, worktrunk, millpond, headwater, with headwater's
+Boomdrive plugin, and Rollway, and the set's marketplace of every
 Claude Code plugin its tools ship, each tool's own module re-exported
 beside the set's module, `services.boomdrive`, as nix-darwin and NixOS
 modules. The set runs no runner (`a-host-has-no-runner`) and holds
@@ -100,7 +100,10 @@ profile's programs first on its `PATH`
 `services.boomdrive.headwater.enable`, whose plugin's adapter they name
 in millpond's declarations and whose plugin's kinds they give Flume as
 the source `headwater`, locking no kind
-(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`), and
+(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`),
+Rollway, by `services.boomdrive.rollway.enable`, which starts no
+service and runs nothing at activation
+(`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`), and
 the set's own Boomdrive launcher, a menu-bar app on macOS and a desktop
 entry on Linux, with the one entry `Default stream`, that runs
 `flume open`, a host making its own entries by the launcher's override,
@@ -215,8 +218,8 @@ of the set, its version and the SemVer range of its versions that the
 set runs with (`each-release-names-each-tools-version-range`). The
 install, `install.sh` at the root, adds the set at the tag of the
 release that GitHub marks latest, or at the tag `--version` names,
-flume, sluice, herdr with its plugins and git, with no runner and no
-crew, to a Mac's Nix profile, installing Nix at the person's asking,
+flume, sluice, herdr with its plugins, Rollway and git, with no runner
+and no crew, to a Mac's Nix profile, installing Nix at the person's asking,
 then runs `flume host attach --cloud <address> <code>` with the
 profile's own flume from its flags `--cloud` and `--code`, or, given
 neither, names `flume host attach` and crew's flake,

@@ -17,8 +17,11 @@
 # installs anything. The uninstall asks nothing.
 #
 # It adds the set at that tag, flume, sluice, herdr with its
-# plugins and git, from Boomdrive's flake through the family's cache, to
-# the person's Nix profile, and installs Nix first where the host has none
+# plugins, Rollway and git, from Boomdrive's flake through the family's
+# cache, to the person's Nix profile, since Rollway runs on each host
+# (the-one-install-is-a-script-that-adds-the-set-from-the-flake;
+# rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci), and installs
+# Nix first where the host has none
 # (the-set-reaches-a-host-from-the-familys-cache). It adds no runner and
 # no crew (a-host-has-no-runner): a host that runs crew takes crew's
 # flake, github:boomdrivedev/crew, at crew's stable, the tag of GitHub's
@@ -175,7 +178,8 @@ of_the_set() {
   case $1 in
   packages.aarch64-darwin.boomdrive | packages.aarch64-darwin.crew | \
     packages.aarch64-darwin.flume | packages.aarch64-darwin.sluice | \
-    packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins)
+    packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins | \
+    packages.aarch64-darwin.rollway)
     return 0
     ;;
   esac
@@ -438,7 +442,7 @@ fi
 if [ "$installed" = yes ]; then
   say "Your Nix profile holds the set at $tag already."
 else
-  say "The install adds the set at $tag to your Nix profile, from Boomdrive's cache: flume, sluice, herdr with its plugins, and git."
+  say "The install adds the set at $tag to your Nix profile, from Boomdrive's cache: flume, sluice, herdr with its plugins, Rollway, and git."
 fi
 
 if [ "$installed" = no ] && ! have nix; then
@@ -504,7 +508,7 @@ fi
 if [ "$installed" = no ]; then
   say "Adding the set at $tag to your Nix profile."
   nixx profile add --inputs-from "$flake" "$flake#flume" "$flake#sluice" "$flake#herdr" \
-    "$flake#herdr-plugins" nixpkgs#git </dev/null ||
+    "$flake#herdr-plugins" "$flake#rollway" nixpkgs#git </dev/null ||
     stop 1 "nix profile add failed."
   [ -n "$(profile_flume)" ] || stop 1 "nix profile add ended, and no flume is in your Nix profile."
 fi
