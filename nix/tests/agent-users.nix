@@ -226,6 +226,31 @@ onEach "Off with the set's switch" (
       setsUserOption
     ]
 )
+// onEach "The agents' users' example evaluates" (
+  platform:
+  { system, ... }:
+  let
+    example = import ./examples/agent-users.nix;
+    evaluated = system example;
+    text = evaluated.config.services.boomdrive.secretspec.text;
+    file = if text == null then null else builtins.fromTOML (builtins.unsafeDiscardStringContext text);
+    # The sudo rules that name an agent user, and whom each lets run a
+    # program as one.
+    rules = rulesNaming platform evaluated names;
+    runners = map (
+      rule: if platform == "NixOS" then rule.users else [ (builtins.head (lib.splitString " " rule)) ]
+    ) rules;
+  in
+  noFailure platform "of README's example" evaluated
+  ++ t.expect evaluated.config.services.boomdrive.agentUsers.enable "README's example on a ${platform} system leaves the setting off"
+  ++ usersHeld platform "of README's example" evaluated names
+  ++
+    t.expect (rules != [ ] && lib.all (users: users == [ "alice" ]) runners)
+      "README's example on a ${platform} system gives the sudo rules ${builtins.toJSON rules}, not the set's user's alone"
+  ++
+    t.expect (file == { defaults.provider = example.services.boomdrive.secretspec.provider; })
+      "SecretSpec's file of README's example on a ${platform} system is ${builtins.toJSON file}, not its provider alone"
+)
 // onEach "Each tool's settings with the setting on" (
   platform:
   { system, ... }:

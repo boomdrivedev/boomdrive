@@ -141,7 +141,7 @@ With the setting on, the modules SHALL give Flume's, sluice's and timber's setti
 
 The README's **Installing with nix** SHALL show the setting by its own copy of `nix/tests/examples/agent-users.nix`, a host's configuration that turns on the setting and names SecretSpec's provider, and a case SHALL evaluate that file on each platform.
 
-#### Scenario: The example evaluates
+#### Scenario: The agents' users' example evaluates
 
 - **WHEN** a system imports `nix/tests/examples/agent-users.nix` beside the set's modules, on nix-darwin and on NixOS
 - **THEN** it evaluates with the setting on, `boomdrive-operation` and `boomdrive-construction` declared, the set's sudo rule given, and SecretSpec's provider the example's
