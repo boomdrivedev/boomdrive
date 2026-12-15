@@ -12,7 +12,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 - [x] 1.2 `nix/tests/outputs.nix`'s packages gain `secretspec`, and `nix/tests/packages.nix` gains the case *SecretSpec from the flake's nixpkgs*, which holds each system's `secretspec` to the flake's nixpkgs' `secretspec` of that system by `outPath`, and its main program to `secretspec`. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's packages" and "SecretSpec from the flake's nixpkgs".
 - [x] 1.3 `nix/tool-requirements.nix` names `secretspec = ">=0.21.1, <0.22.0";`, and `nix/tests/versions.nix`'s tools gain `secretspec`, its version the set's package's, as for `ghostty` and `rex` (design Decision 5). True when `sluice exec main -- moon run nix:test` passes, proving "Every system's versions" and "The tree's ranges".
 - [x] 1.4 `nix/tests/workflow.nix`'s `pushed` gains `secretspec`. True when `sluice exec main -- moon run nix:test` passes, proving "The runner is pushed with its tools".
-- [ ] 1.5 `nix/boot.nix`'s `tools` gains `secretspec` after `ghostty`, its answer `secretspec --version` holding the set's SecretSpec's version, and `nix/tests/boot.nix`'s answers gain it (design Decision 8). True when `sluice exec main -- moon run nix:test` passes, proving "Each tool's answer" and "Every tool installed answers".
+- [x] 1.5 `nix/boot.nix`'s `tools` gains `secretspec` after `ghostty`, its answer `secretspec --version` holding the set's SecretSpec's version, and `nix/tests/boot.nix`'s answers gain it (design Decision 8). True when `sluice exec main -- moon run nix:test` passes, proving "Each tool's answer" and "Every tool installed answers".
 
 ## 2. SecretSpec's switch and its provider
 
