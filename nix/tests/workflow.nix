@@ -2,7 +2,7 @@
 # (the-set-reaches-a-host-from-the-familys-cache):
 # .github/workflows/cache.yml read line by line, as yamlfmt lays it out,
 # beside the flake's packages and nixConfig, each job by its own lines
-# and steps, and the boot's job
+# and steps, the one secret its callers pass, and the boot's job
 # (the-boot-starts-a-place-before-a-set-reaches-a-box). GitHub runs it;
 # the gate holds what it says.
 t:
@@ -52,6 +52,21 @@ let
 
   on = blockOf "on";
   jobs = blockOf "jobs";
+
+  # The lines under the line `<indent><key>:` of `from`, each
+  # indented deeper than it.
+  underIn =
+    indent: key: from:
+    let
+      at = findFirstIndex (l: l == "${indent}${key}:") null from;
+      after = lib.drop (at + 1) from;
+      end = findFirstIndex (l: builtins.match "${indent}  .*" l == null) (length after) after;
+    in
+    if at == null then [ ] else lib.take end after;
+  # workflow_call's lines, and those of its inputs and its secrets.
+  called = underIn "  " "workflow_call" on;
+  calledInputs = underIn "    " "inputs" called;
+  calledSecrets = underIn "    " "secrets" called;
 
   # The lines of the job `name`, after its own line, up to the next line
   # of the jobs' indent, a job's or a comment's.
@@ -258,19 +273,15 @@ in
   # and each job checks out that tag, or the dispatched ref where none is
   # given; one run for each at a time.
   "A tag's push" =
-    t.expect (
-      captures "    ([a-z_-]+):.*" on == [ "inputs" ]
-    ) "workflow_call's keys are ${toString (captures "    ([a-z_-]+):.*" on)}, not inputs alone"
+    t.expect (captures "      ([A-Za-z_-]+):.*" calledInputs == [ "tag" ])
+      "workflow_call's inputs are ${toString (captures "      ([A-Za-z_-]+):.*" calledInputs)}, not tag alone"
     ++ t.expect (
-      captures "      ([a-z_-]+):.*" on == [ "tag" ]
-    ) "workflow_call's inputs are ${toString (captures "      ([a-z_-]+):.*" on)}, not tag alone"
-    ++ t.expect (
-      captures "        (required|type): (.*)" on == [
+      captures "        (required|type): (.*)" calledInputs == [
         "required"
         "type"
       ]
-      && has "        required: true" on
-      && has "        type: string" on
+      && has "        required: true" calledInputs
+      && has "        type: string" calledInputs
     ) "the input tag is not a required string"
     ++ lib.concatMap (
       name:
@@ -318,6 +329,29 @@ in
         "    shell: bash"
       ]
     ) "the run steps' shell is not bash, which fails a pipe";
+
+  # A called workflow gets no secret that its caller does not pass, the
+  # environment cachix's among them: workflow_call declares the service
+  # account's token, and no other secret, and requires it, so a caller that
+  # does not pass it fails before any job runs. Called or run by hand, the
+  # job build takes the token's value from the environment it names.
+  "The token is the call's one secret" =
+    t.expect
+      (
+        captures "    ([a-z_-]+):.*" called == [
+          "inputs"
+          "secrets"
+        ]
+      )
+      "workflow_call's keys are ${toString (captures "    ([a-z_-]+):.*" called)}, not inputs and secrets"
+    ++
+      t.expect (captures "      ([A-Za-z_-]+):.*" calledSecrets == [ "OP_SERVICE_ACCOUNT_TOKEN" ])
+        "workflow_call's secrets are ${toString (captures "      ([A-Za-z_-]+):.*" calledSecrets)}, not OP_SERVICE_ACCOUNT_TOKEN alone"
+    ++ t.expect (
+      captures "        (required|type): (.*)" calledSecrets == [ "required" ]
+      && has "        required: true" calledSecrets
+    ) "workflow_call does not require the secret OP_SERVICE_ACCOUNT_TOKEN"
+    ++ t.expect (has "    environment: cachix" buildJob) "the job build names no environment: cachix";
 
   "No service account token" =
     t.expect (has "    environment: cachix" buildJob) "the job names no environment: cachix"

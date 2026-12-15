@@ -60,9 +60,10 @@ enum Command {
     /// manage: its account's crew state repository made where none
     /// exists, the drive named in crew's file, the runner's file written,
     /// the set's herdr plugins linked and the runner loaded as an agent of
-    /// the login. Each answer is a flag; a terminal is asked what no flag
-    /// and nothing setup left on the host gives. Run again with the same
-    /// answers, it changes nothing.
+    /// the login, and the host attached by `flume host attach` where the
+    /// drive's release history is kept in a cloud. Each answer is a flag;
+    /// a terminal is asked what no flag and nothing setup left on the host
+    /// gives. Run again with the same answers, it changes nothing.
     Setup {
         /// The account the drive is of.
         #[arg(long, value_name = "NAME")]
@@ -105,6 +106,20 @@ enum Command {
             action = clap::ArgAction::Set
         )]
         review: Option<Vec<String>>,
+        /// Where the drive's release history is kept: `cloud`, in
+        /// timber's cloud under an account on any of its plans, or
+        /// `self-hosted`, in a timber that you run, on this machine or at
+        /// the address `--cloud` names.
+        #[arg(long, value_name = "cloud|self-hosted")]
+        releases: Option<String>,
+        /// The address of a timber that you host, which the host is
+        /// attached to: with `--releases self-hosted` alone.
+        #[arg(long, value_name = "ADDRESS")]
+        cloud: Option<String>,
+        /// The attach code that the cloud's page shows once you sign up
+        /// or sign in.
+        #[arg(long, value_name = "CODE")]
+        code: Option<String>,
         /// Answer as one JSON object on standard output.
         #[arg(long)]
         json: bool,
@@ -163,6 +178,9 @@ fn main() -> ExitCode {
             blueprints,
             runs,
             review,
+            releases,
+            cloud,
+            code,
             json,
         } => {
             let pairs = |words: Vec<String>| -> Vec<(String, String)> {
@@ -181,6 +199,9 @@ fn main() -> ExitCode {
                 blueprints,
                 runs: pairs(runs),
                 review: review.and_then(|words| pairs(words).into_iter().next()),
+                releases,
+                cloud,
+                code,
             };
             boomdrive::setup::main(&flags, json)
         }

@@ -28,7 +28,8 @@ tasks:
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # Every package of every system evaluates, each module in a system of its
-  # platform, and each tag in flake.nix is the lock's.
+  # platform, each tag in flake.nix is the lock's, and the runner's build
+  # takes bindgen's libclang where Cargo.lock locks bindgen.
   typecheck:
     command: 'sh nix/check.sh typecheck'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']
