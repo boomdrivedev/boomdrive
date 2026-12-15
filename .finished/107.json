@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 107,
+  "branch": "bolt/a-host-runs-agents-as-two-users",
+  "head": "46f62b8e81826bebad8aa283eec0e253f475849d",
+  "from": {
+    "agent": "change/a-host-the-cloud-serves-runs-agents-as-two-users",
+    "worktree": "change/a-host-the-cloud-serves-runs-agents-as-two-users",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--a-host-the-cloud-serves-runs-agents-as-two-users",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-15T13:04:05Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "d65d58953b811ba0d196e1c8f983a52c8e416b30",
+    "on": "b6f8f1a7259732e0ea7771707c5985af6ae71e3e",
+    "submissions": [
+      107
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5c850946ab7254ae626ac77840246a3b14c64451",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 41000,
+  "span": "00-5ed63ae67c4e52e18ebaf284e8f5093e-67985e19f98734f1-01"
+}

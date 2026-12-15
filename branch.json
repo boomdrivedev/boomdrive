@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/a-host-runs-agents-as-two-users",
+  "log": "sluice/log@1",
+  "base": "5c850946ab7254ae626ac77840246a3b14c64451",
+  "verified": true,
+  "covered_by": {
+    "at": "5c850946ab7254ae626ac77840246a3b14c64451",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 28
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "5c850946ab7254ae626ac77840246a3b14c64451",
+  "kept": "2026-12-15T13:05:00Z"
+}
