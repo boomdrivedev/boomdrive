@@ -394,3 +394,12 @@ The job `publish` SHALL be the only job granted `packages: write`. Before the pu
 
 - **WHEN** the newest release tag is `v0.1.0`, followed by `feat(policies): a gate`, and `git cliff --unreleased --tag policies-v0.2.0` runs under `cliff.toml`
 - **THEN** the notes are headed `policies-v0.2.0`, hold `**policies**: A gate` under Features, and hold no section `Moving a host` and no section `Tools`
+
+### Requirement: The publish passes the cache its service account's token by name
+
+The workflow `publish`'s call of the workflow `cache` SHALL pass the service account's token, `OP_SERVICE_ACCOUNT_TOKEN`, by name, and no other secret: a called workflow gets no secret that its caller does not pass, the environment `cachix`'s among them, and `secrets: inherit` would pass every secret the repository holds (binary-cache).
+
+#### Scenario: The token passed by name
+
+- **WHEN** the nix project's test reads `.github/workflows/publish.yml`
+- **THEN** its job `cache` passes `OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}` under `secrets`, and no other secret, and no job of the workflow passes `secrets: inherit`

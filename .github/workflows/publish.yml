@@ -24,7 +24,8 @@
 # A tag that a job's own token pushes starts no workflow, so where the
 # publish names a release of the flake, the job cache calls the workflow
 # cache with its tag, which builds the set and pushes it to the family's cache
-# (the-set-reaches-a-host-from-the-familys-cache). main holds only what
+# (the-set-reaches-a-host-from-the-familys-cache), and passes it the
+# service account's token by name. main holds only what
 # the gate passed, so it tests nothing of the tree. timber's publish makes
 # the flake's two outputs, install.sh and versions.json, by their moon
 # tasks, root:release-install and nix:release-versions, through the moon
@@ -179,7 +180,12 @@ jobs:
           fi
 
   # The release's tag, built and pushed to the family's cache by the
-  # workflow cache, once the publish has ended.
+  # workflow cache, once the publish has ended. A called workflow gets no
+  # secret that its caller does not pass, an environment's among them, so
+  # the job passes the service account's token, OP_SERVICE_ACCOUNT_TOKEN,
+  # by name, and no other secret, which secrets: inherit would pass. The
+  # job names no environment, which a calling job cannot: the called job
+  # build names the environment cachix and takes the token's value from it.
   cache:
     needs: publish
     if: needs.publish.outputs.tag != ''
@@ -188,3 +194,5 @@ jobs:
     uses: ./.github/workflows/cache.yml
     with:
       tag: ${{ needs.publish.outputs.tag }}
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
