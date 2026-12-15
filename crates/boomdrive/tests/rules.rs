@@ -14,7 +14,9 @@
 //! crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
-//! these.
+//! these. No output but setup's question offers a product: of the crates'
+//! sources and `install.sh`, only setup's names a product's app
+//! (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -244,6 +246,39 @@ fn only_crews_crate_names_crew() {
         planes.contains("boomdrive_crew::setup"),
         "planes.rs sets up crew's drive"
     );
+}
+
+/// Only setup names a product's app: of every file under `crates/*/src`
+/// and `install.sh`, `crates/boomdrive/src/setup.rs` alone names
+/// `app.timber.dev`, and none names `app.boomdrive.dev`, so no output but
+/// setup's question and the address it opens offers a product
+/// (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
+#[test]
+fn only_setup_names_a_products_app() {
+    let root = root();
+    let setup = root.join("crates/boomdrive/src/setup.rs");
+    let read: Vec<PathBuf> = crates()
+        .iter()
+        .map(|name| root.join("crates").join(name).join("src"))
+        .filter(|src| src.is_dir())
+        .flat_map(|src| files(&src))
+        .chain([root.join("install.sh")])
+        .collect();
+    assert!(read.contains(&setup), "{read:?}");
+    assert!(read.len() > 10, "{read:?}");
+    let mut naming_timbers = Vec::new();
+    for file in &read {
+        let text = String::from_utf8_lossy(&std::fs::read(file).expect("a file")).into_owned();
+        assert!(
+            !text.contains("app.boomdrive.dev"),
+            "{} names app.boomdrive.dev",
+            file.display()
+        );
+        if text.contains("app.timber.dev") {
+            naming_timbers.push(file.clone());
+        }
+    }
+    assert_eq!(naming_timbers, [setup]);
 }
 
 /// The crates depend as an interface and its implementations:

@@ -11,6 +11,7 @@ let
     systems
     ;
   gitCrates = import ./git-crates.nix { inherit lib; };
+  libclang = import ./libclang.nix { inherit lib; };
   tags = import ./tags.nix { inherit lib; };
   runnerCrates = import ../packages/git-crates.nix;
   runnerLock = builtins.fromTOML (builtins.readFile ../../Cargo.lock);
@@ -250,6 +251,33 @@ in
   );
 
   "The runner's git crates" = gitCrates "nix/packages/git-crates.nix" runnerLock runnerCrates;
+
+  # The type check's case on the runner's libclang fails the runner built
+  # without bindgen's hook from this tree's Cargo.lock, which locks
+  # bindgen, and passes it from a lock that locks none.
+  "A runner without libclang" = each (
+    system: packages:
+    let
+      name = "packages.${system}.boomdrive";
+      unhooked = packages.boomdrive.overrideAttrs (old: {
+        nativeBuildInputs = builtins.filter (
+          input: (input.name or "") != "rust-bindgen-hook"
+        ) old.nativeBuildInputs;
+      });
+      found = libclang name runnerLock unhooked;
+      noBindgen = runnerLock // {
+        package = builtins.filter (locked: locked.name != "bindgen") runnerLock.package;
+      };
+      foundWithout = libclang name noBindgen unhooked;
+    in
+    t.expect (
+      builtins.length found == 1
+      && lib.hasPrefix "${name} builds without bindgen's hook" (builtins.head found)
+    ) "the runner without bindgen's hook gives ${builtins.toJSON found}"
+    ++
+      t.expect (foundWithout == [ ])
+        "the runner without bindgen's hook, from a lock that locks no bindgen, gives ${builtins.toJSON foundWithout}"
+  );
 
   "weir moved without its hash" =
     let

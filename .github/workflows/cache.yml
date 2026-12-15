@@ -9,8 +9,13 @@
 # landed (a-versions-tag-names-the-commit-that-main-landed). A called job
 # runs under its caller's ref, main, and checks out the tag. The cache's
 # token is read from 1Password through a service account whose token is
-# the one secret of the environment cachix, which
-# admits main and tags v* alone. Beside the systems' builds, the job boot
+# the one secret of the environment cachix, which admits main and tags v*
+# alone, and which the job build names. A called workflow gets no secret
+# that its caller does not pass, an environment's among them, so
+# workflow_call declares OP_SERVICE_ACCOUNT_TOKEN as its one secret and
+# requires it: publish passes it by name, and GitHub refuses a call that
+# does not. Called or run by hand, the job build takes the token's value
+# from the environment. Beside the systems' builds, the job boot
 # (aarch64-linux) boots a NixOS system with the module on aarch64-linux,
 # its guest emulated on GitHub's arm runner, which gives no KVM: its check
 # is no machine's to read, each machine taking the version its channel
@@ -26,6 +31,10 @@ on:
         description: The release's tag, v<x.y.z>, whose set is built and pushed.
         required: true
         type: string
+    secrets:
+      OP_SERVICE_ACCOUNT_TOKEN:
+        description: The 1Password service account's token, which the caller passes by name and the environment cachix holds.
+        required: true
   workflow_dispatch:
 
 permissions:

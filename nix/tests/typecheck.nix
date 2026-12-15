@@ -1,10 +1,14 @@
 # nix:typecheck: everything the flake gives evaluates, each module in a
-# system of its platform, and each tag in flake.nix is the lock's.
+# system of its platform, each tag in flake.nix is the lock's, and the
+# runner's build takes bindgen's libclang where its Cargo.lock locks
+# bindgen.
 t:
 let
   inherit (t) lib outputs systems;
   inherit (lib) concatLists mapAttrsToList;
   tags = import ./tags.nix { inherit lib; };
+  libclang = import ./libclang.nix { inherit lib; };
+  runnerLock = builtins.fromTOML (builtins.readFile ../../Cargo.lock);
 
   # The set's packages, for each system.
   set = [
@@ -85,6 +89,13 @@ in
   ) systems;
 
   "Each tag is the lock's" = tags t.flake.inputs t.lock;
+
+  # The gate builds no package, so the runner's want of libclang is held
+  # here, by evaluation, and not first found by the cache's build of it.
+  "The runner's build has libclang" = lib.concatMap (
+    system:
+    libclang "packages.${system}.boomdrive" runnerLock (outputs.packages.${system}.boomdrive or { })
+  ) systems;
 
   # Each system's shell, whose derivation's path evaluates.
   "Every system's shell" = lib.concatMap (
