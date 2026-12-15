@@ -631,3 +631,15 @@ echo "\$ $printed"
 code=0
 sh -c "$printed" <&3 || code=$?
 [ "$code" -eq 0 ] || failed "the run of the stage $session exited $code"
+
+# Merge: Flume's waits on the stage's end and on the place's submission,
+# which sluice lands on main through the gate's one check; a landing is
+# never a person's act. The origin's main then holds the unit's commit.
+heading Merge
+run flume wait "$place" --stage "$session" --recipient you --confirm --timeout 10m
+run flume wait "$place" --submission --recipient you --confirm --timeout 10m
+echo "The origin's main, where sluice landed the unit's commit:"
+run git --git-dir="$origin" log --format='%h %an: %s' main
+run git --git-dir="$origin" show main:README.md
+echo
+echo "$me: the claim $claim holds on the origin's main."

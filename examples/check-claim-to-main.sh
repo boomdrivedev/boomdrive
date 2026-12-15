@@ -136,6 +136,10 @@ case " $* " in
 EOF
   ;;
 *" approve "*)
+  if [ -n "${STUB_APPROVE_EXIT:-}" ]; then
+    echo "rollway: the stub refuses the approve" >&2
+    exit "$STUB_APPROVE_EXIT"
+  fi
   echo "This approves proposal $proposal, reading its changes up to 0, and makes or changes 1 units. The key SHA256:no-key-of-anyones signs it now." >&2
   echo "proposal $proposal is approved, reading its changes up to 0, signed by SHA256:no-key-of-anyones"
   ;;
@@ -182,7 +186,9 @@ STUB
 # Flume v0.55.0's answers. Its host stays until TERM, its process
 # logged; its status gives the line of the stage's run as the printed
 # terminal does, a line of shell that JSON escapes, which logs where it
-# runs.
+# runs. Its wait for the stage stays until TERM where STUB_STAGE_HANGS is
+# set, and its wait for the submission lands as sluice does: a commit that
+# greets the reader, pushed to the origin's main.
 case " $* " in
 " --version ") printf 'flume 0.55.0\n\n' ;;
 " host --every 2s ")
@@ -194,6 +200,33 @@ case " $* " in
   done
   ;;
 *" launch "*) echo "launched $XDG_DATA_HOME/flume/places/0123456789ab/greet--greet" ;;
+*" wait greet--greet --stage main.greet#1/1 "*)
+  if [ -n "${STUB_STAGE_HANGS:-}" ]; then
+    echo "$$" >>"$STUB_PIDS"
+    trap 'exit 0' TERM INT
+    while :; do
+      sleep 0.1
+    done
+  fi
+  echo "/places/greet--greet main.greet#1/1 delivered for you"
+  ;;
+*" wait greet--greet --submission "*)
+  land=$STUB_SCRATCH/land
+  rm -rf "$land"
+  git clone -q "$(git remote get-url origin)" "$land"
+  (
+    cd "$land" || exit 1
+    {
+      echo "Hello, reader."
+      echo
+      echo "# shop"
+    } >README.md
+    git commit -q -am "chore(land): #1 greet/greet"
+    git push -q origin HEAD:main
+  )
+  rm -rf "$land"
+  echo "/places/greet--greet submission landed for you"
+  ;;
 " status greet--greet --json ")
   cat <<'EOF'
 {"status":{"places":[{"place":"/places/greet--greet","kind":"greet","name":"greet","agent":{"stage":"main.greet#1/1","program":"/places/greet--greet/.config/bin/greet","state":"unknown","printed":"sh -c 'echo \"the stage runs in $PWD\" >>\"$STUB_LOG\"'"}}],"host":{}}}
@@ -272,6 +305,42 @@ run() {
   said=$(cd "$keys" && env -i HOME="$home" PATH="$bin:$tools" TMPDIR="$tmp" \
     STUB_LOG="$log" STUB_PIDS="$pids" STUB_SCRATCH="$case_dir/stub" ${extra:-} \
     $runner "$script" "$@" 2>&1 </dev/null) || code=$?
+}
+
+# Starts the script for the scenario `$1` as `run` does, in the
+# background, its words in the scenario's file said. Sets $running.
+run_in_background() {
+  ready "$1"
+  shift
+  # shellcheck disable=SC2086 # $runner is a shell and its flag, $extra its variables.
+  (cd "$keys" && exec env -i HOME="$home" PATH="$bin:$tools" TMPDIR="$tmp" \
+    STUB_LOG="$log" STUB_PIDS="$pids" STUB_SCRATCH="$case_dir/stub" ${extra:-} \
+    $runner "$script" "$@" >"$case_dir/said" 2>&1 </dev/null) &
+  running=$!
+}
+
+# Waits up to 30 seconds for the scenario's log to hold a line that
+# matches $1.
+logs() {
+  tries=0
+  until grep -q "$1" "$log"; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 300 ] || return 1
+    sleep 0.1
+  done
+}
+
+# Waits up to 10 seconds for the process $running to end, and kills it
+# where it does not. Sets $code.
+ended() {
+  tries=0
+  while kill -0 "$running" 2>/dev/null && [ "$tries" -lt 100 ]; do
+    sleep 0.1
+    tries=$((tries + 1))
+  done
+  kill -KILL "$running" 2>/dev/null
+  code=0
+  wait "$running" || code=$?
 }
 
 # Whether the scenario's run made no folder and ran no stub.
@@ -565,6 +634,55 @@ $flume_toml
 $(cat "$folder/config/flume/config.toml" 2>/dev/null)"
   fi
   [ -n "$folder" ] && rm -rf "$folder"
+  reap
+
+  # Scenario: The merge.
+  run merge
+  stage=$(grep -n '^flume wait greet--greet --stage main.greet#1/1 ' "$log" | cut -d: -f1)
+  submission=$(grep -n '^flume wait greet--greet --submission ' "$log" | cut -d: -f1)
+  case $said in
+  *"chore(land): #1 greet/greet"*"Hello, reader."*) shown=yes ;;
+  *) shown='' ;;
+  esac
+  if [ "$code" -eq 0 ] && [ -n "$stage" ] && [ -n "$submission" ] && [ "$stage" -lt "$submission" ] && [ -n "$shown" ]; then
+    pass "$shell: the merge waits on the stage, then on the submission, and shows the landed commit and the README's greeting from the origin's main"
+  else
+    fail "$shell: the merge does not wait on the stage and the submission, or shows no landed commit and greeting, exit $code: $said"
+  fi
+  reap
+
+  # Scenario: A failed step.
+  extra="STUB_APPROVE_EXIT=1"
+  run failed-step
+  extra=''
+  case $said in
+  *"the stub refuses the approve"*"the step Plan failed: rollway --drive local approve "*) named=yes ;;
+  *) named='' ;;
+  esac
+  if [ "$code" -eq 1 ] && [ -n "$named" ] && [ -z "$(ls -A "$tmp")" ] && [ -z "$(left)" ]; then
+    pass "$shell: a step that fails exits 1, naming the step and its command's words, removes its folder and leaves no process"
+  else
+    fail "$shell: a step that fails exits $code, names no step or words, leaves its folder or a process: $said"
+  fi
+  reap
+
+  # Scenario: An interrupt.
+  extra="STUB_STAGE_HANGS=1"
+  run_in_background interrupt
+  extra=''
+  if logs '^flume wait greet--greet --stage '; then
+    sleep 0.2
+    kill -TERM "$running"
+    ended
+    if [ -z "$(ls -A "$tmp")" ] && [ -z "$(left)" ]; then
+      pass "$shell: TERM while Flume waits on the stage ends the run, which removes its folder and leaves no process"
+    else
+      fail "$shell: TERM while Flume waits on the stage leaves the run's folder or a process, exit $code: $(cat "$case_dir/said")"
+    fi
+  else
+    kill -KILL "$running" 2>/dev/null
+    fail "$shell: the run never waits on the stage: $(cat "$case_dir/said")"
+  fi
   reap
 
   # Scenario: The drive of each command.
