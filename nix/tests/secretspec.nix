@@ -5,7 +5,8 @@
 # fails evaluation where it holds a secret, naming the option and never
 # its value (no-credential-in-the-repository), and is written to
 # SecretSpec's user-global file for the set's user where SecretSpec is on
-# with a package (the-set-writes-secretspecs-provider-only-where-a-user-has-none).
+# with a package, and with the agents' users' setting on for each agent
+# user (the-set-writes-secretspecs-provider-only-where-a-user-has-none).
 # Each case runs on nix-darwin and on NixOS, with the set's user alice,
 # unless it names a platform.
 t:
@@ -141,6 +142,17 @@ let
         builtins.length guarded == 2 && lib.hasInfix line (builtins.elemAt guarded 1)
       ) "NixOS's user activation ${what} runs no ${line} where the user is alice: ${text}";
 
+  # The agents' two users, by their default names, and the setting with a
+  # provider.
+  agentUsers = [
+    "boomdrive-operation"
+    "boomdrive-construction"
+  ];
+  withAgents = {
+    imports = [ naming ];
+    services.boomdrive.agentUsers.enable = true;
+  };
+
   # A provider's failures: the system fails, naming the option, and its
   # words hold none of `secrets`.
   refusedFor =
@@ -248,7 +260,23 @@ onEach "SecretSpec with the set's switch" (
 // onEach "No provider" (
   platform:
   { system, ... }:
-  writesNone platform "naming no provider" (system { })
+  writesNone platform "with the agents' users and naming no provider" (system {
+    services.boomdrive.agentUsers.enable = true;
+  })
+)
+// onEach "No agent user's file without the setting" (
+  platform:
+  { system, ... }:
+  let
+    evaluated = system naming;
+    named = lib.filter (text: lib.any (name: lib.hasInfix name text) agentUsers) (
+      textsOf platform evaluated
+    );
+  in
+  noFailure platform "naming a provider without the agents' users" evaluated
+  ++
+    t.expect (named == [ ])
+      "an activation script of a ${platform} system naming a provider without the agents' users names an agent user: ${builtins.toJSON named}"
 )
 // onEach "A provider with SecretSpec off" (
   platform:
@@ -296,6 +324,49 @@ onEach "SecretSpec with the set's switch" (
           (firstOf lines "-activate.sh claude ")
         ])
         "NixOS's user activation does not write SecretSpec's file after herdr's steps and before the install into Claude Code's homes";
+
+  "The agent users' files on nix-darwin" =
+    let
+      evaluated = t.darwinSystem withAgents;
+      lines = lib.splitString "\n" (builtins.head (textsOf "nix-darwin" evaluated));
+      step = stepOf evaluated;
+    in
+    noFailure "nix-darwin" "with the agents' users and a provider" evaluated
+    ++ lib.concatMap (
+      name:
+      let
+        line = "sudo --user=${name} -- /usr/bin/env HOME=/Users/${name} /bin/sh ${step}";
+        at = lib.findFirst (i: builtins.elemAt lines i == line) null (
+          lib.range 0 (builtins.length lines - 1)
+        );
+      in
+      t.expect (at != null) "nix-darwin's post-activation runs no ${line}"
+      ++ t.expect (inOrder [
+        (firstOf lines "/bin/chmod 0700 /Users/${name} ")
+        at
+      ]) "nix-darwin's post-activation writes ${name}'s SecretSpec file before its home's mode is set"
+    ) agentUsers;
+
+  "The agent users' files on NixOS" =
+    let
+      evaluated = t.nixosSystem withAgents;
+      script = evaluated.config.system.activationScripts.boomdrive-agent-users or null;
+      text = plain (script.text or "");
+      runuser = plain (lib.getExe' evaluated.pkgs.util-linux "runuser");
+      step = stepOf evaluated;
+    in
+    noFailure "NixOS" "with the agents' users and a provider" evaluated
+    ++ t.expect (script != null) "NixOS has no system activation script boomdrive-agent-users"
+    ++ t.expect (builtins.elem "users" (
+      script.deps or [ ]
+    )) "NixOS's activation script boomdrive-agent-users does not depend on users"
+    ++ lib.concatMap (
+      name:
+      let
+        line = "${runuser} -u ${name} -- env HOME=/var/lib/${name} ${plain evaluated.pkgs.runtimeShell} ${step}";
+      in
+      t.expect (lib.elem line (lib.splitString "\n" text)) "NixOS's activation script boomdrive-agent-users runs no ${line}: ${text}"
+    ) agentUsers;
 
   "No set's user for SecretSpec's file on NixOS" =
     let

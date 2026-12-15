@@ -31,12 +31,23 @@
 # `security.sudo.extraConfig` on nix-darwin, which merges with a host's
 # own lines. The setting needs the set's user: on nix-darwin
 # `system.requiresPrimaryUser` names it, and on NixOS nixos.nix's
-# assertion of `services.boomdrive.user` does.
+# assertion of `services.boomdrive.user` does. Where SecretSpec's file is
+# written (secretspec.nix), the activation writes it for each agent user
+# too, under its own home, by activate.sh's `secretspec`, only where that
+# user has none
+# (the-set-writes-secretspecs-provider-only-where-a-user-has-none): on
+# nix-darwin in the post-activation, after the home's mode is set, and on
+# NixOS in the system activation script `boomdrive-agent-users`, after the
+# users are made, since a system user has no user manager to run a user
+# activation script (design Decision 6). The setting gives Flume, sluice
+# and timber nothing: starting an agent as its phase's user is Flume's
+# part (design Decision 1).
 { platform }:
 {
   config,
   lib,
   options,
+  pkgs,
   ...
 }:
 let
@@ -64,6 +75,11 @@ let
     operation = "Boomdrive's agents of the operation phase";
   };
   homeOf = name: if darwin then "/Users/${name}" else "/var/lib/${name}";
+
+  # SecretSpec's file, where it is written (secretspec.nix), and the step
+  # that writes it as an agent user.
+  inherit (config.services.boomdrive.secretspec) file;
+  step = "${./activate.sh} secretspec ${file} || true";
 
   # The set's user, by the option that names them: nix-darwin's primary
   # user, or `services.boomdrive.user` on NixOS, null where none is named.
@@ -185,12 +201,24 @@ in
 
             # Each home's mode, as root, before any step of the set's, so no
             # step runs as an agent user in a home another user reads. A mode
-            # that cannot be set says why and stops nothing.
-            system.activationScripts.postActivation.text = lib.mkOrder 400 (
-              lib.concatMapStrings (
-                agent: "/bin/chmod 0700 ${lib.escapeShellArg (homeOf agent.name)} || true\n"
-              ) agents
-            );
+            # that cannot be set says why and stops nothing. Then, where
+            # SecretSpec's file is written, each agent user's step, after the
+            # set's user's and before the install into Claude Code's homes.
+            system.activationScripts.postActivation.text = lib.mkMerge [
+              (lib.mkOrder 400 (
+                lib.concatMapStrings (
+                  agent: "/bin/chmod 0700 ${lib.escapeShellArg (homeOf agent.name)} || true\n"
+                ) agents
+              ))
+              (lib.mkIf (file != null) (
+                lib.mkOrder 1200 (
+                  lib.concatMapStrings (
+                    agent:
+                    "sudo --user=${lib.escapeShellArg agent.name} -- /usr/bin/env HOME=${lib.escapeShellArg (homeOf agent.name)} /bin/sh ${step}\n"
+                  ) agents
+                )
+              ))
+            ];
           }
         else
           {
@@ -210,6 +238,16 @@ in
                 }) agents
               );
               groups = lib.genAttrs (map (agent: agent.name) agents) (_: { });
+            };
+
+            # Each agent user's step, where SecretSpec's file is written, as
+            # root once the system's users are made, by util-linux's runuser.
+            system.activationScripts.boomdrive-agent-users = lib.mkIf (file != null) {
+              deps = [ "users" ];
+              text = lib.concatMapStrings (
+                agent:
+                "${lib.getExe' pkgs.util-linux "runuser"} -u ${lib.escapeShellArg agent.name} -- env HOME=${lib.escapeShellArg (homeOf agent.name)} ${pkgs.runtimeShell} ${step}\n"
+              ) agents;
             };
           }
       )
