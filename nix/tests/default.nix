@@ -51,6 +51,7 @@ let
         "sessions"
         "collector"
         "drive-variables"
+        "secretspec"
         "set-versions"
         "caches"
         "interval"

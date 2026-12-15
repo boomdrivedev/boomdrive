@@ -179,6 +179,7 @@ in
       platform = "darwin";
     })
     (import ./headwater.nix { inherit packages; })
+    (import ./secretspec.nix { inherit packages; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
