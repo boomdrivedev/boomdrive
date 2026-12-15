@@ -226,6 +226,31 @@ onEach "Off with the set's switch" (
       setsUserOption
     ]
 )
+// onEach "Each tool's settings with the setting on" (
+  platform:
+  { system, ... }:
+  let
+    off = system { };
+    onSystem = system on;
+    # A tool's settings, as text with no store context, or null where the
+    # system gives none.
+    settingsOf =
+      evaluated: tool:
+      let
+        given = evaluated.config.services.${tool}.settings or null;
+      in
+      if given == null then null else builtins.unsafeDiscardStringContext (builtins.toJSON given);
+    differing = lib.filter (tool: settingsOf off tool != settingsOf onSystem tool) [
+      "flume"
+      "sluice"
+      "timber"
+    ];
+  in
+  noFailure platform "with the setting on" onSystem
+  ++
+    t.expect (differing == [ ])
+      "a ${platform} system with the setting on gives ${toString differing} other settings than with it off"
+)
 // onEach "Each user in its own group alone" (
   platform:
   { system, ... }:
