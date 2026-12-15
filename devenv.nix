@@ -235,6 +235,20 @@ let
     assert flakePkgs.taplo.version == taploVersion;
     flakePkgs.taplo;
 
+  # shellcheck and shfmt, which the examples project's lint and format run
+  # over the family's example and its test: this shell's nixpkgs' builds,
+  # asserted to be these versions as taplo is, and the packages treefmt's
+  # shellcheck and shfmt run, so the root's format and the project's read
+  # each script alike (tools-at-their-pinned-versions).
+  shellcheckVersion = "0.11.0";
+  shellcheck =
+    assert pkgs.shellcheck.version == shellcheckVersion;
+    pkgs.shellcheck;
+  shfmtVersion = "3.14.1";
+  shfmt =
+    assert pkgs.shfmt.version == shfmtVersion;
+    pkgs.shfmt;
+
   # The flake's outputs, called with the lock's inputs as nix/tests calls
   # them.
   setOutputs =
@@ -347,8 +361,9 @@ in
   # release's flake.lock's; moon and Rust are .prototools', installed by
   # the boomdrive:proto:install task on entering the shell and activated by
   # enterShell. git, gh, recutils, OpenSpec, the nix project's tools, the
-  # release's, the policy library's taplo, the site's and clang-format are
-  # the releases pinned above, never the host's
+  # release's, the policy library's taplo, the example's shellcheck and
+  # shfmt, the site's and clang-format are the releases pinned above, never
+  # the host's
   # (tools-at-their-pinned-versions).
   packages = [
     # Allium's checker (models:typecheck).
@@ -430,6 +445,8 @@ in
       flakePkgs.convco
     )
     taplo
+    shellcheck
+    shfmt
     proto
     openspec
   ];
@@ -670,5 +687,9 @@ in
     imports = [ ./treefmt.nix ];
     projectRootFile = "devenv.nix";
     programs.taplo.package = taplo;
+    # The shellcheck and shfmt on the shell's PATH, which the examples
+    # project's lint and format run (tools-at-their-pinned-versions).
+    programs.shellcheck.package = shellcheck;
+    programs.shfmt.package = shfmt;
   };
 }

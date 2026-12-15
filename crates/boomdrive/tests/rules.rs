@@ -523,8 +523,8 @@ fn every_branch_requires_check_static_alone() {
 }
 
 /// Every branch's gate requires check-static alone: the tasks tagged
-/// check-static are each project's format, lint and type check,
-/// `root:commits`, which holds every commit since the newest release tag
+/// check-static are each project's format, lint and type check, the
+/// family's example's among them, `root:commits`, which holds every commit since the newest release tag
 /// to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
@@ -552,6 +552,9 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "policies:format",
         "policies:lint",
         "policies:typecheck",
+        "examples:format",
+        "examples:lint",
+        "examples:typecheck",
     ]
     .iter()
     .map(|task| task.to_string())
@@ -651,6 +654,112 @@ fn the_policy_library_is_a_moon_project_of_its_own() {
     assert!(
         project.tasks["lint"].uncached,
         "policies:lint reads tags, so it never replays"
+    );
+}
+
+/// The family's example is the moon project `examples`, at `examples`,
+/// with one task for each check: `format` (shfmt), `lint` (shellcheck) and
+/// `typecheck` (macOS's /bin/sh, by `examples/mac-sh.sh`) over the script
+/// and its test, in `check-fast` and `check-static`, and `test`, which
+/// runs the script on stubs that sign nothing, in `check-fast` alone, each
+/// one command naming the shell's pins among its inputs, and no other task
+/// tagged with a layer (the spec family-example, "The example is a moon
+/// project of its own"; each-part-is-a-moon-project; one-task-per-check).
+#[test]
+fn the_example_is_a_moon_project_of_its_own() {
+    assert_eq!(
+        workspace_projects().get("examples").map(String::as_str),
+        Some("examples"),
+        "examples is no project of .moon/workspace.yml"
+    );
+    let project = project_at("examples");
+    assert_eq!(project.language.as_deref(), Some("bash"));
+    let both = [
+        "examples/claim-to-main.sh",
+        "examples/check-claim-to-main.sh",
+    ];
+    let checks = [
+        (
+            "format",
+            "shfmt -d -i 2",
+            &both[..],
+            &["check-fast", "check-static"][..],
+        ),
+        (
+            "lint",
+            "shellcheck --shell=sh",
+            &both[..],
+            &["check-fast", "check-static"][..],
+        ),
+        (
+            "typecheck",
+            "sh examples/mac-sh.sh",
+            &[][..],
+            &["check-fast", "check-static"][..],
+        ),
+        (
+            "test",
+            "sh examples/check-claim-to-main.sh",
+            &[][..],
+            &["check-fast"][..],
+        ),
+    ];
+    for (check, command, reads, tags) in checks {
+        let task = project
+            .tasks
+            .get(check)
+            .unwrap_or_else(|| panic!("examples has no task {check}"));
+        assert!(
+            task.command == command || task.command.starts_with(&format!("{command} ")),
+            "examples:{check} runs {:?}",
+            task.command
+        );
+        for script in reads {
+            assert!(
+                task.command.split(' ').any(|word| word == *script),
+                "examples:{check} does not read {script}: {:?}",
+                task.command
+            );
+        }
+        for joined in ["&&", "||", ";", "|"] {
+            assert!(
+                !task.command.contains(joined),
+                "examples:{check} runs more than one command"
+            );
+        }
+        assert_eq!(task.tags, tags, "examples:{check}");
+        assert!(!task.uncached, "examples:{check} sets cache: false");
+        for pin in ["/devenv.nix", "/devenv.lock"] {
+            assert!(
+                task.inputs.iter().any(|input| input == pin),
+                "examples:{check} is cached and names no {pin}: {:?}",
+                task.inputs
+            );
+        }
+    }
+    let typecheck = std::fs::read_to_string(root().join("examples/mac-sh.sh")).expect("a reader");
+    for script in both {
+        assert!(
+            typecheck.contains(script),
+            "examples:typecheck does not have macOS's /bin/sh read {script}"
+        );
+    }
+    assert!(typecheck.contains("\"$BOOMDRIVE_MAC_SH\" --posix -n"));
+    let layered: Vec<&String> = project
+        .tasks
+        .iter()
+        .filter(|(check, task)| {
+            !checks.iter().any(|(named, ..)| named == check)
+                && task
+                    .tags
+                    .iter()
+                    .any(|tag| tag == "check-fast" || tag == "check-static")
+        })
+        .map(|(check, _)| check)
+        .collect();
+    assert!(
+        layered.is_empty(),
+        "examples tags other tasks with a layer: {layered:?}"
     );
 }
 

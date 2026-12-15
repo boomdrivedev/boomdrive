@@ -4,8 +4,8 @@
 # build .prototools pins, which rust-toolchain.toml names too, and git,
 # gh, recutils, OpenSpec, the nix project's nix, nixfmt, statix, deadnix
 # and actionlint, the release's git-cliff, jq and convco, the policy
-# library's taplo, the site's bun, Node.js, Vale and Biome, the launcher's
-# clang-format, the root's cargo-deny and macOS's /bin/sh, bash 3.2.57
+# library's taplo, the example's shellcheck and shfmt, the site's bun,
+# Node.js, Vale and Biome, the launcher's clang-format, the root's cargo-deny and macOS's /bin/sh, bash 3.2.57
 # (the-gate-reads-each-mac-script-with-macos-bin-sh), the releases
 # devenv.nix pins. It reads no Markdown file, OpenSpec's
 # Claude Code skills among them, whose release is their writers' to keep
@@ -69,6 +69,10 @@ release actionlint "$(pinned actionlintVersion)" actionlint --version
 release git-cliff "$(pinned gitCliffVersion)" git-cliff --version
 release jq "$(pinned jqVersion)" jq --version
 release taplo "$(pinned taploVersion)" taplo --version
+# The examples project's lint and format, shellcheck and shfmt, which
+# treefmt runs too.
+release shellcheck "$(pinned shellcheckVersion)" shellcheck --version
+release shfmt "$(pinned shfmtVersion)" shfmt --version
 release convco "$(pinned convcoVersion)" convco --version
 release bun "$(pinned bunVersion)" bun --version
 release node "$(pinned nodeVersion)" node --version
