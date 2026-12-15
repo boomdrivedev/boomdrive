@@ -16,7 +16,7 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static` alone of every b
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's and `policies`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses` and `root:commits`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
+The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses` and `root:commits`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
 
 #### Scenario: The static tasks
 
@@ -32,6 +32,11 @@ The tasks tagged `check-static` SHALL be each crate's and `policies`' `format`, 
 
 - **WHEN** the boomdrive crate's rules test reads `policies/moon.yml`
 - **THEN** `policies:format`, `policies:lint` and `policies:typecheck` are tagged `check-static` and `check-fast`, and `policies:test` is tagged `check-fast` alone
+
+#### Scenario: The example's static tasks
+
+- **WHEN** the boomdrive crate's rules test reads `examples/moon.yml`
+- **THEN** `examples:format`, `examples:lint` and `examples:typecheck` are tagged `check-static` and `check-fast`, and `examples:test`, which signs nothing, is tagged `check-fast` alone
 
 ### Requirement: The gate runs the count of a crew part's passes
 
