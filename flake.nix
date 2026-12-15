@@ -193,6 +193,20 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
+    # Rollway through its own flake at its release tag, its one package,
+    # `rollway`, following the set's nixpkgs and rust-overlay, so its paths
+    # are the ones the family's cache holds. Its binary names the revision
+    # it was built from and never a version, so the set takes Rollway's
+    # version from the tag this pin names
+    # (the-flakes-set-is-each-tool-at-a-release-tag;
+    # rollway-is-released-as-millpond-is).
+    rollway = {
+      url = "github:boomdrivedev/rollway/v0.2.2";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+      };
+    };
     # The tests' nix-darwin. A host's configuration follows its own, which
     # changes none of the packages.
     nix-darwin = {
