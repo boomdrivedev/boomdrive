@@ -1,8 +1,8 @@
 # The family's host tools, pinned together and built from source: Flume,
-# sluice, timber, boom, herdr, worktrunk, millpond and headwater each at a
-# release tag through its own flake, and timber's herdr plugin, boom's
-# Claude Code plugin and headwater's Boomdrive plugin each from its tool's
-# same tag (boomdrive-is-the-familys-distribution,
+# sluice, timber, boom, herdr, worktrunk, millpond, headwater and Rollway
+# each at a release tag through its own flake, and timber's herdr plugin,
+# boom's Claude Code plugin and headwater's Boomdrive plugin each from its
+# tool's same tag (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the release
 # Flume's tree locks. Ghostty and SecretSpec are the flake's nixpkgs'. The set's marketplace holds every Claude Code plugin
@@ -22,7 +22,7 @@
 # repository's own development shell is devenv's (devenv.nix). Everything
 # else of the flake's is under nix/, the moon project `nix`.
 {
-  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty, worktrunk, millpond, headwater and SecretSpec";
+  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty, worktrunk, millpond, headwater, Rollway and SecretSpec";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
@@ -201,6 +201,20 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
+    # Rollway through its own flake at its release tag, its one package,
+    # `rollway`, following the set's nixpkgs and rust-overlay, so its paths
+    # are the ones the family's cache holds. Its binary names the revision
+    # it was built from and never a version, so the set takes Rollway's
+    # version from the tag this pin names
+    # (the-flakes-set-is-each-tool-at-a-release-tag;
+    # rollway-is-released-as-millpond-is).
+    rollway = {
+      url = "github:boomdrivedev/rollway/v0.2.2";
+      inputs = {
+        nixpkgs.follows = "nixpkgs";
+        rust-overlay.follows = "rust-overlay";
+      };
+    };
     # The tests' nix-darwin. A host's configuration follows its own, which
     # changes none of the packages.
     nix-darwin = {
@@ -263,6 +277,14 @@
             # boom's version (the-flakes-set-is-each-tool-at-a-release-tag;
             # plugins-come-from-the-tools-flake).
             inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
+            # Rollway's own flake's package, unchanged, as boom's is: its
+            # flake fetches each git crate by the hash Rollway's own tree
+            # holds, and nothing while Nix evaluates, so the set holds no
+            # hashes of Rollway's of its own
+            # (a-tools-flake-takes-each-git-dependency-from-its-lock). The
+            # set takes Rollway's version from the tag its pin names, never
+            # from the package (the-set-gives-flume-its-versions-in-host-set).
+            inherit (inputs.rollway.packages.${system}) rollway;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
             # (nix/packages/with-git-crates.nix).

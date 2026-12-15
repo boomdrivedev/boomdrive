@@ -212,6 +212,30 @@
         "url": "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz"
       }
     },
+    "rollway": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797109394,
+        "narHash": "sha256-LIJDEoNQaypbZlORrRwjJ9ftyNQdZzGLalr9gOCz36I=",
+        "owner": "boomdrivedev",
+        "repo": "rollway",
+        "rev": "62b3b95fad0d36140b7497da0a0e790dd2c5946d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boomdrivedev",
+        "ref": "v0.2.2",
+        "repo": "rollway",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "boom": "boom",
@@ -222,6 +246,7 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
         "rex": "rex",
+        "rollway": "rollway",
         "rust-overlay": "rust-overlay",
         "sluice": "sluice",
         "timber": "timber",

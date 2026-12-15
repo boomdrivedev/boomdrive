@@ -27,6 +27,7 @@ let
     "herdr-plugins"
     "millpond"
     "rex"
+    "rollway"
     "secretspec"
     "sluice"
     "sluice-herdr-plugin"

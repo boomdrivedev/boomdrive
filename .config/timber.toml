@@ -63,6 +63,7 @@ paths = [
   "devenv.lock",
   "devenv.nix",
   "devenv.yaml",
+  "examples/**",
   "flake.lock",
   "flake.nix",
   "install-cases/**",

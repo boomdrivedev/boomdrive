@@ -417,6 +417,26 @@ in
     ++ t.expect (program == "boom") "${name}'s program is ${program}, not boom"
   );
 
+  # Rollway's flake builds Rollway's tagged tree, fetching each git crate
+  # by the hash its own tree holds: the set's rollway is that package,
+  # unchanged. Its version is its pin's tag, which versions.nix's case
+  # "A tool's package names no version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set;
+  # a-tools-flake-takes-each-git-dependency-from-its-lock).
+  "Rollway through its own flake" = each (
+    system: packages:
+    let
+      inherit (packages) rollway;
+      own = inputs.rollway.packages.${system}.rollway;
+      name = "packages.${system}.rollway";
+      program = rollway.meta.mainProgram or "none";
+    in
+    t.expect (
+      rollway.drvPath == own.drvPath
+    ) "${name} is not Rollway's flake's packages.${system}.rollway"
+    ++ t.expect (program == "rollway") "${name}'s program is ${program}, not rollway"
+  );
+
   "Ghostty on each system" = each (
     system: packages:
     let
@@ -838,6 +858,34 @@ in
         "main"
       ]
     ) "flake.nix and the lock naming headwater by main give ${builtins.toJSON found}";
+
+  "Rollway named by no release tag" =
+    let
+      inherit (t) lock;
+      node = lock.nodes.${lock.root}.inputs.rollway;
+      named = flake.inputs // {
+        rollway = flake.inputs.rollway // {
+          url = "github:boomdrivedev/rollway/main";
+        };
+      };
+      locked = lock // {
+        nodes = lock.nodes // {
+          ${node} = lock.nodes.${node} // {
+            original = lock.nodes.${node}.original // {
+              ref = "main";
+            };
+          };
+        };
+      };
+      found = tags named locked;
+    in
+    t.expect (
+      builtins.length found == 1
+      && builtins.all (word: lib.hasInfix word (builtins.head found)) [
+        "rollway"
+        "main"
+      ]
+    ) "flake.nix and the lock naming rollway by main give ${builtins.toJSON found}";
 
   # Nothing of crew's, crew's companions' or portless's among the flake's
   # packages

@@ -7,12 +7,12 @@ The flake's package set: the runner at this tree, and Flume, sluice and their he
 
 ### Requirement: The flake gives the family's host tools as packages
 
-The flake SHALL give, for each of its three systems, the twenty packages that the scenario *Every system's packages* names, and `default`, Flume's. `boomdrive` SHALL be the runner, built from this tree for crew's flake, which no module of the set installs (a-host-has-no-runner). The flake SHALL give no git, the host's own, no tool a repository pins, and nothing of crew's, crew's companions' or portless's (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
+The flake SHALL give, for each of its three systems, the twenty-one packages that the scenario *Every system's packages* names, and `default`, Flume's. `boomdrive` SHALL be the runner, built from this tree for crew's flake, which no module of the set installs (a-host-has-no-runner). The flake SHALL give no git, the host's own, no tool a repository pins, and nothing of crew's, crew's companions' or portless's (a-host-that-runs-crew-takes-the-boomdrive-crew-flake).
 
 #### Scenario: Every system's packages
 
 - **WHEN** the flake's outputs are evaluated for each of the three systems
-- **THEN** each gives `boom`, `boom-claude-plugin`, `boomdrive`, `boomdrive-claude-plugins`, `boomdrive-launcher`, `flume`, `flume-herdr-plugin`, `ghostty`, `headwater`, `headwater-boomdrive-plugin`, `herdr`, `herdr-plugins`, `millpond`, `rex`, `secretspec`, `sluice`, `sluice-herdr-plugin`, `timber`, `timber-herdr-plugin`, `worktrunk` and `default`, and no other package, each a derivation, and `default` is `flume`, and the flake gives no other system
+- **THEN** each gives `boom`, `boom-claude-plugin`, `boomdrive`, `boomdrive-claude-plugins`, `boomdrive-launcher`, `flume`, `flume-herdr-plugin`, `ghostty`, `headwater`, `headwater-boomdrive-plugin`, `herdr`, `herdr-plugins`, `millpond`, `rex`, `rollway`, `secretspec`, `sluice`, `sluice-herdr-plugin`, `timber`, `timber-herdr-plugin`, `worktrunk` and `default`, and no other package, each a derivation, and `default` is `flume`, and the flake gives no other system
 
 #### Scenario: No tool of the host's own
 
@@ -297,12 +297,12 @@ The runner's status ask and its subscription SHALL each take the set's flume hos
 
 ### Requirement: The flake gives each tool's version and range
 
-For each of its three systems, the flake SHALL give `lib.versions.<system>`. It names boom, flume, ghostty, headwater, herdr, millpond, rex, secretspec, sluice, timber and worktrunk, and no other tool. Each gives `requires`, the range that `nix/tool-requirements.nix` names, and `version`: the tag without the `v` that `lib.pinnedTag` reads for the tool's input in the set's lock, or, where it reads none, the version of the set's package of that name.
+For each of its three systems, the flake SHALL give `lib.versions.<system>`. It names boom, flume, ghostty, headwater, herdr, millpond, rex, rollway, secretspec, sluice, timber and worktrunk, and no other tool. Each gives `requires`, the range that `nix/tool-requirements.nix` names, and `version`: the tag without the `v` that `lib.pinnedTag` reads for the tool's input in the set's lock, or, where it reads none, the version of the set's package of that name.
 
 #### Scenario: Every system's versions
 
 - **WHEN** the flake's outputs are evaluated for each of the three systems
-- **THEN** `lib.versions.<system>` names the eleven tools and no other, each tool's `requires` is the one `nix/tool-requirements.nix` names, and its `version` is the tag the lock pins its input at, without the `v`, for boom, flume, headwater, herdr, millpond, sluice, timber and worktrunk, and the `version` of `packages.<system>.<tool>` for ghostty, rex and secretspec
+- **THEN** `lib.versions.<system>` names the twelve tools and no other, each tool's `requires` is the one `nix/tool-requirements.nix` names, and its `version` is the tag the lock pins its input at, without the `v`, for boom, flume, headwater, herdr, millpond, rollway, sluice, timber and worktrunk, and the `version` of `packages.<system>.<tool>` for ghostty, rex and secretspec
 
 #### Scenario: The runner and the plugins are not tools of the versions
 
@@ -325,7 +325,7 @@ The flake's test SHALL fail where a tool of `lib.versions` gives one version on 
 
 ### Requirement: The flake and its lock name each tool of the set by its release tag
 
-Each tool of the set that comes through its own flake, Flume, sluice, herdr, worktrunk, timber, boom and headwater, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
+Each tool of the set that comes through its own flake, Flume, sluice, herdr, worktrunk, timber, boom, headwater and Rollway, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
 
 #### Scenario: A tag moved without the lock
 
@@ -362,6 +362,11 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 - **WHEN** `flake.nix` and the lock name headwater by `main`
 - **THEN** the flake's type check fails, naming headwater and `main`
 
+#### Scenario: Rollway named by no release tag
+
+- **WHEN** `flake.nix` and the lock name Rollway by `main`
+- **THEN** the flake's type check fails, naming rollway and `main`
+
 #### Scenario: No input of crew's
 
 - **WHEN** `flake.nix` and its lock are read
@@ -369,7 +374,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's and boom's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's and SecretSpec's SHALL be its tag's without the `v`, read from its tagged tree.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's and SecretSpec's SHALL be its tag's without the `v`, read from its tagged tree.
 
 #### Scenario: Flume through its own flake
 
@@ -400,6 +405,11 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 - **WHEN** the lock names a tag of boom's whose tree carries its version
 - **THEN** the `boom` package is boom's flake's own `boom` for that system, unchanged, its program `boom` and its version the tag's without the `v`
+
+#### Scenario: Rollway through its own flake
+
+- **WHEN** the lock names a tag of Rollway's, whose flake fetches each git crate by the hash it holds
+- **THEN** the `rollway` package is Rollway's flake's own `rollway` for that system, unchanged, its program `rollway`, and the set holds no hashes of Rollway's git crates of its own
 
 #### Scenario: The runner from this tree
 
@@ -493,7 +503,7 @@ The flake SHALL give `lib.versionsJson`, the text of one JSON object: for each t
 #### Scenario: The tree's versions
 
 - **WHEN** the nix project's test reads `lib.versionsJson` of the flake's outputs as JSON
-- **THEN** it names the ten tools that `lib.versions` names and no other key, and gives each tool the `version` and the `requires` that `lib.versions.<system>` gives it for each of the three systems
+- **THEN** it names the twelve tools that `lib.versions` names and no other key, and gives each tool the `version` and the `requires` that `lib.versions.<system>` gives it for each of the three systems
 
 #### Scenario: No version of the set
 

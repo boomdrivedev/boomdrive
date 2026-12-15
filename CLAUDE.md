@@ -32,7 +32,7 @@ The flake at the root, `flake.nix` and `flake.lock`, with everything
 else of it under `nix/`, gives Flume, sluice, timber and boom, with
 boom's Claude Code plugin, pinned together, with herdr, its plugins,
 Rex, Ghostty, worktrunk, millpond, headwater, with headwater's
-Boomdrive plugin, and SecretSpec, and the set's marketplace of every
+Boomdrive plugin, Rollway and SecretSpec, and the set's marketplace of every
 Claude Code plugin its tools ship, each tool's own module re-exported
 beside the set's module, `services.boomdrive`, as nix-darwin and NixOS
 modules. The set runs no runner (`a-host-has-no-runner`) and holds
@@ -101,6 +101,9 @@ profile's programs first on its `PATH`
 in millpond's declarations and whose plugin's kinds they give Flume as
 the source `headwater`, locking no kind
 (`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`),
+Rollway, by `services.boomdrive.rollway.enable`, which starts no
+service and runs nothing at activation
+(`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`),
 SecretSpec, by `services.boomdrive.secretspec.enable`, whose user-global
 file, `~/.config/secretspec/config.toml` holding `[defaults]` with the
 provider `services.boomdrive.secretspec.provider` names alone, they
@@ -239,8 +242,8 @@ of the set, its version and the SemVer range of its versions that the
 set runs with (`each-release-names-each-tools-version-range`). The
 install, `install.sh` at the root, adds the set at the tag of the
 release that GitHub marks latest, or at the tag `--version` names,
-flume, sluice, herdr with its plugins and git, with no runner and no
-crew, to a Mac's Nix profile, installing Nix at the person's asking,
+flume, sluice, herdr with its plugins, Rollway and git, with no runner
+and no crew, to a Mac's Nix profile, installing Nix at the person's asking,
 then runs `flume host attach --cloud <address> <code>` with the
 profile's own flume from its flags `--cloud` and `--code`, or, given
 neither, names `flume host attach` and crew's flake,
@@ -335,8 +338,8 @@ runs (`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
@@ -350,7 +353,9 @@ queue runs the gate, `#check-static`, one time. Do not run
 which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
 `.github/workflows/publish.yml`), `policies` (`policies/`, the policy
-library), `site` (`site/`,
+library), `examples` (`examples/`, the family's example, one script from
+a claim to `main` that a person runs by hand, with its `format`, `lint`,
+`typecheck` and `test`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
 (`site-address/`) and `root`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly. A project's

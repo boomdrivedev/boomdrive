@@ -1,0 +1,4 @@
+--key id_ed25519_sk
+exit 2
+claim-to-main: --key takes the public key of a security key, a file whose name ends in .pub, and id_ed25519_sk is none
+claim-to-main: the run signs only with a security key, of the type sk-ssh-ed25519@openssh.com or sk-ecdsa-sha2-nistp256@openssh.com

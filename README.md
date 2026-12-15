@@ -13,6 +13,11 @@ the runner's protocol with it, one JSON Schema per version under
 
     devenv shell -- cargo run -p boomdrive -- --version
 
+[The family's example](examples/README.md) shows the set's tools at work
+together: one script that you run by hand takes a claim that boom keeps,
+through a unit that Rollway plans and Flume launches, to its commit that
+sluice lands on `main`, signed by your own security key.
+
 ## The configuration
 
 `boomdrive` reads its configuration in two layers of TOML, in Flume's
@@ -583,7 +588,7 @@ cache, it adds the cache's two lines to Nix's configuration and restarts
 Nix's daemon. It says first what it adds, asks before each, and `--yes`
 answers yes. It then adds the set at that tag to the person's
 Nix profile with one `nix profile add`: flume, sluice, herdr with its
-plugins, and git. It adds no runner and no crew: a host that runs crew
+plugins, Rollway, and git. It adds no runner and no crew: a host that runs crew
 takes crew's flake, `github:boomdrivedev/crew`, at crew's stable, the
 tag of GitHub's latest release of crew, which carries crew and the
 runner (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`;
@@ -652,6 +657,9 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   `headwater-boomdrive-plugin`, `plugins/boomdrive` of the same tag at
   headwater's version: millpond's adapter `headwater` and Flume's kind
   `headwater/bump`;
+- Rollway, the family's planning tool, which runs on each host as a
+  command line, through its own flake at its release tag, `rollway`
+  that flake's own package, unchanged;
 - Ghostty, from the flake's nixpkgs at the release Flume's window
   profile was checked against: built from source on Linux, and on
   macOS, where nothing builds its app from source, Ghostty's own
@@ -698,7 +706,8 @@ same line may add `github:boomdrivedev/boomdrive#ghostty`,
 `github:boomdrivedev/boomdrive#timber`,
 `github:boomdrivedev/boomdrive#boom`,
 `github:boomdrivedev/boomdrive#millpond`,
-`github:boomdrivedev/boomdrive#headwater` and
+`github:boomdrivedev/boomdrive#headwater`,
+`github:boomdrivedev/boomdrive#rollway` and
 `github:boomdrivedev/boomdrive#secretspec`.
 
 An older nix spells it `nix profile install`. nix asks whether to
@@ -862,8 +871,8 @@ It turns on, by default, Flume's module, whose service runs
 `services.sluice.daemon.enable`, so sluice's own module keeps
 `sluice daemon` running, timber's module, and each switch of the
 Boomdrive module's own: herdr, Ghostty, Rex, worktrunk, millpond,
-headwater and the launcher. Each tool keeps its own switch, and a host's
-own value wins.
+headwater, Rollway and the launcher. Each tool keeps its own switch, and
+a host's own value wins.
 `flume host` and sluice's daemon are services of the set's user: the
 launchd agents `flume-host` and `sluice` of `system.primaryUser`'s login
 on nix-darwin, and the systemd user units `flume-host.service` and
@@ -994,6 +1003,7 @@ set's switch turns on: `services.boomdrive.herdr.enable`,
 `services.boomdrive.rex.enable`, `services.boomdrive.ghostty.enable`,
 `services.boomdrive.worktrunk.enable`, `services.boomdrive.millpond.enable`,
 `services.boomdrive.headwater.enable`,
+`services.boomdrive.rollway.enable`,
 `services.boomdrive.secretspec.enable` and
 `services.boomdrive.launcher.enable` are each on by default where
 `services.boomdrive.enable` is, and a host's own value wins, with the
@@ -1047,6 +1057,12 @@ switch gets every one of them, and a way to see its agents:
   so Flume opens herdr until the host names Rex in
   `services.flume.settings`, and it starts no Rex server: Flume's Rex
   profile starts its own.
+- It installs Rollway, `services.boomdrive.rollway.package`, the
+  family's planning tool, which runs on each host as a command line
+  (`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`). It starts
+  no service of Rollway's, runs nothing of it at activation and writes
+  no file of it: Rollway reads its drive from `--drive`, else
+  `ROLLWAY_DRIVE`, else `local`.
 - It installs millpond, `services.boomdrive.millpond.package`, and,
   where `services.boomdrive.millpond.drives` names a drive, writes
   millpond's host configuration from
@@ -1093,11 +1109,10 @@ switch gets every one of them, and a way to see its agents:
   plugin is linked with Flume's and sluice's.
 
 Each of the apps it installs by its own options, herdr, Rex, Ghostty,
-worktrunk, headwater, SecretSpec and the launcher, is the set's by
-default, and each
-may name the host's own package instead, or `null` for none, or turn its
-switch off, `services.boomdrive.ghostty.enable = false`, which also
-leaves Flume's `host.terminal_app` the host's:
+worktrunk, headwater, Rollway, SecretSpec and the launcher, is the set's
+by default, and each may name the host's own package instead, or `null`
+for none, or turn its switch off, `services.boomdrive.ghostty.enable = false`,
+which also leaves Flume's `host.terminal_app` the host's:
 
 ```nix
 services.boomdrive.herdr.package = null;
@@ -1105,6 +1120,7 @@ services.boomdrive.rex.package = null;
 services.boomdrive.ghostty.package = null;
 services.boomdrive.worktrunk.package = null;
 services.boomdrive.headwater.package = null;
+services.boomdrive.rollway.package = null;
 services.boomdrive.secretspec.package = null;
 services.boomdrive.launcher.package = null;
 ```
