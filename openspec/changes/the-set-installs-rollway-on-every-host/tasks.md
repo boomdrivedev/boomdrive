@@ -14,7 +14,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 2. Rollway's version and range
 
-- [ ] 2.1 `nix/tool-requirements.nix` names `rollway` with the range from the version 1.1 pins to below the next breaking release, `">=0.2.2, <0.3.0"` for `v0.2.2` (design Decision 3). `nix/tests/versions.nix`'s `tools` and `tagged` gain `rollway`. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's versions", "The tree's ranges", "versions.json gives each system's versions", "Each tool's version is the set's" and "The set's versions in Flume's forms", and boomdrive-versions names no finding of the tree's `versions.json`.
+- [x] 2.1 `nix/tool-requirements.nix` names `rollway` with the range from the version 1.1 pins to below the next breaking release, `">=0.2.2, <0.3.0"` for `v0.2.2` (design Decision 3). `nix/tests/versions.nix`'s `tools` and `tagged` gain `rollway`. True when `sluice exec main -- moon run nix:test` passes, proving "Every system's versions", "The tree's ranges", "versions.json gives each system's versions", "Each tool's version is the set's" and "The set's versions in Flume's forms", and boomdrive-versions names no finding of the tree's `versions.json`.
 
 ## 3. Rollway's switch
 
