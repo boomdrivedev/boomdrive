@@ -557,9 +557,9 @@ $(cat "$draft" 2>/dev/null)"
   if [ "$code" -eq 0 ] && [ "$keyed" = "boom --drive local init --person you --key $signing
 boom --drive local accept the-readme-greets-its-reader@3f9a0c1b2d4e --key $signing
 rollway --drive local approve 5d0c9a7e3b1f4a2c8e6d0b9a7c5e3f1a --key $signing" ] &&
-    [ "$touched" = "\$ boom --drive local init
-\$ boom --drive local accept
-\$ rollway --drive local approve" ]; then
+    [ "$touched" = '$ boom --drive local init
+$ boom --drive local accept
+$ rollway --drive local approve' ]; then
     pass "$shell: boom init, boom accept and rollway approve alone take the key, without .pub, and the run names a touch before each"
   else
     fail "$shell: the key goes to another command, or a signed act has no touch before it, exit $code:
