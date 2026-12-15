@@ -37,6 +37,12 @@
 # server as a service, is not taken, and nix-darwin has none. The modules
 # name Rex in no setting of Flume's, whose terminal stays the host's to
 # choose, write no file of Rex's and start no server of it
+# (each-tool-of-the-set-has-a-switch-of-its-own). Rollway, the family's
+# planning tool, which runs on each host as a command line
+# (rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci), is installed
+# the same way, by a switch of its own, since its flake gives no module of
+# its own; the modules start no service of Rollway's, run nothing of it at
+# activation, write no file of it and give no tool a setting of it
 # (each-tool-of-the-set-has-a-switch-of-its-own). The launcher is the
 # set's own, `Default stream` alone, since the set holds no drive to make
 # an entry for (a-host-has-no-runner); a host makes its own entries by the
@@ -134,6 +140,10 @@ in
       enable = switch "worktrunk";
       package = installed "worktrunk" "worktrunk's `wt`, which sluice's worktree driver calls, installed where `services.boomdrive.worktrunk.enable` is on; a host's own replaces it, and `null` installs none.";
     };
+    rollway = {
+      enable = switch "Rollway";
+      package = installed "rollway" "Rollway's `rollway`, the family's planning tool, which runs on each host as a command line, installed where `services.boomdrive.rollway.enable` is on; it starts no service and runs nothing at activation. A host's own replaces it, and `null` installs none.";
+    };
     launcher.enable = switch "the Boomdrive launcher";
     launcher.package = mkOption {
       type = types.nullOr types.package;
@@ -150,6 +160,7 @@ in
     (installing "rex")
     (installing "ghostty")
     (installing "worktrunk")
+    (installing "rollway")
     (installing "launcher")
 
     # Flume's terminal and window, each where its tool is turned on, with
