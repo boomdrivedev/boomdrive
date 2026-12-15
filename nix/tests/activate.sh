@@ -10,7 +10,8 @@
 # refuses the plugin `refuse` names, saying `manifest not found`. herdr's
 # configuration's cases write the set's file, the modules' own, copied to
 # the case's store, into the case's home, or under an XDG_CONFIG_HOME of
-# the case's. The managed document's cases write in a scratch folder standing for Claude
+# the case's, and SecretSpec's file's cases write the set's file the same
+# way, beside SecretSpec's earlier path in the case's home. The managed document's cases write in a scratch folder standing for Claude
 # Code's managed-settings.d, as the case's own user. The signing's cases
 # add stubs of security, codesign and openssl, described at freshSign, and
 # a keychain that is a word they take, never a keychain. Each case runs
@@ -360,6 +361,127 @@ expect "$named" "herdr with no file wrote $herdrsFile" missing "$herdrsFile"
 run herdr "$setsFile" "$setsFile"
 expect "$named" "herdr with two files exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "herdr with two files wrote $herdrsFile" missing "$herdrsFile"
+
+# A case of SecretSpec's file
+# (the-set-writes-secretspecs-provider-only-where-a-user-has-none): the
+# set's file in the case's store, as secretspec.nix renders it, and
+# SecretSpec's user-global file in the case's home, where SecretSpec reads
+# it with no XDG_CONFIG_HOME, beside its earlier path on macOS.
+freshSecretspec() {
+  fresh
+  setsFile=$dir/store/secretspec-config.toml
+  printf '%s\n' '# Written by the boomdrive flake' '' '[defaults]' 'provider = "onepassword+token://drive-keys"' >"$setsFile"
+  secretspecs=$home/.config/secretspec
+  secretspecsFile=$secretspecs/config.toml
+  earlier="$home/Library/Application Support/secretspec/config.toml"
+}
+
+named="A home with no file"
+freshSecretspec
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$secretspecsFile is not the set's file, byte for byte" same "$secretspecsFile" "$setsFile"
+expect "$named" "$secretspecsFile does not have the mode 0644" moded "$secretspecsFile" 0644
+expect "$named" "$secretspecs holds $(entries "$secretspecs"), not config.toml alone" \
+  alone "$secretspecs"
+expect "$named" "secretspec says \"$out\", not that it wrote $secretspecsFile" \
+  [ "$out" = "boomdrive: wrote $secretspecsFile" ]
+expect "$named" "secretspec says \"$err\"" [ -z "$err" ]
+expect "$named" "secretspec wrote at SecretSpec's earlier path" missing "$earlier"
+quiet "$named"
+
+named="A home's own file"
+freshSecretspec
+mkdir -p "$secretspecs"
+printf '%s\n' '[defaults]' 'provider = "keyring"' >"$secretspecsFile"
+chmod 0600 "$secretspecsFile"
+cp -p "$secretspecsFile" "$dir/own.toml"
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "secretspec changed $secretspecsFile, the home's own" same "$secretspecsFile" "$dir/own.toml"
+expect "$named" "secretspec changed the mode of $secretspecsFile" moded "$secretspecsFile" 0600
+expect "$named" "$secretspecs holds $(entries "$secretspecs"), not config.toml alone" \
+  alone "$secretspecs"
+expect "$named" "secretspec says \"$out$err\"" [ -z "$out$err" ]
+quiet "$named"
+
+freshSecretspec
+mkdir -p "$secretspecs"
+printf '%s\n' '[defaults]' 'provider = "keyring"' >"$dir/store/own-secretspec.toml"
+ln -s "$dir/store/own-secretspec.toml" "$secretspecsFile"
+run secretspec "$setsFile"
+expect "$named" "secretspec of a link exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$secretspecsFile is no longer the home's link" \
+  [ "$(readlink "$secretspecsFile")" = "$dir/store/own-secretspec.toml" ]
+expect "$named" "secretspec changed the file the home's link names" \
+  holds "$dir/store/own-secretspec.toml" '[defaults]
+provider = "keyring"'
+expect "$named" "secretspec of a link says \"$out$err\"" [ -z "$out$err" ]
+
+freshSecretspec
+mkdir -p "$secretspecs"
+ln -s "$dir/store/gone.toml" "$secretspecsFile"
+run secretspec "$setsFile"
+expect "$named" "secretspec of a link to nothing exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$secretspecsFile is no longer the home's link to nothing" \
+  [ "$(readlink "$secretspecsFile")" = "$dir/store/gone.toml" ]
+expect "$named" "secretspec wrote through the home's link to nothing" missing "$dir/store/gone.toml"
+expect "$named" "secretspec of a link to nothing says \"$out$err\"" [ -z "$out$err" ]
+
+freshSecretspec
+mkdir -p "$secretspecsFile"
+run secretspec "$setsFile"
+expect "$named" "secretspec of a folder exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "secretspec changed the folder $secretspecsFile" [ -z "$(entries "$secretspecsFile")" ]
+expect "$named" "secretspec of a folder says \"$out$err\"" [ -z "$out$err" ]
+
+named="A home's own file at SecretSpec's earlier path"
+freshSecretspec
+mkdir -p "$(dirname "$earlier")"
+printf '%s\n' '[defaults]' 'provider = "keyring"' >"$earlier"
+cp -p "$earlier" "$dir/own.toml"
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "secretspec wrote $secretspecsFile beside the home's file at $earlier" \
+  missing "$secretspecsFile"
+expect "$named" "secretspec changed $earlier, the home's own" same "$earlier" "$dir/own.toml"
+expect "$named" "secretspec says \"$out$err\"" [ -z "$out$err" ]
+quiet "$named"
+
+named="XDG_CONFIG_HOME set"
+freshSecretspec
+xdg=$dir/xdg
+xdgFile=$xdg/secretspec/config.toml
+mkdir -p "$xdg"
+runXdg secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$xdgFile is not the set's file, byte for byte" same "$xdgFile" "$setsFile"
+expect "$named" "secretspec wrote under $home/.config, outside XDG_CONFIG_HOME" \
+  missing "$home/.config"
+expect "$named" "secretspec says \"$out\", not that it wrote $xdgFile" \
+  [ "$out" = "boomdrive: wrote $xdgFile" ]
+quiet "$named"
+
+named="A write that fails"
+freshSecretspec
+: >"$home/.config"
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status, not 0" [ "$status" -eq 0 ]
+expect "$named" "secretspec's refusal \"$err\" does not name $secretspecsFile" \
+  names "$err" "boomdrive: did not write $secretspecsFile: " ""
+expect "$named" "secretspec's refusal \"$err\" does not say why" \
+  [ -n "${err#"boomdrive: did not write $secretspecsFile: "}" ]
+expect "$named" "secretspec says \"$err\", not one line" [ "$(printf '%s\n' "$err" | wc -l | tr -d ' ')" -eq 1 ]
+expect "$named" "secretspec says \"$out\"" [ -z "$out" ]
+
+named="secretspec's usage"
+freshSecretspec
+run secretspec
+expect "$named" "secretspec with no file exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "secretspec with no file wrote $secretspecsFile" missing "$secretspecsFile"
+run secretspec "$setsFile" "$setsFile"
+expect "$named" "secretspec with two files exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "secretspec with two files wrote $secretspecsFile" missing "$secretspecsFile"
 
 # A case of the install into Claude Code's homes
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):

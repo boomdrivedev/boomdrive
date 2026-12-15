@@ -30,7 +30,10 @@
 # pane's shell in login mode, where herdr is turned on and their home has
 # none (the-set-starts-herdrs-pane-shells-in-login-mode), links the herdr
 # plugins apps.nix lists with herdr's own command where herdr is turned
-# on, and runs activate.sh's
+# on, writes SecretSpec's user-global file from the provider the host
+# names where SecretSpec is turned on and their home has none
+# (the-set-writes-secretspecs-provider-only-where-a-user-has-none;
+# secretspec.nix), and runs activate.sh's
 # `claude` with what sessions.nix gives it where the set's switch and
 # Flume, with a package, are on, after Flume's own user snippet, which
 # installs the set's marketplace and the plugins of the tools the host
@@ -54,6 +57,10 @@
 # caches under the set's user's home, and the module declares their two
 # compiler cache servers as that user's systemd user services
 # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
+# agent-users.nix makes the agents' two users where the host turns on
+# `services.boomdrive.agentUsers.enable`, off by default
+# (a-persons-own-mac-with-no-cloud-runs-agents-as-the-person;
+# agents-run-as-two-users-of-their-own).
 { packages }:
 {
   config,
@@ -97,14 +104,20 @@ let
   # with a package and a drive named (millpond.nix).
   millponding = cfg.millpond.file != null;
 
+  # Whether SecretSpec's file is written: where its switch is on with a
+  # package and a provider named (secretspec.nix).
+  secretspecing = cfg.secretspec.file != null;
+
   # The set's user's steps, in order: millpond's host configuration's link,
-  # then herdr's configuration, then herdr's links of the plugins, each
-  # wherever its tool is on, with the set's switch or without; then, with
-  # the set's switch and Flume, the install into Claude Code's homes.
+  # then herdr's configuration, then herdr's links of the plugins, then
+  # SecretSpec's file, each wherever its tool is on, with the set's switch
+  # or without; then, with the set's switch and Flume, the install into
+  # Claude Code's homes.
   steps =
     lib.optional millponding "${pkgs.runtimeShell} ${./activate.sh} millpond ${cfg.millpond.file} || true"
     ++ lib.optional configuring configure
     ++ lib.optional linking "${pkgs.runtimeShell} ${./activate.sh} ${plugins} || true"
+    ++ lib.optional secretspecing "${pkgs.runtimeShell} ${./activate.sh} secretspec ${cfg.secretspec.file} || true"
     ++ lib.optional installing "PATH=${lib.escapeShellArg claudePath} ${pkgs.runtimeShell} ${./activate.sh} ${claude} || true";
 
   # The install into Claude Code's homes, where the set's switch and Flume,
@@ -114,12 +127,14 @@ let
   claude = lib.escapeShellArgs ([ "claude" ] ++ sessions.argumentsOf { inherit config pkgs; });
   claudePath = lib.concatStringsSep ":" (path ++ [ "${home}/.local/bin" ]);
 
-  # The switches that run steps as the set's user, or make that user
-  # linger, which a failure names where no user is.
+  # The switches that run steps as the set's user, make that user linger
+  # or give that user a grant, which a failure names where no user is.
   needing =
     lib.optional cfg.enable "services.boomdrive.enable"
     ++ lib.optional millponding "services.boomdrive.millpond.enable"
-    ++ lib.optional configuring "services.boomdrive.herdr.enable";
+    ++ lib.optional configuring "services.boomdrive.herdr.enable"
+    ++ lib.optional secretspecing "services.boomdrive.secretspec.provider"
+    ++ lib.optional cfg.agentUsers.enable "services.boomdrive.agentUsers.enable";
 
   # The profiles: never a package's own folder, so the set's steps, what
   # Flume launches and a person's shell run one copy of each tool.
@@ -142,6 +157,8 @@ in
       platform = "nixos";
     })
     (import ./headwater.nix { inherit packages; })
+    (import ./secretspec.nix { inherit packages; })
+    (import ./agent-users.nix { platform = "nixos"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
@@ -175,11 +192,12 @@ in
       };
     }
 
-    # The set's user, wherever a step runs as them or the set's switch makes
-    # them linger. Whether the user is named is read before users.users, so
-    # a host that names none is told which option to set; a user only the
-    # module names is neither kind.
-    (lib.mkIf (cfg.enable || steps != [ ]) {
+    # The set's user, wherever a step runs as them, the set's switch makes
+    # them linger or the agents' users' setting gives them a grant. Whether
+    # the user is named is read before users.users, so a host that names
+    # none is told which option to set; a user only the module names is
+    # neither kind.
+    (lib.mkIf (cfg.enable || steps != [ ] || cfg.agentUsers.enable) {
       assertions = [
         {
           assertion = named && (account.isNormalUser || account.isSystemUser);
@@ -187,7 +205,7 @@ in
             if named then
               "services.boomdrive.user is ${user}, whom users.users.${user} does not declare: declare the user the set is set up for."
             else
-              "services.boomdrive.user is not set, and ${lib.concatStringsSep " and " needing} run steps as the set's user: set services.boomdrive.user to the user the set is set up for.";
+              "services.boomdrive.user is not set, and the set's user is needed by ${lib.concatStringsSep " and " needing}: set services.boomdrive.user to the user the set is set up for.";
         }
       ];
     })
