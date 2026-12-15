@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-names-an-intents-answers-as-boom-does",
+  "log": "sluice/log@1",
+  "base": "938c2493b77171cb69c26bb80bd815461f562137",
+  "verified": true,
+  "covered_by": {
+    "at": "938c2493b77171cb69c26bb80bd815461f562137",
+    "result": "passed",
+    "ran": 3,
+    "replayed": 25
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "938c2493b77171cb69c26bb80bd815461f562137",
+  "kept": "2026-12-15T00:09:23Z"
+}
