@@ -26,7 +26,7 @@
 ## 5. The page
 
 - [x] 5.1 Write `examples/README.md`: what the run shows, step by step under `Claim`, `Plan`, `Launch` and `Merge`, with the command each runs; what it needs (the set's `boom`, `rollway`, `flume` and `sluice`, git, OpenSSH's `ssh-keygen` with security-key support, and a security key with an `sk-` key on it), and how to get the set's commands; its own copy of the help of the case `the-help`; the three touches, one for each of `boom init`, `boom accept` and `rollway approve`, and a PIN where the key asks one; what the run reads of the person's, the key alone, and with `--agent` their Claude Code home, Anthropic's service, the tokens it spends and Claude Code's folder-trust question; and that the person runs it by hand, since no gate can touch a key; done when `sluice exec main -- moon run root:format` passes with the page tracked.
-- [ ] 5.2 Link boomdrive's `README.md` to `examples/README.md`, with one sentence on what the example shows; done when `sluice exec main -- moon run root:format` passes.
+- [x] 5.2 Link boomdrive's `README.md` to `examples/README.md`, with one sentence on what the example shows; done when `sluice exec main -- moon run root:format` passes.
 
 ## Workflow follow-up
 

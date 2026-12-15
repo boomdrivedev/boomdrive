@@ -13,6 +13,11 @@ the runner's protocol with it, one JSON Schema per version under
 
     devenv shell -- cargo run -p boomdrive -- --version
 
+[The family's example](examples/README.md) shows the set's tools at work
+together: one script that you run by hand takes a claim that boom keeps,
+through a unit that Rollway plans and Flume launches, to its commit that
+sluice lands on `main`, signed by your own security key.
+
 ## The configuration
 
 `boomdrive` reads its configuration in two layers of TOML, in Flume's
