@@ -37,7 +37,7 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 7. The words
 
-- [ ] 7.1 The README's **Installing with nix** names Rollway in the set's list, through its own flake at its release tag, and `github:boomdrivedev/boomdrive#rollway`, and names `services.boomdrive.rollway.enable` and `services.boomdrive.rollway.package` where it names Rex's and worktrunk's switches and packages; **Installing on a Mac in one command** names Rollway among what `install.sh` adds; `CLAUDE.md`'s description of the flake names Rollway with the tools the set's switch installs, and its description of the install names Rollway among what it adds; and `flake.nix`'s `description` and header comment name Rollway (design Decision 6). True when `sluice exec main -- moon run root:format` passes.
+- [x] 7.1 The README's **Installing with nix** names Rollway in the set's list, through its own flake at its release tag, and `github:boomdrivedev/boomdrive#rollway`, and names `services.boomdrive.rollway.enable` and `services.boomdrive.rollway.package` where it names Rex's and worktrunk's switches and packages; **Installing on a Mac in one command** names Rollway among what `install.sh` adds; `CLAUDE.md`'s description of the flake names Rollway with the tools the set's switch installs, and its description of the install names Rollway among what it adds; and `flake.nix`'s `description` and header comment name Rollway (design Decision 6). True when `sluice exec main -- moon run root:format` passes.
 
 ## 8. The specs
 
