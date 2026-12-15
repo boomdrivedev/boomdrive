@@ -22,7 +22,8 @@ external entity Person {
 entity DriveWork {
     lineage: portfolio/Lineage
     status: intent | route | elaboration | plan | construction
-          | merge_queue | publish | promote | promoted | refused | dropped
+          | merge_queue | publish | promote | promoted | refused
+          | rejected | split | dropped
     -- The route the person picked: a kind that delivers outputs for a
     -- plan, or a kind that lands (a chore).
     lands: Boolean
@@ -30,7 +31,8 @@ entity DriveWork {
 
     transitions status {
         intent -> route
-        intent -> dropped
+        intent -> rejected
+        intent -> split
         route -> elaboration
         route -> merge_queue
         elaboration -> plan
@@ -44,7 +46,7 @@ entity DriveWork {
         publish -> promote
         publish -> refused
         promote -> promoted
-        terminal: promoted, refused, dropped
+        terminal: promoted, refused, rejected, split, dropped
     }
 }
 
@@ -108,16 +110,25 @@ rule IntentProposed {
     ensures: DriveWork.created(lineage: lineage, status: intent, lands: false)
 }
 
--- The person answers yes, drop or split (millpond: intent-answered).
+-- The person answers the intent's version with accept, reject or split,
+-- the words of a claim's version (millpond: intent-answered;
+-- a-person-accepts-rejects-or-splits-an-intents-version). A split intent
+-- reads split, never done or dropped, and its signals go to two proposed
+-- intents, each a lineage of its own (a-split-intent-reads-split).
 rule IntentAnswered {
-    when: PersonAnswersIntent(work, yes)
+    when: PersonAnswersIntent(work, answer)
     requires: work.status = intent
     ensures:
-        if yes:
+        if answer = accept:
             work.status = route
-        else:
-            work.status = dropped
+        else if answer = reject:
+            work.status = rejected
             portfolio/LineageStops(work.lineage)
+        else:
+            work.status = split
+            portfolio/LineageStops(work.lineage)
+            portfolio/LineageOpens(work.lineage.repository)
+            portfolio/LineageOpens(work.lineage.repository)
 }
 
 -- The person picks a kind that takes an intent (millpond: routed);
@@ -247,7 +258,7 @@ surface Rail {
     exposes:
         work.status
     provides:
-        PersonAnswersIntent(work, yes) when work.status = intent
+        PersonAnswersIntent(work, answer) when work.status = intent
         PersonPicksRoute(work, lands) when work.status = route
         PersonDecidesElaboration(work, accept) when work.status = elaboration
         PersonApprovesPlan(work, person) when work.status = plan
