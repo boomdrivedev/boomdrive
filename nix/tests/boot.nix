@@ -141,6 +141,7 @@ let
     "rex"
     "worktrunk"
     "ghostty"
+    "secretspec"
   ];
   programOf = name: if name == "worktrunk" then "wt" else name;
   expected = map (name: {

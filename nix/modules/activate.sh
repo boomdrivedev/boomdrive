@@ -4,6 +4,7 @@
 #   activate.sh millpond <file>
 #   activate.sh plugins <herdr> <plugin>...
 #   activate.sh herdr <source>
+#   activate.sh secretspec <source>
 #   activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]
 #   activate.sh managed <path> [<source>]
 #   activate.sh sign <keychain> <folder> <program>
@@ -32,6 +33,21 @@
 # temporary file beside the path, of mode 0644, and links it there, which
 # fails where anything came there meanwhile, so it never writes over a
 # file it did not make. It reads and sets no HERDR_CONFIG_PATH. It says
+# one line naming the path where it wrote the file, and nothing where
+# something stood there; a write that fails is said in one line naming
+# the path and why. It exits 0.
+#
+# secretspec writes <source>, the set's SecretSpec file, which names the
+# provider the host names alone, to SecretSpec's user-global file,
+# ~/.config/secretspec/config.toml, under XDG_CONFIG_HOME where it is set,
+# and only where nothing stands at that path nor at
+# ~/Library/Application Support/secretspec/config.toml, the earlier path
+# whose file SecretSpec moves to the first on its first run on macOS: a
+# file, a link, even one to nothing, or a folder at either is the home's
+# own, holding the person's own providers and aliases, and it changes
+# none of them (the-set-writes-secretspecs-provider-only-where-a-user-has-none).
+# It writes as herdr does, a temporary file beside the path, of mode 0644,
+# linked there, so it never writes over a file it did not make. It says
 # one line naming the path where it wrote the file, and nothing where
 # something stood there; a write that fails is said in one line naming
 # the path and why. It exits 0.
@@ -105,6 +121,7 @@ usage() {
   echo "usage: activate.sh millpond <file>" >&2
   echo "       activate.sh plugins <herdr> <plugin>..." >&2
   echo "       activate.sh herdr <source>" >&2
+  echo "       activate.sh secretspec <source>" >&2
   echo "       activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]" >&2
   echo "       activate.sh managed <path> [<source>]" >&2
   echo "       activate.sh sign <keychain> <folder> <program>" >&2
@@ -173,19 +190,35 @@ plugins() {
   done
 }
 
-# herdr's own file, written from `$1` only where nothing stands there.
-herdrConfig() {
+# `$1` written to `$2`/config.toml only where nothing stands there nor at
+# any path after them, as herdr and secretspec say.
+once() {
   source=$1
-  folder=${XDG_CONFIG_HOME:-$HOME/.config}/herdr
+  folder=$2
+  shift 2
   path=$folder/config.toml
-  if [ -e "$path" ] || [ -L "$path" ]; then
-    return
-  fi
+  for stands in "$path" "$@"; do
+    if [ -e "$stands" ] || [ -L "$stands" ]; then
+      return
+    fi
+  done
   if ! words=$(fresh "$source" "$folder" "$path" 2>&1); then
     echo "boomdrive: did not write $path: $(oneline "$words")" >&2
     return
   fi
   echo "boomdrive: wrote $path"
+}
+
+# herdr's own file, written from `$1` only where nothing stands there.
+herdrConfig() {
+  once "$1" "${XDG_CONFIG_HOME:-$HOME/.config}/herdr"
+}
+
+# SecretSpec's user-global file, written from `$1` only where nothing
+# stands there nor at its earlier path on macOS.
+secretspecConfig() {
+  once "$1" "${XDG_CONFIG_HOME:-$HOME/.config}/secretspec" \
+    "$HOME/Library/Application Support/secretspec/config.toml"
 }
 
 # <source> made the file <path> in <folder>, 0644: written beside it and
@@ -528,6 +561,10 @@ plugins)
 herdr)
   [ $# -eq 2 ] || usage
   herdrConfig "$2"
+  ;;
+secretspec)
+  [ $# -eq 2 ] || usage
+  secretspecConfig "$2"
   ;;
 claude)
   [ $# -ge 5 ] || usage

@@ -47,5 +47,5 @@
     description = "The set's release tag, `v<major>.<minor>.<patch>`, which the flake that pins the set fills with `boomdrive.lib.pinnedTag ./flake.lock \"boomdrive\"`, so no one types it. Flume's `[set]` takes the set's version from it, without its `v`; where it is null, as for a set that a flake pins by a revision, the modules give Flume no `[set]`.";
   };
 
-  options.services.boomdrive.enable = lib.mkEnableOption "the set's switch, which runs no runner and turns on by default each tool of the set: Flume's module, whose service runs `flume host`, sluice's module with its daemon, timber's module, and each switch of the Boomdrive module's, `herdr`, `ghostty`, `launcher`, `millpond`, `rex` and `worktrunk`, and on NixOS makes `services.boomdrive.user` linger; without it, a host turns on each tool it wants by its own switch";
+  options.services.boomdrive.enable = lib.mkEnableOption "the set's switch, which runs no runner and turns on by default each tool of the set: Flume's module, whose service runs `flume host`, sluice's module with its daemon, timber's module, and each switch of the Boomdrive module's, `herdr`, `ghostty`, `headwater`, `launcher`, `millpond`, `rex`, `rollway`, `secretspec` and `worktrunk`, and on NixOS makes `services.boomdrive.user` linger; without it, a host turns on each tool it wants by its own switch";
 }

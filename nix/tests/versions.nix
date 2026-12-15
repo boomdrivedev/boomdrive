@@ -28,6 +28,7 @@ let
     "millpond"
     "rex"
     "rollway"
+    "secretspec"
     "sluice"
     "timber"
     "worktrunk"
@@ -36,7 +37,7 @@ let
 
   # The tools the set's lock pins at a release tag, whose version is that
   # tag's; the others' is their package's: Rex's archive, which the lock
-  # pins by no tag, and Ghostty, of nixpkgs.
+  # pins by no tag, and Ghostty and SecretSpec, of nixpkgs.
   tagged = [
     "boom"
     "flume"

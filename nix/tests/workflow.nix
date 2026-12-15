@@ -146,6 +146,7 @@ let
     "headwater"
     "headwater-boomdrive-plugin"
     "rollway"
+    "secretspec"
     "herdr-plugins"
     "flume-herdr-plugin"
     "sluice-herdr-plugin"
