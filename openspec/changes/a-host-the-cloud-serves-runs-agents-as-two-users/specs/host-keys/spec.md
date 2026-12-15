@@ -109,7 +109,7 @@ Where `services.boomdrive.secretspec.provider` is empty, or is an address whose 
 #### Scenario: A token in the address
 
 - **WHEN** a system sets `services.boomdrive.secretspec.provider = "onepassword+token://user:not-a-real-token@drive-keys"`
-- **THEN** evaluation fails, naming `services.boomdrive.secretspec.provider`, and its words hold no `ops_0123456789abcdef`, on nix-darwin and on NixOS
+- **THEN** evaluation fails, naming `services.boomdrive.secretspec.provider`, and its words hold no `not-a-real-token`, on nix-darwin and on NixOS
 
 #### Scenario: An address with an account and no secret
 
