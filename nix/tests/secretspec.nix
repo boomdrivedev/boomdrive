@@ -297,7 +297,7 @@ onEach "SecretSpec with the set's switch" (
         ])
         "NixOS's user activation does not write SecretSpec's file after herdr's steps and before the install into Claude Code's homes";
 
-  "No set's user on NixOS" =
+  "No set's user for SecretSpec's file on NixOS" =
     let
       failures = toString (
         t.failures (

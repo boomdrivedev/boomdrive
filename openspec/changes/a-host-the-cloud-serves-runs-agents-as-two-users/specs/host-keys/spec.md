@@ -139,7 +139,7 @@ Where `services.boomdrive.secretspec.provider` is `null`, where SecretSpec's swi
 
 Where the provider's file is written, evaluation SHALL fail where there is no set's user: on nix-darwin `system.requiresPrimaryUser` SHALL name `services.boomdrive.secretspec.provider`, and on NixOS evaluation SHALL fail where `services.boomdrive.user` is not set, naming it and `services.boomdrive.secretspec.provider`.
 
-#### Scenario: No set's user on NixOS
+#### Scenario: No set's user for SecretSpec's file on NixOS
 
 - **WHEN** a NixOS system turns on `services.boomdrive.secretspec.enable`, names a provider and sets no `services.boomdrive.user`
 - **THEN** evaluation fails, naming `services.boomdrive.user` and `services.boomdrive.secretspec.provider`
