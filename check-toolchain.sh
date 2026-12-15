@@ -69,8 +69,8 @@ release actionlint "$(pinned actionlintVersion)" actionlint --version
 release git-cliff "$(pinned gitCliffVersion)" git-cliff --version
 release jq "$(pinned jqVersion)" jq --version
 release taplo "$(pinned taploVersion)" taplo --version
-# shellcheck and shfmt, which the examples project's lint and format run,
-# and treefmt's own.
+# The examples project's lint and format, shellcheck and shfmt, which
+# treefmt runs too.
 release shellcheck "$(pinned shellcheckVersion)" shellcheck --version
 release shfmt "$(pinned shfmtVersion)" shfmt --version
 release convco "$(pinned convcoVersion)" convco --version

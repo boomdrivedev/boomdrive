@@ -12,7 +12,7 @@
 #   sh claim-to-main.sh [--key <path>] [--agent] [--keep]
 set -u
 
-me=claim-to-main
+me='claim-to-main'
 
 help() {
   cat <<'EOF'
@@ -406,6 +406,7 @@ export GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM PATH SHELL
 quoted() {
   printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
 }
+value=''
 for name in XDG_CONFIG_HOME XDG_DATA_HOME XDG_STATE_HOME XDG_CACHE_HOME \
   GIT_CONFIG_GLOBAL GIT_CONFIG_NOSYSTEM PATH SHELL; do
   eval "value=\$$name"
