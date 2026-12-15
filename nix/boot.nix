@@ -33,6 +33,7 @@ let
     "rex"
     "worktrunk"
     "ghostty"
+    "secretspec"
   ];
   answerOf =
     name:

@@ -430,6 +430,23 @@ in
     ++ ghosttyHeld system packages.ghostty
   );
 
+  # SecretSpec is the flake's nixpkgs' own, unchanged, as Ghostty is, so
+  # its path is the one the family's cache holds
+  # (the-set-reaches-a-host-from-the-familys-cache; design Decision 5 of
+  # the change a-host-the-cloud-serves-runs-agents-as-two-users).
+  "SecretSpec from the flake's nixpkgs" = each (
+    system: packages:
+    let
+      own = inputs.nixpkgs.legacyPackages.${system}.secretspec;
+      name = "packages.${system}.secretspec";
+      program = packages.secretspec.meta.mainProgram or "none";
+    in
+    t.expect (
+      packages.secretspec.outPath == own.outPath
+    ) "${name} is not the flake's nixpkgs' secretspec"
+    ++ t.expect (program == "secretspec") "${name}'s program is ${program}, not secretspec"
+  );
+
   "Ghostty moved with nixpkgs" =
     let
       found = ghosttyHeld "x86_64-linux" { version = "1.5.0"; };
