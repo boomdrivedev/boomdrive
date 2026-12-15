@@ -523,8 +523,8 @@ fn every_branch_requires_check_static_alone() {
 }
 
 /// Every branch's gate requires check-static alone: the tasks tagged
-/// check-static are each project's format, lint and type check,
-/// `root:commits`, which holds every commit since the newest release tag
+/// check-static are each project's format, lint and type check, the
+/// family's example's among them, `root:commits`, which holds every commit since the newest release tag
 /// to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
@@ -552,6 +552,9 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "policies:format",
         "policies:lint",
         "policies:typecheck",
+        "examples:format",
+        "examples:lint",
+        "examples:typecheck",
     ]
     .iter()
     .map(|task| task.to_string())
