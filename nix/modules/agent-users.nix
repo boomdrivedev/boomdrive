@@ -20,7 +20,18 @@
 # `/var/lib/<name>`, made by the system with mode 0700, its shell
 # `users.defaultUserShell`, its ids the system's (design Decision 3). Two
 # names that are one, or an agent user named as the set's user, fail
-# evaluation, naming the options that give them.
+# evaluation, naming the options that give them. One sudo rule lets the
+# set's user alone run any program as either agent user, with no
+# password, so the person's services start the agents and an agent gets
+# nothing of the person's; no rule of the set's lets an agent user run a
+# program as another user (design Decision 4;
+# the-set-makes-the-agents-two-users-and-lets-only-the-sets-user-run-as-them):
+# two entries of `security.sudo.extraRules` on NixOS, where the setting
+# needs `security.sudo.enable`, and one line of
+# `security.sudo.extraConfig` on nix-darwin, which merges with a host's
+# own lines. The setting needs the set's user: on nix-darwin
+# `system.requiresPrimaryUser` names it, and on NixOS nixos.nix's
+# assertion of `services.boomdrive.user` does.
 { platform }:
 {
   config,
@@ -108,6 +119,39 @@ in
           message = "${agent.option} is ${agent.name}, the set's user, whom ${setsUserOption} names: give the agents' user a name of its own.";
         }) agents;
       }
+
+      # The set's user alone runs any program as either agent user, with no
+      # password, once the set's user is named.
+      (
+        if darwin then
+          {
+            system.requiresPrimaryUser = [ "services.boomdrive.agentUsers.enable" ];
+            security.sudo.extraConfig = lib.mkIf (setsUser != null) ''
+              ${setsUser} ALL=(${lib.concatMapStringsSep "," (agent: agent.name) agents}) NOPASSWD: ALL
+            '';
+          }
+        else
+          {
+            assertions = [
+              {
+                assertion = config.security.sudo.enable;
+                message = "services.boomdrive.agentUsers.enable gives the set's user a sudo rule to run a program as each agent user, and security.sudo.enable is off: turn security.sudo.enable on, or turn services.boomdrive.agentUsers.enable off.";
+              }
+            ];
+            security.sudo.extraRules = lib.mkIf (setsUser != null) (
+              map (agent: {
+                users = [ setsUser ];
+                runAs = agent.name;
+                commands = [
+                  {
+                    command = "ALL";
+                    options = [ "NOPASSWD" ];
+                  }
+                ];
+              }) agents
+            );
+          }
+      )
 
       (
         if darwin then

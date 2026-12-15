@@ -127,13 +127,14 @@ let
   claude = lib.escapeShellArgs ([ "claude" ] ++ sessions.argumentsOf { inherit config pkgs; });
   claudePath = lib.concatStringsSep ":" (path ++ [ "${home}/.local/bin" ]);
 
-  # The switches that run steps as the set's user, or make that user
-  # linger, which a failure names where no user is.
+  # The switches that run steps as the set's user, make that user linger
+  # or give that user a grant, which a failure names where no user is.
   needing =
     lib.optional cfg.enable "services.boomdrive.enable"
     ++ lib.optional millponding "services.boomdrive.millpond.enable"
     ++ lib.optional configuring "services.boomdrive.herdr.enable"
-    ++ lib.optional secretspecing "services.boomdrive.secretspec.provider";
+    ++ lib.optional secretspecing "services.boomdrive.secretspec.provider"
+    ++ lib.optional cfg.agentUsers.enable "services.boomdrive.agentUsers.enable";
 
   # The profiles: never a package's own folder, so the set's steps, what
   # Flume launches and a person's shell run one copy of each tool.
@@ -191,11 +192,12 @@ in
       };
     }
 
-    # The set's user, wherever a step runs as them or the set's switch makes
-    # them linger. Whether the user is named is read before users.users, so
-    # a host that names none is told which option to set; a user only the
-    # module names is neither kind.
-    (lib.mkIf (cfg.enable || steps != [ ]) {
+    # The set's user, wherever a step runs as them, the set's switch makes
+    # them linger or the agents' users' setting gives them a grant. Whether
+    # the user is named is read before users.users, so a host that names
+    # none is told which option to set; a user only the module names is
+    # neither kind.
+    (lib.mkIf (cfg.enable || steps != [ ] || cfg.agentUsers.enable) {
       assertions = [
         {
           assertion = named && (account.isNormalUser || account.isSystemUser);
@@ -203,7 +205,7 @@ in
             if named then
               "services.boomdrive.user is ${user}, whom users.users.${user} does not declare: declare the user the set is set up for."
             else
-              "services.boomdrive.user is not set, and ${lib.concatStringsSep " and " needing} run steps as the set's user: set services.boomdrive.user to the user the set is set up for.";
+              "services.boomdrive.user is not set, and the set's user is needed by ${lib.concatStringsSep " and " needing}: set services.boomdrive.user to the user the set is set up for.";
         }
       ];
     })

@@ -3,7 +3,8 @@
 # switch or without
 # (a-persons-own-mac-with-no-cloud-runs-agents-as-the-person), and with it
 # on the two system users, each in its own group alone with a home that
-# only it reads (agents-run-as-two-users-of-their-own;
+# only it reads, and the one sudo rule that lets the set's user alone run
+# a program as either (agents-run-as-two-users-of-their-own;
 # the-set-makes-the-agents-two-users-and-lets-only-the-sets-user-run-as-them).
 # Each case runs on nix-darwin and on NixOS, with the set's user alice,
 # unless it names a platform.
@@ -114,6 +115,24 @@ let
     in
     found;
 
+  # The system's sudo rules that name a user of `wanted`: on NixOS each
+  # entry of security.sudo.extraRules whose users or runAs names one, and on
+  # nix-darwin each line of security.sudo.extraConfig that names one.
+  sudoLinesOf =
+    evaluated:
+    let
+      given = evaluated.config.security.sudo.extraConfig or null;
+    in
+    if given == null then [ ] else lib.filter (line: line != "") (lib.splitString "\n" given);
+  rulesNaming =
+    platform: evaluated: wanted:
+    if platform == "NixOS" then
+      lib.filter (
+        rule: lib.any (name: builtins.elem name rule.users || lib.hasInfix name rule.runAs) wanted
+      ) evaluated.config.security.sudo.extraRules
+    else
+      lib.filter (line: lib.any (name: lib.hasInfix name line) wanted) (sudoLinesOf evaluated);
+
   offHeld =
     platform: what: evaluated:
     noFailure platform what evaluated
@@ -122,7 +141,12 @@ let
     ) "services.boomdrive.agentUsers.enable is on on a ${platform} system ${what}"
     ++ t.expect (
       declared evaluated names == [ ]
-    ) "a ${platform} system ${what} declares ${toString (declared evaluated names)}";
+    ) "a ${platform} system ${what} declares ${toString (declared evaluated names)}"
+    ++
+      t.expect (rulesNaming platform evaluated names == [ ])
+        "a ${platform} system ${what} gives the sudo rules ${
+          builtins.toJSON (rulesNaming platform evaluated names)
+        }";
 in
 onEach "Off with the set's switch" (
   platform:
@@ -230,6 +254,95 @@ onEach "Off with the set's switch" (
       }"
 )
 // {
+  "The rule on NixOS" =
+    let
+      evaluated = t.nixosSystem on;
+      rules = evaluated.config.security.sudo.extraRules;
+      held = lib.filter (
+        rule:
+        rule.users == [ "alice" ]
+        &&
+          rule.commands == [
+            {
+              command = "ALL";
+              options = [ "NOPASSWD" ];
+            }
+          ]
+      ) rules;
+      runAs = map (rule: rule.runAs) held;
+      agents = lib.filter (rule: lib.any (name: builtins.elem name rule.users) names) rules;
+    in
+    noFailure "NixOS" "with the setting on" evaluated
+    ++
+      t.expect (lib.sort lib.lessThan runAs == lib.sort lib.lessThan names)
+        "NixOS's sudo rules let alice run every program with no password as ${toString runAs}, not as boomdrive-operation and boomdrive-construction alone"
+    ++ t.expect (
+      agents == [ ]
+    ) "NixOS's sudo rules let an agent user run a program: ${builtins.toJSON agents}";
+
+  "The rule on nix-darwin" =
+    let
+      evaluated = t.darwinSystem on;
+      lines = sudoLinesOf evaluated;
+      line = "alice ALL=(boomdrive-operation,boomdrive-construction) NOPASSWD: ALL";
+      agents = lib.filter (given: lib.any (name: lib.hasPrefix name given) names) lines;
+    in
+    noFailure "nix-darwin" "with the setting on" evaluated
+    ++ t.expect (builtins.elem line lines) "nix-darwin's security.sudo.extraConfig is ${builtins.toJSON lines}, holding no ${line}"
+    ++
+      t.expect (agents == [ ])
+        "nix-darwin's security.sudo.extraConfig lets an agent user run a program: ${builtins.toJSON agents}";
+
+  "A host's own sudo lines kept" =
+    let
+      own = "Defaults timestamp_timeout=0";
+      evaluated = t.darwinSystem {
+        imports = [ on ];
+        security.sudo.extraConfig = own;
+      };
+      lines = sudoLinesOf evaluated;
+    in
+    noFailure "nix-darwin" "with sudo lines of its own" evaluated
+    ++
+      t.expect
+        (
+          builtins.elem own lines
+          && builtins.elem "alice ALL=(boomdrive-operation,boomdrive-construction) NOPASSWD: ALL" lines
+        )
+        "nix-darwin's security.sudo.extraConfig with a line of the host's own is ${builtins.toJSON lines}, not the host's line and the set's";
+
+  "No set's user on NixOS" =
+    failuresName "NixOS" "with the setting on and no set's user"
+      (t.nixosOf [
+        outputs.nixosModules.default
+        on
+      ])
+      [
+        "services.boomdrive.user"
+        "services.boomdrive.agentUsers.enable"
+      ];
+
+  "No set's user on nix-darwin" =
+    let
+      required =
+        (t.darwinOf [
+          outputs.darwinModules.default
+          on
+        ]).config.system.requiresPrimaryUser;
+    in
+    t.expect (builtins.elem "services.boomdrive.agentUsers.enable" required) "system.requiresPrimaryUser on a nix-darwin system with the setting on is ${toString required}, naming no services.boomdrive.agentUsers.enable";
+
+  "No sudo on NixOS" =
+    failuresName "NixOS" "with the setting on and sudo off"
+      (t.nixosSystem {
+        imports = [ on ];
+        security.sudo.enable = false;
+      })
+      [
+        "security.sudo.enable"
+        "services.boomdrive.agentUsers.enable"
+      ];
+
   "The homes on nix-darwin" =
     let
       evaluated = t.darwinSystem on;
