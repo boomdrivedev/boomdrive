@@ -79,7 +79,8 @@ which is the mark the decision keeps honest, so it is no way round.
 ## Flume
 
 - Every command but `flume host` needs a `flume host` answering on
-  `/private/tmp/flume-<uid>/host-<sha1 of the state folder>.sock`
+  `/private/tmp/flume-<uid>/host-<first 10 hex digits of the SHA-1 of the
+  canonical state folder>.sock`
   (`crates/flume/src/commands/mod.rs:710-727`; `served.rs:268-322`). A
   script starts its own, `flume host --every 2s`, against a throwaway
   `XDG_STATE_HOME`, and stops it with SIGTERM (`resident.rs:1442-1673`).
@@ -88,10 +89,16 @@ which is the mark the decision keeps honest, so it is no way round.
   No herdr is needed.
 - A command stage is a statechart state `machine = "command"` with
   `params = { command = [...] }`; it is delivered once it exits 0 with a
-  commit made (`kinds.mdx:679-735`; `command.rs:292`). Readiness,
-  `sluice equip`, runs under `$SHELL -l` with a scrubbed environment
-  (`git_worktree/mod.rs:125-178`), so the script points `SHELL` at a login
-  shell of its own.
+  commit made (`kinds.mdx:679-735`; `command.rs:292`). Its program is
+  relative to `.config/`, and it takes no brief: a launch's `--brief` is
+  accepted and unused. Readiness, `sluice equip <base> --at <revision>
+  --json`, runs as `bash -c` in the place with an environment cleared but
+  `HOME USER LOGNAME SHELL TMPDIR LANG`, its `PATH` from
+  `$SHELL -l -c 'printf %s "$PATH"'` (`git_worktree/mod.rs:125-178`,
+  `266-285`), and an agent starts with the environment `$SHELL -l` gives
+  (`host/mod.rs:81-89`, `174-214`). So the script points `SHELL` at a login
+  shell of its own, whose `PATH` puts first a `sluice` that reads the
+  run's environment, as walk.rs does (`walk.rs:883-933`).
 - The default branch comes from `refs/remotes/origin/HEAD` alone
   (`git.rs:522-539`); `[profiles] merge_queue = "sluice"` in
   `.config/flume.toml` lands a kind that `lands = true`.
@@ -99,8 +106,13 @@ which is the mark the decision keeps honest, so it is no way round.
   release (`crates/flume/Cargo.toml:116-127`; `nix/packages/flume.nix:36-41`);
   this tree builds it in `nix/boot-stand-in.nix`. Named `claude`, first on
   `PATH`, with `STAND_IN_SCRIPT` its acts.
-- `flume wait <place> --stage <name>` and `--submission` wait for delivered
-  and landed (`commands/mod.rs:303-344`). Under `printed`, a real `claude`
+- `flume wait <place> --stage <session>` and `--submission` wait for
+  delivered and landed (`commands/mod.rs:303-344`). The stage is the
+  session's name, `main.greet#1/1`, which `flume status <place> --json`
+  gives at `places[].agent.stage` once the start exists, and the wait is
+  refused before it (`wait.rs:681-718`). A plain terminal names a
+  recipient, `--recipient` or `$FLUME_RECIPIENT`, for the launch and each
+  wait (`commands/mod.rs:1238-1247`). Under `printed`, a real `claude`
   meets Claude Code's folder-trust question with no profile to answer it.
 - The caller's `FLUME_*`, `CLAUDE*`, `HERDR_*`, `REX_*`, `SLUICE_*` and
   `STAND_IN_*` must be stripped (`crates/flume/tests/profiles/tools/walk.rs:80-94`).
@@ -110,10 +122,21 @@ which is the mark the decision keeps honest, so it is no way round.
 - The least policy: `[tests] runner = "command"`, `command = "<one string>"`,
   `[branches.main] remote = "origin"` (`crates/sluice/src/profiles/checks.rs:742-747`,
   `907-913`, `2062-2110`). No moon, forge or token.
-- No daemon is needed: a write starts the host process
-  (`host_process/client.rs:503-584`); reads do not. State is
-  `$XDG_STATE_HOME/sluice`, the socket hashed from it
-  (`host_process/mod.rs:197-247`).
+- Flume starts no host process of sluice's: it asks one over its socket,
+  and a submit refused for want of one is the place's verdict
+  (`crates/flume/src/profiles/merge_queue/sluice/ask.rs:14-17`;
+  `flume-core/src/submit.rs:453-500`). A host process that is no daemon ends
+  100 ms after it is idle (`host_process/mod.rs:174`, `2247-2274`), so the
+  script runs `sluice daemon`, which ends at TERM (`lib.rs:788-799`). State
+  is `$XDG_STATE_HOME/sluice`, with `host/version` written at the start;
+  the socket is `/private/tmp/sluice-<uid>/host-<first 10 hex digits of the
+  SHA-1 of the state folder's real path>.sock` (`host_process/mod.rs:197-247`).
+- Each place's scratch is under the user's own `/tmp/sluice-<uid>`, in a
+  folder of the repository's, the first 10 hex digits of the SHA-1 of its
+  git folder's path, then 10 of the place's name (`profiles/places.rs:99-113`,
+  `352-394`). `SLUICE_USER_SCRATCH` moves it and the socket, but is the
+  tests' way, which a host sets none of (`places.rs:362-368`), and under
+  macOS's `TMPDIR` its socket's path passes the length a socket takes.
 - sluice fetches origin, runs the command, and pushes main with a lease
   (`profiles/pushed_refs/transport.rs:34-72`). Once Flume claims a place, a
   hand-run `sluice submit` is refused with exit 7 (`host_process/claims.rs:248-359`):
