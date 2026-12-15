@@ -128,9 +128,9 @@ A trap on `EXIT`, `INT` and `TERM` stops `flume host` and sluice's host process,
 
 | Task | Command | Tags |
 |---|---|---|
-| `format` | `shfmt -d -i 2` over the script and its test, as `treefmt.nix` lays them out | `check-fast`, `check-static` |
-| `lint` | `shellcheck --shell=sh` over both | `check-fast`, `check-static` |
-| `typecheck` | `"$BOOMDRIVE_MAC_SH" -n` over both, macOS's `/bin/sh` reading each (`the-gate-reads-each-mac-script-with-macos-bin-sh@e8994d669e83`) | `check-fast`, `check-static` |
+| `format` | `shfmt -d -i 2` over the script, its test and `mac-sh.sh`, as `treefmt.nix` lays them out | `check-fast`, `check-static` |
+| `lint` | `shellcheck --shell=sh` over the three | `check-fast`, `check-static` |
+| `typecheck` | `sh examples/mac-sh.sh`, which runs `"$BOOMDRIVE_MAC_SH" --posix -n` once over the script and once over its test, macOS's `/bin/sh` reading each (`the-gate-reads-each-mac-script-with-macos-bin-sh@e8994d669e83`), as `nix/mac-sh.sh` does for the flake's Mac scripts, since `sh -n` reads only its first file | `check-fast`, `check-static` |
 | `test` | `sh examples/check-claim-to-main.sh` | `check-fast` |
 
 `devenv.nix` puts shellcheck and shfmt on the shell's `PATH`, each version asserted, and `treefmt.nix` runs the same packages (`tools-at-their-pinned-versions@274efe1244ff`).

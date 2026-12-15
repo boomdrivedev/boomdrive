@@ -31,7 +31,7 @@ boomdrive's repository is the family's distribution (`boomdrive-is-the-familys-d
 
 ## Impact
 
-- New files: `examples/claim-to-main.sh`, `examples/README.md`, `examples/moon.yml`, the script's test `examples/check-claim-to-main.sh` and its cases under `examples/cases/usage/`, which `treefmt.nix` excludes by name since the test compares their bytes.
+- New files: `examples/claim-to-main.sh`, `examples/README.md`, `examples/moon.yml`, the script's test `examples/check-claim-to-main.sh`, `examples/mac-sh.sh`, which has macOS's `/bin/sh` read the script and its test, and the test's cases under `examples/cases/usage/`, which `treefmt.nix` excludes by name since the test compares their bytes.
 - `.moon/workspace.yml` lists the project `examples`. `.config/timber.toml` holds `examples/**` in the flake's paths, since the script runs the commands that the flake's set pins.
 - `devenv.nix` pins shellcheck and shfmt on the shell's `PATH`, the packages that `treefmt.nix` runs (`tools-at-their-pinned-versions`).
 - `crates/boomdrive/tests/rules.rs` holds the gate's static tasks and the project's tasks.
