@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 110,
+  "branch": "bolt/a-newcomer-runs-the-family-end-to-end",
+  "head": "2d52512e1a899e7591972f93bb3daa9b1b7c285e",
+  "from": {
+    "agent": "fix/a-newcomer-runs-the-family-end-to-end-2",
+    "worktree": "fix/a-newcomer-runs-the-family-end-to-end-2",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--a-newcomer-runs-the-family-end-to-end-2",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-15T16:56:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "e7db8da1ea9be9f18915c6d78334cfa74dbd0d94",
+    "on": "335f1b7f5897097a2712344fc104888e0e1129ee",
+    "submissions": [
+      110
+    ]
+  },
+  "result": "passed",
+  "landed_as": "be838a55b8878b6085b093e78e5b8001b47fe7b7",
+  "drive": "local",
+  "under_test_ms": 60000,
+  "span": "00-bca0de7d84dd405a70c8da0f4e11bb18-ceac4b02f3af397b-01"
+}

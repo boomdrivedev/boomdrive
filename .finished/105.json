@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 105,
+  "branch": "bolt/a-newcomer-runs-the-family-end-to-end",
+  "head": "d12c6fafbbb06d80c16d088b933b06a3651c6c12",
+  "from": {
+    "agent": "change/the-set-installs-rollway-on-every-host",
+    "worktree": "change/the-set-installs-rollway-on-every-host",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-set-installs-rollway-on-every-host",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-15T05:37:29Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "988538bd32073845e715db1b8f82956da425c07f",
+    "on": "ce05de33139bf4326b4093b9db4f35ee9b7561b9",
+    "submissions": [
+      105
+    ]
+  },
+  "result": "passed",
+  "landed_as": "4da935877b7f1a886cc507d6ad0545c5891844d3",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 37000,
+  "span": "00-adde98a924a1428c8ea975cf4221238b-bfea2e15a432354b-01"
+}

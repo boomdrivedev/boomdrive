@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/a-newcomer-runs-the-family-end-to-end",
+  "log": "sluice/log@1",
+  "base": "be838a55b8878b6085b093e78e5b8001b47fe7b7",
+  "verified": true,
+  "covered_by": {
+    "at": "be838a55b8878b6085b093e78e5b8001b47fe7b7",
+    "result": "passed",
+    "ran": 6,
+    "replayed": 28
+  },
+  "window": 2,
+  "next_place": 5,
+  "next_candidate": 5,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "be838a55b8878b6085b093e78e5b8001b47fe7b7",
+  "kept": "2026-12-15T16:58:06Z"
+}
