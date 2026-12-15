@@ -78,8 +78,26 @@ echo "$stub $*" >>"$STUB_LOG"
 {
   printf '%s' "$prologue"
   cat <<'EOF'
-case $1 in
---version) echo "boom 0.39.0" ;;
+# boom v0.39.0's answers: with --json, one line of JSON on standard
+# output and the words on standard error.
+case " $* " in
+" --version ") echo "boom 0.39.0" ;;
+*" init "*) echo "you is the first owner of the store $XDG_DATA_HOME/boom/stores/boom_local, registered by entry 1" ;;
+*" propose "*)
+  echo '{"format":"boom-propose/2","claim":"the-readme-greets-its-reader","kind":"invariant","version":"3f9a0c1b2d4e","base":null,"status":"proposed","entry":2,"repositories":[],"contexts":[],"paths":[],"source":[],"changes":[],"origin":[],"includes":[],"answers":[],"images":[],"view":null,"narratives":[],"cause":null,"accept":"boom accept the-readme-greets-its-reader@3f9a0c1b2d4e --key <key>","plan_words":[]}'
+  {
+    echo "invariant the-readme-greets-its-reader@3f9a0c1b2d4e is proposed, by entry 2"
+    echo "it binds the whole system"
+    echo "a person accepts it with: boom accept the-readme-greets-its-reader@3f9a0c1b2d4e --key <key>"
+  } >&2
+  ;;
+*" accept "*)
+  {
+    echo "This accept takes 1 version in one entry:"
+    echo "  invariant the-readme-greets-its-reader@3f9a0c1b2d4e"
+  } >&2
+  echo "the-readme-greets-its-reader@3f9a0c1b2d4e is accepted, accepted by you, by entry 3"
+  ;;
 esac
 EOF
 } >"$stubs/boom"
@@ -330,6 +348,34 @@ EOF
     fail "$shell: a home whose git signs each commit with a program that fails stops the run, exit $code: $said"
   fi
   [ -n "$folder" ] && rm -rf "$folder"
+  reap
+
+  # Scenario: The claim's commands.
+  run claim
+  signing=$home/.ssh/id_ed25519_sk
+  init=$(grep -nxF "boom --drive local init --person you --key $signing" "$log" | cut -d: -f1)
+  propose=$(grep -n '^boom .*propose invariant the-readme-greets-its-reader ' "$log" | grep -e '--provenance ' | grep -v -e '--key' | cut -d: -f1)
+  accept=$(grep -nxF "boom --drive local accept the-readme-greets-its-reader@3f9a0c1b2d4e --key $signing" "$log" | cut -d: -f1)
+  if [ "$code" -eq 0 ] && [ -n "$init" ] && [ -n "$propose" ] && [ -n "$accept" ] &&
+    [ "$init" -lt "$propose" ] && [ "$propose" -lt "$accept" ]; then
+    pass "$shell: the claim is boom init, then an agent's propose with its provenance and no key, then the accept of the version the propose gave"
+  else
+    fail "$shell: the claim's commands are not boom init, an agent's propose and the accept of its version, in order, exit $code:
+$(cat "$log")"
+  fi
+  reap
+
+  # Scenario: The drive of each command.
+  extra="BOOM_DRIVE=elsewhere ROLLWAY_DRIVE=elsewhere"
+  run drive
+  extra=''
+  elsewhere=$(grep -E '^(boom|rollway) ' "$log" | grep -vxE '(boom|rollway) --version' | grep -v -e '--drive local')
+  if [ "$code" -eq 0 ] && grep -q '^boom .*--drive local' "$log" && [ -z "$elsewhere" ]; then
+    pass "$shell: each boom and rollway command runs on the drive local, whatever drive the caller names"
+  else
+    fail "$shell: a boom or rollway command runs on a drive but local, exit $code:
+$elsewhere"
+  fi
   reap
 done
 

@@ -198,9 +198,9 @@ run() {
   [ "$code" -eq 0 ] || failed "$(words_of "$@") exited $code"
 }
 
-# Runs the command in $@, printing it first; its answer, in $out, is the
-# run's to read. A command that fails ends the run, naming it, its exit
-# and its words.
+# Runs the command in $@, printing it first and the words of its
+# standard error after; its answer, in $out, is the run's to read. A
+# command that fails ends the run, naming it, its exit and its words.
 ask() {
   echo "\$ $(words_of "$@")"
   run_quietly "$@"
@@ -208,6 +208,63 @@ ask() {
     failed "$(words_of "$@") exited $code, saying:
 $(cat "$out" "$err")"
   fi
+  cat "$err"
+}
+
+# Runs the command in $@, which the person's key signs, after saying
+# that the key waits for a touch and what the touch signs ($1).
+signed() {
+  echo "Your key waits for a touch, and its PIN where it asks one: the touch signs $1."
+  shift
+  run "$@"
+}
+
+# The first string of the key $1 in the JSON on standard input, after the
+# first key $2 where it is given, unescaped. The run reads its answers
+# with no program but the shell's own.
+json_string() {
+  tr -d '\n' | awk -v key="$1" -v after="${2:-}" '
+    function hex(digits, n, i) {
+      n = 0
+      for (i = 1; i <= length(digits); i++)
+        n = n * 16 + index("0123456789abcdef", tolower(substr(digits, i, 1))) - 1
+      return n
+    }
+    {
+      text = $0
+      if (after != "") {
+        i = index(text, "\"" after "\"")
+        if (i == 0) exit
+        text = substr(text, i + length(after) + 2)
+      }
+      if (!match(text, "\"" key "\"[ \t]*:[ \t]*\"")) exit
+      text = substr(text, RSTART + RLENGTH)
+      value = ""
+      while (text != "") {
+        c = substr(text, 1, 1)
+        if (c == "\"") break
+        if (c == "\\") {
+          c = substr(text, 2, 1)
+          if (c == "n") c = "\n"
+          else if (c == "t") c = "\t"
+          else if (c == "u") {
+            c = sprintf("%c", hex(substr(text, 3, 4)))
+            text = substr(text, 5)
+          }
+          text = substr(text, 3)
+        } else
+          text = substr(text, 2)
+        value = value c
+      }
+      printf "%s", value
+    }'
+}
+
+# The heading of a step of the run, and the step its failures name.
+heading() {
+  step="the step $1"
+  echo
+  echo "$1"
 }
 
 # Runs the command in $@ for the run's setup, printing nothing but a
@@ -411,3 +468,18 @@ quietly git -C "$shop" push -q origin main
 quietly git -C "$shop" remote set-head origin main
 quietly git -C "$shop" checkout -q --detach
 cd "$folder" || failed "the run cannot enter $folder"
+
+# Claim: boom proposes the claim as an agent's, with its provenance and
+# no key, and the person's key accepts the version that boom names. The
+# run's Boom store is on the drive local, which syncs nothing.
+heading Claim
+signed "the first entry of the run's Boom store, which registers your key as the person you" \
+  boom --drive local init --person you --key "$signing_key"
+ask boom --json --drive local propose invariant the-readme-greets-its-reader \
+  "The README greets its reader." \
+  --provenance "an agent of boomdrive's example, claim-to-main.sh, on a throwaway repository"
+version=$(json_string version <"$out")
+[ -n "$version" ] || failed "boom named no version of the claim: $(cat "$out")"
+claim=the-readme-greets-its-reader@$version
+signed "your accept of the claim $claim" \
+  boom --drive local accept "$claim" --key "$signing_key"
