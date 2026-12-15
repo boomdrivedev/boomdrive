@@ -2,7 +2,7 @@
 
 ## 1. The shell's tools
 
-- [ ] 1.1 Put shellcheck and shfmt on the devenv shell's `PATH` in `devenv.nix`, each from nixpkgs with its version asserted as `taplo`'s is, and have `treefmt.nix` run the same two packages (`programs.shellcheck.package`, `programs.shfmt.package`), with a comment naming `tools-at-their-pinned-versions`; done when `sluice exec main -- moon run root:format` passes.
+- [x] 1.1 Put shellcheck and shfmt on the devenv shell's `PATH` in `devenv.nix`, each from nixpkgs with its version asserted as `taplo`'s is, and have `treefmt.nix` run the same two packages (`programs.shellcheck.package`, `programs.shfmt.package`), with a comment naming `tools-at-their-pinned-versions`; done when `sluice exec main -- moon run root:format` passes.
 - [ ] 1.2 Have `check-toolchain.sh` check that the shell's shellcheck and shfmt are the versions `devenv.nix` asserts, failing with the name and both versions where one differs; done when `sluice exec main -- moon run root:toolchain` passes.
 
 ## 2. The project and the gate
