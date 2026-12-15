@@ -656,6 +656,10 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   profile was checked against: built from source on Linux, and on
   macOS, where nothing builds its app from source, Ghostty's own
   release as nixpkgs' `ghostty-bin` gives it;
+- SecretSpec, from the flake's nixpkgs, which reads each key a host
+  holds for a reader or an MCP server, by name, from where the host
+  names
+  (`secretspec-reads-each-key-a-host-holds-for-a-reader-or-an-mcp-server`);
 - the Boomdrive launcher, `boomdrive-launcher`, of this tree: a
   menu-bar app, `Boomdrive`, on macOS and a desktop entry on Linux,
   which runs `flume open` to show the host's agents;
@@ -693,8 +697,9 @@ same line may add `github:boomdrivedev/boomdrive#ghostty`,
 `github:boomdrivedev/boomdrive#worktrunk`,
 `github:boomdrivedev/boomdrive#timber`,
 `github:boomdrivedev/boomdrive#boom`,
-`github:boomdrivedev/boomdrive#millpond` and
-`github:boomdrivedev/boomdrive#headwater`.
+`github:boomdrivedev/boomdrive#millpond`,
+`github:boomdrivedev/boomdrive#headwater` and
+`github:boomdrivedev/boomdrive#secretspec`.
 
 An older nix spells it `nix profile install`. nix asks whether to
 accept the flake's `nixConfig`, which names the family's cache,
@@ -988,7 +993,8 @@ Each of the other tools of the set has a switch of its own, which the
 set's switch turns on: `services.boomdrive.herdr.enable`,
 `services.boomdrive.rex.enable`, `services.boomdrive.ghostty.enable`,
 `services.boomdrive.worktrunk.enable`, `services.boomdrive.millpond.enable`,
-`services.boomdrive.headwater.enable` and
+`services.boomdrive.headwater.enable`,
+`services.boomdrive.secretspec.enable` and
 `services.boomdrive.launcher.enable` are each on by default where
 `services.boomdrive.enable` is, and a host's own value wins, with the
 set's switch or without. Where a switch is on, its tool's `package` is
@@ -1079,12 +1085,16 @@ switch gets every one of them, and a way to see its agents:
   one chore, or a person records it in the host's lock with
   `flume kinds lock --host`, as the act of trust
   (`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`).
+- It installs SecretSpec, `services.boomdrive.secretspec.package`, and,
+  where the host names a provider, writes SecretSpec's user-global file,
+  as the agents' users below say.
 - It turns on timber's module, which installs timber,
   `services.timber.package`, and links timber's file, and timber's herdr
   plugin is linked with Flume's and sluice's.
 
 Each of the apps it installs by its own options, herdr, Rex, Ghostty,
-worktrunk, headwater and the launcher, is the set's by default, and each
+worktrunk, headwater, SecretSpec and the launcher, is the set's by
+default, and each
 may name the host's own package instead, or `null` for none, or turn its
 switch off, `services.boomdrive.ghostty.enable = false`, which also
 leaves Flume's `host.terminal_app` the host's:
@@ -1095,6 +1105,7 @@ services.boomdrive.rex.package = null;
 services.boomdrive.ghostty.package = null;
 services.boomdrive.worktrunk.package = null;
 services.boomdrive.headwater.package = null;
+services.boomdrive.secretspec.package = null;
 services.boomdrive.launcher.package = null;
 ```
 
@@ -1193,6 +1204,97 @@ herdr configuration where alice has none, links Flume's
 and sluice's herdr plugins into alice's herdr, and tells Flume herdr is
 its multiplexer. A host that imports the module and turns nothing on
 gets nothing of the set's.
+
+On a person's own computer with no Boomdrive Cloud, agents run as the
+person, as Claude Code does. On a host that the cloud serves, agents
+run as two system users of their own, one for the operation phase and
+one for the inception and construction phases, and neither holds the
+person's sign-ins (`agents-run-as-two-users-of-their-own`). The two
+users are a setting, `services.boomdrive.agentUsers.enable`, off by
+default with the set's switch or without, and the cloud's setup turns
+it on for a host that nobody sits at
+(`a-persons-own-mac-with-no-cloud-runs-agents-as-the-person`). Beside
+it, a host names where SecretSpec reads each key it holds for a reader
+or an MCP server
+(`secretspec-reads-each-key-a-host-holds-for-a-reader-or-an-mcp-server`):
+
+```nix
+{
+  services.boomdrive = {
+    agentUsers.enable = true;
+    secretspec.provider = "onepassword+token://drive-keys";
+  };
+}
+```
+
+With the setting on, the modules make the two users and the grant
+(`the-set-makes-the-agents-two-users-and-lets-only-the-sets-user-run-as-them`):
+
+- `services.boomdrive.agentUsers.operation.name`, `boomdrive-operation`
+  by default, is the operation phase's user, and
+  `services.boomdrive.agentUsers.construction.name`,
+  `boomdrive-construction` by default, the user of the inception and
+  construction phases. The two names differ from each other and from
+  the set's user's, and evaluation fails, naming the options, where two
+  are one.
+- Each is a system user in a group of its own by its name and no other
+  group, so neither is an administrator, and neither reads a file that
+  one of the set's user's groups reads. Each has a login shell, since
+  Flume runs an agent in its user's login environment, and a home that
+  only it reads, mode 0700: `/Users/<name>`, its shell `/bin/zsh`, on
+  nix-darwin, where each activation sets the home's mode as root before
+  any step of the set's, and `/var/lib/<name>`, its shell
+  `users.defaultUserShell`, on NixOS.
+- On nix-darwin, each user and its group take a fixed id,
+  `services.boomdrive.agentUsers.operation.uid`, 470, and
+  `services.boomdrive.agentUsers.construction.uid`, 471, by default:
+  under 500, so macOS keeps them off its login window, and above the ids
+  of macOS's own system users and of Nix's build users. Each user is
+  hidden, and nix-darwin makes it as a known user and group. A host
+  whose ids collide sets its own; nix-darwin refuses to make a user
+  whose id another user holds, and names it. On NixOS the system picks
+  the ids.
+- One sudo rule lets the set's user alone run any program as either
+  agent user, with no password: two entries of
+  `security.sudo.extraRules` on NixOS, which needs `security.sudo.enable`,
+  and on nix-darwin one line of `security.sudo.extraConfig`, beside a
+  host's own lines:
+
+      alice ALL=(boomdrive-operation,boomdrive-construction) NOPASSWD: ALL
+
+  No rule of the set's lets an agent user run a program as another
+  user. The setting needs the set's user, and fails evaluation without
+  one, naming what to set.
+
+The setting gives Flume, sluice and timber nothing: until Flume starts
+each agent as its phase's user, which Flume's own change does, agents
+still run as the set's user. A host that turns the setting off keeps
+the users an earlier activation made, since nix-darwin removes only a
+user it still knows and NixOS keeps a user it no longer declares: the
+host removes them and their groups with the system's own commands.
+
+SecretSpec has a switch of its own, `services.boomdrive.secretspec.enable`,
+on by default with the set's switch, and installs
+`services.boomdrive.secretspec.package`, the set's SecretSpec by
+default; a host's own replaces it, and `null` installs none.
+`services.boomdrive.secretspec.provider` is null by default, so no file
+is written. Where SecretSpec is on with a package and the host names a
+provider, each activation writes SecretSpec's user-global file,
+`~/.config/secretspec/config.toml`, under `XDG_CONFIG_HOME` where it is
+set, holding `[defaults]` with that provider alone: for the set's user,
+and with the setting on, for each agent user under its own home
+(`the-set-writes-secretspecs-provider-only-where-a-user-has-none`). It
+writes the file only where that user has none, there or at SecretSpec's
+earlier path on macOS, `~/Library/Application Support/secretspec/config.toml`,
+so a person's own providers and aliases stay as they are. A host that
+changes its provider removes the file, and the next activation writes
+it again. A provider holds no secret: an empty one, or one whose part
+before its `@` holds a `:`, as a password or a token does, fails
+evaluation, naming the option and never its value; an account, as
+`onepassword://work@drive-keys`, is taken. The service account's token
+is the host's, kept in each user's credential store, where SecretSpec's
+1Password provider reads it from `OP_SERVICE_ACCOUNT_TOKEN` or from what
+`secretspec config provider` keeps: the modules write no token.
 
 Every Claude Code session on the host exports Claude Code's own
 telemetry to the collector the host names, and nowhere else, whatever

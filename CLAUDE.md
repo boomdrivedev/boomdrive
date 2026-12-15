@@ -31,8 +31,8 @@ same way.
 The flake at the root, `flake.nix` and `flake.lock`, with everything
 else of it under `nix/`, gives Flume, sluice, timber and boom, with
 boom's Claude Code plugin, pinned together, with herdr, its plugins,
-Rex, Ghostty, worktrunk, millpond and headwater, with headwater's
-Boomdrive plugin, and the set's marketplace of every
+Rex, Ghostty, worktrunk, millpond, headwater, with headwater's
+Boomdrive plugin, and SecretSpec, and the set's marketplace of every
 Claude Code plugin its tools ship, each tool's own module re-exported
 beside the set's module, `services.boomdrive`, as nix-darwin and NixOS
 modules. The set runs no runner (`a-host-has-no-runner`) and holds
@@ -100,7 +100,14 @@ profile's programs first on its `PATH`
 `services.boomdrive.headwater.enable`, whose plugin's adapter they name
 in millpond's declarations and whose plugin's kinds they give Flume as
 the source `headwater`, locking no kind
-(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`), and
+(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`),
+SecretSpec, by `services.boomdrive.secretspec.enable`, whose user-global
+file, `~/.config/secretspec/config.toml` holding `[defaults]` with the
+provider `services.boomdrive.secretspec.provider` names alone, they
+write for the set's user and each agent user only where that user has
+none, a provider holding a secret failing evaluation
+(`secretspec-reads-each-key-a-host-holds-for-a-reader-or-an-mcp-server`;
+`the-set-writes-secretspecs-provider-only-where-a-user-has-none`), and
 the set's own Boomdrive launcher, a menu-bar app on macOS and a desktop
 entry on Linux, with the one entry `Default stream`, that runs
 `flume open`, a host making its own entries by the launcher's override,
@@ -131,6 +138,23 @@ into every Claude Code home of Flume's
 accounts and the default home, by Claude Code's own `claude plugin`
 commands alone, changing nothing else there
 (`the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands`).
+The agents' two users are a setting,
+`services.boomdrive.agentUsers.enable`, off by default with the set's
+switch or without, so a person's own computer with no cloud runs its
+agents as the person, which the cloud's setup turns on for a host that
+nobody sits at
+(`a-persons-own-mac-with-no-cloud-runs-agents-as-the-person`): with it
+on, the modules make two system users,
+`services.boomdrive.agentUsers.operation.name`, `boomdrive-operation`
+by default, the operation phase's, and
+`services.boomdrive.agentUsers.construction.name`,
+`boomdrive-construction` by default, the inception and construction
+phases' (`agents-run-as-two-users-of-their-own`), each in a group of its
+own alone with a login shell and a home that only it reads, on
+nix-darwin of the fixed ids 470 and 471 that a host may change, and one
+sudo rule lets the set's user alone run any program as either, with no
+password; they give Flume, sluice and timber nothing of the users
+(`the-set-makes-the-agents-two-users-and-lets-only-the-sets-user-run-as-them`).
 On macOS, wherever Flume's module declares its agent `flume-host`, the
 module runs `flume host` from a copy at
 `/Library/Application Support/Boomdrive/flume` that each activation

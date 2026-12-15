@@ -31,7 +31,7 @@ The workflow `cache` SHALL run when the workflow `publish` calls it with a relea
 #### Scenario: The runner is pushed with its tools
 
 - **WHEN** a commit lands on `main` and timber's publish names a release of it
-- **THEN** the workflow runs once, called with the release's tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `headwater`, `headwater-boomdrive-plugin`, `herdr-plugins` and the three herdr plugins of the tag, and pushes them to the cache
+- **THEN** the workflow runs once, called with the release's tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `headwater`, `headwater-boomdrive-plugin`, `secretspec`, `herdr-plugins` and the three herdr plugins of the tag, and pushes them to the cache
 
 #### Scenario: A package that does not build
 

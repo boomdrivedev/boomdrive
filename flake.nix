@@ -5,7 +5,7 @@
 # same tag (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the release
-# Flume's tree locks. The set's marketplace holds every Claude Code plugin
+# Flume's tree locks. Ghostty and SecretSpec are the flake's nixpkgs'. The set's marketplace holds every Claude Code plugin
 # its tools ship but boom's, which boom's own module loads, each from its
 # tool's pin (plugins-come-from-the-tools-flake). git is the host's own.
 # The set runs no runner (a-host-has-no-runner): its modules turn on Flume,
@@ -22,7 +22,7 @@
 # repository's own development shell is devenv's (devenv.nix). Everything
 # else of the flake's is under nix/, the moon project `nix`.
 {
-  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty, worktrunk, millpond and headwater";
+  description = "Boomdrive: Flume, sluice, timber and Boom, pinned together, with herdr, Rex, Ghostty, worktrunk, millpond, headwater and SecretSpec";
 
   # The family's cache, for a command run on this flake. A host's
   # configuration names the same two lines in its own nix settings, since
@@ -297,6 +297,14 @@
             # macOS, where nothing builds its app from source, Ghostty's own
             # release as `ghostty-bin` gives it.
             ghostty = if pkgs.stdenv.hostPlatform.isDarwin then pkgs.ghostty-bin else pkgs.ghostty;
+            # SecretSpec from the flake's nixpkgs, unchanged, as Ghostty is,
+            # so its path is the one the family's cache holds
+            # (the-set-reaches-a-host-from-the-familys-cache; design
+            # Decision 5 of the change
+            # a-host-the-cloud-serves-runs-agents-as-two-users). It reads
+            # each key a host holds for a reader or an MCP server
+            # (secretspec-reads-each-key-a-host-holds-for-a-reader-or-an-mcp-server).
+            inherit (pkgs) secretspec;
           };
           pluginOf = tool: pkgs.callPackage ./nix/packages/herdr-plugin.nix { inherit tool; };
           plugins = {

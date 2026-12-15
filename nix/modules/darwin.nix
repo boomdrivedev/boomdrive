@@ -26,7 +26,11 @@
 # where herdr is turned on and their home has none
 # (the-set-starts-herdrs-pane-shells-in-login-mode), and links the herdr
 # plugins apps.nix lists with herdr's own command where herdr is turned
-# on; without the set's switch no other step runs as them. Where
+# on, and writes SecretSpec's user-global file from the provider the host
+# names where SecretSpec is turned on and their home has none
+# (the-set-writes-secretspecs-provider-only-where-a-user-has-none;
+# secretspec.nix); without the set's switch no other step runs as them.
+# Where
 # the set's switch and Flume, with a package, are on, the activation then
 # runs, as the primary user, after Flume's own step and herdr's links,
 # activate.sh's `claude` with what sessions.nix gives it, which installs
@@ -62,6 +66,10 @@
 # caches under the primary user's home, and the module declares their two
 # compiler cache servers as user agents of that login
 # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
+# agent-users.nix makes the agents' two users where the host turns on
+# `services.boomdrive.agentUsers.enable`, off by default
+# (a-persons-own-mac-with-no-cloud-runs-agents-as-the-person;
+# agents-run-as-two-users-of-their-own).
 { packages }:
 {
   config,
@@ -148,6 +156,10 @@ let
   # with a package and a drive named (millpond.nix).
   millponding = cfg.millpond.file != null;
 
+  # Whether SecretSpec's file is written: where its switch is on with a
+  # package and a provider named (secretspec.nix).
+  secretspecing = cfg.secretspec.file != null;
+
   # The profiles, then the operating system's folders: never a package's
   # own folder, so the set's steps, what Flume launches and a person's
   # shell run one copy of each tool.
@@ -179,6 +191,8 @@ in
       platform = "darwin";
     })
     (import ./headwater.nix { inherit packages; })
+    (import ./secretspec.nix { inherit packages; })
+    (import ./agent-users.nix { platform = "darwin"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
@@ -201,7 +215,7 @@ in
 
     # The primary user's home, wherever a step of the set's runs as them,
     # with the set's switch or without.
-    (lib.mkIf (cfg.enable || millponding || configuring) {
+    (lib.mkIf (cfg.enable || millponding || configuring || secretspecing) {
       assertions = [
         {
           assertion = user == null || home != null;
@@ -234,13 +248,15 @@ in
     # switch or without. Each runs as the primary user under their own
     # home, since activation runs as root, with root's HOME. millpond's host
     # configuration is linked first, then herdr's configuration is written
-    # where the home has none, then the plugins are linked, each refusal
+    # where the home has none, then the plugins are linked, then
+    # SecretSpec's file is written where the home has none, each refusal
     # said and stopping none.
-    (lib.mkIf (millponding || configuring) {
+    (lib.mkIf (millponding || configuring || secretspecing) {
       system = {
         requiresPrimaryUser =
           lib.optional millponding "services.boomdrive.millpond.enable"
-          ++ lib.optional configuring "services.boomdrive.herdr.enable";
+          ++ lib.optional configuring "services.boomdrive.herdr.enable"
+          ++ lib.optional secretspecing "services.boomdrive.secretspec.provider";
 
         activationScripts.postActivation.text =
           lib.optionalString millponding ''
@@ -252,6 +268,9 @@ in
           ''
           + lib.optionalString linking ''
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} ${plugins} || true
+          ''
+          + lib.optionalString secretspecing ''
+            sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} secretspec ${cfg.secretspec.file} || true
           '';
       };
     })

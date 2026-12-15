@@ -383,6 +383,7 @@ let
     "worktrunk"
     "boom"
     "headwater"
+    "secretspec"
   ];
   # The set's packages of `everyTool` and the runner's.
   setsPackages = everyTool ++ [ "boomdrive" ];
@@ -464,6 +465,7 @@ let
                 "launcher"
                 "worktrunk"
                 "headwater"
+                "secretspec"
               ]
               (_: {
                 enable = true;
