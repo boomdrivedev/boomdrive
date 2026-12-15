@@ -1,0 +1,40 @@
+--help
+exit 0
+usage: claim-to-main.sh [--key <path>] [--agent] [--keep]
+
+Shows boom, Rollway, Flume and sluice take one claim to main, on a
+throwaway repository, with the commands of boomdrive's set on your PATH:
+
+  Claim   boom proposes the claim the-readme-greets-its-reader as an
+          agent, and you accept it.
+  Plan    Rollway plans one unit that names the claim, and you approve
+          the plan.
+  Launch  Flume launches the unit and runs its stage. Rollway takes this
+          step itself once it asks Flume to run each unit.
+  Merge   sluice lands the unit's commit on main through the gate's one
+          check.
+
+It needs git, boom, rollway, flume and sluice on your PATH, OpenSSH's
+ssh-keygen with security-key support, and a security key with an sk- key
+on it. With --agent, it needs Claude Code, claude, signed in.
+
+Your key signs three acts. Each asks for one touch, and for the key's PIN
+where the key asks for one:
+
+  1. boom init         registers your key in the run's own Boom store
+  2. boom accept       accepts the claim
+  3. rollway approve   approves the plan
+
+Flags:
+  --key <path>  the public key of your security key, of the type
+                sk-ssh-ed25519@openssh.com or
+                sk-ecdsa-sha2-nistp256@openssh.com
+                (by default ~/.ssh/id_ed25519_sk.pub)
+  --agent       Claude Code makes the change in the unit's stage, and
+                spends tokens; by default a command makes it
+  --keep        keeps the run's folder and prints its path
+  --help        prints this help
+
+The run reads nothing of yours but the key, and with --agent your Claude
+Code home. It keeps all it makes in one folder, which it removes at its
+end.

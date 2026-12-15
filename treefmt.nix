@@ -41,6 +41,10 @@ in
     # root:install compares each answer with its case's bytes, so no
     # formatter may change one.
     "install-cases/usage/**"
+    # The family's example's answers to its command line, as it gives
+    # them: examples:test compares each answer with its case's bytes, so
+    # no formatter may change one.
+    "examples/cases/**"
     # What boomdrive status answers from each status it reads, as it
     # gives it: status_cases compares each answer with its case's bytes,
     # so no formatter may change one.

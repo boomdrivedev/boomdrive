@@ -1,0 +1,4 @@
+--key missing.pub
+exit 2
+claim-to-main: the key missing.pub does not read
+claim-to-main: the run signs only with a security key, of the type sk-ssh-ed25519@openssh.com or sk-ecdsa-sha2-nistp256@openssh.com

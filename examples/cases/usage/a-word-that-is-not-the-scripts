@@ -1,0 +1,5 @@
+--yes
+exit 2
+claim-to-main: --yes is no flag of the script
+usage: claim-to-main.sh [--key <path>] [--agent] [--keep]
+       claim-to-main.sh --help

@@ -1,0 +1,5 @@
+--agent --key
+exit 2
+claim-to-main: --key takes a value
+usage: claim-to-main.sh [--key <path>] [--agent] [--keep]
+       claim-to-main.sh --help
