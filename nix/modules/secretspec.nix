@@ -40,6 +40,16 @@ let
     inherit (pkgs.stdenv.hostPlatform) system;
   };
 
+  render = import ./toml.nix {
+    inherit lib;
+    root = "services.boomdrive.secretspec";
+    header = "# Written by the boomdrive flake's module from services.boomdrive.secretspec.provider, where no file was here; a change goes there, and is written here once this file is removed.";
+  };
+
+  # Whether SecretSpec's file is written: SecretSpec on with a package and
+  # a provider named.
+  writing = cfg.enable && cfg.package != null && cfg.provider != null;
+
   # The part of a provider's address before its last `@`, past its scheme,
   # or null where it has no `@`: the account, which holds a secret where it
   # holds a `:`.
@@ -79,6 +89,22 @@ in
       default = null;
       example = "onepassword+token://drive-keys";
       description = "Where SecretSpec reads each key, its provider's address, as SecretSpec names it: written to SecretSpec's user-global file, `~/.config/secretspec/config.toml`, under `[defaults]` alone, for the set's user and, with `services.boomdrive.agentUsers.enable`, for each agent user, only where that user has no file there or at SecretSpec's earlier path on macOS. A changed provider is written once the file is removed. None by default, so no file is written. It holds no secret: an empty one, or one whose part before its `@` holds a `:`, fails evaluation, and the service account's token is the host's, kept in each user's credential store.";
+    };
+
+    text = mkOption {
+      type = types.nullOr types.str;
+      readOnly = true;
+      internal = true;
+      default = if writing then render { defaults.provider = cfg.provider; } else null;
+      description = "SecretSpec's user-global file's text as the module renders it at evaluation; none where SecretSpec is not installed or no provider is named.";
+    };
+
+    file = mkOption {
+      type = types.nullOr types.path;
+      readOnly = true;
+      internal = true;
+      default = if cfg.text == null then null else pkgs.writeText "secretspec-config.toml" cfg.text;
+      description = "SecretSpec's user-global file as the module renders it, which each activation writes for each user that has none; none where SecretSpec is not installed or no provider is named.";
     };
   };
 
