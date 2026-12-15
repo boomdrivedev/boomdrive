@@ -269,6 +269,14 @@
             # boom's version (the-flakes-set-is-each-tool-at-a-release-tag;
             # plugins-come-from-the-tools-flake).
             inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
+            # Rollway's own flake's package, unchanged, as boom's is: its
+            # flake fetches each git crate by the hash Rollway's own tree
+            # holds, and nothing while Nix evaluates, so the set holds no
+            # hashes of Rollway's of its own
+            # (a-tools-flake-takes-each-git-dependency-from-its-lock). The
+            # set takes Rollway's version from the tag its pin names, never
+            # from the package (the-set-gives-flume-its-versions-in-host-set).
+            inherit (inputs.rollway.packages.${system}) rollway;
             # millpond's own flake's package, its tagged tree carrying its
             # version, its git crates fetched by their hashes
             # (nix/packages/with-git-crates.nix).

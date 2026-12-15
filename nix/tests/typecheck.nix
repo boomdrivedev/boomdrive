@@ -23,6 +23,7 @@ let
     "herdr-plugins"
     "millpond"
     "rex"
+    "rollway"
     "sluice"
     "sluice-herdr-plugin"
     "timber"
