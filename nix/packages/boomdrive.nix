@@ -47,6 +47,15 @@ rustPlatform.buildRustPackage {
     lockFile = ../../Cargo.lock;
     outputHashes = lib.mapAttrs (_: crate: crate.hash) (import ./git-crates.nix);
   };
+  # bindgen's hook gives the build script of libsqlite3-sys nixpkgs'
+  # libclang and its C headers (LIBCLANG_PATH, BINDGEN_EXTRA_CLANG_ARGS),
+  # on every system, as flume's package takes it. LiveStore's crates, which
+  # weir-resident brings in, turn on rusqlite's `session` feature, which
+  # turns on libsqlite3-sys's `buildtime_bindgen`, so bindgen runs at each
+  # build. In the sandbox on Linux it finds no libclang without the hook;
+  # on macOS it would take the host's own, from the Command Line Tools,
+  # which a Mac without them does not have.
+  nativeBuildInputs = [ rustPlatform.bindgenHook ];
   cargoBuildFlags = [
     "-p"
     "boomdrive"
