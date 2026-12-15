@@ -8,7 +8,7 @@
 # and reads it with the shell's own nix, which fetches nothing:
 # install-cases/profiles/set.json is an earlier release's set beside the
 # person's own ripgrep, none.json the person's ripgrep alone, and
-# release.json the four elements this release's install adds and its
+# release.json the five elements this release's install adds and its
 # git, whose flake the cases move to the tag the install adds. The curl
 # stub answers the install's ask for the latest release with GitHub's
 # redirect to the tag v0.56.0, or fails it where a case says so. Each
@@ -221,7 +221,7 @@ one_time=a-one-time-code
 attach="--cloud $cloud --code $one_time"
 cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
-add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
+add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins $flake#rollway nixpkgs#git"
 
 # The profiles the nix stub gives: install-cases/profiles/'s, and
 # release.json's set moved to the tag the install adds.
@@ -451,7 +451,7 @@ $(cat "$log")"
   given=github:boomdrivedev/boomdrive/v0.55.12
   run version-given --yes --version v0.55.12
   if [ "$code" -eq 0 ] && ! grep -q '^curl ' "$log" &&
-    logged "nix --extra-experimental-features nix-command flakes profile add --inputs-from $given $given#flume $given#sluice $given#herdr $given#herdr-plugins nixpkgs#git"; then
+    logged "nix --extra-experimental-features nix-command flakes profile add --inputs-from $given $given#flume $given#sluice $given#herdr $given#herdr-plugins $given#rollway nixpkgs#git"; then
     pass "$shell: --version v0.55.12 asks GitHub nothing and adds the set at v0.55.12"
   else
     fail "$shell: --version v0.55.12 exits $code, asks GitHub, or does not add the set at v0.55.12: $said
@@ -503,7 +503,7 @@ $(cat "$log")"
   run set-added --yes $attach
   if [ "$code" -eq 0 ] && logged "$add" && [ "$(grep -c 'profile add' "$log")" -eq 1 ]; then
     case $said in
-    *"flume, sluice, herdr with its plugins, and git"*) pass "$shell: the set added is one nix profile add of flume, sluice, herdr, its plugins and git" ;;
+    *"flume, sluice, herdr with its plugins, Rollway, and git"*) pass "$shell: the set added is one nix profile add of flume, sluice, herdr, its plugins, Rollway and git" ;;
     *) fail "$shell: the set added is not named before the install asks: $said" ;;
     esac
   else
@@ -673,11 +673,11 @@ $(cat "$log")"
   profile=release
   run this-release-uninstall --uninstall --yes
   if [ "$code" -eq 0 ] &&
-    logged "nix --extra-experimental-features nix-command flakes profile remove flume herdr herdr-plugins sluice git" &&
+    logged "nix --extra-experimental-features nix-command flakes profile remove flume herdr herdr-plugins rollway sluice git" &&
     [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
-    pass "$shell: the uninstall takes out this release's four elements and git with one nix profile remove"
+    pass "$shell: the uninstall takes out this release's five elements and git with one nix profile remove"
   else
-    fail "$shell: the uninstall of this release's set exits $code, or does not remove the five elements alone: $said
+    fail "$shell: the uninstall of this release's set exits $code, or does not remove the six elements alone: $said
 $(cat "$log")"
   fi
   profile=''
