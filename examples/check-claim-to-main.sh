@@ -77,7 +77,7 @@ echo "$stub $*" >>"$STUB_LOG"
 '
 {
   printf '%s' "$prologue"
-  cat <<'EOF'
+  cat <<'STUB'
 # boom v0.39.0's answers: with --json, one line of JSON on standard
 # output and the words on standard error.
 case " $* " in
@@ -99,39 +99,106 @@ case " $* " in
   echo "the-readme-greets-its-reader@3f9a0c1b2d4e is accepted, accepted by you, by entry 3"
   ;;
 esac
-EOF
+STUB
 } >"$stubs/boom"
 {
   printf '%s' "$prologue"
-  cat <<'EOF'
-case $1 in
---version) echo "rollway revision 0000000, built by rustc 1.99.1 for aarch64-apple-darwin" ;;
-esac
+  cat <<'STUB'
+# Rollway v0.2.2's answers: with --json, pretty JSON on standard output.
+# Its propose keeps the draft in the stub's scratch, for the test to read,
+# and its plan's words hold a quote, which JSON escapes.
+proposal=5d0c9a7e3b1f4a2c8e6d0b9a7c5e3f1a
+case " $* " in
+" --version ") echo "rollway revision 0000000, built by rustc 1.99.1 for aarch64-apple-darwin" ;;
+*" propose "*)
+  for word; do
+    case $word in
+    *.json) cp "$word" "$STUB_SCRATCH/draft.json" ;;
+    esac
+  done
+  cat <<EOF
+{
+  "proposal": "$proposal",
+  "sheet": {
+    "proposal": "$proposal",
+    "state": "waiting",
+    "repositories": [
+      "example/shop"
+    ],
+    "place": null,
+    "point": 0,
+    "reasons": [],
+    "sections": [],
+    "changes": [],
+    "answer": null
+  }
+}
 EOF
+  ;;
+*" approve "*)
+  echo "This approves proposal $proposal, reading its changes up to 0, and makes or changes 1 units. The key SHA256:no-key-of-anyones signs it now." >&2
+  echo "proposal $proposal is approved, reading its changes up to 0, signed by SHA256:no-key-of-anyones"
+  ;;
+*" plan "*)
+  cat <<'EOF'
+{
+  "repositories": [
+    {
+      "repository": "example/shop",
+      "bolts": [
+        {
+          "bolt": "7b1e3d5f9a0c2e4a6c8e0a2c4e6a8c0e",
+          "name": "greet-the-reader",
+          "goal": "The README greets its reader.",
+          "held": false,
+          "units": [
+            {
+              "id": "9c1a3e5b7d0f2a4c6e8a0c2e4a6c8e0a",
+              "name": "greet",
+              "kind": "greet",
+              "words": "Greet the reader, as the claim says: \"The README greets its reader.\"",
+              "points": 1,
+              "state": "queued",
+              "claims": [
+                "the-readme-greets-its-reader@3f9a0c1b2d4e"
+              ],
+              "waits": []
+            }
+          ]
+        }
+      ],
+      "chores": []
+    }
+  ]
+}
+EOF
+  ;;
+esac
+STUB
 } >"$stubs/rollway"
 {
   printf '%s' "$prologue"
-  cat <<'EOF'
+  cat <<'STUB'
 case $1 in
 --version) printf 'flume 0.55.0\n\n' ;;
 esac
-EOF
+STUB
 } >"$stubs/flume"
 {
   printf '%s' "$prologue"
-  cat <<'EOF'
+  cat <<'STUB'
 case $1 in
 --version) echo "sluice 0.133.0" ;;
 esac
-EOF
+STUB
 } >"$stubs/sluice"
 {
   printf '%s' "$prologue"
-  cat <<'EOF'
+  cat <<'STUB'
 case $1 in
 --version) echo "2.1.0 (Claude Code)" ;;
 esac
-EOF
+STUB
 } >"$stubs/claude"
 chmod +x "$stubs"/*
 
@@ -365,12 +432,65 @@ $(cat "$log")"
   fi
   reap
 
+  # Scenario: The plan's commands.
+  run plan
+  draft=$case_dir/stub/draft.json
+  propose=$(grep -nx 'rollway --json --drive local propose .*draft\.json' "$log" | cut -d: -f1)
+  approve=$(grep -nxF "rollway --drive local approve 5d0c9a7e3b1f4a2c8e6d0b9a7c5e3f1a --key $home/.ssh/id_ed25519_sk" "$log" | cut -d: -f1)
+  plan=$(grep -nxF "rollway --json --drive local plan" "$log" | cut -d: -f1)
+  if [ "$code" -eq 0 ] && [ -n "$propose" ] && [ -n "$approve" ] && [ -n "$plan" ] &&
+    [ "$propose" -lt "$approve" ] && [ "$approve" -lt "$plan" ] &&
+    [ "$(grep -c '"goal"' "$draft")" -eq 1 ] && [ "$(grep -c '"points"' "$draft")" -eq 1 ] &&
+    grep -qF '"name": "greet-the-reader"' "$draft" && grep -qF '"kind": "greet"' "$draft" &&
+    grep -qF '"claims": ["the-readme-greets-its-reader@3f9a0c1b2d4e"]' "$draft"; then
+    pass "$shell: the plan is Rollway's propose of one bolt with one unit that names the claim, then the approve of the proposal it gave, then the plan"
+  else
+    fail "$shell: the plan's commands are not Rollway's propose of one unit on the claim, its approve and the plan, in order, exit $code:
+$(cat "$log")
+$(cat "$draft" 2>/dev/null)"
+  fi
+  reap
+
+  # Scenario: The run's signed acts.
+  run signed
+  signing=$home/.ssh/id_ed25519_sk
+  keyed=$(grep -e "--key" "$log")
+  touched=$(printf '%s\n' "$said" | awk '/waits for a touch/ { if ((getline line) > 0) print line }' | cut -d' ' -f1-5)
+  if [ "$code" -eq 0 ] && [ "$keyed" = "boom --drive local init --person you --key $signing
+boom --drive local accept the-readme-greets-its-reader@3f9a0c1b2d4e --key $signing
+rollway --drive local approve 5d0c9a7e3b1f4a2c8e6d0b9a7c5e3f1a --key $signing" ] &&
+    [ "$touched" = "\$ boom --drive local init
+\$ boom --drive local accept
+\$ rollway --drive local approve" ]; then
+    pass "$shell: boom init, boom accept and rollway approve alone take the key, without .pub, and the run names a touch before each"
+  else
+    fail "$shell: the key goes to another command, or a signed act has no touch before it, exit $code:
+$keyed
+$touched"
+  fi
+  reap
+
+  # Scenario: The key's files after a run.
+  ready key-files
+  before=$(cd "$home/.ssh" && ls -A && cksum ./*)
+  run key-files
+  after=$(cd "$home/.ssh" && ls -A && cksum ./*)
+  if [ "$code" -eq 0 ] && [ "$before" = "$after" ]; then
+    pass "$shell: the key's folder holds the same files, byte for byte, after a run"
+  else
+    fail "$shell: a run changes the key's folder, exit $code:
+$before
+$after"
+  fi
+  reap
+
   # Scenario: The drive of each command.
   extra="BOOM_DRIVE=elsewhere ROLLWAY_DRIVE=elsewhere"
   run drive
   extra=''
   elsewhere=$(grep -E '^(boom|rollway) ' "$log" | grep -vxE '(boom|rollway) --version' | grep -v -e '--drive local')
-  if [ "$code" -eq 0 ] && grep -q '^boom .*--drive local' "$log" && [ -z "$elsewhere" ]; then
+  if [ "$code" -eq 0 ] && grep -q '^boom .*--drive local' "$log" &&
+    grep -q '^rollway .*--drive local' "$log" && [ -z "$elsewhere" ]; then
     pass "$shell: each boom and rollway command runs on the drive local, whatever drive the caller names"
   else
     fail "$shell: a boom or rollway command runs on a drive but local, exit $code:

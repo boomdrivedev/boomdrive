@@ -155,11 +155,12 @@ for name in $(env | awk -F= '/^(FLUME|SLUICE|BOOM|ROLLWAY|HERDR|REX|CLAUDE_CODE)
 done
 
 # The words of a command as a person would type them, each word with a
-# space or a quote in it quoted.
+# space or a quote in it quoted. The run's words hold no double quote.
 words_of() {
   line=''
   for word in "$@"; do
     case $word in
+    *\'*) word="\"$word\"" ;;
     '' | *[!A-Za-z0-9_./:=@%+,~-]*) word="'$word'" ;;
     esac
     line="$line${line:+ }$word"
@@ -194,7 +195,7 @@ run_quietly() {
 run() {
   echo "\$ $(words_of "$@")"
   run_quietly "$@"
-  cat "$out" "$err"
+  cat "$err" "$out"
   [ "$code" -eq 0 ] || failed "$(words_of "$@") exited $code"
 }
 
@@ -483,3 +484,48 @@ version=$(json_string version <"$out")
 claim=the-readme-greets-its-reader@$version
 signed "your accept of the claim $claim" \
   boom --drive local accept "$claim" --key "$signing_key"
+
+# Plan: Rollway takes a draft of one bolt with one unit that names the
+# claim, the person's key approves the proposal that Rollway names, and
+# Rollway's plan gives the unit queued, with the name, kind and words that
+# Flume's launch takes. Rollway's store is on the drive local too.
+heading Plan
+draft=$folder/draft.json
+cat >"$draft" <<EOF
+{
+  "bolts": [
+    {
+      "repository": "example/shop",
+      "name": "greet-the-reader",
+      "goal": "The README greets its reader."
+    }
+  ],
+  "units": [
+    {
+      "repository": "example/shop",
+      "bolt": "greet-the-reader",
+      "name": "greet",
+      "kind": "greet",
+      "words": "Greet the reader at the top of the README, as the claim $claim says.",
+      "points": 1,
+      "claims": ["$claim"]
+    }
+  ]
+}
+EOF
+echo "The draft of the plan, one bolt with one unit that names the claim:"
+cat "$draft"
+ask rollway --json --drive local propose "$draft"
+proposal=$(json_string proposal <"$out")
+[ -n "$proposal" ] || failed "Rollway named no proposal: $(cat "$out")"
+echo "Rollway names the proposal $proposal."
+signed "your yes on the proposal $proposal" \
+  rollway --drive local approve "$proposal" --key "$signing_key"
+ask rollway --json --drive local plan
+unit=$(json_string name units <"$out")
+kind=$(json_string kind units <"$out")
+words=$(json_string words units <"$out")
+if [ -z "$unit" ] || [ -z "$kind" ] || [ -z "$words" ]; then
+  failed "Rollway's plan names no unit: $(cat "$out")"
+fi
+echo "Rollway's plan queues the unit $unit, of the kind $kind: $words"
