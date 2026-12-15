@@ -136,6 +136,7 @@ let
     "timber"
     "millpond"
     "headwater"
+    "rollway"
     "herdr"
     "rex"
     "worktrunk"
@@ -146,13 +147,15 @@ let
     command = if name == "rex" then "rex version" else "${programOf name} --version";
     version = heldOf name;
   }) tools;
-  # The version a tool's answer holds: its package's, but millpond's and
-  # timber's, whose `--version` names the revision each was built from.
+  # The version a tool's answer holds: its package's, but millpond's,
+  # Rollway's and timber's, whose `--version` names the revision each was
+  # built from.
   heldOf =
     name:
     if
       lib.elem name [
         "millpond"
+        "rollway"
         "timber"
       ]
     then

@@ -23,8 +23,8 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. The cache and the boot
 
-- [ ] 4.1 `nix/tests/workflow.nix`'s `pushed` gains `rollway` after `headwater-boomdrive-plugin` (design Decision 5). True when `sluice exec main -- moon run nix:test` passes, proving "The runner is pushed with its tools".
-- [ ] 4.2 `nix/boot.nix`'s `tools` gains `rollway` after `headwater`, and its answer's version is `package.src.rev` for Rollway, as for millpond and timber, its comment saying that Rollway's `--version` names the revision it was built from and its build, and no release (design Decision 5). `nix/tests/boot.nix`'s answers gain `rollway` after `headwater`. True when `sluice exec main -- moon run nix:test` passes, proving "Each tool's answer" and "Every tool installed answers".
+- [x] 4.1 `nix/tests/workflow.nix`'s `pushed` gains `rollway` after `headwater-boomdrive-plugin` (design Decision 5). True when `sluice exec main -- moon run nix:test` passes, proving "The runner is pushed with its tools".
+- [x] 4.2 `nix/boot.nix`'s `tools` gains `rollway` after `headwater`, and its answer's version is `package.src.rev` for Rollway, as for millpond and timber, its comment saying that Rollway's `--version` names the revision it was built from and its build, and no release (design Decision 5). `nix/tests/boot.nix`'s answers gain `rollway` after `headwater`. True when `sluice exec main -- moon run nix:test` passes, proving "Each tool's answer" and "Every tool installed answers".
 
 ## 5. The one install
 

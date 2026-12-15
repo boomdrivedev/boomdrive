@@ -130,6 +130,7 @@ let
     "boom-claude-plugin"
     "headwater"
     "headwater-boomdrive-plugin"
+    "rollway"
     "herdr-plugins"
     "flume-herdr-plugin"
     "sluice-herdr-plugin"
