@@ -17,9 +17,11 @@
 # worktree's file itself. Then the workflow `publish`,
 # .github/workflows/publish.yml, read line by line as yamlfmt lays it out,
 # as workflow.nix reads cache.yml: its job `publish` logs in to GitHub's
-# registry with its own token, then publishes each landing that sluice
-# made and follows each version it named, of the flake and of the
-# library, each by its component's name
+# registry with its own token, then publishes the head of each push, which
+# timber refuses where sluice did not land it, reading no trailer of the
+# head (`publish-refuses-a-revision-that-has-not-landed`), and follows
+# each version it named, of the flake and of the library, each by its
+# component's name
 # (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
 # `cache` calls the workflow `cache` with each release's tag of the flake
 # (`the-set-reaches-a-host-from-the-familys-cache`), passing it the
@@ -309,7 +311,6 @@ let
       found = builtins.filter (has " *(- )?id: ${id}") steps;
     in
     if found == [ ] then [ ] else builtins.head found;
-  landed = stepOf "landed";
   login = stepOf "login";
   publish = stepOf "publish";
 
@@ -368,6 +369,37 @@ let
       l
   ) publish;
 
+  # A line for each break of the releases requirement `timber judges
+  # whether sluice landed the head` in the job `job`
+  # (`publish-refuses-a-revision-that-has-not-landed`): a line, not a
+  # comment's, that reads a trailer of the head, Sluice-Tested among them,
+  # and a step, or the job itself, run under an if.
+  landingFindings =
+    job:
+    let
+      code = builtins.filter (l: builtins.match " *#.*" l == null) job;
+    in
+    map (l: "the job publish reads a trailer of the head: ${l}") (
+      builtins.filter (l: names "Sluice-Tested" l || lib.hasInfix "%(trailers" l) code
+    )
+    ++ map (l: "the job publish runs a step under an if, not at each push: ${l}") (
+      builtins.filter (l: builtins.match " *(- )?if:.*" l != null) code
+    );
+  # Two copies of the job publish: one with a step that reads sluice's
+  # trailer, and one with its step publish run under an if on that step's
+  # answer.
+  trailerRead = publishJob ++ [
+    "      - name: Read whether sluice landed the head"
+    "        id: landed"
+    "        run: |"
+    "          tested=$(git log -1 --format='%(trailers:key=Sluice-Tested,valueonly)' \"$GITHUB_SHA\" | sed -n '/./{p;q;}')"
+    "          echo \"tested=$tested\" >>\"$GITHUB_OUTPUT\""
+  ];
+  publishUnder = lib.concatMap (
+    l:
+    [ l ] ++ lib.optional (l == "        id: publish") "        if: steps.landed.outputs.tested != ''"
+  ) publishJob;
+
   # A line for each break of the releases requirement `The publish job runs
   # moon at the tree's pin` in the workflow `workflow`, a line each: its job
   # publish runs moonrepo/setup-toolchain, which installs proto and no tool
@@ -407,7 +439,6 @@ let
   # moved after the step that runs timber publish.
   installStep = [
     "      - name: Install the moon .prototools pins"
-    "        if: steps.landed.outputs.tested != ''"
     "        run: proto install moon"
   ];
   installAt = lib.lists.findFirstIndex (l: l == builtins.head installStep) null lines;
@@ -606,9 +637,9 @@ in
       naming "signers.main" found != [ ]
     ) "no finding names signers.main where it is cache.yml's identity";
 
-  # The publish runs at each push to main alone, and where the head
-  # carries sluice's trailer, publishes it with the flake's own timber and
-  # then follows the version it named, one run at a time.
+  # The publish runs at each push to main alone, publishes its head with
+  # the flake's own timber, which judges whether sluice landed it, and then
+  # follows each version it named, one run at a time.
   "The publish job" =
     t.expect (
       captures "  ([a-z_]+):.*" on == [ "push" ]
@@ -641,8 +672,7 @@ in
     ++ t.expect (
       holds "fetch-depth: 0" publishJob && holds "fetch-tags: true" publishJob
     ) "the job publish does not check out every commit and tag"
-    ++ t.expect (has ".*git log -1 --format='%\\(trailers:key=Sluice-Tested,valueonly\\)' \"\\$GITHUB_SHA\".*" landed) "the step landed does not read the head's Sluice-Tested trailer"
-    ++ t.expect (holds "if: steps.landed.outputs.tested != ''" publish) "the step publish does not run only where landed found the trailer"
+    ++ (landingFindings publishJob)
     ++ t.expect (holds "timber() { nix run .#timber -- \"$@\"; }" publish) "the step publish does not run the timber the flake's lock pins"
     ++ t.expect (
       publishLine != null
@@ -689,7 +719,6 @@ in
       granted = builtins.filter (name: holds "packages: write" (jobOf name)) jobNames;
     in
     t.expect (login != [ ]) "the job publish has no step login"
-    ++ t.expect (holds "if: steps.landed.outputs.tested != ''" login) "the step login does not run only where landed found the trailer"
     ++ t.expect (holds "GITHUB_TOKEN: \${{ github.token }}" login) "the step login is not given GITHUB_TOKEN from the job's own token"
     ++ t.expect (holds "run: docker login ghcr.io --username \"$GITHUB_ACTOR\" --password-stdin <<<\"$GITHUB_TOKEN\"" login) "the step login does not log in to ghcr.io with GITHUB_TOKEN on standard input"
     ++
@@ -700,11 +729,15 @@ in
     ) "jobs ${toString granted} are granted packages: write, not publish alone";
 
   # The job cache calls the workflow cache with the release's tag, once
-  # the publish has ended and given one.
+  # the publish has passed and given one. Its if names no status function,
+  # so GitHub skips it where timber refused the publish.
   "The call" =
     t.expect (holds "tag: \${{ steps.publish.outputs.tag }}" (underOf publishJob "outputs")) "the job publish gives no output tag of its step publish"
     ++ t.expect (holds "needs: publish" cacheJob) "the job cache does not need publish"
     ++ t.expect (holds "if: needs.publish.outputs.tag != ''" cacheJob) "the job cache runs where publish gives no tag"
+    ++ t.expect (
+      !(has ".*(always|failure|cancelled)\\(\\).*" cacheJob)
+    ) "the job cache names a status function, so it can run where timber refused the publish"
     ++ t.expect (holds "uses: ./.github/workflows/cache.yml" cacheJob) "the job cache does not use ./.github/workflows/cache.yml"
     ++ t.expect (
       underOf cacheJob "with" == [ "      tag: \${{ needs.publish.outputs.tag }}" ]
@@ -760,9 +793,21 @@ in
     naming "--component" (naming "timber follow" (followFindings followUnnamed)) != [ ]
   ) "no finding names timber follow and --component where the flake's follow names no component";
 
+  # A job that reads sluice's trailer to learn whether sluice landed the
+  # head is a second owner of timber's question, and reads the wrong fact:
+  # Sluice-Tested names a tested tree, and a landing beside the chain
+  # carries none (a-landing-beside-names-its-own-verdict-passed-with-nothing-run).
+  "A publish job that reads sluice's trailer" = t.expect (
+    naming "Sluice-Tested" (landingFindings trailerRead) != [ ]
+  ) "no finding names Sluice-Tested where the job publish reads the head's Sluice-Tested trailer";
+
+  "A publish step under an if" = t.expect (
+    naming "if:" (landingFindings publishUnder) != [ ]
+  ) "no finding names if: where the step publish runs only where a step found sluice's trailer";
+
   # Where timber's publish fails, the step prints the JSON answer timber
-  # wrote, its refusal among them, and ends with timber's own exit code,
-  # before it reads a version
+  # wrote, its refusal of a head that did not land among them, and ends
+  # with timber's own exit code, before it reads a version
   # (absent-refused-and-unreadable-are-three-answers).
   "A publish that fails" =
     t.expect (
