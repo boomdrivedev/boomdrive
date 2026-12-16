@@ -77,7 +77,7 @@ The task's `env` gives `BOOMDRIVE_LISTS_REVISION` moon's token `$vcsRevision`. m
 
 ### D6. The documents name the new required task
 
-CLAUDE.md's Checks section, the comments of `.config/sluice.toml`, and `openspec/config.yaml`'s context say that every branch requires `#check-static` alone. Each one names `nix:set-lists` beside it, and says that the task evaluates the flake and builds nothing. So "no nix build runs in a gate" stays true.
+CLAUDE.md's Checks section, `README.md`'s account of the gate, the comments of `.config/sluice.toml`, and `openspec/config.yaml`'s context say that every branch requires `#check-static` alone. Each one names `nix:set-lists` beside it, and says that the task evaluates the flake and builds nothing. So "no nix build runs in a gate" stays true.
 
 ## Risks / Trade-offs
 
