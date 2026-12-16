@@ -14,8 +14,10 @@
 # the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind); each case
 # of the module runs on nix-darwin and on NixOS, NixOS's with the set's
 # user alice. No step of the activation locks a kind of Rollway's (design
-# Decision 5; nothing-from-outside-runs-unlocked). The cases of Rollway's
-# switch are apps.nix's.
+# Decision 5; nothing-from-outside-runs-unlocked). The kind's command
+# stages find the set's `rollway` on `flume host`'s PATH, which Flume's
+# module owns (flume-hosts-service-path-ends-with-the-users-local-bin;
+# design Decision 6). The cases of Rollway's switch are apps.nix's.
 t:
 let
   inherit (t) inputs lib outputs;
@@ -83,6 +85,18 @@ let
     "flume.lock"
     "rollway/plan"
   ];
+
+  # The system profile's programs, which Flume's module puts on
+  # `flume host`'s PATH, and the failures of a `PATH` that does not hold
+  # them or a system profile that does not hold the set's `rollway`.
+  systemProfile = "/run/current-system/sw/bin";
+  findsRollway =
+    platform: service: path: evaluated: set:
+    noFailure platform "with the set's switch" evaluated
+    ++
+      t.expect (path != null && builtins.elem systemProfile (lib.splitString ":" (plain path)))
+        "the ${platform} ${service} flume-host sets the PATH ${toString path}, which holds no ${systemProfile}"
+    ++ t.expect (installs evaluated set.rollway) "the ${platform} system profile with the set's switch holds no set's rollway";
 
   # A system that gives Flume no source `rollway`.
   givesNoSource =
@@ -320,4 +334,29 @@ in
         word: t.expect (!lib.hasInfix word step.text) "NixOS's activation step ${step.name} names ${word}"
       ) locking
     ) texts;
+}
+// {
+  # Flume's module owns `flume host`'s PATH, and the set relies on it to
+  # hold the system profile, where the set's `rollway` lies, so the plan
+  # kind's command stages run the set's Rollway; the set adds no PATH of
+  # its own (flume-hosts-service-path-ends-with-the-users-local-bin; design
+  # Decision 6).
+  "flume host's PATH on nix-darwin" =
+    let
+      evaluated = t.darwinSystem { };
+      agent = evaluated.config.launchd.user.agents.flume-host or { };
+      path = agent.serviceConfig.EnvironmentVariables.PATH or null;
+    in
+    findsRollway "nix-darwin" "launchd user agent" path evaluated outputs.packages.aarch64-darwin;
+
+  # Flume's module owns `flume host`'s PATH, as on nix-darwin
+  # (flume-hosts-service-path-ends-with-the-users-local-bin; design
+  # Decision 6); t.nixosSystem's set's user is alice.
+  "flume host's PATH on NixOS" =
+    let
+      evaluated = t.nixosSystem { };
+      service = evaluated.config.systemd.user.services.flume-host or { };
+      path = service.environment.PATH or null;
+    in
+    findsRollway "NixOS" "systemd user service" path evaluated outputs.packages.x86_64-linux;
 }
