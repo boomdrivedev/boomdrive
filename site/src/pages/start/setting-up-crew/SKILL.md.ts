@@ -1,10 +1,10 @@
 // crew's setup skill, setting-up-crew, at the address the quick start's line
 // names (Boom: the-quick-start-is-one-line-a-person-gives-their-agent). The
 // file is crew's, plugin/skills/setting-up-crew/SKILL.md of crew's tree at
-// the tag devenv.yaml's input `crew` names, whose path the devenv shell gives
-// as BOOMDRIVE_CREW_SKILL; the build writes its bytes as they stand to
-// dist/start/setting-up-crew/SKILL.md. The repository holds no copy of the
-// skill, and no task but the build reads it.
+// the revision devenv.lock pins for the input `crew`, whose path the devenv
+// shell or the workflow pages gives as BOOMDRIVE_CREW_SKILL; the build writes
+// its bytes as they stand to dist/start/setting-up-crew/SKILL.md. The
+// repository holds no copy of the skill, and no task but the build reads it.
 import type { APIRoute } from "astro";
 import { readFileSync } from "node:fs";
 
@@ -14,7 +14,7 @@ export const GET: APIRoute = () => {
   const path = process.env.BOOMDRIVE_CREW_SKILL;
   if (!path) {
     throw new Error(
-      "the quick start publishes crew's setup skill from BOOMDRIVE_CREW_SKILL, which is unset: build in the devenv shell",
+      "the quick start publishes crew's setup skill from BOOMDRIVE_CREW_SKILL, which is unset: build in the devenv shell or the workflow pages, which give it from crew's tree at the revision devenv.lock pins",
     );
   }
   let bytes: Uint8Array<ArrayBuffer>;
