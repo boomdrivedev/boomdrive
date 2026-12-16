@@ -23,8 +23,8 @@ Work through the tasks in order. A task is done once the check it names passes, 
 
 ## 4. Format and lint
 
-- [ ] 4.1 Every `.nix` file of `flake.nix` and `nix/` that this change writes is nixfmt's. True when `sluice exec main -- moon run nix:format` passes.
-- [ ] 4.2 Every `.nix` file of `flake.nix` and `nix/` that this change writes passes statix and deadnix. True when `sluice exec main -- moon run nix:lint` passes.
+- [x] 4.1 Every `.nix` file of `flake.nix` and `nix/` that this change writes is nixfmt's. True when `sluice exec main -- moon run nix:format` passes.
+- [x] 4.2 Every `.nix` file of `flake.nix` and `nix/` that this change writes passes statix and deadnix. True when `sluice exec main -- moon run nix:lint` passes.
 
 ## 5. The words
 
