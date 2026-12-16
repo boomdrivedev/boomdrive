@@ -63,8 +63,9 @@ else
   echo "check-site: $(printf '%s\n' "$sources" | wc -l | tr -d ' ') .astro files under src/, none writing a bare root path, each linking through url()"
 fi
 
-# The workflow's trigger, The workflow's build: the workflow pages read
-# line by line, as yamlfmt lays it out.
+# The workflow's trigger, The workflow's build, No Nix in the workflow,
+# The skill at devenv.lock's revision: the workflow pages read line by
+# line, as yamlfmt lays it out.
 workflow=../.github/workflows/pages.yml
 # The lines of the top-level block `$1`, less the empty ones and comments.
 block() {
@@ -81,15 +82,12 @@ want_on="  push:
     paths:
       - site/**
       - .github/workflows/pages.yml
-      - devenv.nix
-      - devenv.yaml
       - devenv.lock
-      - flake.lock
   workflow_dispatch:"
 if [ "$on" = "$want_on" ]; then
-  echo "check-site: the workflow pages runs on a push to main that changes the site, its shell or flake.lock, and when dispatched"
+  echo "check-site: the workflow pages runs on a push to main that changes the site, the workflow or devenv.lock, and when dispatched"
 else
-  fail "the workflow pages runs on more or less than a push to main that changes the site, its shell or flake.lock, and a dispatch:
+  fail "the workflow pages runs on more or less than a push to main that changes the site, the workflow or devenv.lock, and a dispatch:
 $on"
 fi
 concurrency=$(block concurrency)
@@ -105,19 +103,49 @@ fi
 once() {
   [ "$(grep -c -e "$1" "$workflow")" -eq 1 ]
 }
-if once '^        run: devenv shell -- moon run site:build$' &&
+if once '^        run: bun install --frozen-lockfile$' &&
+  once '^        run: bun run build$' &&
+  [ "$(grep -c -e '^        working-directory: site$' "$workflow")" -eq 2 ] &&
+  once "^          ASTRO_TELEMETRY_DISABLED: '1'\$" &&
+  once '^          BOOMDRIVE_CREW_SKILL: \${{ steps\.crew\.outputs\.skill }}$' &&
   once '^      - uses: actions/upload-pages-artifact@[0-9a-f]\{40\} # v' &&
   once '^          path: site/dist$' &&
   once '^      name: github-pages$' &&
   once '^        uses: actions/deploy-pages@[0-9a-f]\{40\} # v'; then
-  echo "check-site: the workflow pages builds the site in the devenv shell, uploads site/dist and deploys it to github-pages"
+  echo "check-site: the workflow pages installs bun.lock's packages and builds the site in site/ with site:build's command, Astro's telemetry off and crew's skill from its crew step, uploads site/dist and deploys it to github-pages"
 else
-  fail "the workflow pages does not build the site in the devenv shell, upload site/dist and deploy it to github-pages"
+  fail "the workflow pages does not install bun.lock's packages, build the site in site/ with site:build's command, Astro's telemetry off and crew's skill from its crew step, upload site/dist and deploy it to github-pages"
 fi
 if grep -n -E 'run: .*(site-check|site:(check|prose|test|workflow)|moon run :|sluice)' "$workflow"; then
   fail "the workflow pages runs a check"
 else
   echo "check-site: the workflow pages runs no check"
+fi
+# The workflow's lines, each comment left out and each line kept where it
+# stands, so a line's number is the file's.
+code=$(sed -e 's/^ *#.*$//' -e 's/ # .*$//' "$workflow")
+# No Nix (nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages):
+# no line names cachix or runs nix or devenv as a command, which the file
+# devenv.lock, followed by its dot, is not.
+nix=$(printf '%s\n' "$code" | grep -n -E 'cachix|(^|[^[:alnum:]_./-])(nix|devenv)( |$)' || true)
+if [ -z "$nix" ]; then
+  echo "check-site: the workflow pages installs no Nix: no line but a comment names cachix or runs nix or devenv"
+else
+  fail "the workflow pages installs Nix or runs nix or devenv:
+$nix"
+fi
+# Each line `$1` and `$2` both match, as extended regular expressions,
+# once among the workflow's lines with comments left out.
+code_once() {
+  [ "$(printf '%s\n' "$code" | grep -E -e "$1" | grep -c -E -e "$2")" -eq 1 ]
+}
+if code_once '^      - id: crew$' '' &&
+  code_once '\.nodes\.crew\.locked' 'devenv\.lock' &&
+  code_once 'https://raw\.githubusercontent\.com/' '(^|[[:space:]])--fail([[:space:]]|$)' &&
+  code_once 'plugin/skills/setting-up-crew/SKILL\.md' ''; then
+  echo "check-site: the workflow pages's step crew reads the input crew's locked tree from devenv.lock and fetches its plugin/skills/setting-up-crew/SKILL.md from raw.githubusercontent.com with --fail"
+else
+  fail "the workflow pages has no step crew that reads the input crew's locked tree from devenv.lock and fetches its plugin/skills/setting-up-crew/SKILL.md from raw.githubusercontent.com with --fail"
 fi
 
 # The kind's prompts (a-change-to-what-the-site-shows-is-content-work):

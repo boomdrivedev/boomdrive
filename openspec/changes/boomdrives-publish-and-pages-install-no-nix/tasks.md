@@ -4,7 +4,7 @@ Each check runs as written from the worktree's root. `site:test` is `site/check-
 
 ## 1. The pages job builds with no Nix
 
-- [ ] 1.1 `.github/workflows/pages.yml` builds the site with no Nix, as the spec `site` says and the design's Decisions 1 to 4 lay out. Its trigger's paths are `site/**`, `.github/workflows/pages.yml` and `devenv.lock`, with `workflow_dispatch`. The job `build`'s steps, in order:
+- [x] 1.1 `.github/workflows/pages.yml` builds the site with no Nix, as the spec `site` says and the design's Decisions 1 to 4 lay out. Its trigger's paths are `site/**`, `.github/workflows/pages.yml` and `devenv.lock`, with `workflow_dispatch`. The job `build`'s steps, in order:
   - `actions/checkout` as today;
   - `oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0` with `bun-version: 1.4.2`;
   - `actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0` with `node-version: 24.20.0`;
