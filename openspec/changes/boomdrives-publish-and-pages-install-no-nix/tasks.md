@@ -26,4 +26,4 @@ Each check runs as written from the worktree's root. `site:test` is `site/check-
 
 ## 2. The words that name the shell
 
-- [ ] 2.1 The comments of `site/moon.yml`'s tasks `build` and `test`, and `site/src/pages/start/setting-up-crew/SKILL.md.ts`'s head comment and its error where `BOOMDRIVE_CREW_SKILL` is unset, say that the devenv shell or the workflow `pages` gives the variable, from crew's tree at the revision `devenv.lock` pins (design, Decision 5). Verify: `sluice exec main -- moon run site:check` passes, and `devenv shell -- treefmt --ci site/moon.yml site/src/pages/start/setting-up-crew/SKILL.md.ts` changes no file.
+- [x] 2.1 The comments of `site/moon.yml`'s tasks `build` and `test`, and `site/src/pages/start/setting-up-crew/SKILL.md.ts`'s head comment and its error where `BOOMDRIVE_CREW_SKILL` is unset, say that the devenv shell or the workflow `pages` gives the variable, from crew's tree at the revision `devenv.lock` pins (design, Decision 5). Verify: `sluice exec main -- moon run site:check` passes, and `devenv shell -- treefmt --ci site/moon.yml site/src/pages/start/setting-up-crew/SKILL.md.ts` changes no file.
