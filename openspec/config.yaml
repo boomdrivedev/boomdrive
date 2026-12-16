@@ -13,9 +13,13 @@ context: |
   repository keeps none of its own: `boom query --repository boomdrive`
   gives them, and `boom query --path boomdrive:<file>` gives the claims
   that bind a file. A change that relies on a claim names it; one that
-  departs from a claim names it and says why. A new rule or decision is
-  proposed to Boom as a claim, or as a new version of the claim that
-  covers it, and never written as a file. Among them: a host runs only
+  departs from a claim names it and says why. A new rule or decision
+  that guides other work in its scope (the whole system, a context or
+  this repository) is proposed to Boom as a claim, or as a new version
+  of the claim that covers it, and never written as a file; what one
+  change builds stays in its OpenSpec change
+  (boom-holds-an-invariant-or-a-decision-only-where-it-guides-other-work).
+  Among them: a host runs only
   the work that planning or a person asked for
   (a-host-runs-only-the-work-that-planning-or-a-person-asked-for); no
   connection comes in to a host (no-connection-comes-in-to-a-host); no
@@ -124,7 +128,7 @@ rules:
     - "For the site's specs and changes: requirements use the glossary's words (site/src/content/terms/terms.yaml) and say what a reader sees, each scenario proved by a task of the site's or, where a page's look is the point, by what a browser shows. Where the change draws something that moves or has colour, its scenarios cover light and dark, phone width, scripts off and reduced motion."
     - "Before you commit a change's specs, run the repository's check of each open change as it would archive (`moon run root:changes` in the shell) and fix each requirement it refuses. A requirement, as the archive writes it, holds 500 characters or less (open-changes-archive-cleanly)."
   design:
-    - "Name by its name each claim in Boom that this design relies on. Where the design departs from a claim, name the claim and say why. A rule or decision the design makes is proposed to Boom as a claim, never written as a file."
+    - "Name by its name each claim in Boom that this design relies on. Where the design departs from a claim, name the claim and say why. A rule or decision the design makes that guides other work in its scope (the whole system, a context or this repository) is proposed to Boom as a claim, never written as a file; what one change builds stays in its OpenSpec change (boom-holds-an-invariant-or-a-decision-only-where-it-guides-other-work)."
     - "For the site's specs and changes: name each section of site/docs/site-design.md the design relies on. Where it departs from a decision there, name the decision and say why."
     - "For the site's specs and changes: a new page type is a collection with a schema in site/src/content.config.ts, and a reference between types is one the build checks."
   tasks:

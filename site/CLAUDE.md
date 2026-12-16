@@ -8,8 +8,11 @@ and plans; read `docs/site-design.md` first. The paths here are read from
 
 The site's rules are claims in Boom, as the rest of the repository's are.
 `boom query --path boomdrive:site/<file>` gives the claims that bind a file,
-and a new rule is proposed to Boom as a claim, never written as a file. The
-claims that bind the site's work:
+and a new rule that guides other work in its scope (the whole system, a
+context or this repository) is proposed to Boom as a claim, never written as
+a file; what one change builds stays in its OpenSpec change
+(`boom-holds-an-invariant-or-a-decision-only-where-it-guides-other-work`).
+The claims that bind the site's work:
 
 - Nothing commercial goes here: revenue and product plans live in the private
   strategy repository, and Boomdrive's plans and their prices in the app. A
