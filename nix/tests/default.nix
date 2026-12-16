@@ -60,6 +60,7 @@ let
         "boot"
         "channels"
         "publish"
+        "set-lists"
       ];
   filesOf = builtins.groupBy (named: named.case) (
     concatLists (
