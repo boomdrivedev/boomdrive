@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 112,
+  "branch": "bolt/the-family-example-marks-its-stand-ins",
+  "head": "f8409a03134d850413ced8c890799f41d5078415",
+  "from": {
+    "agent": "change/the-family-example-marks-each-of-its-stand-ins",
+    "worktree": "change/the-family-example-marks-each-of-its-stand-ins",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-family-example-marks-each-of-its-stand-ins",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T06:33:46Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "9bcdbd62a658b6511c4efa47f166b0ab71fe3bc3",
+    "on": "80f5d60a54c9e5a673a0ea3003a5c46818e35a9d",
+    "submissions": [
+      112
+    ]
+  },
+  "result": "passed",
+  "landed_as": "087d2dc364af541efe493d8fd1ee689bf0472d7d",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 44000,
+  "span": "00-255c00318ace9471b60cdbe27f1a8445-3dd641f1009008f3-01"
+}
