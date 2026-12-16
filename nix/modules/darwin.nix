@@ -191,6 +191,7 @@ in
       platform = "darwin";
     })
     (import ./headwater.nix { inherit packages; })
+    (import ./rollway.nix { inherit packages; })
     (import ./secretspec.nix { inherit packages; })
     (import ./agent-users.nix { platform = "darwin"; })
     ./collector.nix

@@ -103,7 +103,9 @@ the source `headwater`, locking no kind
 (`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`),
 Rollway, by `services.boomdrive.rollway.enable`, which starts no
 service and runs nothing at activation
-(`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`),
+(`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`), and whose
+plugin's plan kind they give Flume as the source `rollway`, locking no
+kind (`the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind`),
 SecretSpec, by `services.boomdrive.secretspec.enable`, whose user-global
 file, `~/.config/secretspec/config.toml` holding `[defaults]` with the
 provider `services.boomdrive.secretspec.provider` names alone, they
