@@ -13,7 +13,9 @@
 # as the one setting of Rollway's it gives any tool (design Decision 4;
 # the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind); each case
 # of the module runs on nix-darwin and on NixOS, NixOS's with the set's
-# user alice. The cases of Rollway's switch are apps.nix's.
+# user alice. No step of the activation locks a kind of Rollway's (design
+# Decision 5; nothing-from-outside-runs-unlocked). The cases of Rollway's
+# switch are apps.nix's.
 t:
 let
   inherit (t) inputs lib outputs;
@@ -74,6 +76,13 @@ let
   plain = text: builtins.unsafeDiscardStringContext (toString text);
   sourceOf = evaluated: evaluated.config.services.flume.sources.rollway or null;
   kindsOf = plugin: "${plain plugin}/${kinds}";
+
+  # What a step that locks Rollway's kind names.
+  locking = [
+    "flume kinds lock"
+    "flume.lock"
+    "rollway/plan"
+  ];
 
   # A system that gives Flume no source `rollway`.
   givesNoSource =
@@ -279,3 +288,36 @@ in
     ) settings
   )
 )
+// {
+  # No step of the set's activation locks Rollway's kind: a lock is the
+  # act of trust, a person's or a repository's (design Decision 5;
+  # nothing-from-outside-runs-unlocked).
+  "No lock of Rollway's kind at activation on nix-darwin" =
+    let
+      text = plain (t.darwinSystem { }).config.system.activationScripts.postActivation.text;
+    in
+    lib.concatMap (
+      word: t.expect (!lib.hasInfix word text) "nix-darwin's post-activation names ${word}"
+    ) locking;
+  "No lock of Rollway's kind at activation on NixOS" =
+    let
+      inherit ((t.nixosSystem { }).config) system;
+      texts =
+        lib.mapAttrsToList (name: step: {
+          inherit name;
+          text = plain (step.text or step);
+        }) system.activationScripts
+        ++ [
+          {
+            name = "userActivationScripts";
+            text = plain system.userActivationScripts.script;
+          }
+        ];
+    in
+    lib.concatMap (
+      step:
+      lib.concatMap (
+        word: t.expect (!lib.hasInfix word step.text) "NixOS's activation step ${step.name} names ${word}"
+      ) locking
+    ) texts;
+}
