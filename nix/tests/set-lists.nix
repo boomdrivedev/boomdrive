@@ -6,7 +6,11 @@
 # `self` of their own that names one, as a clean checkout's flake
 # evaluation gives it, and with t.outputs' `self`, which names none
 # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
-# Each case computes the paths and builds nothing.
+# Each case computes the paths and builds nothing. Last, nix/moon.yml,
+# read line by line as it is laid out, as publish.nix reads it: the gate
+# task nix:set-lists, which writes each list
+# (the-flakes-merge-gate-builds-each-system-and-boots;
+# the-flakes-list-check-keys-on-its-commit).
 t:
 let
   inherit (t) lib systems;
@@ -27,6 +31,23 @@ let
   };
 
   lessThan = a: b: a < b;
+
+  # The lines of nix/moon.yml's task `name`, after its own line, up to the
+  # next line of the tasks' indent or less, a task's or a comment's.
+  moon = lib.splitString "\n" (builtins.readFile ../moon.yml);
+  taskOf =
+    name:
+    let
+      start = lib.lists.findFirstIndex (l: l == "  ${name}:") null moon;
+      after = lib.drop (start + 1) moon;
+      end = lib.lists.findFirstIndex (
+        l: builtins.match " {0,2}[^ ].*" l != null
+      ) (builtins.length after) after;
+    in
+    if start == null then [ ] else lib.take end after;
+  has = re: lib.any (l: builtins.match re l != null);
+  # Whether a line of `from` is `text`, after its indent.
+  holds = text: has " *${lib.escapeRegex text}";
 in
 {
   # Each system's text is the distinct outPaths of that system's packages,
@@ -85,4 +106,25 @@ in
       !uncommitted.success
     ) "lib.setLists.x86_64-linux evaluates where the flake's self names no commit"
     ++ t.expect atCommit.success "lib.setLists.x86_64-linux does not evaluate where the flake's self names a commit";
+
+  # nix:set-lists writes each system's lib.setLists to dist/set-<system>,
+  # unchanged, by nix's own evaluation of the flake, with nix's caches in a
+  # scratch folder it removes, reading the flake's files and the runner's
+  # source; its env gives moon's $vcsRevision, so its key names the
+  # commit; it carries no layer's tag and runs from the workspace root by
+  # moon's system toolchain alone.
+  "The task" =
+    let
+      task = taskOf "set-lists";
+    in
+    if task == [ ] then
+      [ "moon declares no task set-lists" ]
+    else
+      t.expect (holds "script: 'mkdir -p dist && cache=$(mktemp -d) && trap ''rm -rf \"$cache\"'' EXIT && for system in x86_64-linux aarch64-linux aarch64-darwin; do XDG_CACHE_HOME=$cache nix eval --raw \".#lib.setLists.$system\" > \"dist/set-$system\" || exit 1; done'" task) "the task set-lists does not write each system's lib.setLists to dist/set-<system>"
+      ++ t.expect (holds "env: {BOOMDRIVE_LISTS_REVISION: '$vcsRevision'}" task) "the task set-lists does not give its env moon's $vcsRevision"
+      ++ t.expect (holds "inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']" task) "the task set-lists does not read the flake's files and the runner's source"
+      ++ t.expect (holds "outputs: ['/dist/set-x86_64-linux', '/dist/set-aarch64-linux', '/dist/set-aarch64-darwin']" task) "the task set-lists does not declare the three dist/set-<system> files as its outputs"
+      ++ t.expect (!(has " *tags:.*" task)) "the task set-lists carries a layer's tag"
+      ++ t.expect (holds "toolchains: ['system']" task) "the task set-lists does not run by moon's system toolchain alone"
+      ++ t.expect (holds "options: {runFromWorkspaceRoot: true}" task) "the task set-lists does not run from the workspace root";
 }
