@@ -2147,12 +2147,14 @@ The rules and decisions every change keeps are claims in Boom, which
 `boom query --repository boomdrive` gives. The checks are moon tasks, run
 in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
 `.config/sluice.toml`, requires of every branch the tasks tagged
-`check-static` alone, each project's format, lint and type check, the
+`check-static`, each project's format, lint and type check, the
 policy library's among them,
 `root:licenses`, which reads the license of each crate the workspace's
 build resolves with cargo-deny against `deny.toml`, and
 `boomdrive:count`, the count of a crew part's passes on a paused clock,
-the one test it runs. Each crate
+the one test it runs, and `nix:set-lists` by its name, which evaluates
+the flake, writes each system's list of its store paths and builds
+nothing. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,

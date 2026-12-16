@@ -17,4 +17,4 @@
 
 ## 4. The documents
 
-- [ ] 4.1 Name `nix:set-lists` beside `#check-static` wherever the tree says that every branch requires check-static alone, as design D6 says: CLAUDE.md's Checks section and its layers table, `README.md` where it says so (near line 2150), and the sentence in `openspec/config.yaml`'s context. Each place says that the task evaluates the flake, writes each system's list of store paths, and builds nothing. Done when `sluice exec main -- moon run root:format` and `sluice exec main -- moon run root:changes` pass.
+- [x] 4.1 Name `nix:set-lists` beside `#check-static` wherever the tree says that every branch requires check-static alone, as design D6 says: CLAUDE.md's Checks section and its layers table, `README.md` where it says so (near line 2150), and the sentence in `openspec/config.yaml`'s context. Each place says that the task evaluates the flake, writes each system's list of store paths, and builds nothing. Done when `sluice exec main -- moon run root:format` and `sluice exec main -- moon run root:changes` pass.
