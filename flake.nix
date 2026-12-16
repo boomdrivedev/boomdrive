@@ -464,12 +464,14 @@
           in
           if made.findings == [ ] then made.text else throw (lib.concatStringsSep "\n" made.findings);
 
-        # Each system's list of the flake's store paths: the text of the
-        # distinct outPaths of packages.<system>, sorted, one to a line,
-        # each line ended by a newline, so `default`, Flume's package, adds
-        # no line. nix:set-lists writes it, evaluating and building nothing,
-        # for the family's cache, whose apply makes each system's paths and
-        # refuses a version whose paths differ from its list
+        # Each system's list of the flake's store paths, the text that
+        # nix/set-list.nix makes of packages.<system>: the paths that
+        # timber's nix_cache target makes for the system, each package's
+        # default outputs, as timber's spec nix-cache-target states them,
+        # so `default`, Flume's package, adds no line. nix:set-lists writes
+        # it, evaluating and building nothing, for the family's cache,
+        # whose apply makes each system's paths and refuses a version whose
+        # paths differ from its list
         # (a-nix-closure-is-one-artifact-naming-its-roots;
         # the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies).
         # The runner's path names its commit, so a tree that no commit
@@ -478,11 +480,10 @@
         setLists = lib.genAttrs systems (
           system:
           if inputs.self ? rev then
-            lib.concatMapStrings (path: "${path}\n") (
-              lib.sort (a: b: a < b) (
-                lib.unique (map (package: package.outPath) (builtins.attrValues packages.${system}))
-              )
-            )
+            import ./nix/set-list.nix {
+              inherit lib;
+              packages = packages.${system};
+            }
           else
             throw "lib.setLists: the tree holds changes that no commit holds, so the runner's store path names no commit"
         );
