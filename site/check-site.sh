@@ -107,7 +107,7 @@ if once '^        run: bun install --frozen-lockfile$' &&
   once '^        run: bun run build$' &&
   [ "$(grep -c -e '^        working-directory: site$' "$workflow")" -eq 2 ] &&
   once "^          ASTRO_TELEMETRY_DISABLED: '1'\$" &&
-  once '^          BOOMDRIVE_CREW_SKILL: \${{ steps\.crew\.outputs\.skill }}$' &&
+  once '^          BOOMDRIVE_CREW_SKILL: [$]{{ steps\.crew\.outputs\.skill }}$' &&
   once '^      - uses: actions/upload-pages-artifact@[0-9a-f]\{40\} # v' &&
   once '^          path: site/dist$' &&
   once '^      name: github-pages$' &&
@@ -147,6 +147,45 @@ if code_once '^      - id: crew$' '' &&
 else
   fail "the workflow pages has no step crew that reads the input crew's locked tree from devenv.lock and fetches its plugin/skills/setting-up-crew/SKILL.md from raw.githubusercontent.com with --fail"
 fi
+# The shell's bun and Node.js, A pin that moved in one file
+# (tools-at-their-pinned-versions): pins prints one line for each of bun
+# and Node.js whose version in the workflow `$1` differs from devenv.nix's,
+# naming the tool, the workflow's version and devenv.nix's, and one for
+# each whose setup action is not pinned by a commit.
+pins() {
+  printf '%s\n' \
+    'bun bun-version bunVersion oven-sh/setup-bun' \
+    'Node.js node-version nodeVersion actions/setup-node' |
+    while read -r tool key pin action; do
+      ours=$(sed -n -E "s/^ *$pin = \"([^\"]*)\";.*\$/\\1/p" ../devenv.nix)
+      theirs=$(sed -n -E "s/^ *$key: *['\"]?([^'\" ]*)['\"]? *\$/\\1/p" "$1")
+      if [ -z "$ours" ] || [ "$theirs" != "$ours" ]; then
+        echo "$tool: the workflow's $key is ${theirs:-none}, and devenv.nix's $pin is ${ours:-none}"
+      fi
+      grep -q -E "^ *- uses: $action@[0-9a-f]{40}( |\$)" "$1" ||
+        echo "$tool: the workflow's $action is not pinned by a commit of forty hexadecimal digits"
+    done
+}
+bun_pin=$(sed -n -E 's/^ *bunVersion = "([^"]*)";.*$/\1/p' ../devenv.nix)
+node_pin=$(sed -n -E 's/^ *nodeVersion = "([^"]*)";.*$/\1/p' ../devenv.nix)
+moved=$(pins "$workflow")
+if [ -z "$moved" ]; then
+  echo "check-site: the workflow pages takes bun at devenv.nix's bunVersion, $bun_pin, and Node.js at its nodeVersion, $node_pin, each by its setup action pinned by a commit"
+else
+  fail "the workflow pages's pins and devenv.nix's differ:
+$moved"
+fi
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/check-site-pins.XXXXXX")
+sed -E 's/^( *bun-version:).*$/\1 0.0.0/' "$workflow" >"$scratch/pages.yml"
+moved=$(pins "$scratch/pages.yml")
+want_moved="bun: the workflow's bun-version is 0.0.0, and devenv.nix's bunVersion is $bun_pin"
+if [ "$moved" = "$want_moved" ]; then
+  echo "check-site: a workflow pages whose bun-version is 0.0.0 fails, naming bun, 0.0.0 and devenv.nix's bunVersion, $bun_pin"
+else
+  fail "a workflow pages whose bun-version is 0.0.0 does not fail naming bun, 0.0.0 and devenv.nix's bunVersion, $bun_pin, alone:
+${moved:-nothing}"
+fi
+rm -rf "$scratch"
 
 # The kind's prompts (a-change-to-what-the-site-shows-is-content-work):
 # each stage's prompt of [kinds.content] in .config/flume.toml, resolved
