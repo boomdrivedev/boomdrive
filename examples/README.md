@@ -19,11 +19,19 @@ a bare repository on disk. The repository's first commit holds Flume's
 settings, which declare the unit's kind, `greet`, and sluice's, whose
 gate on `main` is one check that the README greets its reader. The run
 prints the version of each command it takes, then runs four steps, each
-under its heading.
+under its heading. In four places the run stands in for a piece of the
+family not yet built: it prints a line that starts `stand-in: ` at each,
+and the table under **What stands in for what is not built yet** lists
+them.
 
 **Claim.** boom proposes the claim `the-readme-greets-its-reader` as an
 agent, with its provenance and no key, and your key accepts the version
 that boom names. Its store is on the drive `local`, which syncs nothing.
+`--drive local` and `--key` are stand-ins, here and in each Rollway
+command of the run: once each tool takes the host's default drive, the
+run names no drive, and once each signs with the key that timber's key
+store holds for you, you name your key there once and no command takes
+`--key`.
 
     boom --drive local init --person you --key <your key>
     boom --json --drive local propose invariant the-readme-greets-its-reader "The README greets its reader." --provenance <the script's words>
@@ -32,7 +40,9 @@ that boom names. Its store is on the drive `local`, which syncs nothing.
 **Plan.** Rollway takes a draft of one bolt, `greet-the-reader`, in
 `example/shop`, with one unit, `greet`, of the kind `greet`, which names
 the claim. Your key approves the proposal that Rollway names, and the
-plan gives the unit queued.
+plan gives the unit queued. The draft is a stand-in: once a planning run
+proposes the plan from the accepted claims, the run hands Rollway no
+draft.
 
     rollway --json --drive local propose <the draft>
     rollway --drive local approve <proposal> --key <your key>
@@ -40,9 +50,9 @@ plan gives the unit queued.
 
 **Launch.** The run starts its own `flume host`, attached to no cloud,
 and sluice's host process, as a host's service manager runs them. Flume
-launches the unit by the kind, name and words that the plan gives.
-Rollway takes this step itself once it asks Flume to run each unit:
-until then, the run takes it by hand. Flume makes the place ready and
+launches the unit by the kind, name and words that the plan gives. The
+launch by hand is a stand-in: once Rollway asks Flume to run each unit,
+Rollway takes this step itself. Flume makes the place ready and
 prints the line that runs its stage, and the run runs the line in your
 terminal.
 
@@ -64,6 +74,19 @@ folder, and the scratch that sluice keeps of the run's repository under
 `/tmp/sluice-<uid>`. `--keep` keeps both, and prints the folder's path.
 A step that fails ends the run with exit 1, naming the step and its
 command's words.
+
+## What stands in for what is not built yet
+
+Four things the run does stand in for steps of the family that no tool
+of the set takes yet. The run marks each where it first takes it, with
+the step that replaces it and the claim in Boom that the step follows.
+
+| Stand-in | Steps that take it | The step that replaces it | Claim |
+|---|---|---|---|
+| `--drive local` on each boom and Rollway command | Claim, Plan | each tool takes the host's default drive | `a-tool-takes-the-named-drive-else-its-repositorys-else-the-default` |
+| `--key` on each act that your key signs | Claim, Plan | each tool signs with the key that timber's key store holds for you, which you name there once | `timbers-key-store-decides-which-key-signs` |
+| a draft of the plan handed to `rollway propose` | Plan | a planning run proposes the plan from the accepted claims | `a-planning-run-plans-new-work-by-reasoning-and-changed-work-by-cheap-packets` |
+| `flume launch` by hand | Launch | Rollway asks Flume to run each unit | `flume-never-names-a-bolt` |
 
 ## What it needs
 
