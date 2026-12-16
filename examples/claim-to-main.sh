@@ -6,6 +6,8 @@
 # launches the unit, and sluice lands its commit on main. The person's
 # own security key signs, with a touch for each signed act
 # (timbers-key-store-decides-which-key-signs-and-an-ssh-key-is-the-fallback).
+# Four of the run's steps stand in for pieces of the family not yet built,
+# and the run says so at each, with a line that starts `stand-in: `.
 # It reads no file but its own and the key's public half, so a copy of it
 # alone runs. `--help` says what it needs.
 #
@@ -547,7 +549,15 @@ cd "$folder" || failed "the run cannot enter $folder"
 # no key, and the person's key accepts the version that boom names. The
 # run's Boom store is on the drive local, which syncs nothing.
 heading Claim
+# A stand-in: each boom and rollway command names the drive local, in
+# place of the drive that each tool takes itself. Once each tool takes
+# the host's default drive, the run names no drive
+# (a-tool-takes-the-named-drive-else-its-repositorys-else-the-default).
 stand_in "each boom and rollway command names --drive local. Once each tool takes the host's default drive, the run names no drive (a-tool-takes-the-named-drive-else-its-repositorys-else-the-default)."
+# A stand-in: each act that the person's key signs names the key with
+# --key, in place of the key that the person names once. Once each tool
+# signs with the key that timber's key store holds for the person, no
+# command takes --key (timbers-key-store-decides-which-key-signs).
 stand_in "each act that your key signs names it with --key. Once each tool signs with the key that timber's key store holds for you, you name your key there once and no command takes --key (timbers-key-store-decides-which-key-signs)."
 signed "the first entry of the run's Boom store, which registers your key as the person you" \
   boom --drive local init --person you --key "$signing_key"
@@ -563,8 +573,14 @@ signed "your accept of the claim $claim" \
 # Plan: Rollway takes a draft of one bolt with one unit that names the
 # claim, the person's key approves the proposal that Rollway names, and
 # Rollway's plan gives the unit queued, with the name, kind and words that
-# Flume's launch takes. Rollway's store is on the drive local too.
+# Flume's launch takes. Rollway's store is on the drive local too. Its
+# rollway commands take --drive local and --key as the stand-ins marked
+# under Claim.
 heading Plan
+# A stand-in: the run writes a draft of the plan and hands it to rollway
+# propose, in place of a planning run. Once a planning run proposes the
+# plan from the accepted claims, the run hands Rollway no draft
+# (a-planning-run-plans-new-work-by-reasoning-and-changed-work-by-cheap-packets).
 stand_in "the run hands rollway propose a draft of the plan. Once a planning run proposes the plan from the accepted claims, the run hands Rollway no draft (a-planning-run-plans-new-work-by-reasoning-and-changed-work-by-cheap-packets)."
 draft=$folder/draft.json
 cat >"$draft" <<EOF
@@ -621,6 +637,9 @@ sluice_host=$started
 ready "$sluice_host" sluice-host "$XDG_STATE_HOME/sluice/host/version"
 cd "$shop" || failed "the run cannot enter $shop"
 place=$kind--$unit
+# A stand-in: the run launches the unit with flume launch by hand, in
+# place of Rollway. Once Rollway asks Flume to run each unit, Rollway
+# takes this step itself (flume-never-names-a-bolt).
 stand_in "the run launches the unit with flume launch by hand. Once Rollway asks Flume to run each unit, Rollway takes this step itself (flume-never-names-a-bolt)."
 run flume launch --kind "$kind" --name "$unit" --brief "$words" --recipient you
 echo "Flume makes the place $place ready, and prints the line that runs its stage."
