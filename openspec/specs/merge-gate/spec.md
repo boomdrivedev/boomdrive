@@ -54,7 +54,7 @@ The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples
 
 ### Requirement: One gate task writes the flake's lists and builds nothing
 
-`nix:set-lists` SHALL write the flake's `lib.setLists.<system>`, unchanged, to `dist/set-<system>` for each of `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`, by Nix's own evaluation of the flake at the checkout, and build nothing. Its key SHALL name the checkout's revision, so no run replays another commit's lists. It SHALL carry no layer's tag, since the gate requires it by its name (`the-flakes-merge-gate-builds-each-system-and-boots`).
+`nix:set-lists` SHALL write the flake's `lib.setLists.<system>`, the paths that timber's spec `nix-cache-target` states, unchanged, to `dist/set-<system>` for `x86_64-linux`, `aarch64-linux` and `aarch64-darwin`, by Nix's own evaluation of the flake at the checkout, and build nothing. Its key SHALL name the checkout's revision, so no run replays another commit's lists. It SHALL carry no layer's tag, since the gate requires it by its name (`the-flakes-merge-gate-builds-each-system-and-boots`).
 
 #### Scenario: The task
 

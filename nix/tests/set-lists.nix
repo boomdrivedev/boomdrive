@@ -1,7 +1,9 @@
 # The cases on the flake's lists of each system's store paths,
 # lib.setLists, which the family's cache's apply holds each system's paths
 # to (a-nix-closure-is-one-artifact-naming-its-roots;
-# the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies).
+# the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies),
+# and on their maker, nix/set-list.nix, which names each package's default
+# outputs, the paths that timber's spec nix-cache-target says a list holds.
 # The runner's path names its commit, so the cases call the flake with a
 # `self` of their own that names one, as a clean checkout's flake
 # evaluation gives it, and with t.outputs' `self`, which names none
@@ -32,6 +34,10 @@ let
 
   lessThan = a: b: a < b;
 
+  # The maker's list of `packages`, and the text of a list of `paths`.
+  listOf = packages: import ../set-list.nix { inherit lib packages; };
+  textOf = paths: lib.concatMapStrings (path: "${path}\n") (lib.sort lessThan paths);
+
   # The lines of nix/moon.yml's task `name`, after its own line, up to the
   # next line of the tasks' indent or less, a task's or a comment's.
   moon = lib.splitString "\n" (builtins.readFile ../moon.yml);
@@ -50,10 +56,10 @@ let
   holds = text: has " *${lib.escapeRegex text}";
 in
 {
-  # Each system's text is the distinct outPaths of that system's packages,
-  # sorted, one to a line and newline-ended, `default`, Flume's package,
-  # adding no line, and its runner's line is that system's runner built at
-  # the commit.
+  # Each system's text is the maker's list of that system's packages,
+  # sorted, one to a line and newline-ended, each line a path of an output
+  # of one of them, `default`, Flume's package, adding no line, and its
+  # runner's line is that system's runner built at the commit.
   "Each system's list" =
     let
       lists = committed.lib.setLists;
@@ -68,23 +74,24 @@ in
         split = lib.splitString "\n" text;
         lines = lib.init split;
         packages = committed.packages.${system};
-        paths = map (package: package.outPath) (builtins.attrValues packages);
-        others = builtins.attrNames (removeAttrs packages [ "default" ]);
+        outputs = lib.concatMap (
+          package: map (output: package.${output}.outPath) (package.outputs or [ "out" ])
+        ) (builtins.attrValues packages);
         runner = packages.boomdrive;
         uncommitted = t.outputs.packages.${system}.boomdrive;
-        stray = builtins.filter (line: !builtins.elem line paths) lines;
-        missing = builtins.filter (path: !builtins.elem path lines) paths;
+        stray = builtins.filter (line: !builtins.elem line outputs) lines;
       in
       t.expect (lib.last split == "") "${name} does not end each line with a newline"
       ++ t.expect (!builtins.elem "" lines) "${name} holds an empty line"
       ++ t.expect (lines == lib.sort lessThan lines) "${name} is not sorted"
       ++ t.expect (lines == lib.unique lines) "${name} names a path twice"
-      ++ t.expect (stray == [ ]) "${name} names paths that no package has: ${toString stray}"
-      ++ t.expect (missing == [ ]) "${name} does not name the packages' paths ${toString missing}"
-      ++ t.expect (builtins.elem packages.default.outPath lines) "${name} does not name default's path"
-      ++
-        t.expect (builtins.length lines == builtins.length others)
-          "${name} holds ${toString (builtins.length lines)} lines, not one for each of the ${toString (builtins.length others)} packages but default"
+      ++ t.expect (stray == [ ]) "${name} names paths that no package's output has: ${toString stray}"
+      ++ t.expect (
+        text == listOf packages
+      ) "${name} is not nix/set-list.nix's list of the system's packages"
+      ++ t.expect (
+        text == listOf (removeAttrs packages [ "default" ])
+      ) "${name} holds a line for default that no other package gives"
       ++ t.expect (builtins.elem runner.outPath lines) "${name} does not name the runner's path"
       ++ t.expect (lib.hasSuffix "-boomdrive" runner.outPath) "${name}'s runner's path ${runner.outPath} does not end in -boomdrive"
       ++ t.expect (
@@ -94,6 +101,63 @@ in
         !builtins.elem uncommitted.outPath lines
       ) "${name} names the runner of a self that names no commit"
     ) systems;
+
+  # A package's list names each of its default outputs, the paths that
+  # `nix build` prints for it, and none of its other outputs. nixpkgs'
+  # stdenv names `bin` and `man` of `bin`, `out`, `man` and `dev` as the
+  # outputs to install, so a list of the first output alone would leave
+  # `man` out. A package that names one output by `outputSpecified`, as
+  # nixpkgs' `drv.dev` does, gives that one, and a bare derivation, which
+  # names neither, gives `out`, as Nix 2.34's `nix build --dry-run --json`
+  # answers for the three.
+  "A package's default outputs" =
+    let
+      pkgs = t.inputs.nixpkgs.legacyPackages.x86_64-linux;
+      several = pkgs.stdenvNoCC.mkDerivation {
+        name = "several";
+        outputs = [
+          "bin"
+          "out"
+          "man"
+          "dev"
+        ];
+        dontUnpack = true;
+        installPhase = "mkdir $bin $out $man $dev";
+      };
+      bare = derivation {
+        name = "bare";
+        system = "x86_64-linux";
+        builder = "/bin/sh";
+        outputs = [
+          "lib"
+          "out"
+        ];
+      };
+      text = listOf { inherit several; };
+      lines = lib.splitString "\n" text;
+    in
+    t.expect
+      (
+        several.meta.outputsToInstall == [
+          "bin"
+          "man"
+        ]
+      )
+      "nixpkgs' stdenv names ${toString several.meta.outputsToInstall} as several's outputs to install, not bin and man"
+    ++ t.expect (builtins.elem several.bin.outPath lines) "the list of several does not name its default output bin"
+    ++ t.expect (builtins.elem several.man.outPath lines) "the list of several does not name its default output man"
+    ++ t.expect (
+      text == textOf [
+        several.bin.outPath
+        several.man.outPath
+      ]
+    ) "the list of several names outputs other than bin and man: ${text}"
+    ++ t.expect (
+      listOf { inherit (several) dev; } == textOf [ several.dev.outPath ]
+    ) "the list of several.dev is not its output dev alone"
+    ++ t.expect (
+      listOf { inherit bare; } == textOf [ bare.out.outPath ]
+    ) "the list of a bare derivation is not its output out alone";
 
   # A `self` that names no commit has no list, and one that names a
   # commit has one.
