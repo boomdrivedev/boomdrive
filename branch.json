@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-publishes-and-builds-its-pages-without-nix",
+  "log": "sluice/log@1",
+  "base": "0132b2b24a9988b3a799a6ea15c94db6098cf084",
+  "verified": true,
+  "covered_by": {
+    "at": "0132b2b24a9988b3a799a6ea15c94db6098cf084",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 30
+  },
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "0132b2b24a9988b3a799a6ea15c94db6098cf084",
+  "made_from": "main",
+  "kept": "2026-12-16T14:23:13Z"
+}

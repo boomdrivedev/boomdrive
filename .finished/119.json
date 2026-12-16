@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 119,
+  "branch": "bolt/boomdrive-publishes-and-builds-its-pages-without-nix",
+  "head": "a78df8c021ab45f00545ba33d5d8099f1b8b26fe",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T14:21:30Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "fb0a1403c404c2b1ce1b6639a8a1984ea24e13c1",
+    "on": "899164a77f64ed18583442ce15466b39be8f0598",
+    "submissions": [
+      119
+    ]
+  },
+  "result": "passed",
+  "landed_as": "0132b2b24a9988b3a799a6ea15c94db6098cf084",
+  "under_test_ms": 45000,
+  "span": "00-7e94f8c6e80a1becf2de7b8396d77b29-37f51131726b956a-01"
+}

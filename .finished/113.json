@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 113,
+  "branch": "bolt/boomdrive-publishes-and-builds-its-pages-without-nix",
+  "head": "c86e4dd79ee992e5e97d3e2e7c583c89077c0c22",
+  "from": {
+    "agent": "change/boomdrives-publish-and-pages-install-no-nix",
+    "worktree": "change/boomdrives-publish-and-pages-install-no-nix",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--boomdrives-publish-and-pages-install-no-nix",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T10:05:00Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "39558cb51d081feb82fd205edc6e9bb5a914fee0",
+    "on": "80f5d60a54c9e5a673a0ea3003a5c46818e35a9d",
+    "submissions": [
+      113
+    ]
+  },
+  "result": "passed",
+  "landed_as": "7447792d127a510cf81202270b6c49f8df518d33",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 39000,
+  "span": "00-615e704202e3b1797d685d88f27874a6-d9848806ad9e31ed-01"
+}
