@@ -268,6 +268,13 @@ heading() {
   echo "$1"
 }
 
+# Prints the line that marks a step of the run that stands in for a
+# piece of the family not yet built: what the run does, the step that
+# replaces it, and the claim that the step follows.
+stand_in() {
+  echo "stand-in: $*"
+}
+
 # Runs the command in $@ for the run's setup, printing nothing but a
 # failure, which ends the run, naming the command, its exit and its words.
 quietly() {
@@ -540,6 +547,8 @@ cd "$folder" || failed "the run cannot enter $folder"
 # no key, and the person's key accepts the version that boom names. The
 # run's Boom store is on the drive local, which syncs nothing.
 heading Claim
+stand_in "each boom and rollway command names --drive local. Once each tool takes the host's default drive, the run names no drive (a-tool-takes-the-named-drive-else-its-repositorys-else-the-default)."
+stand_in "each act that your key signs names it with --key. Once each tool signs with the key that timber's key store holds for you, you name your key there once and no command takes --key (timbers-key-store-decides-which-key-signs)."
 signed "the first entry of the run's Boom store, which registers your key as the person you" \
   boom --drive local init --person you --key "$signing_key"
 ask boom --json --drive local propose invariant the-readme-greets-its-reader \
@@ -556,6 +565,7 @@ signed "your accept of the claim $claim" \
 # Rollway's plan gives the unit queued, with the name, kind and words that
 # Flume's launch takes. Rollway's store is on the drive local too.
 heading Plan
+stand_in "the run hands rollway propose a draft of the plan. Once a planning run proposes the plan from the accepted claims, the run hands Rollway no draft (a-planning-run-plans-new-work-by-reasoning-and-changed-work-by-cheap-packets)."
 draft=$folder/draft.json
 cat >"$draft" <<EOF
 {
@@ -603,7 +613,6 @@ echo "Rollway's plan queues the unit $unit, of the kind $kind: $words"
 # printed, runs nothing: it prints the line of each start, which the run
 # runs in your terminal.
 heading Launch
-echo "Rollway takes this step itself once it asks Flume to run each unit. Until then, the run takes it by hand."
 start flume-host flume host --every 2s
 flume_host=$started
 ready "$flume_host" flume-host "keeps watch over the host"
@@ -612,6 +621,7 @@ sluice_host=$started
 ready "$sluice_host" sluice-host "$XDG_STATE_HOME/sluice/host/version"
 cd "$shop" || failed "the run cannot enter $shop"
 place=$kind--$unit
+stand_in "the run launches the unit with flume launch by hand. Once Rollway asks Flume to run each unit, Rollway takes this step itself (flume-never-names-a-bolt)."
 run flume launch --kind "$kind" --name "$unit" --brief "$words" --recipient you
 echo "Flume makes the place $place ready, and prints the line that runs its stage."
 tries=0
