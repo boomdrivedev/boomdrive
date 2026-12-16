@@ -38,6 +38,7 @@ let
         "pinned-tag"
         "millpond"
         "headwater"
+        "rollway"
         "flume-host"
         "plugins"
         "darwin"
