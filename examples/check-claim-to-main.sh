@@ -582,16 +582,49 @@ $after"
   fi
   reap
 
+  # Scenario: The run's stand-ins. The output's headings, its stand-in
+  # lines, each with the claim in its closing parentheses, read whole, the
+  # first touch line, Rollway's propose and Flume's launch, in order.
+  run stand-ins
+  marks=$(printf '%s\n' "$said" | awk '
+    /^(Claim|Plan|Launch|Merge)$/ { heading = $0; next }
+    /^stand-in: / {
+      line = $0
+      sub(/\.$/, "", line)
+      claim = ""
+      if (match(line, /\([^()]*\)$/)) claim = substr(line, RSTART + 1, RLENGTH - 2)
+      print heading " " claim
+      next
+    }
+    /^Your key waits for a touch/ && !touched { touched = 1; print "touch"; next }
+    index($0, "$ rollway --json --drive local propose ") == 1 { print "propose"; next }
+    index($0, "$ flume launch ") == 1 { print "launch" }')
+  sequence='Claim a-tool-takes-the-named-drive-else-its-repositorys-else-the-default
+Claim timbers-key-store-decides-which-key-signs
+touch
+Plan a-planning-run-plans-new-work-by-reasoning-and-changed-work-by-cheap-packets
+propose
+Launch flume-never-names-a-bolt
+launch'
+  if [ "$code" -eq 0 ] && [ "$marks" = "$sequence" ]; then
+    pass "$shell: the run marks four stand-ins, the drive's and the key's under Claim before the first touch, the draft's under Plan before Rollway's propose, and the launch's under Launch before flume launch, each naming its claim"
+  else
+    fail "$shell: the run's stand-in lines are not the four, each under its step, before its command and naming its claim, exit $code:
+$marks"
+  fi
+  reap
+
   # Scenario: The launch's commands.
   run launch
   host=$(grep -nxF "flume host --every 2s" "$log" | cut -d: -f1)
   launch=$(grep -nxF 'flume launch --kind greet --name greet --brief Greet the reader, as the claim says: "The README greets its reader." --recipient you' "$log" | cut -d: -f1)
   stage=$(grep -nx "the stage runs in $tmp/claim-to-main\..*/shop" "$log" | cut -d: -f1)
+  marked=$(printf '%s\n' "$said" | awk 'index($0, "$ flume launch ") == 1 { print previous; exit } { previous = $0 }')
   if [ "$code" -eq 0 ] && [ -n "$host" ] && [ -n "$launch" ] && [ -n "$stage" ] &&
     [ "$host" -lt "$launch" ] && [ "$launch" -lt "$stage" ]; then
-    case $said in
-    *"Rollway takes this step itself"*) pass "$shell: the launch is flume host, then flume launch by the plan's kind, name and words, then the run of the line the status printed, and names Rollway" ;;
-    *) fail "$shell: the launch names no Rollway: $said" ;;
+    case $marked in
+    "stand-in: "*Rollway*) pass "$shell: the launch is flume host, then flume launch by the plan's kind, name and words, then the run of the line the status printed, and the stand-in line before flume launch names Rollway" ;;
+    *) fail "$shell: the line before flume launch is no stand-in line that names Rollway: $marked" ;;
     esac
   else
     fail "$shell: the launch's commands are not flume host, flume launch by the plan's unit and the stage's line, in order, exit $code:
