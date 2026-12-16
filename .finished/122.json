@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 122,
+  "branch": "bolt/boomdrives-words-propose-only-guiding-claims",
+  "head": "85961a05678793bd8066c5a662e0bcd1e3c36171",
+  "from": {
+    "agent": "chore/boomdrive-proposes-only-claims-that-guide-other-work",
+    "worktree": "chore/boomdrive-proposes-only-claims-that-guide-other-work",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrive-proposes-only-claims-that-guide-other-work",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T21:58:47Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ca9672afbddb634645ba0fc97e4d7cf2edad11df",
+    "on": "0d11dd46e8073d92ddfa871d8397cf570158d16b",
+    "submissions": [
+      122
+    ]
+  },
+  "result": "passed",
+  "landed_as": "76e2ebe000a144c0e1a86604c422154dd5ea4a2b",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 39000,
+  "span": "00-d02bf5777314d06fa30cfe5a7b3d1dac-4f5675bac42dfdd6-01"
+}
