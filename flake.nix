@@ -370,6 +370,17 @@
           headwater-boomdrive-plugin = pkgs.callPackage ./nix/packages/headwater-plugin.nix {
             inherit (tools) headwater;
           };
+          # Rollway's Boomdrive plugin, plugins/boomdrive of Rollway's tree
+          # at its tag, which Rollway's flake gives no package of at the
+          # tag. Rollway's package names its revision and no version, so the
+          # plugin's version is the tag the set's lock pins Rollway at,
+          # without its `v` (plugins-come-from-the-tools-flake;
+          # a-boomdrive-plugin-is-one-flake-across-the-tools;
+          # rollway-is-released-as-millpond-is).
+          rollway-boomdrive-plugin = pkgs.callPackage ./nix/packages/rollway-plugin.nix {
+            src = inputs.rollway;
+            version = lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "rollway");
+          };
           # The two plugins in one package a profile holds, which herdr's
           # own `herdr plugin link` links from it.
           herdr-plugins = pkgs.callPackage ./nix/packages/herdr-plugins.nix plugins;

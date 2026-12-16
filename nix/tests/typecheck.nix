@@ -28,6 +28,7 @@ let
     "millpond"
     "rex"
     "rollway"
+    "rollway-boomdrive-plugin"
     "secretspec"
     "sluice"
     "sluice-herdr-plugin"
