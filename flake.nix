@@ -436,7 +436,8 @@
       inherit packages nixosModules;
 
       # The flake's library: each tool's versions, the text of each
-      # release's versions.json, and the release tag a lock pins.
+      # release's versions.json, each system's list of the flake's store
+      # paths, and the release tag a lock pins.
       lib = {
         # Each tool's version in the set and the range of its versions the set
         # runs with, for each system: `version` the tag the set's lock pins
@@ -462,6 +463,29 @@
             made = import ./nix/versions-json.nix { inherit lib versions; };
           in
           if made.findings == [ ] then made.text else throw (lib.concatStringsSep "\n" made.findings);
+
+        # Each system's list of the flake's store paths: the text of the
+        # distinct outPaths of packages.<system>, sorted, one to a line,
+        # each line ended by a newline, so `default`, Flume's package, adds
+        # no line. nix:set-lists writes it, evaluating and building nothing,
+        # for the family's cache, whose apply makes each system's paths and
+        # refuses a version whose paths differ from its list
+        # (a-nix-closure-is-one-artifact-naming-its-roots;
+        # the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies).
+        # The runner's path names its commit, so a tree that no commit
+        # holds has no list, and its evaluation throws
+        # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+        setLists = lib.genAttrs systems (
+          system:
+          if inputs.self ? rev then
+            lib.concatMapStrings (path: "${path}\n") (
+              lib.sort (a: b: a < b) (
+                lib.unique (map (package: package.outPath) (builtins.attrValues packages.${system}))
+              )
+            )
+          else
+            throw "lib.setLists: the tree holds changes that no commit holds, so the runner's store path names no commit"
+        );
 
         # The release tag a lock pins an input at, or null: a flake that
         # pins the set fills `services.boomdrive.version` with it from its
