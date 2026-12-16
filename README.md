@@ -659,7 +659,9 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   `headwater/bump`;
 - Rollway, the family's planning tool, which runs on each host as a
   command line, through its own flake at its release tag, `rollway`
-  that flake's own package, unchanged;
+  that flake's own package, unchanged, with its Boomdrive plugin,
+  `rollway-boomdrive-plugin`, `plugins/boomdrive` of the same tag at
+  Rollway's version: Flume's kind `rollway/plan`;
 - Ghostty, from the flake's nixpkgs at the release Flume's window
   profile was checked against: built from source on Linux, and on
   macOS, where nothing builds its app from source, Ghostty's own
@@ -1062,7 +1064,20 @@ switch gets every one of them, and a way to see its agents:
   (`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`). It starts
   no service of Rollway's, runs nothing of it at activation and writes
   no file of it: Rollway reads its drive from `--drive`, else
-  `ROLLWAY_DRIVE`, else `local`.
+  `ROLLWAY_DRIVE`, else `local`. It gives Rollway's plugin,
+  `services.boomdrive.rollway.plugin`, to Flume as the source `rollway`,
+  `services.flume.sources.rollway`, whose kinds folder is the plugin's,
+  so Flume finds `rollway/plan@<version>` there, and the plan kind's
+  commands find `rollway` on `flume host`'s `PATH`, which holds the
+  system profile. It is a default, and a host's own
+  `services.flume.sources.rollway.kinds_dir` wins. The plugin is the
+  set's `rollway-boomdrive-plugin` only beside the set's own Rollway: a
+  host that gives its own Rollway gets no plugin of the set's, and gives
+  its own plugin where it wants one, or `null` for none. The set locks
+  no kind: a host takes the cloud's planning launch only once a person
+  runs `flume kinds lock --host rollway/plan@1` on it, or a
+  repository's lock records the kind, as the act of trust
+  (`the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind`).
 - It installs millpond, `services.boomdrive.millpond.package`, and,
   where `services.boomdrive.millpond.drives` names a drive, writes
   millpond's host configuration from
