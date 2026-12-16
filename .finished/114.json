@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 114,
+  "branch": "bolt/the-host-runs-rollways-planning-launch",
+  "head": "d695c85dec26d1a99fd53e3f2fed1674baebc390",
+  "from": {
+    "agent": "change/the-host-holds-rollway-and-its-plan-kind",
+    "worktree": "change/the-host-holds-rollway-and-its-plan-kind",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-host-holds-rollway-and-its-plan-kind",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T11:14:09Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "86f55cbe258f8fd54b27025add157b6aa95dc695",
+    "on": "80f5d60a54c9e5a673a0ea3003a5c46818e35a9d",
+    "submissions": [
+      114
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9f034e875f437800cc5c368ca73c7b1708d6e905",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 41000,
+  "span": "00-3c582fdcd1587cbd88d99e449b96cb8b-ab83f24c28f9fdab-01"
+}

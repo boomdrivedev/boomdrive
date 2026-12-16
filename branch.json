@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-host-runs-rollways-planning-launch",
+  "log": "sluice/log@1",
+  "base": "1e67270fd81eaab937c3abf2d92df7fd451d0497",
+  "verified": true,
+  "covered_by": {
+    "at": "1e67270fd81eaab937c3abf2d92df7fd451d0497",
+    "result": "passed",
+    "ran": 1,
+    "replayed": 3
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "1e67270fd81eaab937c3abf2d92df7fd451d0497",
+  "made_from": "main",
+  "kept": "2026-12-16T13:36:49Z"
+}
