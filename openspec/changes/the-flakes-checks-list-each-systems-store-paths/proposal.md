@@ -2,7 +2,7 @@
 
 ## Why
 
-The family's Nix cache is to become installations of the flake that timber applies. Each apply makes its system's paths and refuses a version whose paths differ from that system's list, which a merge check writes and which builds nothing (`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`, `the-flakes-merge-gate-builds-each-system-and-boots`). No check writes those lists yet. This change adds the check and has every branch's gate require it, so each landing is held to a flake that evaluates on each system. It declares no output of timber's and pushes nothing. Those come in the later cache bolt, with boomdrive's move to `timber.yml`.
+The family's Nix cache is to become installations of the flake that timber applies. Each apply makes its system's paths and refuses a version whose paths differ from that system's list, which a merge check writes and which builds nothing (`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`, `the-flakes-merge-gate-builds-each-system-and-boots@2ea247b85e0f`). No check writes those lists yet. This change is that gate check alone, under boomdrive-design's scope of 2026-12-16: it adds the check and has every branch's gate require it, so each landing is held to a flake that evaluates on each system. It writes each list as the flake evaluates at the checked commit, and decides nothing about the runner's revision. It declares no output of timber's, adds no release command and pushes nothing: the cache bolt declares the lists as the flake's outputs with chore (a)'s `timber.yml`, and their push comes with the cloud's registry.
 
 ## What Changes
 

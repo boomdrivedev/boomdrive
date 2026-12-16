@@ -20,8 +20,9 @@ See proposal.md for why. What shapes the approach:
 
 **Non-Goals:**
 
-- The lists are no output of timber's policy, and nothing pushes their entries. The later cache bolt declares them with the push and boomdrive's move to `timber.yml`.
-- No `[place]` table, no pool, no boot and no `headwater:check` (`the-flakes-merge-gate-builds-each-system-and-boots` names those too).
+- The lists are no output of timber's policy, no release command writes them, and nothing pushes their entries. The cache bolt declares them as the flake's outputs with chore (a)'s `timber.yml`, and their push comes with the cloud's registry. Today's `publish.yml` still publishes the flake, and a publish refuses an output that a verdict names where the cache lacks its entry (`a-publish-with-verdicts-asks-the-build-seam-for-nothing`), so declaring them now would stop boomdrive's releases.
+- Nothing about the runner's revision. Each list names the paths that the flake evaluates to at the checked commit.
+- No `[place]` table, no pool, no boot and no `headwater:check`, which `the-flakes-merge-gate-builds-each-system-and-boots@2ea247b85e0f` also names. The boot's pool comes with the unit that moves the boot into the gate, once deneb runs a sluice that reads pools.
 - `root:release-install`, `nix:release-versions` and `policies:release-recommended` stay out of every gate. They are required when timber reads the outputs from the checks.
 
 ## Decisions
@@ -55,7 +56,7 @@ set-lists:
   options: {runFromWorkspaceRoot: true}
 ```
 
-- Why one task: the claim `the-flakes-merge-gate-builds-each-system-and-boots` names one check that writes the three lists, and the planner's scope names one gate task. One task pays the devenv entry and the copy of the tree into the store once. timber names a task for each output, and one task can make three outputs when the cache bolt declares them.
+- Why one task: the claim `the-flakes-merge-gate-builds-each-system-and-boots` names one check that writes the three lists, and boomdrive-design's scope allows one task or one for each system. One task pays the devenv entry and the copy of the tree into the store once. timber names a task for each output, and one task can make three outputs when the cache bolt declares them.
 - Not taken: a task for each system. That means three runs, each with its own entry into the shell and its own copy of the tree, for one evaluation's work.
 - The inputs are the files that the packages read: the flake's files and the runner's source (`nix/packages/boomdrive.nix` reads `.prototools`, `Cargo.toml`, `Cargo.lock` and `crates/`). A landing that changes none of them, such as one that changes only `README.md`, does not run the task. Nothing reads the lists yet. The cache bolt, which makes each version take its list from the checks, decides how each version of the flake gets its own list.
 - The task carries no layer's tag, as the other output tasks carry none, so `#check-static` keeps its meaning (`one-task-per-check`). The gate requires it by its name.
@@ -72,7 +73,7 @@ The task's `env` gives `BOOMDRIVE_LISTS_REVISION` moon's token `$vcsRevision`. m
 
 `.config/sluice.toml` gives `[branches."bolt/*"]` and `[branches.main]` `required = ["#check-static", "nix:set-lists"]` (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`). The policy names no `[pools]`, so a check with no `[place]` entry runs on a host, deneb, as `a-policy-lists-where-a-check-may-run` says. So the list check runs on a host, as `the-flakes-merge-gate-builds-each-system-and-boots` says.
 
-- This departs from the brief's `[place]` entry. sluice 0.133, which deneb runs, refuses a policy that holds `[place]`. The table would stop every landing of boomdrive until deneb runs a sluice that reads it. `[place]` comes with the first pool of boomdrive's policy, the boot's, where it keeps the list check on the hosts.
+- The change adds no `[place]` table (boomdrive-design, 2026-12-16). sluice 0.133, which deneb runs, refuses a policy that holds `[place]`, so the table would stop every landing of boomdrive until deneb runs a sluice that reads it. A `[place]` entry for the list check comes with the boot's pool, in the unit that moves the boot into the gate.
 - The rules test `every_branch_requires_check_static_alone` takes its new name and list, and it also holds that the policy names no `[pools]` and no `[place]`.
 
 ### D6. The documents name the new required task
@@ -81,7 +82,7 @@ CLAUDE.md's Checks section, `README.md`'s account of the gate, the comments of `
 
 ## Risks / Trade-offs
 
-- [The lists name the tested commit's runner, and sluice lands another commit with the same tree.] Main's `0d11dd46` carries `Sluice-Tested: c226478b` with the tree `4e4289b5`. The runner for `aarch64-darwin` is `/nix/store/26cpzd2c…-boomdrive` at `c226478b` and `/nix/store/h5f91mhq…-boomdrive` at `0d11dd46`. → Nothing reads the lists in this change. The finding went to boomdrive's design on 2026-12-16, and the cache bolt settles it before an apply compares a version's paths with its list.
+- [The lists name the tested commit's runner, and sluice lands another commit with the same tree.] Main's `0d11dd46` carries `Sluice-Tested: c226478b` with the tree `4e4289b5`. The runner for `aarch64-darwin` is `/nix/store/26cpzd2c…-boomdrive` at `c226478b` and `/nix/store/h5f91mhq…-boomdrive` at `0d11dd46`. → Nothing reads the lists in this change, which writes each list as the flake evaluates at the checked commit and decides nothing about the runner's revision. Each way out changes an accepted claim, so the choice is the person's: the runner names its tree, the lists leave the runner out, or sluice lands the commit that it tested (boomdrive-design, 2026-12-16). The cache bolt waits on that answer before an apply compares a version's paths with its list.
 - [Each landing that changes the flake or the runner's source waits for the evaluation, about 25 seconds on deneb.] → The bound is one evaluation for the three systems. No package is built, and `nix:typecheck` already evaluates every package in the same gate.
 - [An input that the devenv shell has not fetched sends the evaluation to the network.] → The policy keeps the network open to checks (`[executor] network = true`). A fetch that fails fails the task and names the input, and nothing passes in silence.
 - [A unit's agent with uncommitted changes sees `nix:set-lists` fail.] → D2 throws with words that name the cause, and an agent commits before it submits.
@@ -92,4 +93,4 @@ Nothing moves on a host. The first landing after this change runs `nix:set-lists
 
 ## Open Questions
 
-- How each version of the flake gets a list of its own landed commit (the Risks' first item). The cache bolt answers this with boomdrive's design. The answer changes no requirement of this change.
+- How each version of the flake gets a list of its own landed commit (the Risks' first item). The person answers it, since each way out changes an accepted claim, and the cache bolt waits on that answer. The answer changes no requirement of this change.
