@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 125,
+  "branch": "bolt/the-flakes-checks-list-each-systems-store-paths",
+  "head": "49595870143a7b82de93f7b88ff8f65eb16193ec",
+  "from": {
+    "agent": "fix/the-flakes-checks-list-each-systems-store-paths--each-list-names-every-default-output",
+    "worktree": "fix/the-flakes-checks-list-each-systems-store-paths--each-list-names-every-default-output",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/fix--the-flakes-checks-list-each-systems-store-paths--each-list-names-every-default-output",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T22:26:50Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "087b3e9d4cb0bea8ada73b04271980617c89ebd8",
+    "on": "d94c871ee02917c6ad3c480912b195540d7265f0",
+    "submissions": [
+      125
+    ]
+  },
+  "result": "passed",
+  "landed_as": "64a905a11df73504402b5a9edd49b06bd3cc50fd",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 57000,
+  "span": "00-df47216071a837f194d2bb9a6fa4768f-13f9d68e09d26d71-01"
+}

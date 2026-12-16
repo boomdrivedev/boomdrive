@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 124,
+  "branch": "bolt/the-flakes-checks-list-each-systems-store-paths",
+  "head": "93633c3d481836f24e207292b3051e22763e3133",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-16T22:06:15Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "258a3111300af68287da1c049f97987c66090c79",
+    "on": "ea0ebd6b9a15aace24d9c495059ced81331ea28d",
+    "submissions": [
+      124
+    ]
+  },
+  "result": "passed",
+  "landed_as": "d94c871ee02917c6ad3c480912b195540d7265f0",
+  "under_test_ms": 48000,
+  "span": "00-77665dd83c81977e3b7f32a58d2a8ccd-ed5e6e732c85e5c2-01"
+}

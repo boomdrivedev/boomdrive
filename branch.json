@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-flakes-checks-list-each-systems-store-paths",
+  "log": "sluice/log@1",
+  "base": "64a905a11df73504402b5a9edd49b06bd3cc50fd",
+  "verified": true,
+  "covered_by": {
+    "at": "64a905a11df73504402b5a9edd49b06bd3cc50fd",
+    "result": "passed",
+    "ran": 7,
+    "replayed": 28
+  },
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 4,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "64a905a11df73504402b5a9edd49b06bd3cc50fd",
+  "made_from": "main",
+  "kept": "2026-12-16T22:28:18Z"
+}
