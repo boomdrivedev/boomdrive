@@ -13,10 +13,23 @@
 # replaces it, and `null` gives none (design Decisions 2 and 3 of the
 # change the-host-holds-rollway-and-its-plan-kind). Each package is the
 # set's for the host's system by default, so it is the path the family's
-# cache holds (the-set-reaches-a-host-from-the-familys-cache). The module
-# starts no service of Rollway's, runs nothing of it at activation, writes
-# no file of it and gives no tool a setting of it
-# (each-tool-of-the-set-has-a-switch-of-its-own).
+# cache holds (the-set-reaches-a-host-from-the-familys-cache).
+#
+# Where the switch is on with a Rollway and a plugin, the module gives
+# Flume the source `rollway`, by default, so a host's own value wins: its
+# `kinds_dir` names the plugin's kinds folder and it names no roles file,
+# so Flume resolves `rollway/plan@<version>` from the plugin (design
+# Decision 4; the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind;
+# the-module-gives-each-tool-the-settings-the-set-knows). That source is
+# the one setting of Rollway's the module gives any tool. Flume's module
+# renders and links it, only where Flume's module is on; this module
+# writes no file of Flume's or Rollway's itself
+# (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
+# It starts no service of Rollway's and runs nothing of it at activation
+# (rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci), and it locks no
+# kind: a person records `rollway/plan` in the host's lock with
+# `flume kinds lock --host`, or a repository's lock records it, as the act
+# of trust (design Decision 5; nothing-from-outside-runs-unlocked).
 { packages }:
 {
   config,
@@ -34,6 +47,15 @@ let
   };
   setText =
     name: lib.literalExpression "boomdrive.packages.\${pkgs.stdenv.hostPlatform.system}.${name}";
+
+  # The plugin's kinds folder, the one that holds `plan@<version>/`, at the
+  # plugin's top as Flume lays out a source, named here alone (design
+  # Decision 4).
+  kindsOf = plugin: "${plugin}/kinds";
+
+  # Whether the module gives Flume the plugin: Rollway on with a package
+  # and a plugin.
+  giving = cfg.rollway.enable && cfg.rollway.package != null && cfg.rollway.plugin != null;
 in
 {
   options.services.boomdrive.rollway = {
@@ -62,11 +84,17 @@ in
         then boomdrive.packages.''${pkgs.stdenv.hostPlatform.system}.rollway-boomdrive-plugin
         else null
       '';
-      description = "Rollway's Boomdrive plugin, which holds Flume's kinds of Rollway's, `plan` among them. By default, the set's `rollway-boomdrive-plugin` where `package` is the set's Rollway, and none where it is not; a host's own replaces it, and `null` gives none.";
+      description = "Rollway's Boomdrive plugin, which holds Flume's kinds of Rollway's, `plan` among them, and which the module gives Flume as the source `rollway`. By default, the set's `rollway-boomdrive-plugin` where `package` is the set's Rollway, and none where it is not; a host's own replaces it, and `null` gives none.";
     };
   };
 
-  config = lib.mkIf cfg.rollway.enable {
-    environment.systemPackages = lib.optional (cfg.rollway.package != null) cfg.rollway.package;
-  };
+  config = lib.mkMerge [
+    (lib.mkIf cfg.rollway.enable {
+      environment.systemPackages = lib.optional (cfg.rollway.package != null) cfg.rollway.package;
+    })
+
+    (lib.mkIf giving {
+      services.flume.sources.rollway.kinds_dir = lib.mkDefault (kindsOf cfg.rollway.plugin);
+    })
+  ];
 }

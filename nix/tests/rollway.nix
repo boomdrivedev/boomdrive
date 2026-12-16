@@ -8,9 +8,12 @@
 # Flume's kind `plan` in its kinds folder. Each case reads the packages'
 # versions and paths and the tag's tree, and builds nothing. Rollway's
 # module, nix/modules/rollway.nix, gives the plugin only beside the set's
-# own Rollway (plugins-come-from-the-tools-flake; design Decision 3); each
-# case of the module runs on nix-darwin and on NixOS, NixOS's with the
-# set's user alice. The cases of Rollway's switch are apps.nix's.
+# own Rollway (plugins-come-from-the-tools-flake; design Decision 3), and
+# gives Flume the source `rollway`, whose kinds folder is the plugin's,
+# as the one setting of Rollway's it gives any tool (design Decision 4;
+# the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind); each case
+# of the module runs on nix-darwin and on NixOS, NixOS's with the set's
+# user alice. The cases of Rollway's switch are apps.nix's.
 t:
 let
   inherit (t) inputs lib outputs;
@@ -41,15 +44,18 @@ let
   versioned = name: version: pkgs.runCommand "${name}-${version}" { inherit version; } "";
 
   # Each platform's system with the set's switch, NixOS's with the set's
-  # user alice, and `set` the platform's packages.
+  # user alice, `set` the platform's packages, and `own` a package of the
+  # host's own, of no build.
   platforms = {
     "nix-darwin" = {
       system = t.darwinSystem;
       set = outputs.packages.aarch64-darwin;
+      own = name: inputs.nixpkgs.legacyPackages.aarch64-darwin.runCommand "${name}-own" { } "";
     };
     NixOS = {
       system = t.nixosSystem;
       set = outputs.packages.x86_64-linux;
+      own = name: inputs.nixpkgs.legacyPackages.x86_64-linux.runCommand "${name}-own" { } "";
     };
   };
   onEach =
@@ -60,6 +66,22 @@ let
     }) platforms;
 
   pluginOf = evaluated: evaluated.config.services.boomdrive.rollway.plugin;
+  profileOf = evaluated: map (p: p.outPath) evaluated.config.environment.systemPackages;
+  installs = evaluated: package: builtins.elem package.outPath (profileOf evaluated);
+
+  # Flume's source `rollway` of a system, or null where there is none, and
+  # the kinds folder of a plugin as the module names it.
+  plain = text: builtins.unsafeDiscardStringContext (toString text);
+  sourceOf = evaluated: evaluated.config.services.flume.sources.rollway or null;
+  kindsOf = plugin: "${plain plugin}/${kinds}";
+
+  # A system that gives Flume no source `rollway`.
+  givesNoSource =
+    platform: what: evaluated:
+    noFailure platform what evaluated
+    ++ t.expect (
+      sourceOf evaluated == null
+    ) "a ${platform} system ${what} gives Flume the source rollway";
   noFailure =
     platform: what: evaluated:
     t.expect (
@@ -114,4 +136,146 @@ in
       "a ${platform} system with the set's Rollway gives the plugin ${
         if plugin == null then "none" else plugin.name
       }, not the set's rollway-boomdrive-plugin"
+)
+// onEach "The set's source of Rollway's kinds" (
+  platform:
+  { system, set, ... }:
+  let
+    evaluated = system { };
+    plugin = set.rollway-boomdrive-plugin;
+    source = sourceOf evaluated;
+    folder = plain (source.kinds_dir or "");
+    # The folder the source names, read in the plugin's source, which the
+    # plugin copies whole.
+    tag = "${plugin.src}${lib.removePrefix (plain plugin) folder}";
+  in
+  noFailure platform "with the set's switch" evaluated
+  ++ t.expect (
+    source != null
+  ) "a ${platform} system with the set's switch gives Flume no source rollway"
+  ++
+    t.expect (folder == kindsOf plugin)
+      "Flume's source rollway on a ${platform} system names ${folder}, not the set's plugin's kinds folder ${kindsOf plugin}"
+  ++
+    t.expect (lib.hasPrefix (plain plugin) folder && plansOf tag != [ ])
+      "Flume's source rollway on a ${platform} system names ${folder}, which holds no kind plan@<version>/kind.toml"
+  ++
+    t.expect ((source.roles or null) == null)
+      "Flume's source rollway on a ${platform} system names the roles file ${toString (source.roles or "")}"
+)
+// onEach "A host's own kinds folder for Rollway" (
+  platform:
+  { system, ... }:
+  let
+    evaluated = system { services.flume.sources.rollway.kinds_dir = "/srv/kinds/rollway"; };
+    folder = (sourceOf evaluated).kinds_dir or null;
+  in
+  noFailure platform "naming its own kinds folder for Rollway" evaluated
+  ++
+    t.expect (folder == "/srv/kinds/rollway")
+      "Flume's source rollway on a ${platform} system naming its own kinds folder names ${toString folder}, not /srv/kinds/rollway"
+)
+// onEach "A host's own Rollway with no plugin" (
+  platform:
+  {
+    system,
+    set,
+    own,
+    ...
+  }:
+  let
+    rollway = own "rollway";
+    evaluated = system { services.boomdrive.rollway.package = rollway; };
+  in
+  givesNoSource platform "with a Rollway of its own" evaluated
+  ++ t.expect (installs evaluated rollway) "the ${platform} system profile with a Rollway of its own does not hold it"
+  ++ t.expect (
+    !(installs evaluated set.rollway)
+  ) "the ${platform} system profile with a Rollway of its own holds the set's rollway"
+  ++ t.expect (
+    pluginOf evaluated == null
+  ) "a ${platform} system with a Rollway of its own gives the plugin ${(pluginOf evaluated).name}"
+)
+// onEach "A host's own Rollway plugin" (
+  platform:
+  { system, own, ... }:
+  let
+    plugin = own "rollway-boomdrive-plugin";
+    evaluated = system {
+      services.boomdrive.rollway = {
+        package = own "rollway";
+        inherit plugin;
+      };
+    };
+    folder = plain ((sourceOf evaluated).kinds_dir or "");
+  in
+  noFailure platform "with a Rollway and a plugin of its own" evaluated
+  ++
+    t.expect (folder == kindsOf plugin)
+      "Flume's source rollway on a ${platform} system with a plugin of its own names ${folder}, not that plugin's kinds folder ${kindsOf plugin}"
+)
+// onEach "Rollway's switch off gives no source" (
+  platform:
+  { system, ... }:
+  givesNoSource platform "with Rollway's switch off" (system {
+    services.boomdrive.rollway.enable = false;
+  })
+)
+// onEach "No Rollway gives no source" (
+  platform:
+  { system, set, ... }:
+  let
+    evaluated = system { services.boomdrive.rollway.package = null; };
+  in
+  givesNoSource platform "with no Rollway" evaluated
+  ++ t.expect (
+    !(installs evaluated set.rollway)
+  ) "the ${platform} system profile with no Rollway holds the set's rollway"
+)
+// onEach "No plugin gives no source" (
+  platform:
+  { system, set, ... }:
+  let
+    evaluated = system { services.boomdrive.rollway.plugin = null; };
+  in
+  givesNoSource platform "with no Rollway plugin" evaluated
+  ++ t.expect (installs evaluated set.rollway) "the ${platform} system profile with no Rollway plugin holds no set's rollway"
+)
+// onEach "Flume's source alone" (
+  platform:
+  { system, set, ... }:
+  let
+    evaluated = system { };
+    inherit (evaluated) config;
+    folder = plain ((sourceOf evaluated).kinds_dir or "");
+    # Each setting of a tool the set gives that is not Flume's source, as
+    # JSON, against the store paths of the set's Rollway and its plugin.
+    settings = {
+      "services.flume.settings" = config.services.flume.settings;
+      "services.sluice.settings" = config.services.sluice.settings;
+      "services.boomdrive.millpond.settings" = config.services.boomdrive.millpond.settings;
+    };
+    paths = {
+      rollway = plain set.rollway;
+      rollway-boomdrive-plugin = plain set.rollway-boomdrive-plugin;
+    };
+  in
+  noFailure platform "with the set's switch" evaluated
+  ++
+    t.expect (folder == kindsOf set.rollway-boomdrive-plugin)
+      "Flume's source rollway on a ${platform} system names ${folder}, not the set's plugin's kinds folder"
+  ++ lib.concatLists (
+    lib.mapAttrsToList (
+      option: value:
+      let
+        text = plain (builtins.toJSON value);
+      in
+      lib.concatLists (
+        lib.mapAttrsToList (
+          name: path:
+          t.expect (!lib.hasInfix path text) "${option} on a ${platform} system names the set's ${name}"
+        ) paths
+      )
+    ) settings
+  )
 )

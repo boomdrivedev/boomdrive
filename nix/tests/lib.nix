@@ -72,9 +72,10 @@ let
   # Flume's, sluice's and timber's own modules alone, each from its own
   # flake, turned on with the set's packages of `system`, Flume's terminal
   # and window as the Boomdrive module gives them (apps.nix), the set's
-  # versions as set-versions.nix gives them, Flume's source
-  # `headwater` as headwater.nix gives it with the set's switch, the set's
-  # headwater plugin's kinds folder, sluice's caches as caches.nix gives
+  # versions as set-versions.nix gives them, Flume's sources
+  # `headwater` and `rollway` as headwater.nix and rollway.nix give them
+  # with the set's switch, the kinds folders of the set's headwater and
+  # Rollway plugins, sluice's caches as caches.nix gives
   # them with the set's switch, under alice's home, and on NixOS the user
   # alice.
   caches = import ../modules/caches.nix { inherit lib; };
@@ -115,7 +116,10 @@ let
               };
               set = setVersionsOf system;
             };
-            sources.headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
+            sources = {
+              headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
+              rollway.kinds_dir = "${set.rollway-boomdrive-plugin}/kinds";
+            };
           };
           # sluice's daemon on, as the set's switch turns it on
           # (the-service-manager-starts-each-resident).
