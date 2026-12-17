@@ -257,12 +257,14 @@
             # The runner, built from this tree, for crew's flake to take;
             # no module of the set installs it
             # (boomdrives-flake-builds-the-runner-for-crews-flake).
-            # It names no version, and its build is given the flake's
-            # revision, else its dirty revision, else `unknown`
+            # It names no version, and its build is given the root tree of
+            # the flake's whole tracked source, which git computes from
+            # `self`'s store path, never the path ../.., so evaluation copies
+            # nothing. Two commits with one tree give one runner
             # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
             boomdrive = pkgs.callPackage ./nix/packages/boomdrive.nix {
               platforms = systems;
-              revision = inputs.self.rev or inputs.self.dirtyRev or "unknown";
+              source = inputs.self.outPath;
             };
             # Flume's own flake's package, unchanged. The set takes Flume's
             # version from the tag its pin names, never from the package
@@ -474,9 +476,10 @@
         # paths differ from its list
         # (a-nix-closure-is-one-artifact-naming-its-roots;
         # the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies).
-        # The runner's path names its commit, so a tree that no commit
-        # holds has no list, and its evaluation throws
-        # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+        # A list belongs to a commit, which can become a version that the
+        # cache builds, and nix:set-lists keys its lists on the commit, so a
+        # tree that no commit holds has no list, and its evaluation throws
+        # (a-gate-check-fails-what-it-cannot-read).
         setLists = lib.genAttrs systems (
           system:
           if inputs.self ? rev then
@@ -485,7 +488,7 @@
               packages = packages.${system};
             }
           else
-            throw "lib.setLists: the tree holds changes that no commit holds, so the runner's store path names no commit"
+            throw "lib.setLists: the tree holds changes that no commit holds, and a list is kept under its commit"
         );
 
         # The release tag a lock pins an input at, or null: a flake that

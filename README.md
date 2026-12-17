@@ -759,7 +759,11 @@ repository's policy extends by name and exact version
 (`policies/README.md`). No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): a build of the runner names its
 revision and its build, as `cargo run -p boomdrive -- --version` prints
-them, and a flake that pins the set gives the set's modules its tag with
+them, and the flake's runner names the root tree of the flake's whole
+tracked source, so two commits with one tree give one runner, which
+`nix:tree`, run by hand, builds at two such commits
+(`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+A flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
 family's cache through the workflow `cache`, which `publish` calls with the
 release's tag, so the cache is built once for it; a prerelease, and a
