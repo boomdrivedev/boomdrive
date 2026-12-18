@@ -1106,7 +1106,16 @@ switch gets every one of them, and a way to see its agents:
   names `headwater`, starts the one the host installs. A tick millpond
   refuses is said in one line, naming the drive and millpond's words,
   and stops no tick after it. A tick that runs past 600 seconds is
-  ended, as each interval job of the set's is, below.
+  ended, as each interval job of the set's is, below. Where Flume is on
+  and `services.boomdrive.millpond.drives` names a drive, the module
+  gives Flume's managed configuration `[host] inbox = "millpond"` and
+  `[host] sources`, those drives, so flume host records each standing
+  follow of each as the drive's source `headwater-follows`
+  (`a-drive-follows-releases-by-one-choice-and-one-yes`). Each is a
+  default, which a host's own `services.flume.settings.host.inbox` or
+  `services.flume.settings.host.sources` wins: where two hosts tick one
+  drive, one of them names it, and the other gives its own `sources`
+  without it.
 - It installs headwater, `services.boomdrive.headwater.package`, and
   gives its plugin, `services.boomdrive.headwater.plugin`, to millpond
   and to Flume: millpond's `declarations` name the plugin's
