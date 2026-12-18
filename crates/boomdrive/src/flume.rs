@@ -36,7 +36,12 @@ use weir_resident::children::{Call, Child, Run};
 /// confirm of a key delivers each earlier end owed to the recipient, and
 /// whose status gives each end's delivery its number in that feed, by
 /// which the runner confirms in the feed's order
-/// (each-release-names-each-tools-version-range). Its flume host takes the
+/// (each-release-names-each-tools-version-range). The runner reads Flume's
+/// version as flume host names it in its answer to the runner's hello,
+/// [`HostVersion`], since flume reads its own from the package that
+/// installed it and `flume --version` names no version from Flume 0.56.0
+/// (a-tool-reads-its-version-from-the-package-that-installed-it;
+/// a-rule-two-tools-apply-has-one-owner). Its flume host takes the
 /// drives' repositories, `{"ask":"repositories"}`, on its socket, which
 /// speaks protocol [`crate::flume_host::PROTOCOL`], 4, as every Flume's
 /// since 0.45.0; its launch takes a drive, `flume launch --drive <id>`, as
@@ -68,15 +73,41 @@ pub fn recipients(given: &[String], read_through_the_runner: bool) -> Vec<String
     named
 }
 
-/// The version `said`, the first line of `flume --version`, names:
-/// `flume <major>.<minor>.<patch>`, a suffix after the patch ignored, as
+/// What flume host named of its version in its answer to the runner's
+/// hello at the pass's status read, which [`runs_with`] judges against
+/// [`LEAST`] (design Decision 7 of the change
+/// the-set-writes-flumes-inbox-and-sources-for-each-drive).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HostVersion {
+    /// flume host named this version.
+    Named(String),
+    /// flume host answered, naming no version, as one whose package wrote
+    /// no `flume.version` does, and counts older than every version
+    /// (a-tool-reads-its-version-from-the-package-that-installed-it).
+    Unnamed,
+    /// No flume host answered, so nothing is judged.
+    Unanswered,
+}
+
+impl HostVersion {
+    /// What flume host's answer to a hello gave: the version it named, or
+    /// none where it named an empty one.
+    pub fn named(version: Option<String>) -> HostVersion {
+        match version {
+            Some(version) => HostVersion::Named(version),
+            None => HostVersion::Unnamed,
+        }
+    }
+}
+
+/// The version `named` names, as flume host names one in its answer to the
+/// hello: `<major>.<minor>.<patch>`, a suffix after the patch ignored, as
 /// [`crate::git::version`] reads git's.
-pub fn version(said: &str) -> Option<(u32, u32, u32)> {
-    let number = said
-        .trim()
-        .strip_prefix("flume ")?
-        .split_whitespace()
-        .next()?;
+pub fn version(named: &str) -> Option<(u32, u32, u32)> {
+    let number = named.trim();
+    if number.is_empty() || number.contains(char::is_whitespace) {
+        return None;
+    }
     let mut parts = number.split('.').map(|part| {
         let digits = part
             .find(|c: char| !c.is_ascii_digit())
@@ -89,21 +120,27 @@ pub fn version(said: &str) -> Option<(u32, u32, u32)> {
     Some((major, minor, patch))
 }
 
-/// Refused, naming what Flume said and the least the runner launches
-/// with, where `said`, the first line of `flume --version`, is no version
-/// or one older than [`LEAST`].
-pub fn runs_with(said: &str) -> Result<(), String> {
+/// Refused, naming what flume host named and the least the runner
+/// launches with, where `named`, the version flume host named in its
+/// answer to the runner's hello, is empty, no version, or one older than
+/// [`LEAST`].
+pub fn runs_with(named: &str) -> Result<(), String> {
     let (major, minor, patch) = LEAST;
     let least = format!(
         "boomdrive launches with Flume {major}.{minor}.{patch} or later, \
          the first that numbers each end in the host's feed"
     );
-    let said = said.trim();
-    match version(said) {
+    let named = named.trim();
+    if named.is_empty() {
+        return Err(format!("flume host names no version: {least}"));
+    }
+    match version(named) {
         None => Err(format!(
-            "flume --version says {said:?}, which names no version: {least}"
+            "flume host names the version {named:?}, which is no version: {least}"
         )),
-        Some(found) if found < LEAST => Err(format!("flume --version says {said:?}: {least}")),
+        Some(found) if found < LEAST => {
+            Err(format!("flume host names the version {named:?}: {least}"))
+        }
         Some(_) => Ok(()),
     }
 }
@@ -222,6 +259,11 @@ pub trait Flume: Sync {
     /// binding names lands its default branch, and each kind Flume would
     /// run there with whether it lands. The command line names none.
     fn status(&self, repositories: &[String]) -> Result<Reply, Unrun>;
+    /// What flume host named of its version in its answer to the runner's
+    /// hello at the last [`Flume::status`], or that none answered it, which
+    /// the pass reads at its status read for the least Flume
+    /// ([`HostVersion`]).
+    fn host_version(&self) -> HostVersion;
     /// The place at `place`, by its location alone:
     /// `flume --json status <place>`, naming no repository.
     fn status_of(&self, place: &str) -> Result<Reply, Unrun>;
@@ -331,6 +373,12 @@ impl Flume for Cli {
 
     fn status(&self, _repositories: &[String]) -> Result<Reply, Unrun> {
         self.run(vec!["status".into()])
+    }
+
+    /// The command line's status is no answer of flume host's, so no
+    /// flume host answered it.
+    fn host_version(&self) -> HostVersion {
+        HostVersion::Unanswered
     }
 
     fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
@@ -596,19 +644,14 @@ mod tests {
         );
     }
 
+    /// Versions as flume host names them in its answer to the hello.
     #[test]
     fn versions_taken() {
-        for said in [
-            "flume 0.46.0",
-            "flume 0.46.0\n",
-            "flume 0.46.1 (77d5b93)",
-            "flume 0.47.0-dev",
-            "flume 0.46",
-            "flume 1.0.0",
-        ] {
-            assert_eq!(runs_with(said), Ok(()), "{said:?}");
+        for named in ["0.46.0", "0.46.1", "0.47.0-dev", "0.46", "0.57.1", "1.0.0"] {
+            assert_eq!(runs_with(named), Ok(()), "{named:?}");
         }
-        assert_eq!(version("flume 0.46.1 (77d5b93)"), Some((0, 46, 1)));
+        assert_eq!(version("0.57.1"), Some((0, 57, 1)));
+        assert_eq!(version("0.47.0-dev"), Some((0, 47, 0)));
     }
 
     #[test]
@@ -616,23 +659,38 @@ mod tests {
         let least = "boomdrive launches with Flume 0.46.0 or later, \
                      the first that numbers each end in the host's feed";
         assert_eq!(
-            runs_with("flume 0.38.3\n"),
-            Err(format!("flume --version says \"flume 0.38.3\": {least}"))
+            runs_with("0.38.3"),
+            Err(format!("flume host names the version \"0.38.3\": {least}"))
         );
         assert_eq!(
-            runs_with("flume 0.45.2"),
-            Err(format!("flume --version says \"flume 0.45.2\": {least}"))
+            runs_with("0.45.2"),
+            Err(format!("flume host names the version \"0.45.2\": {least}"))
         );
-        for said in ["flume", "", "sluice 0.20.0", "flume x.y.z", "flume 0"] {
+        assert_eq!(
+            runs_with(""),
+            Err(format!("flume host names no version: {least}")),
+            "an empty version names none"
+        );
+        for named in ["x.y.z", "0", "flume 0.57.1", "flume revision 1a2b3c4"] {
             assert_eq!(
-                runs_with(said),
+                runs_with(named),
                 Err(format!(
-                    "flume --version says {:?}, which names no version: {least}",
-                    said.trim()
+                    "flume host names the version {named:?}, which is no version: {least}"
                 )),
-                "{said:?}"
+                "{named:?}"
             );
         }
+    }
+
+    /// What a hello's version gives: the version it named, or none where
+    /// it named an empty one.
+    #[test]
+    fn a_hellos_version() {
+        assert_eq!(
+            HostVersion::named(Some("0.57.1".to_string())),
+            HostVersion::Named("0.57.1".to_string())
+        );
+        assert_eq!(HostVersion::named(None), HostVersion::Unnamed);
     }
 
     #[test]

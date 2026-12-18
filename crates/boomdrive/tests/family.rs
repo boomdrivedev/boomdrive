@@ -100,6 +100,58 @@ fn locked_version(tool: &str) -> String {
         .to_string()
 }
 
+/// The revision flake.lock locks `tool` at: the `locked.rev` of the node
+/// the root's input `tool` names.
+fn locked_revision(tool: &str) -> String {
+    let file = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../flake.lock");
+    let lock: Value = serde_json::from_str(&fs::read_to_string(&file).expect("flake.lock"))
+        .expect("flake.lock is JSON");
+    let root = lock["root"].as_str().expect("the lock's root");
+    let node = lock["nodes"][root]["inputs"][tool]
+        .as_str()
+        .unwrap_or_else(|| panic!("the lock's root has no input {tool}"));
+    lock["nodes"][node]["locked"]["rev"]
+        .as_str()
+        .unwrap_or_else(|| panic!("the lock locks no revision of {tool}"))
+        .to_string()
+}
+
+/// Each tool's version as the set gives it, read as the hello reads it:
+/// sluice's first line of `--version` names its tag; Flume's names the
+/// revision flake.lock locks for it, and its build, and no version, and
+/// the `flume.version` beside the set's Flume, resolved through its
+/// links, says its tag, as Flume's own package gives it by `withVersion`
+/// (a-tool-reads-its-version-from-the-package-that-installed-it).
+fn holds_each_tools_version(tools: &hello::Cli) {
+    for (tool, _) in SET {
+        let version = tools.version(tool);
+        if tool == "flume" {
+            let revision = locked_revision(tool);
+            assert!(
+                matches!(&version, ToolVersion::Printed(line)
+                    if line.starts_with(&format!("flume revision {revision}, built by "))),
+                "the set's flume at {} says {version:?}, not its locked revision {revision}",
+                set_program(tool).display()
+            );
+            let resolved = fs::canonicalize(set_program(tool)).expect("the set's Flume resolves");
+            let beside = resolved.with_file_name("flume.version");
+            assert_eq!(
+                fs::read_to_string(&beside).ok(),
+                Some(format!("{}\n", locked_version(tool))),
+                "{} does not say flume's locked version",
+                beside.display()
+            );
+        } else {
+            assert_eq!(
+                version,
+                ToolVersion::Printed(format!("{tool} {}", locked_version(tool))),
+                "the set's {tool} at {}",
+                set_program(tool).display()
+            );
+        }
+    }
+}
+
 /// `text` as one word of `sh`, single-quoted.
 fn quoted(text: &OsString) -> String {
     format!("'{}'", text.to_string_lossy().replace('\'', r"'\''"))
@@ -288,22 +340,17 @@ impl Family {
     }
 }
 
-/// Each tool's version: each program's first line of `--version`, read as
-/// the hello reads it, is its tag's.
+/// Each tool's version: sluice's first line of `--version`, read as the
+/// hello reads it, is its tag's; Flume's names the revision flake.lock
+/// locks for it, and the `flume.version` beside the set's Flume says its
+/// tag ([`holds_each_tools_version`]).
 #[test]
 fn each_tools_version_is_its_tags() {
     let family = Family::new();
     let tools = hello::Cli::on_path(family.children.run())
         .with("flume", family.set("flume"))
         .with("sluice", family.set("sluice"));
-    for (tool, _) in SET {
-        assert_eq!(
-            tools.version(tool),
-            ToolVersion::Printed(format!("{tool} {}", locked_version(tool))),
-            "the set's {tool} at {}",
-            set_program(tool).display()
-        );
-    }
+    holds_each_tools_version(&tools);
     family.no_host_tool_ran();
 }
 
@@ -358,8 +405,8 @@ fn flumes_status_of_a_scratch_host() {
 /// `local` and the runner beside another recipient, and to confirm as the
 /// runner a key no end is under, refuses each on exit 1 with its reason,
 /// which `flume::Cli` reads as Flume's reason, and neither is a usage
-/// error; and its `--version` is no older than the least the runner
-/// launches with.
+/// error; and the version its flume host names in its answer to the
+/// runner's hello is no older than the least the runner launches with.
 #[test]
 fn the_sets_flume_takes_the_runner_as_a_recipient() {
     let family = Family::new();
@@ -420,11 +467,15 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         assert_eq!(reply, Ok(flume::Reply::Refused(reason)), "{argv:?}");
     }
 
-    let tools = hello::Cli::on_path(family.children.run()).with("flume", &set);
-    let ToolVersion::Printed(said) = tools.version("flume") else {
-        panic!("the set's Flume says no version");
+    let answered = flume_host::status(&family.flume_socket(), &[]);
+    let Ok(flume_host::Answered {
+        version: Some(named),
+        ..
+    }) = &answered
+    else {
+        panic!("the set's flume host names no version in its hello: {answered:?}");
     };
-    assert_eq!(flume::runs_with(&said), Ok(()), "{said}");
+    assert_eq!(flume::runs_with(named), Ok(()), "{named}");
     family.no_host_tool_ran();
 }
 
@@ -699,12 +750,7 @@ fn not_the_hosts_tools() {
     let tools = hello::Cli::on_path(family.children.run())
         .with("flume", family.set("flume"))
         .with("sluice", family.set("sluice"));
-    for (tool, _) in SET {
-        assert_eq!(
-            tools.version(tool),
-            ToolVersion::Printed(format!("{tool} {}", locked_version(tool)))
-        );
-    }
+    holds_each_tools_version(&tools);
     let _flume_host = family.flume_host();
     let status = flume::Cli::new(family.set("flume"), family.children.run()).status(&[]);
     assert!(
@@ -882,7 +928,8 @@ fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
     assert!(facts::launched(&answer).is_some(), "{answer}");
 
     let folder = container.to_str().expect("a path of words").to_string();
-    let status = flume_host::status(&family.flume_socket(), std::slice::from_ref(&folder));
+    let status = flume_host::status(&family.flume_socket(), std::slice::from_ref(&folder))
+        .map(|answered| answered.reply);
     let Ok(flume::Reply::Given(text)) = &status else {
         panic!("flume host's status: {status:?}");
     };
@@ -1015,7 +1062,7 @@ fn the_runners_link_to_the_sets_flume_host() {
             if facts::repositories(text).is_some_and(|items| items.contains_key(&folders[0])))
     };
 
-    let asked = flume_host::status(&socket, &folders);
+    let asked = flume_host::status(&socket, &folders).map(|answered| answered.reply);
     assert!(names_the_folder(&asked), "the status ask: {asked:?}");
 
     let subscription = Subscription::new(Where::At(socket));
@@ -1033,7 +1080,7 @@ fn the_runners_link_to_the_sets_flume_host() {
                 &|_| {},
             );
         });
-        let read = subscription.latest(&folders);
+        let read = subscription.latest(&folders).map(|answered| answered.reply);
         stop.store(true, Ordering::SeqCst);
         told.notify_waiters();
         holder.join().expect("the subscription's holder ends");

@@ -78,7 +78,7 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.55.0: flume host claims each place's worktree in sluice
+    # Flume at v0.57.1: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
@@ -104,8 +104,18 @@
     # Claude Code's own installer puts `claude`. Its settings are v0.48.0's,
     # `[host] clones`, the root of the host's clones, and
     # `[streams.<stream>] threshold`, which the set leaves unset.
+    # From v0.56.0 to v0.57.1: its package names no version and gives
+    # `withVersion`, the same files with `bin/flume.version` beside the
+    # binary, which flume reads for its version; `flume --version` names
+    # the revision it was built from and its build; each hello flume host
+    # answers names its version, its revision and its build; it writes
+    # version 5 of its drive's store; its managed layer takes
+    # `[host] inbox` and `[host] sources`, which millpond's module gives;
+    # and flume host records each standing follow of each drive
+    # `[host] sources` names as the drive's source `headwater-follows`,
+    # through the inbox `[host] inbox` names.
     flume = {
-      url = "github:boomdrivedev/flume/v0.55.0";
+      url = "github:boomdrivedev/flume/v0.57.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -127,7 +137,7 @@
     # which moves with Flume's pin.
     # Its flake packages Rex's release binary, as Rex publishes no source.
     rex = {
-      url = "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz";
+      url = "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # The worktrunk sluice's tree pins at its tag, which sluice's worktree
@@ -266,10 +276,20 @@
               platforms = systems;
               source = inputs.self.outPath;
             };
-            # Flume's own flake's package, unchanged. The set takes Flume's
-            # version from the tag its pin names, never from the package
+            # Flume's own flake's package, which names no version, given by
+            # its `withVersion` the tag the set's lock pins Flume at,
+            # without its `v`, as rollway-boomdrive-plugin reads Rollway's:
+            # the same files, with bin/flume.version beside the binary,
+            # which flume reads for its version, so every installer of the
+            # set's Flume installs its version
+            # (a-tool-reads-its-version-from-the-package-that-installed-it;
+            # design Decision 2 of the change
+            # the-set-writes-flumes-inbox-and-sources-for-each-drive). The
+            # set's own versions read the same tag
             # (the-set-gives-flume-its-versions-in-host-set).
-            flume = inputs.flume.packages.${system}.flume;
+            flume = inputs.flume.packages.${system}.flume.withVersion (
+              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "flume")
+            );
             # timber's own flake's package, unchanged. The set takes timber's
             # version from the tag its pin names, never from the package
             # (the-set-gives-flume-its-versions-in-host-set).
@@ -502,10 +522,14 @@
       # The boot: a NixOS system with the module, booted on aarch64-linux,
       # the system the boxes run, and on no other system
       # (the-boot-starts-a-place-before-a-set-reaches-a-box; nix/boot.nix).
+      # Beside the set it takes Flume's own aarch64-linux package, which
+      # compiles Flume, for its stand-in for Claude Code (design Decision 6
+      # of the change the-set-writes-flumes-inbox-and-sources-for-each-drive).
       checks.aarch64-linux.boot = import ./nix/boot.nix {
         pkgs = pkgsOf "aarch64-linux";
         module = nixosModules.default;
         set = packages.aarch64-linux;
+        inherit (inputs.flume.packages.aarch64-linux) flume;
       };
 
       # A host's way in: the set on PATH, starting herdr on entering. The

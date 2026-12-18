@@ -61,7 +61,7 @@
 
 use crate::attached::{self, Attachments, CloudDrive, Named, Target, Unattached};
 use crate::config::{Address, Config, Drive};
-use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
+use crate::flume::{self, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
 use crate::hands::{self, ActRan, Done, Flight, Job, Ran, Underway};
 use crate::hello::{self, Tools};
@@ -74,8 +74,7 @@ use crate::{clone, facts, inbox};
 use boomdrive_control::{
     Act, ActSort, Acted, Answer, At, Carried, Carrying, Command, CommandSort, Commanded,
     ControlPlane, EntryRefused, Id, Inbox, InboxCarried, InboxFile, KeptRepository, Launched,
-    Lease, Offer, Outcome, Preview, Previewed, Report, Reported, ToolVersion, Unleased, Unread,
-    Unsent, Want,
+    Lease, Offer, Outcome, Preview, Previewed, Report, Reported, Unleased, Unread, Unsent, Want,
 };
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
@@ -399,27 +398,32 @@ impl Reach {
 /// What the runner last said of Flume's version, kept across control
 /// passes beside its reach, so a Flume older than the least the runner
 /// launches with is said once while it lasts: at the first pass that reads
-/// it so, and again only once what Flume says changes.
+/// it so, and again only once what flume host names changes.
 #[derive(Debug, Default)]
 pub struct Least {
     said: RefCell<Option<String>>,
 }
 
 impl Least {
-    /// Takes Flume's `version` as the part `label`'s hello read it, and
-    /// gives why no launch is made, where Flume printed a version older
-    /// than [`flume::LEAST`] or none; else none, where it runs with the
-    /// least, or is missing, whose launch is tried and named as it fails.
+    /// Takes the `version` flume host named in its answer to the runner's
+    /// hello at the part `label`'s status read, and gives why no launch is
+    /// made, where it named a version older than [`flume::LEAST`] or none;
+    /// else none, where it runs with the least, or where no flume host
+    /// answered, whose launch is tried and named as it fails (design
+    /// Decision 7 of the change
+    /// the-set-writes-flumes-inbox-and-sources-for-each-drive).
     fn read(
         &self,
         label: &str,
-        version: Option<&ToolVersion>,
+        version: &HostVersion,
         say: &mut dyn FnMut(String),
     ) -> Option<String> {
-        let Some(ToolVersion::Printed(printed)) = version else {
-            return None;
+        let named = match version {
+            HostVersion::Named(named) => named.as_str(),
+            HostVersion::Unnamed => "",
+            HostVersion::Unanswered => return None,
         };
-        let Err(words) = flume::runs_with(printed) else {
+        let Err(words) = flume::runs_with(named) else {
             self.said.replace(None);
             return None;
         };
@@ -599,6 +603,9 @@ impl Carrier<'_> {
         let drives = self.clones.drives();
         let folders = hello::folders(&drives);
         let mut status = self.flume.status(&folders);
+        // The version flume host named at this status read, which the least
+        // Flume is judged by.
+        let host_version = self.flume.host_version();
         let listing = listing_of(&status, self.label, say);
         let mut hello = hello::hello(
             self.tools,
@@ -634,9 +641,7 @@ impl Carrier<'_> {
             }
         };
         self.reach.read(self.label, say);
-        let below_least = self
-            .least
-            .read(self.label, hello.tool_versions.get("flume"), say);
+        let below_least = self.least.read(self.label, &host_version, say);
         // A share the report file does not hold, the file lost with the
         // data directory among it, is taken from the control plane, which
         // holds every answer the runner reported.

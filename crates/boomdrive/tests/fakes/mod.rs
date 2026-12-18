@@ -17,7 +17,7 @@ use boomdrive::attached::{Attachments, Unattached};
 use boomdrive::carry::{
     Carrier, Clones, ConfiguredDrive, Elsewhere, Keeping, Least, Passed, Reach,
 };
-use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
+use boomdrive::flume::{self, Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
 use boomdrive::locks::Locks;
@@ -154,6 +154,10 @@ struct State {
     calls: Vec<Call>,
     /// What Flume does on its own while the next launch or act runs.
     meanwhile: Option<Meanwhile>,
+    /// What flume host names of its version in its answer to the runner's
+    /// hello, at each status read: Flume 1.0.0, as the fake tools print,
+    /// but where a test names another.
+    host_version: Option<HostVersion>,
     /// A launch, by its name, or an act, by its place, held until its
     /// condition reads the calls made so far as met, or [`HELD`] has
     /// passed.
@@ -191,6 +195,12 @@ impl FakeFlume {
         let flume = FakeFlume::default();
         flume.state().host = unbounded();
         flume
+    }
+
+    /// flume host names `version` of its version in its answer to the
+    /// runner's hello at each status read from now on, or none answers.
+    pub fn host_names(&self, version: HostVersion) {
+        self.state().host_version = Some(version);
     }
 
     /// Stands a place whose entry is `entry`.
@@ -656,6 +666,13 @@ impl Flume for FakeFlume {
             return reply.clone();
         }
         Ok(Reply::Given(printed(&self.listing_now(repositories))))
+    }
+
+    fn host_version(&self) -> HostVersion {
+        self.state()
+            .host_version
+            .clone()
+            .unwrap_or_else(|| HostVersion::Named("1.0.0".to_string()))
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
