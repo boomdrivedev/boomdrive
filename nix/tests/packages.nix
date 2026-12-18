@@ -311,19 +311,29 @@ in
       t.expect (named crate) "a Cargo.lock that moves weir fails naming neither ${crate} nor both revisions"
     ) weirCrates;
 
-  # Flume's flake builds Flume's tagged tree: the set's Flume is that
-  # package, unchanged. Its version is its pin's tag, which versions.nix's
-  # case "A tool's package names no version but its pin's" holds
-  # (the-set-gives-flume-its-versions-in-host-set).
+  # Flume's flake builds Flume's tagged tree, and its package names no
+  # version: the set's Flume is that package given its pin's tag, without
+  # the `v`, by Flume's own `withVersion`, which copies the same files and
+  # writes bin/flume.version beside the binary, so every installer of the
+  # set's Flume installs the version flume reads
+  # (a-tool-reads-its-version-from-the-package-that-installed-it; design
+  # Decision 2 of the change
+  # the-set-writes-flumes-inbox-and-sources-for-each-drive). versions.nix's
+  # case "A tool's package names no version but its pin's" holds the same
+  # tag (the-set-gives-flume-its-versions-in-host-set).
   "Flume through its own flake" = each (
     system: packages:
     let
       inherit (packages) flume;
-      own = inputs.flume.packages.${system}.flume;
+      v = t.lockedVersion "flume";
+      own = inputs.flume.packages.${system}.flume.withVersion v;
     in
     t.expect (
       flume.drvPath == own.drvPath
-    ) "packages.${system}.flume is not Flume's flake's packages.${system}.flume"
+    ) "packages.${system}.flume is not Flume's flake's packages.${system}.flume.withVersion ${v}"
+    ++
+      t.expect ((flume.version or null) == v)
+        "packages.${system}.flume says ${toString (flume.version or null)}, not Flume's locked ${v}"
   );
 
   # sluice's flake builds sluice's tagged tree: the set's sluice is that

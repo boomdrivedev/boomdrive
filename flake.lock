@@ -73,16 +73,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797196408,
-        "narHash": "sha256-eZuMDvafvNaGfNRbR4koNe2bbILwGyMe+S1oSHGnOFA=",
+        "lastModified": 1797577570,
+        "narHash": "sha256-0ZR9MxAinYcFNQtyc4mIdd0aascE4Kjk1BYuEG4S05Y=",
         "owner": "boomdrivedev",
         "repo": "flume",
-        "rev": "150da3e2b102995fbb44fbe9f09bdc41a5540c31",
+        "rev": "adb54130990354a5b125a75919fce432916506d6",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.55.0",
+        "ref": "v0.57.1",
         "repo": "flume",
         "type": "github"
       }
@@ -202,14 +202,14 @@
         ]
       },
       "locked": {
-        "lastModified": 1794258041,
-        "narHash": "sha256-pmoFf2Wu9vB88SVgmOp+dN7e1frgEURcCBS1KYkNZ1E=",
+        "lastModified": 1796314905,
+        "narHash": "sha256-XsMHbwTwIsvGv53ffvOh1uXjt6u3FiDJWQxrCCQEXO0=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz"
       }
     },
     "rollway": {

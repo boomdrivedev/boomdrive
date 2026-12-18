@@ -9,7 +9,7 @@
 
 use crate::fakes::{offer, Call, FakeFlume, KEPT};
 use boomdrive::config::{Address, Config};
-use boomdrive::flume::{Act, Flume, LaunchArgs, Reply, Unrun};
+use boomdrive::flume::{Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive::flume_host::Source;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{self, Between, Keeper};
@@ -191,6 +191,10 @@ impl Flume for Reading<'_> {
 
     fn status(&self, repositories: &[String]) -> Result<Reply, Unrun> {
         self.0.status(repositories)
+    }
+
+    fn host_version(&self) -> HostVersion {
+        self.0.host_version()
     }
 
     fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
