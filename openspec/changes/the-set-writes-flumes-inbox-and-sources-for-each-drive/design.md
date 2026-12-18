@@ -21,6 +21,7 @@ What the tree and the tools have today:
 - From `v0.56.0`, flume's package names no version and gives `withVersion "<x.y.z>"`: the same files copied, with `bin/flume.version` beside the binary. It compiles nothing. flume reads its version from `flume.version` beside its executable, resolved through every link, and a flume with none counts older than every version. `flume --version` prints `flume revision <rev>, built by <build>`. flume host answers each hello with `{"version", "revision", "build", "protocol", "pid", "since"}`, its version empty where its package wrote none. The protocol stays 4.
 - flume's `plugins/claude/.claude-plugin/plugin.json` names no version. `plugins/herdr/herdr-plugin.toml` says `version = "unversioned"`, which no check of the set reads.
 - flume's `devenv.lock` at `v0.57.1` locks Rex at `https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz`. herdr stays `0.9.5`.
+- flume's timber channels hold nothing today, so the set's rule of taking only a tool's stable (`each-tool-offers-only-schema-versions-the-cloud-speaks@b23fcb837246`, `each-pin-on-main-is-on-its-dependency-channel@cb304620d069`) has no channel to read for this pin (the planner, 2026-12-18).
 - flume `v0.56.0` writes version 5 of its store. boomdrive-cloud's main speaks it since `6f9a0aaa0`. No release from `v0.55.0` to `v0.57.1` names a step a host takes by hand, and none changes what flume's kept state means.
 - The runner gates each launch on the least Flume, `0.46.0`, by the first line of `flume --version` (`crates/boomdrive/src/flume.rs` `runs_with`, read by `carry::Least`). It already says its hello to flume host on each status ask and subscription, and reads only `protocol` from the answer.
 
@@ -42,10 +43,10 @@ What the tree and the tools have today:
 
 ### 1. This change carries the set's move to flume v0.57.1
 
-The set needs flume `v0.57.0` for the two keys, and the move is no plain pin move. This change carries it in its own tasks, before the keys, so its first tasks leave a tree that passes on flume `v0.57.1` with no key given.
+The set needs flume `v0.57.0` for the two keys, and the move is no plain pin move. The planner ruled on 2026-12-18 that this change carries it in its own tasks: the plan holds no other unit for it, and the person wants one piece of work to clear its own blockers. Its tasks come before the keys, so they leave a tree that passes on flume `v0.57.1` with no key given.
 
-- Not taken: a unit of its own that lands before this one, as `fix/main--the-set-takes-flume-v0-55-0` did. The planner gave no such unit, and the change kind runs propose again on work propose finds, so propose settles it.
-- Not taken: `v0.57.0`. `v0.57.1` is the newest release, a fix over it, and moves nothing else of the set.
+- Not taken: a unit of its own that lands before this one, as `fix/main--the-set-takes-flume-v0-55-0` did.
+- Not taken: `v0.57.0`. The planner named it as flume's newest release, but `v0.57.1` (`adb541309`) is tagged after it, a fix that changes nothing the set reads, so the set takes the newest.
 
 ### 2. The set's `flume` is Flume's own package by `withVersion`, in the flake
 
