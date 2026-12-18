@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-set-names-each-drive-whose-sources-its-host-runs",
+  "log": "sluice/log@1",
+  "base": "f5a1f37afefe83f67a879fdd89c823643c3f522f",
+  "verified": true,
+  "covered_by": {
+    "at": "f5a1f37afefe83f67a879fdd89c823643c3f522f",
+    "result": "passed",
+    "ran": 4,
+    "replayed": 31
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "f5a1f37afefe83f67a879fdd89c823643c3f522f",
+  "made_from": "main",
+  "kept": "2026-12-18T08:49:30Z"
+}
