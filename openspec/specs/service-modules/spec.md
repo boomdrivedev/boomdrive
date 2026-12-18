@@ -1028,7 +1028,7 @@ With the caches on, the modules SHALL run a second sccache server the same way, 
 
 ### Requirement: Every run of sluice writes the host's check caches
 
-With the caches on, `services.sluice.settings.caches` SHALL hold the set's compiler cache entry and its moon cache entry beside each entry the host gives, so every run of sluice, a candidate's or a session's, reads and writes both caches.
+With the caches on, `services.sluice.settings.caches` SHALL hold the set's compiler cache entry, its moon cache entry and its Nix entry beside each entry the host gives, so every run of sluice, a candidate's or a session's, reads and writes the three caches, and a run's nix reaches the nix daemon.
 
 #### Scenario: The compiler cache's entry
 
@@ -1040,14 +1040,19 @@ With the caches on, `services.sluice.settings.caches` SHALL hold the set's compi
 - **WHEN** a system turns the caches on, the set's user's home `/home/alice`
 - **THEN** sluice's caches hold an entry whose `dir` is `/home/alice/.moon/cache/shared`, with no `socket`, and whose `env` is `MOON_CACHE_SHARED_WORKTREE_CACHE`, `true`, and `MOON_CACHE`, `read-write`, and no other key
 
+#### Scenario: Nix's cache's entry
+
+- **WHEN** a system turns the caches on, the set's user's home `/home/alice` on NixOS and `/Users/alice` on nix-darwin
+- **THEN** sluice's caches hold an entry whose `dir` is `<home>/.cache/nix`, whose `socket` is the nix daemon's, `/nix/var/nix/daemon-socket/socket`, and which has no `env`, on nix-darwin and on NixOS
+
 #### Scenario: A host's other caches beside the set's
 
 - **WHEN** a system turns the caches on and gives sluice's caches an entry whose `dir` is `/home/alice/.cargo` and whose `env` is empty
-- **THEN** sluice's caches hold that entry and both of the set's, on nix-darwin and on NixOS
+- **THEN** sluice's caches hold that entry and the set's three, on nix-darwin and on NixOS
 
 ### Requirement: A host's own entry for the set's caches fails evaluation
 
-With the caches on, an entry of `services.sluice.settings.caches` other than the set's two whose `env` names `RUSTC_WRAPPER`, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS`, `SCCACHE_LOCAL_RW_MODE`, `MOON_CACHE` or `MOON_CACHE_SHARED_WORKTREE_CACHE` SHALL fail evaluation, naming the variable and `services.boomdrive.caches.enable`.
+With the caches on, an entry of `services.sluice.settings.caches` other than the set's whose `env` names `RUSTC_WRAPPER`, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS`, `SCCACHE_LOCAL_RW_MODE`, `MOON_CACHE` or `MOON_CACHE_SHARED_WORKTREE_CACHE` SHALL fail evaluation, naming the variable and `services.boomdrive.caches.enable`.
 
 #### Scenario: A host's own compiler cache
 
@@ -1104,7 +1109,7 @@ The README's **Installing with nix** SHALL show the caches' options by its own c
 #### Scenario: The example evaluates
 
 - **WHEN** a system imports `nix/tests/examples/caches.nix` beside the set's modules, on nix-darwin and on NixOS
-- **THEN** it evaluates with the caches on, the queue's server's `SCCACHE_CACHE_SIZE` the example's size, the places' server's twice it, and sluice's caches holding the example's own entry and both of the set's
+- **THEN** it evaluates with the caches on, the queue's server's `SCCACHE_CACHE_SIZE` the example's size, the places' server's twice it, and sluice's caches holding the example's own entry and the set's three
 
 ### Requirement: The places' server starts again when no compile runs through it
 

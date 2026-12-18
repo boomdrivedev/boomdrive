@@ -79,8 +79,9 @@ compiler cache servers over one sccache folder under the set's user's
 home, each a job of the service manager, the merge queue's, which reads
 and writes it, and the places', which only reads it, and which a third
 job starts again every five minutes once no compile runs through it, so
-it lists the folder again; sluice's two
-`[[caches]]` entries, the compiler cache's and moon's, which every run
+it lists the folder again; sluice's three
+`[[caches]]` entries, the compiler cache's, moon's and Nix's, Nix's
+folder `~/.cache/nix` with the nix daemon's socket, which every run
 of sluice writes; and the login lines in `environment.extraInit`, which
 give every login of the set's user both caches to read and neither to
 write, rustc's wrapper holding the places' lock for each compile
