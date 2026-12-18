@@ -78,7 +78,7 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.57.1: flume host claims each place's worktree in sluice
+    # Flume at v0.57.2: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
@@ -104,7 +104,7 @@
     # Claude Code's own installer puts `claude`. Its settings are v0.48.0's,
     # `[host] clones`, the root of the host's clones, and
     # `[streams.<stream>] threshold`, which the set leaves unset.
-    # From v0.56.0 to v0.57.1: its package names no version and gives
+    # From v0.56.0 to v0.57.2: its package names no version and gives
     # `withVersion`, the same files with `bin/flume.version` beside the
     # binary, which flume reads for its version; `flume --version` names
     # the revision it was built from and its build; each hello flume host
@@ -113,9 +113,15 @@
     # `[host] inbox` and `[host] sources`, which millpond's module gives;
     # and flume host records each standing follow of each drive
     # `[host] sources` names as the drive's source `headwater-follows`,
-    # through the inbox `[host] inbox` names.
+    # through the inbox `[host] inbox` names. A take on a stop-short's
+    # answer names the host and the command that took it, shows in status
+    # while it holds, and is settled once that command ends (#176, at
+    # v0.57.1). A retry, by `flume retry` or by the answer to a decision,
+    # first ends each agent that runs in the place, as a stop ends one,
+    # so a place runs one stage entry's agents at a time, a statechart
+    # stage's sessions still side by side (#177, at v0.57.2).
     flume = {
-      url = "github:boomdrivedev/flume/v0.57.1";
+      url = "github:boomdrivedev/flume/v0.57.2";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
