@@ -2,11 +2,20 @@
 
 The verify stage of `the-set-writes-flumes-inbox-and-sources-for-each-drive`, on `change/the-set-writes-flumes-inbox-and-sources-for-each-drive` at `52cb415b`, against `bolt/the-set-names-each-drive-whose-sources-its-host-runs` at `aa702392`, on 2026-12-18.
 
-**Verdict: not archived.** One gate check, `nix:set-lists`, failed. The cause is on the host, not in the change: the host's `housekeeping` job collected the Nix store at the same moment and deleted a derivation that the evaluation had just written. OpenSpec's checks pass, and every requirement and scenario of the change's specs is met by the work as read. The change archives once `sluice exec` passes on this head.
+**Verdict: archived.** The gate's checks pass on this head, `4a7cf340`, by `sluice exec main` at 03:46. OpenSpec's checks pass, and the work meets every requirement and scenario of the change's specs.
 
 ## The checks
 
-`sluice exec bolt/the-set-names-each-drive-whose-sources-its-host-runs`, run once with no command, started at 03:30–03:31 local time:
+### `sluice exec main`, 03:46
+
+ops answered the first run's failure and asked for `sluice exec main` on this head, unchanged, once the host's collection had ended. No collection was running then.
+
+- 37 tasks completed (31 cached), and `passed: 35 tasks (31 replayed)`.
+- `nix:set-lists` passed in 27s and wrote `dist/set-aarch64-darwin`, `dist/set-aarch64-linux` and `dist/set-x86_64-linux`.
+
+### `sluice exec bolt/the-set-names-each-drive-whose-sources-its-host-runs`, 03:31
+
+The first run, at `52cb415b`, ran with no command and started at 03:30–03:31 local time:
 
 - 36 tasks completed (28 cached) and 1 failed. sluice then ran again the 4 tasks it had replayed with no recorded result, `boomdrive:format`, `boomdrive:lint`, `nix:format` and `nix:lint`, and all 4 passed.
 - Failed: `nix:set-lists`. Its standard error, as moon kept it in `.moon/cache/states/nix/set-lists/stderr.log`:
@@ -34,7 +43,7 @@ The change has no part in this:
 - The bolt's own landings pass `nix:set-lists` on the same `nixpkgs`.
 - `nix:typecheck` evaluates every package of every system, and it passed in the same run.
 
-No step of the apply stage fixes this. The check passes once it runs while no collection runs, so the change needs `sluice exec` again on this head, and the 03:30 collection is a host matter that needs the operator.
+No step of the apply stage fixes this. ops confirmed this reading and asked for the run again. The question of whether the 03:30 collection should run while the gates evaluate the flake has gone to design.
 
 ## OpenSpec
 
