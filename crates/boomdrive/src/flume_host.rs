@@ -20,7 +20,10 @@
 //! `~/.local/state/flume`, resolved. Each line is one JSON object: the
 //! runner says `{"hello":"boomdrive/<version>"}`, takes flume host's answer
 //! only where it names [`PROTOCOL`], 4, that of flume host at the least
-//! Flume, 0.46.0, then asks. Each `{"document":…}` holds what
+//! Flume, 0.46.0, reads the `version` it names beside it, empty where
+//! flume's package wrote none, which a status gives with its document
+//! (a-tool-reads-its-version-from-the-package-that-installed-it), then
+//! asks. Each `{"document":…}` holds what
 //! `flume --json status` prints, and the runner keeps its bytes as flume
 //! host sent them. A refusal in the document is Flume's refusal, as the
 //! command's exit 1 was.
@@ -31,7 +34,7 @@
 //! which is the host's service manager's
 //! (the-service-manager-starts-each-resident).
 
-use crate::flume::{Act, Cli, Flume, LaunchArgs, Reply, Unrun};
+use crate::flume::{Act, Cli, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use crate::given::GivenDrive;
 use serde::Deserialize;
 use serde_json::value::RawValue;
@@ -146,10 +149,28 @@ pub fn key(folder: &Path) -> String {
         .collect()
 }
 
-/// flume host's answer to a hello.
+/// flume host's answer to a hello: its protocol, and the version it
+/// names, empty where flume's package wrote no `flume.version`, as flume
+/// host's answer has it from Flume 0.56.0.
 #[derive(Deserialize)]
 struct Hello {
     protocol: u64,
+    #[serde(default)]
+    version: String,
+}
+
+/// Flume's status as flume host gave it on one connection, with the
+/// version flume host named in its answer to that connection's hello
+/// (design Decision 7 of the change
+/// the-set-writes-flumes-inbox-and-sources-for-each-drive).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Answered {
+    /// The document, as the runner reads Flume's status.
+    pub reply: Reply,
+    /// The version flume host named, none where it named an empty one, as
+    /// a flume host whose package wrote no `flume.version` does
+    /// (a-tool-reads-its-version-from-the-package-that-installed-it).
+    pub version: Option<String>,
 }
 
 /// One line flume host sends after the hello.
@@ -192,6 +213,9 @@ struct Connection {
     reader: BufReader<UnixStream>,
     /// The bytes of a line read so far, kept across read timeouts.
     partial: Vec<u8>,
+    /// The version flume host named in its answer to the hello, none where
+    /// it named an empty one.
+    version: Option<String>,
 }
 
 /// What reading a line gave.
@@ -218,6 +242,7 @@ impl Connection {
             stream,
             reader,
             partial: Vec::new(),
+            version: None,
         };
         connection.send(&serde_json::json!({
             "hello": format!("boomdrive/{}", crate::version::REVISION)
@@ -236,6 +261,7 @@ impl Connection {
                 hello.protocol
             ));
         }
+        connection.version = Some(hello.version).filter(|version| !version.is_empty());
         Ok(connection)
     }
 
@@ -302,6 +328,15 @@ impl Connection {
         }
     }
 
+    /// The document of a line after the ask, with the version flume host
+    /// named in its hello, or why the line ends what was asked.
+    fn answered(&self, line: &str) -> Result<Answered, String> {
+        Ok(Answered {
+            reply: self.document(line)?,
+            version: self.version.clone(),
+        })
+    }
+
     /// The document of a line after the ask, or why the line ends what
     /// was asked.
     fn document(&self, line: &str) -> Result<Reply, String> {
@@ -333,8 +368,9 @@ pub fn ask(ask: &str, repositories: &[String]) -> serde_json::Value {
 
 /// Flume's status, asked once of flume host on `socket`:
 /// `{"ask":"status"}`, naming each of `repositories` by its clone's
-/// folder, as `boomdrive run --once` reads it.
-pub fn status(socket: &Path, repositories: &[String]) -> Result<Reply, Unrun> {
+/// folder, as `boomdrive run --once` reads it, with the version flume host
+/// named in its answer to the hello.
+pub fn status(socket: &Path, repositories: &[String]) -> Result<Answered, Unrun> {
     let mut connection = Connection::open(socket).map_err(Unrun)?;
     connection
         .send(&ask("status", repositories))
@@ -342,7 +378,7 @@ pub fn status(socket: &Path, repositories: &[String]) -> Result<Reply, Unrun> {
     let line = connection
         .line_within(ANSWER_WAIT, "the status ask")
         .map_err(Unrun)?;
-    connection.document(&line).map_err(Unrun)
+    connection.answered(&line).map_err(Unrun)
 }
 
 /// The ask that gives flume host `drives`, as flume host takes it from
@@ -404,8 +440,10 @@ pub fn give(socket: &Path, drives: &[GivenDrive]) -> Result<(), String> {
 enum Held {
     /// No document yet since the runner started.
     Starting,
-    /// The latest document, and the folders its subscription named.
-    Document(Reply, Vec<String>),
+    /// The latest document, with the version flume host named in its
+    /// answer to the subscription's hello, and the folders its
+    /// subscription named.
+    Document(Answered, Vec<String>),
     /// The subscription is down, and why.
     Down(String),
 }
@@ -453,11 +491,13 @@ impl Subscription {
     }
 
     /// Flume's status, the latest document, with Flume's status of each of
-    /// `repositories`, by its clone's folder: waiting up to ten seconds for
-    /// the first document, or for one that names `repositories` where the
-    /// subscription named others, and unread while the subscription is
-    /// down. A document that names other folders is read as it stands.
-    pub fn latest(&self, repositories: &[String]) -> Result<Reply, Unrun> {
+    /// `repositories`, by its clone's folder, and the version flume host
+    /// named in its answer to the subscription's hello: waiting up to ten
+    /// seconds for the first document, or for one that names
+    /// `repositories` where the subscription named others, and unread
+    /// while the subscription is down. A document that names other folders
+    /// is read as it stands.
+    pub fn latest(&self, repositories: &[String]) -> Result<Answered, Unrun> {
         let mut state = self.state();
         if state.named.as_deref() != Some(repositories) {
             state.named = Some(repositories.to_vec());
@@ -471,7 +511,7 @@ impl Subscription {
             })
             .unwrap_or_else(|e| e.into_inner());
         match &state.held {
-            Held::Document(reply, _) => Ok(reply.clone()),
+            Held::Document(answered, _) => Ok(answered.clone()),
             Held::Down(words) => Err(Unrun(words.clone())),
             Held::Starting => Err(Unrun(
                 "flume host has sent no status since the runner started".to_string(),
@@ -484,20 +524,20 @@ impl Subscription {
         self.state().named.clone()
     }
 
-    /// Takes `reply`, the latest document of the subscription that named
-    /// `asked`, and whether it wakes the parts: where it differs from the
-    /// document held of the same ask, or comes after flume host stopped
-    /// answering. The first document, and the first of an ask that names
-    /// other folders, wake none, since the read that named them waits for
-    /// it.
-    fn heard(&self, reply: Reply, asked: &[String]) -> bool {
+    /// Takes `answered`, the latest document of the subscription that
+    /// named `asked`, and whether it wakes the parts: where its document
+    /// differs from the one held of the same ask, or comes after flume host
+    /// stopped answering. The first document, and the first of an ask that
+    /// names other folders, wake none, since the read that named them waits
+    /// for it.
+    fn heard(&self, answered: Answered, asked: &[String]) -> bool {
         let mut state = self.state();
         let changed = match &state.held {
             Held::Starting => false,
-            Held::Document(was, was_asked) => was_asked == asked && *was != reply,
+            Held::Document(was, was_asked) => was_asked == asked && was.reply != answered.reply,
             Held::Down(_) => true,
         };
-        state.held = Held::Document(reply, asked.to_vec());
+        state.held = Held::Document(answered, asked.to_vec());
         self.changed.notify_all();
         changed
     }
@@ -579,7 +619,7 @@ impl Subscription {
             match connection.read(TICK) {
                 Read::Waiting => {}
                 Read::Ended(words) => return Ended::Down(words),
-                Read::Line(line) => match connection.document(&line) {
+                Read::Line(line) => match connection.answered(&line) {
                     Ok(reply) => {
                         answered(true);
                         if self.heard(reply, named) {
@@ -614,10 +654,24 @@ pub enum Source<'a> {
 }
 
 /// Flume as the running runner reaches it: its status from flume host's
-/// socket, and every command of Flume's by its command line.
+/// socket, with the version flume host named in its answer to the hello,
+/// and every command of Flume's by its command line.
 pub struct Resident<'a> {
-    pub cli: &'a Cli,
-    pub source: Source<'a>,
+    cli: &'a Cli,
+    source: Source<'a>,
+    /// What flume host named of its version at the last status read.
+    heard: Mutex<HostVersion>,
+}
+
+impl<'a> Resident<'a> {
+    /// Flume by `cli`, its status read from `source`, no status read yet.
+    pub fn new(cli: &'a Cli, source: Source<'a>) -> Resident<'a> {
+        Resident {
+            cli,
+            source,
+            heard: Mutex::new(HostVersion::Unanswered),
+        }
+    }
 }
 
 impl Flume for Resident<'_> {
@@ -630,10 +684,22 @@ impl Flume for Resident<'_> {
     }
 
     fn status(&self, repositories: &[String]) -> Result<Reply, Unrun> {
-        match &self.source {
+        let answered = match &self.source {
             Source::Subscription(subscription) => subscription.latest(repositories),
-            Source::Ask(socket) => status(&socket.socket().map_err(Unrun)?, repositories),
-        }
+            Source::Ask(socket) => socket
+                .socket()
+                .map_err(Unrun)
+                .and_then(|socket| status(&socket, repositories)),
+        };
+        *self.heard.lock().unwrap_or_else(|e| e.into_inner()) = match &answered {
+            Ok(answered) => HostVersion::named(answered.version.clone()),
+            Err(_) => HostVersion::Unanswered,
+        };
+        answered.map(|answered| answered.reply)
+    }
+
+    fn host_version(&self) -> HostVersion {
+        self.heard.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     fn status_of(&self, place: &str) -> Result<Reply, Unrun> {

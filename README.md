@@ -1937,10 +1937,14 @@ runner nothing of it.
 
 The runner runs with Flume 0.46.0 or later, the first that numbers each
 end in the host's feed, its flume host's socket speaking protocol number
-4. Where
-`flume --version` names an older version, or none, no offer is launched
-and nothing is confirmed, and the runner says so once until Flume's
-version changes; acts and statuses go on.
+4. It reads Flume's version from flume host's answer to its hello, which
+names the version Flume's package installed
+(`a-tool-reads-its-version-from-the-package-that-installed-it`), and
+not from `flume --version`, which names none from Flume 0.56.0. Where
+flume host's answer names an older version, or none, no offer is
+launched and nothing is confirmed, and the runner says so once until
+what flume host names changes; acts and statuses go on. Where no flume
+host answers, a launch is tried.
 
 Each launch, act and preview is carried out once, and each command
 answered once, across a restart: the runner's report is kept at
