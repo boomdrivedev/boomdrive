@@ -634,7 +634,11 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
 
 - Flume and sluice, each at a release tag through its own flake, and
   Flume's and sluice's herdr plugins from their tags; `default` is
-  Flume, the set's resident;
+  Flume, the set's resident. Flume's own package names no version, so
+  the set's Flume is that package given its tag's version by its
+  `withVersion`, with `flume.version` beside its binary, which flume
+  reads for its version
+  (`a-tool-reads-its-version-from-the-package-that-installed-it`);
 - herdr, through its own flake at the release Flume's tag pins, which
   Flume's terminal profile was checked against, and `herdr-plugins`,
   Flume's and sluice's herdr plugins in one package;
@@ -797,7 +801,7 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.48.0, <0.56.0","version":"0.55.0"},...}
+    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.57.0, <0.58.0","version":"0.57.1"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
@@ -908,12 +912,16 @@ On nix-darwin, each switch signs a copy of flume at
 `/Library/Application Support/Boomdrive/flume`, as root and before
 nix-darwin loads its agents, with a code-signing identity the host makes
 once, `Boomdrive runner`, kept in its System keychain, and names the
-build it was made from in `flume.source` beside it. `flume host`'s
+build it was made from in `flume.source` beside it. It keeps
+`flume.version` beside the copy, the same bytes as the one beside the
+package's flume, so the copy gives the version its package installed
+(`a-tool-reads-its-version-from-the-package-that-installed-it`), and on
+the same build it writes that file alone where it differs. `flume host`'s
 agent runs that copy where it is of the agent's own package, so macOS
 asks once for what `flume host` reads, and a later build asks nothing
 again (`on-macos-flume-hosts-service-runs-a-signed-copy`). Where the
-copy could not be signed, the agent runs the package's own flume and the
-switch says why. Every other key of the agent is Flume's module's own.
+copy could not be signed, or its version file not kept, the agent runs
+the package's own flume and the switch says why. Every other key of the agent is Flume's module's own.
 A host that holds the identity from an earlier release keeps it, and the
 runner's old copy, `/Library/Application Support/Boomdrive/boomdrive`,
 stays where it is.
