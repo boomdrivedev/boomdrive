@@ -1494,16 +1494,23 @@ refresh and 10 for the tick. The lines run only macOS's own programs, so
 a hang of a program from the Nix store, such as macOS's scan holding
 one before it runs, never holds them.
 
-With the caches on, the modules add two entries to sluice's
+With the caches on, the modules add three entries to sluice's
 `[[caches]]`, through `services.sluice.settings.caches`, and every run of
 sluice, a candidate's or a session's through `sluice exec`, takes each
-entry's `env` exactly as written, so it reads and writes both caches:
-the compiler cache, `<dir>/sccache`, through the queue's server, with
-`RUSTC_WRAPPER` the package's `sccache`, `SCCACHE_DIR`,
+entry's `env` exactly as written, so it reads and writes the three
+caches: the compiler cache, `<dir>/sccache`, through the queue's server,
+with `RUSTC_WRAPPER` the package's `sccache`, `SCCACHE_DIR`,
 `SCCACHE_SERVER_UDS` the queue's socket and
-`SCCACHE_LOCAL_RW_MODE=READ_WRITE`; and moon's shared worktree cache,
+`SCCACHE_LOCAL_RW_MODE=READ_WRITE`; moon's shared worktree cache,
 `~/.moon/cache/shared`, with `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
-`MOON_CACHE=read-write`. A host's own entries merge beside the set's. A
+`MOON_CACHE=read-write`; and Nix's cache, `~/.cache/nix`, with the nix
+daemon's socket, `/nix/var/nix/daemon-socket/socket`, and no variable.
+Beyond its checkout and scratch, sluice's sandbox lets a run write only
+the caches' folders and reach only their sockets, so with Nix's entry a
+check that runs nix, `nix build` among them, writes Nix's fetcher and
+evaluation caches and builds through the daemon. Nix's cache holds no
+check's result, and only the daemon writes the store. A host's own
+entries merge beside the set's. A
 host that keeps a larger compiler cache, and keeps one cache of its own
 beside the set's:
 
