@@ -1,6 +1,10 @@
 # The boot's agent (the-boot-starts-a-place-before-a-set-reaches-a-box):
-# Flume's stand-in for Claude Code, built from the set's Flume `flume` with
-# Flume's own feature `tools`, and the wrapper the box's account names as
+# Flume's stand-in for Claude Code, built from Flume's flake's own package
+# `flume`, of the set's Flume's source, with Flume's own feature `tools`,
+# since the set's Flume, that package given its version by `withVersion`,
+# copies its files and compiles nothing (design Decision 6 of the change
+# the-set-writes-flumes-inbox-and-sources-for-each-drive); and the
+# wrapper the box's account names as
 # its program, made as nixpkgs makes Claude Code's on Linux: `bin/claude`,
 # makeWrapper's script, running the binary `bin/.claude-wrapped` beside it.
 # The wrapper sets the stand-in's script of acts, `acts` rendered as JSON,
@@ -14,9 +18,11 @@
   acts,
 }:
 let
-  # The set's Flume at its tag, its source, toolchain, crates and version,
-  # built as its stand-in alone (a-fake-is-proved-by-its-seams-suite-alone).
+  # Flume's own package at the set's tag, its source, toolchain and
+  # crates, which names no version, built as its stand-in alone
+  # (a-fake-is-proved-by-its-seams-suite-alone).
   standIn = flume.overrideAttrs (old: {
+    name = "flume-stand-in";
     pname = "flume-stand-in";
     cargoBuildFlags = [
       "-p"

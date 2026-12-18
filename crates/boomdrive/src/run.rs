@@ -463,10 +463,7 @@ impl Toolset for Clis {
     }
 
     fn flume_reading<'a>(&'a self, source: Source<'a>) -> Box<dyn Flume + 'a> {
-        Box::new(flume_host::Resident {
-            cli: &self.flume,
-            source,
-        })
+        Box::new(flume_host::Resident::new(&self.flume, source))
     }
 
     fn sluice(&self) -> &dyn Sluice {

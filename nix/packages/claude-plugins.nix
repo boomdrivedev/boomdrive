@@ -8,8 +8,10 @@
 # `plugins/sluice-board`, and worktrunk's `plugins/worktrunk` of the tree
 # at its tag, `worktrunkSource`, since its package's source holds only
 # what its build compiles. The marketplace lists each at its tool's
-# version, and the build fails where a manifest says another; worktrunk's
-# names none, so Claude Code reads the marketplace's.
+# version, and the build fails where a manifest says another. Flume's and
+# worktrunk's manifests name no version, so the marketplace's entry gives
+# each its tool's, which Claude Code reads (design Decision 4 of the change
+# the-set-writes-flumes-inbox-and-sources-for-each-drive).
 #
 # boom's plugin is the one plugin of the set's tools it does not list:
 # boom's own module links it in the system profile and puts it on each
@@ -47,6 +49,7 @@ let
       name = "flume";
       tool = flume;
       from = "${flume.src}/plugins/claude";
+      named = false;
       description = "Flume: its hooks for the agents it starts, /launch to start a place, and its status over MCP";
     }
     {

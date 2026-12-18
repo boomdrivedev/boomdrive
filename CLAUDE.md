@@ -96,7 +96,12 @@ worktrunk, timber, millpond, whose host configuration they write from
 `services.boomdrive.millpond.drives` names the service manager runs
 once a minute in the job `boomdrive-millpond-tick`, the system
 profile's programs first on its `PATH`
-(`the-service-manager-ticks-millpond`), headwater, by
+(`the-service-manager-ticks-millpond`), and where Flume is on give
+Flume's managed configuration `[host] inbox = "millpond"` and
+`[host] sources`, those drives, each a default a host's own wins, so
+flume host records each standing follow of each as the drive's source
+`headwater-follows`
+(`a-drive-follows-releases-by-one-choice-and-one-yes`), headwater, by
 `services.boomdrive.headwater.enable`, whose plugin's adapter they name
 in millpond's declarations and whose plugin's kinds they give Flume as
 the source `headwater`, locking no kind
@@ -166,7 +171,10 @@ module runs `flume host` from a copy at
 signs, before the agents load, with the host's own code-signing
 identity, `Boomdrive runner` in its System keychain, so a grant of
 macOS privacy access holds for every later build
-(`on-macos-flume-hosts-service-runs-a-signed-copy`). The
+(`on-macos-flume-hosts-service-runs-a-signed-copy`), and keeps
+`flume.version` beside it, the bytes of the one beside the package's
+flume, so the copy gives the version its package installed
+(`a-tool-reads-its-version-from-the-package-that-installed-it`). The
 flake gives a shell, `devShells.<system>.default`, that starts herdr.
 The
 workflow `.github/workflows/cache.yml` builds every package of every
