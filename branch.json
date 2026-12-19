@@ -1,0 +1,18 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-holds-only-the-pool-and-timber-workflows",
+  "log": "sluice/log@1",
+  "base": "b23f8fbb8af3cad8c31e5b1c22c532f7a4dd25e7",
+  "verified": false,
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "b23f8fbb8af3cad8c31e5b1c22c532f7a4dd25e7",
+  "made_from": "main",
+  "kept": "2026-12-19T01:47:33Z"
+}

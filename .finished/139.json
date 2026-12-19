@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 139,
+  "branch": "bolt/boomdrive-holds-only-the-pool-and-timber-workflows",
+  "head": "cdf9a449883fa5d41867e3d92c07e2f422d18587",
+  "from": {
+    "agent": "chore/boomdrive-holds-only-the-pool-and-timber-workflows",
+    "worktree": "chore/boomdrive-holds-only-the-pool-and-timber-workflows",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrive-holds-only-the-pool-and-timber-workflows",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-19T01:42:41Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5e939593ce5efe634d7cd474964df8999778c642",
+    "on": "a9db1fc5fb9507eb3e8175d11cb0694550741c9c",
+    "submissions": [
+      139
+    ]
+  },
+  "result": "passed",
+  "landed_as": "b23f8fbb8af3cad8c31e5b1c22c532f7a4dd25e7",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 272000,
+  "span": "00-eecae35249ae4168c4440032e78cf961-7080c57851cfdeee-01"
+}
