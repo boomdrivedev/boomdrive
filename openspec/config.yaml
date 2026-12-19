@@ -96,10 +96,11 @@ context: |
   sluice gates every merge onto main and into a bolt on the tasks
   .config/sluice.toml requires, those tagged check-static, each
   project's format, lint and type check, and boomdrive:count, the count
-  of a crew part's passes on a paused clock, and nix:set-lists by its
-  name, which evaluates the flake, writes each system's list of its
-  store paths and builds nothing: no other test and no nix or site build
-  runs in a gate, and agents and people run the layers by hand (the
+  of a crew part's passes on a paused clock, those tagged check-fast,
+  each project's tests and the tree's fast checks, and nix:set-lists by
+  its name, which evaluates the flake, writes each system's list of its
+  store paths and builds nothing: no slow tier runs in a gate, and an
+  agent runs a layer's tasks before a submit with sluice exec (the
   merge-gate spec).
 
   The site is site/, the Method, its field notes and the fleet's

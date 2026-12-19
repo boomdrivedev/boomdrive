@@ -62,52 +62,52 @@ signer = "forge"
 runners = { linux-x64 = "ubuntu-24.04" }
 
 # Every branch requires the tasks tagged check-static, each project's
-# format, lint and typecheck, for the projects a candidate affects,
-# root:commits, the commits since the newest release tag held to the
-# convention, a lint of their messages
+# format, lint and typecheck, root:commits, the commits since the newest
+# release tag held to the convention, a lint of their messages
 # (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
-# boomdrive:count, the count of a crew part's passes on a paused clock, so
-# each landing runs it
-# (a-host-fetches-only-for-an-act-even-under-load), and beside them
-# nix:set-lists, by its name, which writes each system's list of the
-# flake's store paths by nix's own evaluation of the flake and builds
-# nothing (the-flakes-merge-gate-builds-each-system-and-boots): no other
-# test, and no nix or site build, runs in any gate of a boomdrive kit;
-# nix:typecheck evaluates the flake read-only and builds nothing. A bolt's
-# gate requires what main's requires
-# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main). A check with
-# no [place] entry runs on a host first, then in the pools in order
+# boomdrive:count, the count of a crew part's passes on a paused clock
+# (a-host-fetches-only-for-an-act-even-under-load); those tagged
+# check-fast, each project's tests and the tree's fast checks, the site's
+# build and the flake's evaluated tests among them; each for the projects
+# a candidate affects; and beside them nix:set-lists, by its name, which
+# writes each system's list of the flake's store paths by nix's own
+# evaluation of the flake and builds nothing
+# (the-flakes-merge-gate-builds-each-system-and-boots). The fast layer is
+# in the gate: the person, 2026-12-18: "Agents shouldn't be running by
+# hand. They need to be part of the merge sluice gate and then they could
+# run by hand using `sluice exec`". No slow tier is in any gate of a
+# boomdrive kit: the user, 2026-12-03: "We still want Crew, Flume, and
+# Sluice running but we do not want the slow tests running anywhere." A
+# bolt's gate requires what main's requires
+# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main), and each
+# gate's timeout is 20m, as timber's and boom's, for check-fast. A check
+# with no [place] entry runs on a host first, then in the pools in order
 # (a-policy-lists-where-a-check-may-run): no branch trusts this policy's
 # one pool, forge, and it holds no [place], which sluice 0.133, the one
 # deneb runs, refuses, so every check, nix:set-lists among them, runs on
-# deneb. The
-# user, 2026-12-03: "We still want Crew, Flume, and Sluice running but we
-# do not want the slow tests running anywhere." Every task but the count
-# and nix:set-lists keeps its layer's tag, check-fast, for agents and
-# people to run by hand, and boomdrive:test runs the count's tests with
-# the rest.
+# deneb.
 #
 # A bolt is held to main's bar: its replay counts only when a run deneb
 # signed recorded a pass for its key, since the cache also holds what open
 # shells ran.
 [branches."bolt/*"]
-required = ["#check-static", "nix:set-lists"]
+required = ["#check-static", "#check-fast", "nix:set-lists"]
 trust = ["sessions"]
 parallel = 2
 batch = false
 flaky = "fail"
-timeout = "10m"
+timeout = "20m"
 remote = "origin"
 
 # A replay counts on main only when a run deneb signed recorded a pass for
 # its key: the cache also holds what open shells ran.
 [branches.main]
-required = ["#check-static", "nix:set-lists"]
+required = ["#check-static", "#check-fast", "nix:set-lists"]
 trust = ["sessions"]
 parallel = 2
 batch = false
 flaky = "fail"
-timeout = "10m"
+timeout = "20m"
 remote = "origin"
 
 [branches.main.pull_requests]

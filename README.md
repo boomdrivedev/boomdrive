@@ -2180,9 +2180,9 @@ policy library's among them,
 `root:licenses`, which reads the license of each crate the workspace's
 build resolves with cargo-deny against `deny.toml`, and
 `boomdrive:count`, the count of a crew part's passes on a paused clock,
-the one test it runs, and `nix:set-lists` by its name, which evaluates
-the flake, writes each system's list of its store paths and builds
-nothing. Each crate
+the tasks tagged `check-fast`, each project's tests and the tree's fast
+checks, and `nix:set-lists` by its name, which evaluates the flake,
+writes each system's list of its store paths and builds nothing. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
