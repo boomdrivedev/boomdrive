@@ -11,18 +11,21 @@
 # that moves a tool's tag sets that tool's range in the same change: it
 # raises the lower bound where the set relies on what the new release
 # adds, keeps it otherwise, and moves the upper bound past the new
-# version. nix:test holds each range to be one the semver crate reads and
-# that holds the set's version, by boomdrive-versions
+# version. The semver crate holds a beta's version, with its prerelease,
+# only in a range one of whose bounds names a prerelease of the same
+# release, so the range of a tool the set holds at a beta's version starts
+# at that version. nix:test holds each range to be one the semver crate
+# reads and that holds the set's version, by boomdrive-versions
 # (nix/tests/versions.nix; nix/check.sh).
 {
   boom = ">=0.38.0, <0.40.0";
-  flume = ">=0.57.0, <0.58.0";
+  flume = ">=0.57.0, <0.60.0";
   ghostty = ">=1.4.0, <2.0.0";
   headwater = ">=0.4.0, <0.5.0";
   herdr = ">=0.9.5, <0.10.0";
   millpond = ">=0.2.0, <0.3.0";
   rex = ">=1.0.1, <2.0.0";
-  rollway = ">=0.2.2, <0.3.0";
+  rollway = ">=0.3.1-pre.4, <0.4.0";
   secretspec = ">=0.21.1, <0.22.0";
   sluice = ">=0.115.3, <0.134.0";
   timber = ">=0.15.0, <0.17.0";

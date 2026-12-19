@@ -1587,7 +1587,7 @@ The README's install with nix SHALL say that wherever the set installs Flume, th
 
 ### Requirement: services.boomdrive.version takes the set's release tag
 
-The modules SHALL declare `services.boomdrive.version`: the set's release tag, `v<major>.<minor>.<patch>`, or `null`, its default. The flake that pins the set SHALL fill it with `lib.pinnedTag` of its own lock, and no one types it (`the-set-gives-flume-its-versions-in-host-set@2411e4e21d19`). A value that is not such a tag SHALL fail evaluation, naming the option.
+The modules SHALL declare `services.boomdrive.version`: the set's version tag, `v<major>.<minor>.<patch>`, or a beta's with its prerelease, `v<major>.<minor>.<patch>-<pre>`, or `null`, its default. The flake that pins the set SHALL fill it with `lib.pinnedTag` of its own lock, and no one types it (`the-set-gives-flume-its-versions-in-host-set@2411e4e21d19`). A value that is not such a tag SHALL fail evaluation, naming the option.
 
 #### Scenario: The option's default
 
@@ -1603,6 +1603,11 @@ The modules SHALL declare `services.boomdrive.version`: the set's release tag, `
 
 - **WHEN** a system sets `services.boomdrive.version` to `lib.pinnedTag` of a lock that pins the set at `v0.56.0`
 - **THEN** `services.boomdrive.version` is `v0.56.0`, on nix-darwin and on NixOS
+
+#### Scenario: The tag of a beta's pinning flake's lock
+
+- **WHEN** a system sets `services.boomdrive.version` to `lib.pinnedTag` of a lock that pins the set at `v0.65.3-pre.5`
+- **THEN** `services.boomdrive.version` is `v0.65.3-pre.5`, on nix-darwin and on NixOS
 
 ### Requirement: The set's version is the tag that the flake pinning the set gives
 
@@ -1808,13 +1813,13 @@ Each activation that keeps the signed copy SHALL keep `flume.version` beside it,
 
 #### Scenario: A new build with its version
 
-- **WHEN** the step runs for a program other than the one `flume.source` names, and `bin/flume.version` beside the program says `0.57.2`
-- **THEN** `flume.version` beside the copy says `0.57.2`, and it is in place before `flume.source` is written
+- **WHEN** the step runs for a program other than the one `flume.source` names, and `bin/flume.version` beside the program says `0.59.1`
+- **THEN** `flume.version` beside the copy says `0.59.1`, and it is in place before `flume.source` is written
 
 #### Scenario: The same build with another version beside it
 
-- **WHEN** the step runs for the program `flume.source` names, the copy is signed with the identity, and `flume.version` beside it is missing or says `0.55.0` while the package's says `0.57.2`
-- **THEN** it signs nothing, writes `flume.version` as the package's, `0.57.2`, changes no other file, and says one line naming it
+- **WHEN** the step runs for the program `flume.source` names, the copy is signed with the identity, and `flume.version` beside it is missing or says `0.55.0` while the package's says `0.59.1`
+- **THEN** it signs nothing, writes `flume.version` as the package's, `0.59.1`, changes no other file, and says one line naming it
 
 #### Scenario: A package that names no version
 

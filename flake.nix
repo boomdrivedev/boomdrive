@@ -1,8 +1,9 @@
 # The family's host tools, pinned together and built from source: Flume,
 # sluice, timber, boom, herdr, worktrunk, millpond, headwater and Rollway
-# each at a release tag through its own flake, and timber's herdr plugin,
-# boom's Claude Code plugin and headwater's Boomdrive plugin each from its
-# tool's same tag (boomdrive-is-the-familys-distribution,
+# each at a version tag, a beta's for Rollway, through its own flake, and
+# timber's herdr plugin, boom's Claude Code plugin and headwater's
+# Boomdrive plugin each from its tool's same tag
+# (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the release
 # Flume's tree locks. Ghostty and SecretSpec are the flake's nixpkgs'. The set's marketplace holds every Claude Code plugin
@@ -78,16 +79,17 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.57.2: flume host claims each place's worktree in sluice
+    # Flume at v0.59.1: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
     # so a landed place is never submitted again. Each host delivers its
-    # ends as events of its drive's store, which it speaks at versions 1, 2
-    # and 4, and declines an offer of the cloud's, at version 5, only to a
-    # store that speaks it; each agent's processes end with the agent, held
-    # on Linux in a systemd user scope of its own, under the PATH a start
-    # with no hold has; `flume confirm` takes every key `flume inbox` gives;
+    # ends as events of its drive's store, which it writes at versions 1,
+    # 2, 4 and 5 and never 3, committing each event, a delivery or a
+    # decline of an offer of the cloud's, only to a store that speaks its
+    # version; each agent's processes end with the agent, held on Linux in
+    # a systemd user scope of its own, under the PATH a start with no hold
+    # has; `flume confirm` takes every key `flume inbox` gives;
     # and a stage that proposes waits on the person's round in Boom, by the
     # claims profile `boom`, which needs boom 0.38.0 or later. Status
     # names an agent's own work, each background task Claude Code holds
@@ -120,8 +122,16 @@
     # first ends each agent that runs in the place, as a stop ends one,
     # so a place runs one stage entry's agents at a time, a statechart
     # stage's sessions still side by side (#177, at v0.57.2).
+    # From v0.58.0 to v0.59.1: `flume clone <owner>/<name>` prints where
+    # the host's clone of a repository is and each remote copy's last
+    # fetch, fetching nothing (#180, at v0.58.0); the drive profile names
+    # each event of the store it reads by its generated type, the events
+    # and the schema unchanged (#182, at v0.59.0); and on NixOS a memory
+    # kill of a process in flume host's unit leaves flume host running,
+    # and status says why where Linux made no scope for a start (#186, at
+    # v0.59.1). Its settings, module, package and plugins are v0.57.2's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.57.2";
+      url = "github:boomdrivedev/flume/v0.59.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -217,15 +227,22 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # Rollway through its own flake at its release tag, its one package,
+    # Rollway through its own flake at its beta's tag, its package
     # `rollway`, following the set's nixpkgs and rust-overlay, so its paths
     # are the ones the family's cache holds. Its binary names the revision
-    # it was built from and never a version, so the set takes Rollway's
-    # version from the tag this pin names
+    # it was built from and never a version, and its package names none, so
+    # the set takes Rollway's version from the tag this pin names
     # (the-flakes-set-is-each-tool-at-a-release-tag;
-    # rollway-is-released-as-millpond-is).
+    # rollway-is-released-as-millpond-is). At v0.3.1-pre.4 it writes
+    # versions 1, 2, 4 and 5 of its store, a write's events committed
+    # together or none; a proposal comes in parts, one for each owner, and
+    # the plan changes once every part has a yes; each bolt has an owner and
+    # a promotion policy, `auto` or `manual`, set by `rollway bolt policy`
+    # (v0.3.0). Its Boomdrive plugin's kind `plan` is v0.2.2's. Its flake
+    # also gives `rollway-claude-plugin`, which the set's marketplace does
+    # not list.
     rollway = {
-      url = "github:boomdrivedev/rollway/v0.2.2";
+      url = "github:boomdrivedev/rollway/v0.3.1-pre.4";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -465,7 +482,7 @@
 
       # The flake's library: each tool's versions, the text of each
       # release's versions.json, each system's list of the flake's store
-      # paths, and the release tag a lock pins.
+      # paths, and the version tag a lock pins.
       lib = {
         # Each tool's version in the set and the range of its versions the set
         # runs with, for each system: `version` the tag the set's lock pins
@@ -517,7 +534,8 @@
             throw "lib.setLists: the tree holds changes that no commit holds, and a list is kept under its commit"
         );
 
-        # The release tag a lock pins an input at, or null: a flake that
+        # The version tag a lock pins an input at, a beta's with its
+        # prerelease, or null: a flake that
         # pins the set fills `services.boomdrive.version` with it from its
         # own lock, and nix/versions.nix reads each tool's tag from the
         # set's lock with it (the-set-gives-flume-its-versions-in-host-set;

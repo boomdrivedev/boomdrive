@@ -170,8 +170,8 @@ The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and 
 
 #### Scenario: Flume's plugin, which names no version
 
-- **WHEN** Flume's manifest names no version and the set's Flume is `0.57.2`
-- **THEN** the marketplace lists `flume` at `0.57.2` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.57.2`
+- **WHEN** Flume's manifest names no version and the set's Flume is `0.59.1`
+- **THEN** the marketplace lists `flume` at `0.59.1` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.59.1`
 
 ### Requirement: Rex is Rex's flake's own, at the release Flume's tree locks
 
@@ -328,9 +328,9 @@ The flake's test SHALL fail where a tool of `lib.versions` gives one version on 
 - **WHEN** the check runs on ghostty at `1.4.0` on `aarch64-darwin` and at `1.3.1` on `x86_64-linux`
 - **THEN** it fails, naming ghostty, both systems, `1.4.0` and `1.3.1`
 
-### Requirement: The flake and its lock name each tool of the set by its release tag
+### Requirement: The flake and its lock name each tool of the set by its version tag
 
-Each tool of the set that comes through its own flake, Flume, sluice, herdr, worktrunk, timber, boom, headwater and Rollway, SHALL be named in `flake.nix` by a release tag, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but a release tag SHALL fail it, naming the tool and what names it.
+Each tool of the set that comes through its own flake, Flume, sluice, herdr, worktrunk, timber, boom, headwater and Rollway, SHALL be named in `flake.nix` by a version tag, a beta's with its prerelease among them, and the lock SHALL lock that tag. A tag in `flake.nix` that the lock does not lock SHALL fail the flake's type check, naming the tool and both tags. A tool of the set named by anything but such a tag SHALL fail it, naming the tool and what names it.
 
 #### Scenario: A tag moved without the lock
 
@@ -372,6 +372,11 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 - **WHEN** `flake.nix` and the lock name Rollway by `main`
 - **THEN** the flake's type check fails, naming rollway and `main`
 
+#### Scenario: Rollway named by a beta's tag
+
+- **WHEN** `flake.nix` and the lock name Rollway by `v0.3.1-pre.4`
+- **THEN** the flake's type check passes for rollway
+
 #### Scenario: No input of crew's
 
 - **WHEN** `flake.nix` and its lock are read
@@ -379,7 +384,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's and SecretSpec's SHALL be its tag's without the `v`, read from its tagged tree, or, for Flume, given by Flume's own `withVersion`.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's and Rollway's SHALL be its tag's without the `v`, read from its tagged tree, or, for Flume, given by Flume's own `withVersion`.
 
 #### Scenario: Flume through its own flake
 
@@ -414,7 +419,7 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 #### Scenario: Rollway through its own flake
 
 - **WHEN** the lock names a tag of Rollway's, whose flake fetches each git crate by the hash it holds
-- **THEN** the `rollway` package is Rollway's flake's own `rollway` for that system, unchanged, its program `rollway`, and the set holds no hashes of Rollway's git crates of its own
+- **THEN** the `rollway` package is Rollway's flake's own `rollway` for that system, unchanged, its program `rollway`, and the set holds no hashes of Rollway's git crates of its own; it names no version, and the set's version of Rollway is the one `lib.versions` gives
 
 #### Scenario: The runner from this tree
 
@@ -470,12 +475,17 @@ The `boomdrive` package SHALL name no version and read nothing of `Cargo.toml`'s
 
 ### Requirement: The flake gives the tag that a lock pins an input at
 
-The flake SHALL give `lib.pinnedTag`, which takes a lock file and the name of one of its root's inputs. It SHALL give the release tag `v<major>.<minor>.<patch>` that the lock pins the input at, or `null` where it pins the input by a branch, a revision or any other ref. A name that is no input of the lock's root SHALL fail its evaluation, naming the input.
+The flake SHALL give `lib.pinnedTag`, which takes a lock file and the name of one of its root's inputs. It SHALL give the version tag that the lock pins the input at, `v<major>.<minor>.<patch>`, or a beta's with its prerelease, `v<major>.<minor>.<patch>-<pre>`, or `null` where it pins the input by a branch, a revision or any other ref. A name that is no input of the lock's root SHALL fail its evaluation, naming the input.
 
 #### Scenario: An input pinned at a release tag
 
 - **WHEN** `lib.pinnedTag` reads a lock whose input `boomdrive` is pinned from `github:boomdrivedev/boomdrive/v0.56.0`
 - **THEN** it gives `v0.56.0`
+
+#### Scenario: An input pinned at a beta's tag
+
+- **WHEN** `lib.pinnedTag` reads a lock whose input `boomdrive` is pinned from `github:boomdrivedev/boomdrive/v0.65.3-pre.5`
+- **THEN** it gives `v0.65.3-pre.5`
 
 #### Scenario: An input pinned by a branch or a revision
 
