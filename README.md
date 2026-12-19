@@ -801,7 +801,7 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.57.0, <0.58.0","version":"0.57.1"},...}
+    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.57.0, <0.58.0","version":"0.57.2"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
@@ -2180,9 +2180,9 @@ policy library's among them,
 `root:licenses`, which reads the license of each crate the workspace's
 build resolves with cargo-deny against `deny.toml`, and
 `boomdrive:count`, the count of a crew part's passes on a paused clock,
-the one test it runs, and `nix:set-lists` by its name, which evaluates
-the flake, writes each system's list of its store paths and builds
-nothing. Each crate
+the tasks tagged `check-fast`, each project's tests and the tree's fast
+checks, and `nix:set-lists` by its name, which evaluates the flake,
+writes each system's list of its store paths and builds nothing. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,

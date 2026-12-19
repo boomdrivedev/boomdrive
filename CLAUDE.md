@@ -193,6 +193,29 @@ account names Claude Code, under zsh and NixOS's own startup files, and
 passes only once its one stage ends delivered at its first start
 (`the-boot-starts-a-place-before-a-set-reaches-a-box`).
 
+sluice's Actions pool, `forge` in `.config/sluice.toml`, runs in
+`.github/workflows/sluice.yml`, and a pull request's head in
+`.github/workflows/sluice-pr.yml`: each run job is one step of
+sluice-action at its release v1.0.0, by its full hash, and the sign jobs
+keep their record step and install the fix build `sluice-a70d071`,
+checked by its SHA-256, as timber's own do
+(`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`;
+`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build@dead0e25f435`).
+No branch's gate trusts `forge`, so deneb runs every run of the gate.
+boomdrive departs from
+`every-merge-and-each-deploy-runs-one-timber-workflow@9bd399a55c1e`,
+since it keeps `publish`, `cache` and `pages` and has no `timber.yml`:
+the flake's `versions.json` and each system's list are Nix evaluations
+that only deneb makes, and deneb has no store it can push their cache
+entries to; the cache's installations need a `nix` setup, which
+timber's action does not give, and to name their machines, which
+timber's policy does not read; the boot needs a pool whose setup is
+`nix`, which sluice's action does not give
+(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`;
+`the-flakes-merge-gate-builds-each-system-and-boots`); and `timber.yml`
+would publish beside `publish`, so the site's apply, which only
+`timber.yml` runs, waits with it.
+
 Boomdrive's versions come from its Conventional Commits
 (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
 on each landing of `main`, the workflow `publish`,
@@ -347,26 +370,29 @@ decision as a file.
 Every tool runs through the shell, one command at a time:
 `devenv shell -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
-branch requires. Every branch requires `check-static`, for the projects
-a candidate affects (the user, 2026-12-03), and `nix:set-lists` by its
-name, which evaluates the flake, writes each system's list of its store
-paths to `dist/set-<system>` and builds nothing
-(`the-flakes-merge-gate-builds-each-system-and-boots`); `check-fast` is
-for agents and people to run by hand. No test, and no nix or site build,
-runs in any gate but `boomdrive:count`, the count of a crew part's passes
-on a paused clock, `crates/boomdrive/tests/parts.rs`, which each landing
-runs (`a-host-fetches-only-for-an-act-even-under-load`).
+branch requires. Every branch requires `check-static` and `check-fast`,
+for the projects a candidate affects, and `nix:set-lists` by its name,
+which evaluates the flake, writes each system's list of its store paths
+to `dist/set-<system>` and builds nothing
+(`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
+in the gate: the person, 2026-12-18: "Agents shouldn't be running by
+hand. They need to be part of the merge sluice gate and then they could
+run by hand using `sluice exec`". No slow tier runs in any gate (the
+user, 2026-12-03). `boomdrive:count`, the count of a crew part's passes
+on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
+`check-static` alone, so each landing runs it
+(`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
 | `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
 `sluice exec main -- moon run <project>:<task>`, then submit. The merge
-queue runs the gate, `#check-static` and `nix:set-lists`, one time. Do not run
+queue runs the gate, `#check-static`, `#check-fast` and `nix:set-lists`, one time. Do not run
 `sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
@@ -379,7 +405,8 @@ library), `examples` (`examples/`, the family's example, one script from
 a claim to `main` that a person runs by hand, with its `format`, `lint`,
 `typecheck` and `test`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
-(`site-address/`) and `root`. A quick, narrow call,
+(`site-address/`) and `root`, which owns sluice's pool's two workflows,
+`.github/workflows/sluice.yml` and `.github/workflows/sluice-pr.yml`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly. A project's
 `test` always runs its whole suite and takes no argument after `--`; a
 run narrowed to some tests is its project's `test-files`, which is never
