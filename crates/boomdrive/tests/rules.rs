@@ -509,9 +509,15 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
 /// sluice gate and then they could run by hand using `sluice exec`";
 /// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
 /// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
-/// one pool, `forge`, sluice's Actions pool on GitHub, which no branch
-/// trusts, and no `[place]`, so every check a gate requires runs on a host
+/// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
+/// `linux-x64`, and no `[place]`. Each branch trusts deneb's `sessions` and
+/// `forge` (the person, 2026-12-19: "all the open-source and public repo
+/// tools have their checks running in Sluice on the GitHub pool"), and its
+/// checks are of `macos-arm64`, deneb's one system, with no `systems_for`:
+/// every check runs in boomdrive's devenv shell, which no pool's setup
+/// gives, so every check a gate requires runs on a host
 /// (a-policy-lists-where-a-check-may-run;
+/// nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
 /// sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
 fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
@@ -532,6 +538,28 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
         pools["forge"]["github"]["workflow"].as_str(),
         Some(".github/workflows/sluice.yml"),
         "the pool forge's workflow"
+    );
+    assert_eq!(
+        pools["forge"]["runners"]
+            .as_table()
+            .expect("the pool forge's runners")
+            .keys()
+            .collect::<Vec<_>>(),
+        ["linux-x64"],
+        "the pool forge's systems"
+    );
+    let systems = |table: &toml::Value, owner: &str| -> Vec<String> {
+        table["systems"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{owner} names no systems"))
+            .iter()
+            .map(|system| system.as_str().expect("a system's name").to_string())
+            .collect()
+    };
+    assert_eq!(
+        systems(&policy["signers"]["sessions"], "the signer sessions"),
+        ["macos-arm64"],
+        "the signer sessions claims a system other than deneb's"
     );
     let branches = policy["branches"].as_table().expect("a table of branches");
     assert!(
@@ -556,7 +584,18 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
             .iter()
             .map(|signer| signer.as_str().expect("a signer's name"))
             .collect();
-        assert_eq!(trust, ["sessions"], "{branch} trusts a pool's signer");
+        assert_eq!(trust, ["sessions", "forge"], "{branch}'s trust");
+        assert_eq!(
+            systems(rules, branch),
+            ["macos-arm64"],
+            "{branch}'s checks may go to the pool"
+        );
+        assert!(
+            !rules
+                .as_table()
+                .is_some_and(|rules| rules.contains_key("systems_for")),
+            "{branch} puts a check on a system of its own"
+        );
     }
 }
 
