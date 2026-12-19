@@ -201,7 +201,11 @@ keep their record step and install the fix build `sluice-a70d071`,
 checked by its SHA-256, as timber's own do
 (`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`;
 `a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build@dead0e25f435`).
-No branch's gate trusts `forge`, so deneb runs every run of the gate.
+Each branch's gate trusts `forge` beside deneb's `sessions`, and its
+checks are of `macos-arm64`, which the pool has no runner for, so deneb
+runs every run of the gate; only a task that a branch's `systems_for`
+puts on `linux-x64` would go to the pool, and none does
+(`nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages`).
 boomdrive departs from
 `every-merge-and-each-deploy-runs-one-timber-workflow@9bd399a55c1e`,
 since it keeps `publish`, `cache` and `pages` and has no `timber.yml`:

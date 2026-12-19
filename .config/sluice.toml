@@ -23,25 +23,23 @@ kind = "sandbox"
 # closed.
 network = true
 
-# The one signer whose runs the gates count: deneb, where the sessions run
-# and submit, signing as sessions with its own key, as sluice's own policy
-# names it. A branch that takes pull requests names its signers. deneb's
-# signer names no system, so it claims every run, of any system.
+# deneb, where the sessions run and submit, signing as sessions with its
+# own key, as sluice's own policy names it, and of macos-arm64 alone. A
+# branch that takes pull requests names its signers.
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
+systems = ["macos-arm64"]
 
-# The pool's system, as `sluice init actions` named it for a policy that
-# named none: the one system of the pool's runner.
+# The systems a run says it ran on. deneb is macos-arm64, and its signer
+# claims that alone. The pool's one system is linux-x64, its runner's.
 [systems]
+macos-arm64 = { os = "macos", arch = "aarch64" }
 linux-x64 = { os = "linux", arch = "x86_64" }
 
 # boomdrive's Actions pool, on GitHub's runners: the workflow
 # .github/workflows/sluice.yml on main signs its runs by its own identity,
 # and each run of a pull request's head that .github/workflows/sluice-pr.yml
-# makes (`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`). No
-# branch's gate trusts forge, so no gate's run goes to the pool, and deneb
-# runs each: the pool's setup is proto, and no check the gate requires
-# runs under it alone, since every one runs in boomdrive's devenv shell.
+# makes (`sluice-runs-in-a-workflow-by-its-own-action@197d9eba5767`).
 [signers.forge]
 github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
 
@@ -80,30 +78,42 @@ runners = { linux-x64 = "ubuntu-24.04" }
 # Sluice running but we do not want the slow tests running anywhere." A
 # bolt's gate requires what main's requires
 # (a-bolts-merge-builds-the-same-files-as-a-merge-into-main), and each
-# gate's timeout is 20m, as timber's and boom's, for check-fast. A check
-# with no [place] entry runs on a host first, then in the pools in order
-# (a-policy-lists-where-a-check-may-run): no branch trusts this policy's
-# one pool, forge, and it holds no [place], which sluice 0.133, the one
-# deneb runs, refuses, so every check, nix:set-lists among them, runs on
-# deneb.
+# gate's timeout is 20m, as timber's and boom's, for check-fast.
 #
-# A bolt is held to main's bar: its replay counts only when a run deneb
-# signed recorded a pass for its key, since the cache also holds what open
-# shells ran.
+# Each branch trusts deneb and the pool, as sluice's and boom's do: the
+# person, 2026-12-19, "all the open-source and public repo tools have
+# their checks running in Sluice on the GitHub pool". Every check runs in
+# boomdrive's devenv shell, which the pool's setup, proto, does not give,
+# and no pool installs Nix
+# (nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
+# a-workflow-runs-the-repositorys-tasks-with-the-tools-the-tree-pins). So
+# each branch's checks are of macos-arm64, which the pool has no runner
+# for, and deneb runs each, nix:set-lists among them; only a task that a
+# branch's systems_for puts on linux-x64 goes to the pool, and none does
+# yet (a-run-counts-only-through-a-signer-the-gate-trusts). A check with
+# no [place] entry runs on a host first, then in the pools in order
+# (a-policy-lists-where-a-check-may-run), and the policy holds no [place],
+# which sluice 0.133, the one deneb runs, refuses.
+#
+# A bolt is held to main's bar: its replay counts only when a run deneb or
+# the pool signed recorded a pass for its key, since the cache also holds
+# what open shells ran.
 [branches."bolt/*"]
 required = ["#check-static", "#check-fast", "nix:set-lists"]
-trust = ["sessions"]
+systems = ["macos-arm64"]
+trust = ["sessions", "forge"]
 parallel = 2
 batch = false
 flaky = "fail"
 timeout = "20m"
 remote = "origin"
 
-# A replay counts on main only when a run deneb signed recorded a pass for
-# its key: the cache also holds what open shells ran.
+# A replay counts on main only when a run deneb or the pool signed
+# recorded a pass for its key: the cache also holds what open shells ran.
 [branches.main]
 required = ["#check-static", "#check-fast", "nix:set-lists"]
-trust = ["sessions"]
+systems = ["macos-arm64"]
+trust = ["sessions", "forge"]
 parallel = 2
 batch = false
 flaky = "fail"
