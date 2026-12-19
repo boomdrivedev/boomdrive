@@ -2360,8 +2360,10 @@ fn serve(
     if reader.read_line(&mut line).is_err() || line.is_empty() {
         return;
     }
+    // Flume 1.0.0, as the fake tools print, at or above the least Flume
+    // the runner launches with, which it reads from this answer.
     let hello = format!(
-        r#"{{"version":"0.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
+        r#"{{"version":"1.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
         boomdrive::flume_host::PROTOCOL
     );
     if writeln!(writer, "{hello}").is_err() {

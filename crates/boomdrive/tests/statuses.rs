@@ -9,7 +9,7 @@
 
 mod fakes;
 
-use boomdrive::flume::{Cli, Reply, Unrun};
+use boomdrive::flume::{Cli, HostVersion, Reply, Unrun};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
     ActSort, At, Carried, Command, CommandSort, ControlPlane, Hello, Id, Lease, Offer, Outcome,
@@ -579,17 +579,23 @@ fn the_report_file_lost() {
     assert_eq!(confirmed(&bench), [vec![LANDING.to_string()]]);
 }
 
-/// Nothing confirmed below the least: with Flume older than the least
-/// version that confirms, a record held for the runner is carried and
-/// reported, and no `flume confirm` is run.
+/// Nothing confirmed below the least: with flume host naming `0.38.3`,
+/// older than the least version that confirms, in its answer to the
+/// runner's hello, a record held for the runner is carried and reported,
+/// and no `flume confirm` is run.
 #[test]
 fn nothing_confirmed_below_the_least() {
     let (bench, mut plane, record) = held_for_the_runner();
-    bench.tools.prints("flume", "flume 0.38.3");
+    bench
+        .flume
+        .host_names(HostVersion::Named("0.38.3".to_string()));
     let (passed, lines) = bench.pass(&mut plane);
     assert!(passed.reported);
     assert_eq!(lines.len(), 1, "{lines:?}");
-    assert!(lines[0].contains("flume 0.38.3"), "{lines:?}");
+    assert!(
+        lines[0].contains(r#"flume host names the version "0.38.3""#),
+        "{lines:?}"
+    );
     let entry = carried_entry(&bench, "a");
     assert_eq!(entry["place"], record);
     assert!(carried(&bench, "a").listed);
