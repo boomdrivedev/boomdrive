@@ -632,7 +632,10 @@ mod tests {
     /// of a process group of its own, and `children/` holds no record once
     /// it has ended. The call is the one `Keychain` makes, as
     /// `Call::new("security", …)` with the key's line on
-    /// `Call::with_input`.
+    /// `Call::with_input`. The stand-in finds its group by the shell's own
+    /// `kill`, since a group whose id is the stand-in's pid stands only
+    /// where the stand-in leads it, and runs no `ps`, which is setuid root
+    /// on macOS and which a sandbox does not let a check run.
     #[test]
     fn a_command_keeps_a_key_through_its_child_call() {
         let scratch = tempfile::tempdir().expect("a scratch folder");
@@ -645,7 +648,7 @@ mod tests {
              [ \"$1\" = -i ] || exit 2\n\
              cat > \"$dir/line\"\n\
              echo $$ > \"$dir/pid\"\n\
-             ps -o pgid= -p $$ | tr -d ' ' > \"$dir/pgid\"\n",
+             if kill -s 0 -- -$$; then echo yes; else echo no; fi > \"$dir/leads\"\n",
         )
         .unwrap();
         use std::os::unix::fs::PermissionsExt;
@@ -671,12 +674,12 @@ mod tests {
         };
         assert_eq!(read("line"), line.trim());
         assert_eq!(
-            read("pgid"),
-            read("pid"),
+            read("leads"),
+            "yes",
             "the stand-in leads no group of its own"
         );
         assert_ne!(
-            read("pgid"),
+            read("pid"),
             // SAFETY: getpgrp(2) has no preconditions.
             unsafe { libc::getpgrp() }.to_string(),
             "the stand-in is in the command's own group"

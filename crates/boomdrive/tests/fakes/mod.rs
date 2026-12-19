@@ -2308,6 +2308,45 @@ impl Drop for StubHost {
     }
 }
 
+/// Whether the process `pid` runs: it is there, and no zombie. It asks the
+/// system itself and runs no `ps`, which is setuid root on macOS and which
+/// a sandbox does not let a check run. A process the system will not tell
+/// of is there, as weir counts a group that may not be signalled.
+#[cfg(target_os = "macos")]
+pub fn runs(pid: u32) -> bool {
+    // SAFETY: proc_bsdinfo is plain integers and bytes, all zero valid.
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
+    // SAFETY: proc_pidinfo writes at most `size` bytes into `info`; its
+    // argument of 1 finds a zombie too, whose status says so.
+    let read = unsafe {
+        libc::proc_pidinfo(
+            pid as libc::c_int,
+            libc::PROC_PIDTBSDINFO,
+            1,
+            (&mut info as *mut libc::proc_bsdinfo).cast(),
+            size,
+        )
+    };
+    if read == size {
+        return info.pbi_status != libc::SZOMB;
+    }
+    std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
+}
+
+/// Whether the process `pid` runs: it is there, and no zombie, as its
+/// state in `/proc` says.
+#[cfg(not(target_os = "macos"))]
+pub fn runs(pid: u32) -> bool {
+    fs::read_to_string(format!("/proc/{pid}/stat"))
+        .ok()
+        .and_then(|stat| {
+            let (_, after) = stat.rsplit_once(')')?;
+            after.split_whitespace().next().map(str::to_string)
+        })
+        .is_some_and(|state| state != "Z" && state != "X")
+}
+
 /// The stub `flume`'s status answer in `answers`, as a document on one
 /// line: its answer where it exits 0, else Flume's refusal.
 fn document(answers: &Path) -> String {

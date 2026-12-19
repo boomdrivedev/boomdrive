@@ -12,7 +12,7 @@ use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, FarEnd, Sent};
 use boomdrive_control::shared;
 use boomdrive_control::{ControlPlane, Id, Input, Offer, Outcome, Want};
-use fakes::{offer, place_of, Bench};
+use fakes::{offer, place_of, runs, Bench};
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -286,17 +286,6 @@ fn the_link_closed() {
         "t1: the terminal on o1 at {} is closed: its link closed",
         place_of("a")
     )));
-}
-
-/// Whether the process `pid` runs: it is there, and no zombie.
-fn runs(pid: u32) -> bool {
-    let status = std::process::Command::new("ps")
-        .args(["-o", "stat=", "-p", &pid.to_string()])
-        .output()
-        .expect("ps runs");
-    let stat = String::from_utf8_lossy(&status.stdout);
-    let stat = stat.trim();
-    !stat.is_empty() && !stat.starts_with('Z')
 }
 
 /// A terminal that closes ends its relay's group: Flume's relay runs
