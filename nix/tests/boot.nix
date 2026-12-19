@@ -149,8 +149,9 @@ let
     version = heldOf name;
   }) tools;
   # The version a tool's answer holds: its package's, but flume's,
-  # millpond's, Rollway's and timber's, whose `--version` names the
-  # revision each was built from.
+  # millpond's, Rollway's, sluice's and timber's, whose `--version` names
+  # the revision each was built from: the revision the set's lock pins its
+  # tag at.
   heldOf =
     name:
     if
@@ -158,10 +159,11 @@ let
         "flume"
         "millpond"
         "rollway"
+        "sluice"
         "timber"
       ]
     then
-      set.${name}.src.rev
+      t.lock.nodes.${t.lock.nodes.${t.lock.root}.inputs.${name}}.locked.rev
     else
       set.${name}.version;
   answers = boot.answers or [ ];

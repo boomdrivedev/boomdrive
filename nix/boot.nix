@@ -6,7 +6,9 @@
 # without building (nix/tests/boot.nix). `flume` is Flume's flake's own
 # aarch64-linux package, which names no version and compiles Flume, from
 # which the stand-in is built (design Decision 6 of the change
-# the-set-writes-flumes-inbox-and-sources-for-each-drive).
+# the-set-writes-flumes-inbox-and-sources-for-each-drive). `revisions`
+# gives, for each tool whose `--version` names the revision it was built
+# from, the revision of its tag that the set's lock pins.
 #
 # The boot also starts one place with the set's Flume
 # (the-boot-starts-a-place-before-a-set-reaches-a-box): its agent is
@@ -20,16 +22,19 @@
   module,
   set,
   flume,
+  revisions,
 }:
 let
   # Each tool of the set the modules install, its command and the set's
   # version of it, which its answer holds: its program's `--version`, and
   # Rex's `version`, since Rex takes no `--version`. millpond's and
   # timber's `--version` name the revision each was built from and no
-  # release, and flume's and Rollway's name the revision each was built
-  # from and its build, and no release (rollway-is-released-as-millpond-is;
+  # release, and flume's, Rollway's and sluice's name the revision each was
+  # built from and its build, and no release
+  # (rollway-is-released-as-millpond-is;
   # a-tool-reads-its-version-from-the-package-that-installed-it), so each
-  # one's answer holds the revision of the set's tag.
+  # one's answer holds the revision of the set's tag, as `revisions` gives
+  # it.
   tools = [
     "flume"
     "sluice"
@@ -50,18 +55,7 @@ let
     in
     {
       command = if name == "rex" then "rex version" else "${package.meta.mainProgram} --version";
-      version =
-        if
-          pkgs.lib.elem name [
-            "flume"
-            "millpond"
-            "rollway"
-            "timber"
-          ]
-        then
-          package.src.rev
-        else
-          package.version;
+      version = revisions.${name} or package.version;
     };
   answers = map answerOf tools;
 

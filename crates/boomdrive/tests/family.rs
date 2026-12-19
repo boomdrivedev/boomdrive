@@ -117,38 +117,30 @@ fn locked_revision(tool: &str) -> String {
 }
 
 /// Each tool's version as the set gives it, read as the hello reads it:
-/// sluice's first line of `--version` names its tag; Flume's names the
-/// revision flake.lock locks for it, and its build, and no version, and
-/// the `flume.version` beside the set's Flume, resolved through its
-/// links, says its tag, as Flume's own package gives it by `withVersion`
+/// Flume's and sluice's first line of `--version` names the revision
+/// flake.lock locks for it, and its build, and no version, and the
+/// `<tool>.version` beside the set's program, resolved through its links,
+/// says its tag, as each tool's own package gives it by `withVersion`
 /// (a-tool-reads-its-version-from-the-package-that-installed-it).
 fn holds_each_tools_version(tools: &hello::Cli) {
     for (tool, _) in SET {
         let version = tools.version(tool);
-        if tool == "flume" {
-            let revision = locked_revision(tool);
-            assert!(
-                matches!(&version, ToolVersion::Printed(line)
-                    if line.starts_with(&format!("flume revision {revision}, built by "))),
-                "the set's flume at {} says {version:?}, not its locked revision {revision}",
-                set_program(tool).display()
-            );
-            let resolved = fs::canonicalize(set_program(tool)).expect("the set's Flume resolves");
-            let beside = resolved.with_file_name("flume.version");
-            assert_eq!(
-                fs::read_to_string(&beside).ok(),
-                Some(format!("{}\n", locked_version(tool))),
-                "{} does not say flume's locked version",
-                beside.display()
-            );
-        } else {
-            assert_eq!(
-                version,
-                ToolVersion::Printed(format!("{tool} {}", locked_version(tool))),
-                "the set's {tool} at {}",
-                set_program(tool).display()
-            );
-        }
+        let revision = locked_revision(tool);
+        assert!(
+            matches!(&version, ToolVersion::Printed(line)
+                if line.starts_with(&format!("{tool} revision {revision}, built by "))),
+            "the set's {tool} at {} says {version:?}, not its locked revision {revision}",
+            set_program(tool).display()
+        );
+        let resolved = fs::canonicalize(set_program(tool))
+            .unwrap_or_else(|e| panic!("the set's {tool} resolves: {e}"));
+        let beside = resolved.with_file_name(format!("{tool}.version"));
+        assert_eq!(
+            fs::read_to_string(&beside).ok(),
+            Some(format!("{}\n", locked_version(tool))),
+            "{} does not say {tool}'s locked version",
+            beside.display()
+        );
     }
 }
 
@@ -340,9 +332,9 @@ impl Family {
     }
 }
 
-/// Each tool's version: sluice's first line of `--version`, read as the
-/// hello reads it, is its tag's; Flume's names the revision flake.lock
-/// locks for it, and the `flume.version` beside the set's Flume says its
+/// Each tool's version: Flume's and sluice's first line of `--version`,
+/// read as the hello reads it, names the revision flake.lock locks for
+/// it, and the `<tool>.version` beside each of the set's programs says its
 /// tag ([`holds_each_tools_version`]).
 #[test]
 fn each_tools_version_is_its_tags() {

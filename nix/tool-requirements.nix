@@ -18,7 +18,7 @@
 # reads and that holds the set's version, by boomdrive-versions
 # (nix/tests/versions.nix; nix/check.sh).
 {
-  boom = ">=0.38.0, <0.40.0";
+  boom = ">=0.38.0, <0.46.0";
   flume = ">=0.57.0, <0.60.0";
   ghostty = ">=1.4.0, <2.0.0";
   headwater = ">=0.4.0, <0.5.0";
@@ -27,7 +27,7 @@
   rex = ">=1.0.1, <2.0.0";
   rollway = ">=0.3.1-pre.4, <0.4.0";
   secretspec = ">=0.21.1, <0.22.0";
-  sluice = ">=0.115.3, <0.134.0";
+  sluice = ">=0.115.3, <0.139.0";
   timber = ">=0.15.0, <0.17.0";
-  worktrunk = ">=0.82.0, <0.83.0";
+  worktrunk = ">=0.82.0, <0.86.0";
 }
