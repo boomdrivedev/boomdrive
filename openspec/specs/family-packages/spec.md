@@ -35,7 +35,7 @@ Each git package of `Cargo.lock` SHALL have one entry among the runner's package
 
 ### Requirement: A tool's herdr plugin is the tool's, at the tool's tag
 
-Flume's, sluice's and timber's herdr plugin packages SHALL each be its tool's `plugins/herdr` folder, taken from the source of the tool's own package, as the tool ships it, with the tool's version.
+Flume's, sluice's and timber's herdr plugin packages SHALL each be its tool's `plugins/herdr` folder, taken from the tool's input at the tag the lock pins, the source the tool's package is built from, as the tool ships it, with the tool's version.
 
 #### Scenario: Flume's plugin moves with Flume
 
@@ -151,12 +151,12 @@ The marketplace's `flume` plugin SHALL be the `plugins/claude` of the tree the s
 
 ### Requirement: Each tool's Claude Code plugins say its tool's version
 
-The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and `worktrunk` plugins SHALL say the version of the set's tool it belongs to, or, for `flume` and `worktrunk`, whose manifests name none, no version, so Claude Code reads the marketplace's. The flake's test and the marketplace's build SHALL each fail where one says another, naming the plugin and both versions.
+The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and `worktrunk` plugins SHALL say the version of the set's tool it belongs to, or, as each of the four manifests does, no version, so Claude Code reads the marketplace's. The flake's test and the marketplace's build SHALL each fail where one says another, naming the plugin and both versions.
 
 #### Scenario: Each tool's plugins say its tool's version
 
 - **WHEN** the flake is evaluated
-- **THEN** each system's `sluice` and `sluice-board` plugin manifests say the version of that system's tool, and `flume`'s and `worktrunk`'s name none
+- **THEN** each system's `flume`, `sluice`, `sluice-board` and `worktrunk` plugin manifests name no version, and the marketplace lists each at the version of that system's tool
 
 #### Scenario: A plugin other than its tool
 
@@ -218,7 +218,7 @@ The runner's tests SHALL run the set's own Flume and sluice, the flake's package
 #### Scenario: Each tool's version
 
 - **WHEN** the runner's tests run
-- **THEN** the set's Flume's `flume.version` beside its binary says Flume's tag without the `v`, its `--version` names the revision of Flume's tag, its flume host names that version in its answer to the runner's hello, and the set's sluice says `sluice <sluice's tag without the v>`
+- **THEN** the set's Flume's `flume.version` beside its binary says Flume's tag without the `v`, its `--version` names the revision of Flume's tag, its flume host names that version in its answer to the runner's hello, and the set's sluice's `sluice.version` beside its binary says sluice's tag without the `v` and its `--version` names the revision of sluice's tag
 
 #### Scenario: Flume's status of a scratch host
 
@@ -254,19 +254,19 @@ The runner's tests SHALL run each sluice command the runner makes against the se
 - **WHEN** the runner's reader asks the set's sluice for an entry, a preview, the previews and a release in that clone
 - **THEN** no ask exits 64, the preview is answered, and the previews are a listing
 
-### Requirement: boom's plugin is boom's flake's, at the version of the set's boom
+### Requirement: boom's plugin is boom's flake's, at the revision of the set's boom
 
-The set's `boom-claude-plugin` SHALL be boom's flake's own `boom-claude-plugin` for that system, unchanged, from the same tag as the set's `boom`. Its version SHALL be the set's boom's version. The flake's test SHALL fail where the two versions differ, naming both.
+The set's `boom-claude-plugin` SHALL be boom's flake's own `boom-claude-plugin` for that system, unchanged, from the same tag as the set's `boom`. boom's plugin names no version, so its revision SHALL be the set's boom's revision (a-boom-version-is-a-tag-on-the-commit-main-landed-and-its-flake-gives-boom-and-its-plugin-at-one-revision). The flake's test SHALL fail where the two revisions differ, naming both.
 
 #### Scenario: boom's plugin from boom's pin
 
-- **WHEN** the lock names a tag of boom's whose tree carries its version
-- **THEN** each system's `boom-claude-plugin` is boom's flake's own `boom-claude-plugin` for that system, unchanged, and its version is the set's `boom`'s version
+- **WHEN** the lock names a tag of boom's, whose packages give their revision and whose plugin names no version
+- **THEN** each system's `boom-claude-plugin` is boom's flake's own `boom-claude-plugin` for that system, unchanged, and its revision is the set's `boom`'s revision
 
 #### Scenario: A plugin other than its boom
 
-- **WHEN** the set's `boom-claude-plugin` says `0.29.3` and the set's `boom` is `0.30.0`
-- **THEN** the flake's test fails, naming `boom-claude-plugin`, `0.29.3` and `0.30.0`
+- **WHEN** the set's `boom-claude-plugin` is of `abbdb26` and the set's `boom` of `c3f2f76`
+- **THEN** the flake's test fails, naming `boom-claude-plugin`, `abbdb26` and `c3f2f76`
 
 ### Requirement: The set's Flume runs in a flume home of the tests' own
 
@@ -384,7 +384,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's and Rollway's SHALL be its tag's without the `v`, read from its tagged tree, or, for Flume, given by Flume's own `withVersion`.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's and Rollway's SHALL be its tag's without the `v`, read from its tagged tree, or, for Flume, sluice and boom, given by `withVersion`.
 
 #### Scenario: Flume through its own flake
 
@@ -393,8 +393,8 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 #### Scenario: sluice through its own flake
 
-- **WHEN** the lock names a tag of sluice's whose tree carries its version
-- **THEN** the `sluice` package is sluice's flake's own `default` for that system, unchanged, and its version is the tag's without the `v`
+- **WHEN** the lock names a tag of sluice's, whose flake's package names no version and gives `withVersion`
+- **THEN** the `sluice` package is sluice's flake's own `default` for that system given the tag's version without the `v` by its `withVersion`, its program `sluice` and its version that one, with `bin/sluice.version` beside its binaries saying it (`a-tool-reads-its-version-from-the-package-that-installed-it`)
 
 #### Scenario: herdr through its own flake
 
@@ -413,8 +413,8 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 #### Scenario: boom through its own flake
 
-- **WHEN** the lock names a tag of boom's whose tree carries its version
-- **THEN** the `boom` package is boom's flake's own `boom` for that system, unchanged, its program `boom` and its version the tag's without the `v`
+- **WHEN** the lock names a tag of boom's, whose flake's package names no version and gives `withVersion`
+- **THEN** the `boom` package is boom's flake's own `boom` for that system given the tag's version without the `v` by its `withVersion`, its program `boom` and its version that one, with `bin/boom.version` beside its binary saying it (`a-tool-reads-its-version-from-the-package-that-installed-it`)
 
 #### Scenario: Rollway through its own flake
 

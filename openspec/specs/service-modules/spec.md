@@ -1629,7 +1629,7 @@ Where `services.boomdrive.version` is `null`, such as for a set that a flake pin
 
 ### Requirement: Each tool's version is its version in lib.versions
 
-The `tools` that the modules give SHALL name each tool of the flake's `lib.versions` for the host's system whose `version` is not `null`, and no other. Each value SHALL be that tool's `version` there, the tag that the set's lock pins the tool at, such as `boom = "0.39.0"`. The modules and `lib.versions` SHALL read the versions from one expression, so the two never differ.
+The `tools` that the modules give SHALL name each tool of the flake's `lib.versions` for the host's system whose `version` is not `null`, and no other. Each value SHALL be that tool's `version` there, the tag that the set's lock pins the tool at, such as `boom = "0.45.2"`. The modules and `lib.versions` SHALL read the versions from one expression, so the two never differ.
 
 #### Scenario: Each tool's version is the set's
 

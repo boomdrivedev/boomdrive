@@ -13,27 +13,27 @@
         ]
       },
       "locked": {
-        "lastModified": 1796766465,
-        "narHash": "sha256-RrxHa1Vt64wWq3F7sSUwX3IH1KxwjCmhuZ7/hFFvJYY=",
+        "lastModified": 1797708281,
+        "narHash": "sha256-SkGo+MPs81m8yJrp09qulKAlSKSpTpaZft+L/q9hqDM=",
         "owner": "boomdrivedev",
         "repo": "boom",
-        "rev": "abbdb262b1eef732a1787ee2d28b1fd426eb7f5e",
+        "rev": "c3f2f7630d841157e67bdfcead9fb0eeb6bcad52",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.39.0",
+        "ref": "v0.45.2",
         "repo": "boom",
         "type": "github"
       }
     },
     "crane": {
       "locked": {
-        "lastModified": 1780099841,
-        "narHash": "sha256-EVZd2RsbpreRUDSi9rBwPY+ZxoyMaiEBbZxxhljbaS4=",
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
         "owner": "ipetkov",
         "repo": "crane",
-        "rev": "0532eb17955225173906d671fb36306bdeb1e2dc",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
         "type": "github"
       },
       "original": {
@@ -47,11 +47,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1731533236,
-        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
         "owner": "numtide",
         "repo": "flake-utils",
-        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
         "type": "github"
       },
       "original": {
@@ -286,27 +286,27 @@
         ]
       },
       "locked": {
-        "lastModified": 1797283137,
-        "narHash": "sha256-LWL2ej4OTVVetnq78dZcE6q4i4yndW/fLWPpx2gBduA=",
+        "lastModified": 1797708388,
+        "narHash": "sha256-Mk+gpMuJ2TTDqHdkCeakVjD/H50KSldg64uMTp1kBrk=",
         "owner": "boomdrivedev",
         "repo": "sluice",
-        "rev": "be84fe883386461f8d5d187d7ecb25dbd8522caa",
+        "rev": "d21b19fd5fb92ebd44cb416022cf1910797ea172",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.133.0",
+        "ref": "v0.138.8",
         "repo": "sluice",
         "type": "github"
       }
     },
     "systems": {
       "locked": {
-        "lastModified": 1681028828,
-        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
         "owner": "nix-systems",
         "repo": "default",
-        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
         "type": "github"
       },
       "original": {
@@ -357,16 +357,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794684427,
-        "narHash": "sha256-Zrgjcw9n3UIbw5hMl/2XSwD3YdOhE7sY1OqlJstS/mk=",
+        "lastModified": 1797201624,
+        "narHash": "sha256-O/UZ4wruEl4mifOHiBjv6YAzk0sHa5wEL+vrlYe/VXs=",
         "owner": "max-sixty",
         "repo": "worktrunk",
-        "rev": "66f0bf981ec2fad1feef8a1d816f20710d2bdb0d",
+        "rev": "d275e5624e9d987f75f9f070cbc7e4ecda4bf561",
         "type": "github"
       },
       "original": {
         "owner": "max-sixty",
-        "ref": "v0.82.0",
+        "ref": "v0.85.1",
         "repo": "worktrunk",
         "type": "github"
       }
