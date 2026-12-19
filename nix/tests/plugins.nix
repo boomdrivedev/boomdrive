@@ -2,8 +2,8 @@
 # marketplace (plugins-come-from-the-tools-flake), for each system the
 # flake gives: each tool's plugins from its tool's pin, each tool's
 # plugins say its tool's version, a plugin other than its tool, and
-# Flume's and worktrunk's plugins, which name no version. Each reads a
-# manifest from a tool's source and builds nothing.
+# Flume's, sluice's and worktrunk's plugins, which name no version. Each
+# reads a manifest from a tool's source and builds nothing.
 t:
 let
   inherit (t) inputs lib outputs;
@@ -18,7 +18,7 @@ let
   # at. `from` is the folder the marketplace copies whole, of the input the
   # set builds the tool from. `manifest` is the plugin's manifest in that
   # input, and `named` is false where the manifest names no version, as
-  # Flume's and worktrunk's, so the marketplace's entry gives it (design
+  # Flume's, sluice's and worktrunk's, so the marketplace's entry gives it (design
   # Decision 4 of the change
   # the-set-writes-flumes-inbox-and-sources-for-each-drive).
   shipped = [
@@ -34,12 +34,14 @@ let
       tool = "sluice";
       from = "${inputs.sluice}/plugins/sluice";
       manifest = "${inputs.sluice}/plugins/sluice/.claude-plugin/plugin.json";
+      named = false;
     }
     {
       name = "sluice-board";
       tool = "sluice";
       from = "${inputs.sluice}/plugins/sluice-board";
       manifest = "${inputs.sluice}/plugins/sluice-board/.claude-plugin/plugin.json";
+      named = false;
     }
     {
       name = "worktrunk";
@@ -94,9 +96,6 @@ in
     in
     t.expect (bare (toString packages.flume.src) == bare (toString inputs.flume))
       "packages.${system}.flume is built from ${toString packages.flume.src}, not the flake's flume input"
-    ++
-      t.expect (bare (toString packages.sluice.src) == bare (toString inputs.sluice))
-        "packages.${system}.sluice is built from ${toString packages.sluice.src}, not the flake's sluice input"
     ++ lib.concatMap (
       plugin:
       let

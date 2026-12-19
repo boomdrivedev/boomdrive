@@ -5,10 +5,12 @@
 # `copied` below, is copied whole from the source the set builds the tool
 # from: timber's `plugins/claude-code`, its guard's mode
 # kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
-# `plugins/sluice-board`, and worktrunk's `plugins/worktrunk` of the tree
-# at its tag, `worktrunkSource`, since its package's source holds only
-# what its build compiles. The marketplace lists each at its tool's
-# version, and the build fails where a manifest says another. Flume's and
+# `plugins/sluice-board` of the tree at its tag, `sluiceSource`, since the
+# set's sluice, given its version by `withVersion`, has no source of its
+# own, and worktrunk's `plugins/worktrunk` of the tree at its tag,
+# `worktrunkSource`, since its package's source holds only what its build
+# compiles. The marketplace lists each at its tool's version, and the
+# build fails where a manifest says another. Flume's, sluice's and
 # worktrunk's manifests name no version, so the marketplace's entry gives
 # each its tool's, which Claude Code reads (design Decision 4 of the change
 # the-set-writes-flumes-inbox-and-sources-for-each-drive).
@@ -30,6 +32,7 @@
   timber,
   flume,
   sluice,
+  sluiceSource,
   worktrunk,
   worktrunkSource,
 }:
@@ -55,13 +58,15 @@ let
     {
       name = "sluice";
       tool = sluice;
-      from = "${sluice.src}/plugins/sluice";
+      from = "${sluiceSource}/plugins/sluice";
+      named = false;
       description = "sluice: set it up in a repository, submit work and read verdicts, and run tests and previews";
     }
     {
       name = "sluice-board";
       tool = sluice;
-      from = "${sluice.src}/plugins/sluice-board";
+      from = "${sluiceSource}/plugins/sluice-board";
+      named = false;
       description = "sluice's board: the queue in a session, a band above the prompt, a /sluice pane and a status line";
     }
     {

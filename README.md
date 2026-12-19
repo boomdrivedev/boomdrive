@@ -634,10 +634,11 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
 
 - Flume and sluice, each at a release tag through its own flake, and
   Flume's and sluice's herdr plugins from their tags; `default` is
-  Flume, the set's resident. Flume's own package names no version, so
-  the set's Flume is that package given its tag's version by its
-  `withVersion`, with `flume.version` beside its binary, which flume
-  reads for its version
+  Flume, the set's resident. Neither's own package names a version, so
+  the set's Flume and sluice are each that package given its tag's
+  version by its `withVersion`, with `flume.version` or
+  `sluice.version` beside its binary, which the tool reads for its
+  version
   (`a-tool-reads-its-version-from-the-package-that-installed-it`);
 - herdr, through its own flake at the release Flume's tag pins, which
   Flume's terminal profile was checked against, and `herdr-plugins`,
@@ -653,8 +654,9 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
   from the same tag;
 - boom, the ledger of the claims a project makes about itself, through
-  its own flake at its release tag, with its Claude Code plugin,
-  `boom-claude-plugin`, from the same tag at boom's version;
+  its own flake at its release tag, given its tag's version by its
+  `withVersion`, as Flume and sluice are, with its Claude Code plugin,
+  `boom-claude-plugin`, from the same tag at boom's revision;
 - millpond, through its own flake at its release tag;
 - headwater, which sees each release newer than what a repository pins,
   through its own flake at its release tag, with its Boomdrive plugin,
@@ -805,7 +807,7 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.57.0, <0.60.0","version":"0.59.1"},...}
+    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.60.0","version":"0.59.1"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
@@ -971,7 +973,7 @@ Wherever the set installs Flume, with the set's switch or without, the
 set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
 `version`, the set's version, such as `0.55.9` for the release
 `v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
-each that tool's version, such as `boom = "0.39.0"`. No file of the tree
+each that tool's version, such as `boom = "0.45.2"`. No file of the tree
 names a version (`no-file-of-a-tree-carries-a-version`), and a flake
 knows its revision but never its tag, so the set's version comes from
 the flake that pins the set: it fills `services.boomdrive.version` with
