@@ -382,6 +382,19 @@ mod tests {
         }
     }
 
+    /// Holds the paused clock while the process `pid` is there, as weir's
+    /// kit holds it while a child of its own runs: a task on the blocking
+    /// pool keeps tokio from moving the clock by itself, so the owner's
+    /// grace and its wait after a kill, measured on that clock, never pass
+    /// while the child is still ending.
+    fn clock_held_while_there(pid: u32) {
+        tokio::task::spawn_blocking(move || {
+            while there(pid) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+    }
+
     /// The records in `children`'s folder.
     fn records(children: &Children) -> Vec<PathBuf> {
         fs::read_dir(children.folder())
@@ -577,13 +590,24 @@ mod tests {
     /// with a bound of 1 hold one child. A second call through the halting
     /// call, waiting for a place, starts no process when the halt is set,
     /// and gives the halted end. The same call through the plain children
-    /// fails, saying the runner stops, once the runner's tasks stop.
+    /// fails, saying the runner stops, once the runner's tasks stop. The
+    /// child that holds the place ends 300 ms after it is asked to, the
+    /// order a loaded host runs a child's end in
+    /// (code-behaves-correctly-under-load), and the stop gives it its
+    /// grace: it ends by its own exit, stopped as halted.
     #[test]
     fn a_call_waiting_for_a_place_at_the_stop_starts_nothing() {
         kit::run(Setup::default(), |kit| async move {
             let tasks = kit.tasks().scope();
             let children = owned(&kit, &tasks, 1).await;
-            let mut holding = children.start(reader()).await.unwrap();
+            let mut holding = children
+                .start(sh(
+                    "holder",
+                    "trap 'sleep 0.3; exit 0' TERM; while :; do sleep 0.01; done",
+                ))
+                .await
+                .unwrap();
+            clock_held_while_there(holding.pid());
             let halt = Halt::default();
             let run = halting_over(&children, &tasks, &halt);
             let ran = kit.state().join("ran");
@@ -620,6 +644,7 @@ mod tests {
             assert!(!ran.exists(), "the refused call's program ran");
             let exit = holding.wait().await.unwrap();
             assert_eq!(exit.stopped, Some(Stopped::Halted));
+            assert_eq!(exit.status.code(), Some(0), "{exit:?}");
             assert!(records(&children).is_empty());
         });
     }
@@ -632,7 +657,10 @@ mod tests {
     /// of a process group of its own, and `children/` holds no record once
     /// it has ended. The call is the one `Keychain` makes, as
     /// `Call::new("security", …)` with the key's line on
-    /// `Call::with_input`.
+    /// `Call::with_input`. The stand-in finds its group by the shell's own
+    /// `kill`, since a group whose id is the stand-in's pid stands only
+    /// where the stand-in leads it, and runs no `ps`, which is setuid root
+    /// on macOS and which a sandbox does not let a check run.
     #[test]
     fn a_command_keeps_a_key_through_its_child_call() {
         let scratch = tempfile::tempdir().expect("a scratch folder");
@@ -645,7 +673,7 @@ mod tests {
              [ \"$1\" = -i ] || exit 2\n\
              cat > \"$dir/line\"\n\
              echo $$ > \"$dir/pid\"\n\
-             ps -o pgid= -p $$ | tr -d ' ' > \"$dir/pgid\"\n",
+             if kill -s 0 -- -$$; then echo yes; else echo no; fi > \"$dir/leads\"\n",
         )
         .unwrap();
         use std::os::unix::fs::PermissionsExt;
@@ -671,12 +699,12 @@ mod tests {
         };
         assert_eq!(read("line"), line.trim());
         assert_eq!(
-            read("pgid"),
-            read("pid"),
+            read("leads"),
+            "yes",
             "the stand-in leads no group of its own"
         );
         assert_ne!(
-            read("pgid"),
+            read("pid"),
             // SAFETY: getpgrp(2) has no preconditions.
             unsafe { libc::getpgrp() }.to_string(),
             "the stand-in is in the command's own group"

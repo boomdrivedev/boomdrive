@@ -297,13 +297,18 @@ impl Connection {
         }
     }
 
-    /// One line, waiting `wait` at most for it.
+    /// One line, waiting `wait` at most for it. macOS refuses the read's
+    /// timeout, with `EINVAL`, once flume host has closed its end; a read
+    /// of such a socket never waits, so it goes on and takes what flume
+    /// host wrote before it closed.
     fn read(&mut self, wait: Duration) -> Read {
         if let Err(error) = self
             .stream
             .set_read_timeout(Some(wait.max(Duration::from_millis(1))))
         {
-            return Read::Ended(format!("{}: {error}", self.socket.display()));
+            if error.kind() != ErrorKind::InvalidInput {
+                return Read::Ended(format!("{}: {error}", self.socket.display()));
+            }
         }
         match self.reader.read_until(b'\n', &mut self.partial) {
             Ok(0) => Read::Ended(format!(
@@ -843,5 +848,34 @@ mod tests {
         );
         let given = r#"{"status":{"places":[],"host":{"room":null}}}"#;
         assert_eq!(reply(given), Reply::Given(given.to_string()));
+    }
+
+    /// A line flume host wrote before it closed its end is read, and the
+    /// read after it says flume host closed the connection. The test
+    /// closes flume host's end before the runner's read, the order a
+    /// loaded host can run the two in (code-behaves-correctly-under-load):
+    /// macOS then refuses the read's timeout.
+    #[test]
+    fn a_line_written_before_flume_host_closed_is_read() {
+        let (stream, mut host) = UnixStream::pair().unwrap();
+        host.write_all(b"{\"document\":{}}\n").unwrap();
+        drop(host);
+        let mut connection = Connection {
+            socket: PathBuf::from("host.sock"),
+            reader: BufReader::new(stream.try_clone().unwrap()),
+            stream,
+            partial: Vec::new(),
+            version: None,
+        };
+        match connection.read(TICK) {
+            Read::Line(line) => assert_eq!(line, r#"{"document":{}}"#),
+            Read::Waiting => panic!("no line from a closed connection"),
+            Read::Ended(words) => panic!("{words}"),
+        }
+        match connection.read(TICK) {
+            Read::Ended(words) => assert!(words.contains("closed the connection"), "{words}"),
+            Read::Line(line) => panic!("a line after the close: {line}"),
+            Read::Waiting => panic!("a closed connection waits"),
+        }
     }
 }

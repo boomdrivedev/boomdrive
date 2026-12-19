@@ -18,7 +18,7 @@ mod fakes;
 mod records;
 
 use common::{keeping, Origin, Scratch};
-use fakes::{CrewStub, SluiceStub, Stub, StubHost};
+use fakes::{runs, CrewStub, SluiceStub, Stub, StubHost};
 use std::ffi::OsString;
 use std::fs::File;
 use std::io::{BufRead, BufReader, Read};
@@ -419,17 +419,6 @@ fn records_in(scratch: &Scratch) -> Vec<String> {
             .collect(),
         Err(_) => Vec::new(),
     }
-}
-
-/// Whether the process `pid` runs: it is there, and no zombie.
-fn runs(pid: u32) -> bool {
-    let status = Command::new("ps")
-        .args(["-o", "stat=", "-p", &pid.to_string()])
-        .output()
-        .expect("ps runs");
-    let stat = String::from_utf8_lossy(&status.stdout);
-    let stat = stat.trim();
-    !stat.is_empty() && !stat.starts_with('Z')
 }
 
 /// Waits up to ten seconds for the process `pid` to end, and says whether
