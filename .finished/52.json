@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 52,
+  "branch": "main",
+  "head": "af896cf41045edcfc91192cd55cc021a9612cc9d",
+  "from": {
+    "agent": "bolt/the-set-gives-each-host-headwater",
+    "worktree": "pull/266",
+    "head": "bolt/the-set-gives-each-host-headwater"
+  },
+  "submitted": "2026-12-09T16:39:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3d4d588271e758ad94edbf1142284d2084961f6d",
+    "on": "8e7308a0ff81361e4a54ffac986c95028d4959e8",
+    "submissions": [
+      52
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cadbf0f2261ada3bce41fd9e5b3f03d1bad7239a",
+  "subject": "bolt/the-set-gives-each-host-headwater",
+  "under_test_ms": 59000
+}

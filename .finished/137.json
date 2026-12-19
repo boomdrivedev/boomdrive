@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 137,
+  "branch": "main",
+  "head": "aca1bc0034a4443a68c92b264a92183e4e03a814",
+  "from": {
+    "agent": "fix/main--boomdrives-main-tests-pass-in-and-out-of-the-sandbox",
+    "worktree": "pull/309",
+    "head": "fix/main--boomdrives-main-tests-pass-in-and-out-of-the-sandbox"
+  },
+  "submitted": "2026-12-19T01:16:17Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "05bb735223e7b7dd1bf7a78952b2ad99bb40b1ff",
+    "on": "c370f86635e294b9de11b17262b5640b52f8f0bb",
+    "submissions": [
+      137
+    ]
+  },
+  "result": "passed",
+  "landed_as": "f0aec544b2cb7a3555978c0b1b3aa7afc21fa6fc",
+  "subject": "fix/main--boomdrives-main-tests-pass-in-and-out-of-the-sandbox",
+  "under_test_ms": 50000,
+  "span": "00-56e918730ca59a3ea13aa31b5d2f3322-8df6be487512e07a-01"
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 130,
+  "branch": "main",
+  "head": "fd5f9b422aeb05194a7e5672d274d29d2bde6767",
+  "from": {
+    "agent": "fix/every-hosts-runs-get-nixs-cache",
+    "worktree": "pull/306",
+    "head": "fix/every-hosts-runs-get-nixs-cache"
+  },
+  "submitted": "2026-12-18T08:04:50Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5d193064b07d66a13ef07f78632be34675e34287",
+    "on": "bc621dda5b517e566caaca4fb1511c23d7e36055",
+    "submissions": [
+      130
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a4541d48fcabdd08da3758704306c89fffe226d6",
+  "subject": "fix/every-hosts-runs-get-nixs-cache",
+  "under_test_ms": 45000,
+  "span": "00-f967b37e67caae7bb7eb9395f5564b17-b4821e9e3b0f6568-01"
+}

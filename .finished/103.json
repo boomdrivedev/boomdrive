@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 103,
+  "branch": "main",
+  "head": "2b4c835610601fcd510d1de6b434bb6b5c3a05f6",
+  "from": {
+    "agent": "fix/main--the-runners-package-builds-with-bindgens-libclang",
+    "worktree": "pull/296",
+    "head": "fix/main--the-runners-package-builds-with-bindgens-libclang"
+  },
+  "submitted": "2026-12-15T03:18:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "22f131067a275fb9e21905a9cd4488388812129e",
+    "on": "45e7c87fc83ce80f90f5e37014ed215f972dcd7f",
+    "submissions": [
+      103
+    ]
+  },
+  "result": "passed",
+  "landed_as": "801f25b78084654cb78ad661ea5af3a98c07810c",
+  "subject": "fix/main--the-runners-package-builds-with-bindgens-libclang",
+  "under_test_ms": 37000,
+  "span": "00-c1d57acb760858dea40c09236454d920-4f90fb2b9761de61-01"
+}

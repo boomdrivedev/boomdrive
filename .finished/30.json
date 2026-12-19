@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 30,
+  "branch": "main",
+  "head": "d2f6bc934ab1f0b3a1271c809e7b0490a5774739",
+  "from": {
+    "agent": "fix/main--a-narrowed-test-run-never-stands-for-the-suite",
+    "worktree": "pull/249",
+    "head": "fix/main--a-narrowed-test-run-never-stands-for-the-suite"
+  },
+  "submitted": "2026-12-06T00:23:20Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "conflict": {
+    "paths": [
+      "nix/moon.yml"
+    ],
+    "with": []
+  },
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-06T00:31:25Z"
+  },
+  "subject": "fix/main--a-narrowed-test-run-never-stands-for-the-suite"
+}

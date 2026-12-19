@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 24,
+  "branch": "main",
+  "head": "e626f0027341d4b318060fbcf53d21fc88055299",
+  "from": {
+    "agent": "bolt/the-runner-names-each-checkout-it-leaves",
+    "worktree": "pull/245",
+    "head": "bolt/the-runner-names-each-checkout-it-leaves"
+  },
+  "submitted": "2026-12-05T16:03:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cc0816d28dab5cb01edc377c64d944f772f8a218",
+    "on": "ac4174e8c97b346397845649466083a9da269238",
+    "submissions": [
+      24
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5219ae2f825c016b65561100e82e45896e82e0b3",
+  "subject": "bolt/the-runner-names-each-checkout-it-leaves",
+  "under_test_ms": 102000
+}

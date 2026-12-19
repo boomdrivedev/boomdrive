@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 99,
+  "branch": "main",
+  "head": "ffaed3b079165d8626f679bec26fce235af9b336",
+  "from": {
+    "agent": "bolt/boomdrive-setup-asks-where-release-history-is-kept",
+    "worktree": "pull/293",
+    "head": "bolt/boomdrive-setup-asks-where-release-history-is-kept"
+  },
+  "submitted": "2026-12-14T23:10:39Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cc1d27c0c6a918c7882996af42513e93bd0449d4",
+    "on": "87f7f04af2f502736bad0b7e09bcfc2bd475f497",
+    "submissions": [
+      99
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e4a428c05af53170b5469d45cf62d67246f9836f",
+  "subject": "bolt/boomdrive-setup-asks-where-release-history-is-kept",
+  "under_test_ms": 83000,
+  "span": "00-83349017bf21393e691b5ce44f64b07f-919210e3acd2b7c9-01"
+}

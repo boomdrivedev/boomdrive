@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 71,
+  "branch": "main",
+  "head": "ef5fa4b72c8ceb1d2fe89a13a7c3d2f943b564b7",
+  "from": {
+    "agent": "bolt/boomdrive-is-licensed",
+    "worktree": "pull/282",
+    "head": "bolt/boomdrive-is-licensed"
+  },
+  "submitted": "2026-12-12T21:44:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "f07d6d13db7e7700121c3d66f4b205b2554a6b91",
+    "on": "39e40460ec9add08fcac60f78bf15b8dddaec121",
+    "submissions": [
+      71
+    ]
+  },
+  "result": "passed",
+  "landed_as": "25b780a753605274d483cf29b8b1672caea4947a",
+  "subject": "bolt/boomdrive-is-licensed",
+  "under_test_ms": 45000,
+  "span": "00-9b1c9093af2b4d06a6e6dc1add27b706-2f254e3a60ef3c62-01"
+}

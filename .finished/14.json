@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 14,
+  "branch": "main",
+  "head": "68610f77dcfc467a5e545adeffda6a91620d7d1e",
+  "from": {
+    "agent": "bolt/the-site-shows-flume-and-timber-in-use",
+    "worktree": "pull/236",
+    "head": "bolt/the-site-shows-flume-and-timber-in-use"
+  },
+  "submitted": "2026-12-05T01:57:57Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "b4c52b17d939421532c69155b454918604e0fb1e",
+    "on": "6a67b46e218bfa18537fb679effa88494892bc1f",
+    "submissions": [
+      14
+    ]
+  },
+  "result": "passed",
+  "landed_as": "88e95d75811fc4eb776cdecbcfa9fb8e8ec4bb16",
+  "subject": "bolt/the-site-shows-flume-and-timber-in-use",
+  "under_test_ms": 31000
+}

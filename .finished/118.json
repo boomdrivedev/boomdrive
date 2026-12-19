@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 118,
+  "branch": "main",
+  "head": "1e67270fd81eaab937c3abf2d92df7fd451d0497",
+  "from": {
+    "agent": "bolt/the-host-runs-rollways-planning-launch",
+    "worktree": "pull/301",
+    "head": "bolt/the-host-runs-rollways-planning-launch"
+  },
+  "submitted": "2026-12-16T14:19:59Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "d97bb920d9186a05f435dae227f3a2ba63076758",
+    "on": "451be1536fe749d444f38e0c983b21c9a41b395b",
+    "submissions": [
+      118
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a78df8c021ab45f00545ba33d5d8099f1b8b26fe",
+  "subject": "bolt/the-host-runs-rollways-planning-launch",
+  "under_test_ms": 46000,
+  "span": "00-95959e6cbc7bebbf9c860f8884ae8c50-3acba4a5ba8cb70c-01"
+}

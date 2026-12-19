@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 115,
+  "branch": "main",
+  "head": "087d2dc364af541efe493d8fd1ee689bf0472d7d",
+  "from": {
+    "agent": "bolt/the-family-example-marks-its-stand-ins",
+    "worktree": "pull/300",
+    "head": "bolt/the-family-example-marks-its-stand-ins"
+  },
+  "submitted": "2026-12-16T13:33:09Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "51aa3aea14e5796fd9895ad135923f2629b519aa",
+    "on": "80f5d60a54c9e5a673a0ea3003a5c46818e35a9d",
+    "submissions": [
+      115
+    ]
+  },
+  "result": "passed",
+  "landed_as": "451be1536fe749d444f38e0c983b21c9a41b395b",
+  "subject": "bolt/the-family-example-marks-its-stand-ins",
+  "under_test_ms": 23000,
+  "span": "00-3cc10d26e51ca960fa87fb1b606c50ed-1eb7fd734adf850c-01"
+}

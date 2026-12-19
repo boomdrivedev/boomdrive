@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 120,
+  "branch": "main",
+  "head": "0132b2b24a9988b3a799a6ea15c94db6098cf084",
+  "from": {
+    "agent": "bolt/boomdrive-publishes-and-builds-its-pages-without-nix",
+    "worktree": "pull/302",
+    "head": "bolt/boomdrive-publishes-and-builds-its-pages-without-nix"
+  },
+  "submitted": "2026-12-16T14:25:49Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c226478ba2d74b405a44c008045d6f40865d70be",
+    "on": "a78df8c021ab45f00545ba33d5d8099f1b8b26fe",
+    "submissions": [
+      120
+    ]
+  },
+  "result": "passed",
+  "landed_as": "0d11dd46e8073d92ddfa871d8397cf570158d16b",
+  "subject": "bolt/boomdrive-publishes-and-builds-its-pages-without-nix",
+  "under_test_ms": 41000,
+  "span": "00-d216db69d6460839fd729fd6b240b2da-651c740372d3b473-01"
+}

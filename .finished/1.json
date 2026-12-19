@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 1,
+  "branch": "main",
+  "head": "b6bbdacbeab87c839b0c3f09f3b9471681ef45e6",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/224",
+    "head": "design/the-reset-keeps-the-runners-answers"
+  },
+  "submitted": "2026-12-04T17:33:55Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "53022cdf6ef3adce2d8700ead1657b083e25885a",
+    "on": "686fa46e59be13f2bd89ff5b7d2b94beeb459e3d",
+    "submissions": [
+      1
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fe0dc49aca518a8dc6c5d4f6f06ccf7a088bd336",
+  "subject": "design/the-reset-keeps-the-runners-answers",
+  "under_test_ms": 74000
+}

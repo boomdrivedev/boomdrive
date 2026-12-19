@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 123,
+  "branch": "main",
+  "head": "76e2ebe000a144c0e1a86604c422154dd5ea4a2b",
+  "from": {
+    "agent": "bolt/boomdrives-words-propose-only-guiding-claims",
+    "worktree": "pull/303",
+    "head": "bolt/boomdrives-words-propose-only-guiding-claims"
+  },
+  "submitted": "2026-12-16T22:05:10Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "2c8967861703191bb12a4d2d2bb66b3743cd044c",
+    "on": "0d11dd46e8073d92ddfa871d8397cf570158d16b",
+    "submissions": [
+      123
+    ]
+  },
+  "result": "passed",
+  "landed_as": "93633c3d481836f24e207292b3051e22763e3133",
+  "subject": "bolt/boomdrives-words-propose-only-guiding-claims",
+  "under_test_ms": 28000,
+  "span": "00-b95200d6644758929763a363eb7f46df-1095c71a162e5fdd-01"
+}
