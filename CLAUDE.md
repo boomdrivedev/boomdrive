@@ -193,6 +193,29 @@ account names Claude Code, under zsh and NixOS's own startup files, and
 passes only once its one stage ends delivered at its first start
 (`the-boot-starts-a-place-before-a-set-reaches-a-box`).
 
+sluice's Actions pool, `forge` in `.config/sluice.toml`, runs in
+`.github/workflows/sluice.yml`, and a pull request's head in
+`.github/workflows/sluice-pr.yml`: each run job is one step of
+sluice-action at its release v1.0.0, by its full hash, and the sign jobs
+keep their record step and install the fix build `sluice-a70d071`,
+checked by its SHA-256, as timber's own do
+(`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`;
+`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build@dead0e25f435`).
+No branch's gate trusts `forge`, so deneb runs every run of the gate.
+boomdrive departs from
+`every-merge-and-each-deploy-runs-one-timber-workflow@9bd399a55c1e`,
+since it keeps `publish`, `cache` and `pages` and has no `timber.yml`:
+the flake's `versions.json` and each system's list are Nix evaluations
+that only deneb makes, and deneb has no store it can push their cache
+entries to; the cache's installations need a `nix` setup, which
+timber's action does not give, and to name their machines, which
+timber's policy does not read; the boot needs a pool whose setup is
+`nix`, which sluice's action does not give
+(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`;
+`the-flakes-merge-gate-builds-each-system-and-boots`); and `timber.yml`
+would publish beside `publish`, so the site's apply, which only
+`timber.yml` runs, waits with it.
+
 Boomdrive's versions come from its Conventional Commits
 (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
 on each landing of `main`, the workflow `publish`,
@@ -379,7 +402,8 @@ library), `examples` (`examples/`, the family's example, one script from
 a claim to `main` that a person runs by hand, with its `format`, `lint`,
 `typecheck` and `test`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
-(`site-address/`) and `root`. A quick, narrow call,
+(`site-address/`) and `root`, which owns sluice's pool's two workflows,
+`.github/workflows/sluice.yml` and `.github/workflows/sluice-pr.yml`. A quick, narrow call,
 `cargo check` or one unit test, is fine to run directly. A project's
 `test` always runs its whole suite and takes no argument after `--`; a
 run narrowed to some tests is its project's `test-files`, which is never

@@ -25,9 +25,41 @@ network = true
 
 # The one signer whose runs the gates count: deneb, where the sessions run
 # and submit, signing as sessions with its own key, as sluice's own policy
-# names it. A branch that takes pull requests names its signers.
+# names it. A branch that takes pull requests names its signers. deneb's
+# signer names no system, so it claims every run, of any system.
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
+
+# The pool's system, as `sluice init actions` named it for a policy that
+# named none: the one system of the pool's runner.
+[systems]
+linux-x64 = { os = "linux", arch = "x86_64" }
+
+# boomdrive's Actions pool, on GitHub's runners: the workflow
+# .github/workflows/sluice.yml on main signs its runs by its own identity,
+# and each run of a pull request's head that .github/workflows/sluice-pr.yml
+# makes (`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`). No
+# branch's gate trusts forge, so no gate's run goes to the pool, and deneb
+# runs each: the pool's setup is proto, and no check the gate requires
+# runs under it alone, since every one runs in boomdrive's devenv shell.
+[signers.forge]
+github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
+
+# The pool, on GitHub's Linux runner; boomdrivedev/boomdrive is public, so
+# the runner costs nothing. sluice's release is stuck, since no release
+# records a pool's run on the host that leads the branch, so the pool
+# names `action`, the commit of sluice's action that installs the fix
+# build sluice-a70d071, by its full hash, sluice-action's v1.0.0, as
+# sluice's own policy does; sluice.yml and sluice-pr.yml name it
+# (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build@dead0e25f435`).
+# It sits in the pool's github table, which every sluice passes to its
+# pool unread, so a sluice that knows no `action` still reads the policy.
+# Once sluice-action releases a v1 that names a release of sluice, the
+# key goes and `sluice init actions --force` writes v1.
+[pools.forge]
+github = { workflow = ".github/workflows/sluice.yml", action = "1d8f0b597d684172bf3a7cf15592889d1210b481" }
+signer = "forge"
+runners = { linux-x64 = "ubuntu-24.04" }
 
 # Every branch requires the tasks tagged check-static, each project's
 # format, lint and typecheck, for the projects a candidate affects,
@@ -44,10 +76,11 @@ ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxT
 # nix:typecheck evaluates the flake read-only and builds nothing. A bolt's
 # gate requires what main's requires
 # (a-bolts-merge-builds-the-same-files-as-a-merge-into-main). A check with
-# no [place] entry runs on a host, and where the policy names no pool,
-# only there (a-policy-lists-where-a-check-may-run): this policy names no
-# pool and holds no [place], which sluice 0.133, the one deneb runs,
-# refuses, so every check, nix:set-lists among them, runs on deneb. The
+# no [place] entry runs on a host first, then in the pools in order
+# (a-policy-lists-where-a-check-may-run): no branch trusts this policy's
+# one pool, forge, and it holds no [place], which sluice 0.133, the one
+# deneb runs, refuses, so every check, nix:set-lists among them, runs on
+# deneb. The
 # user, 2026-12-03: "We still want Crew, Flume, and Sluice running but we
 # do not want the slow tests running anywhere." Every task but the count
 # and nix:set-lists keeps its layer's tag, check-fast, for agents and

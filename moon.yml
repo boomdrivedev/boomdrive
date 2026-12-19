@@ -146,6 +146,15 @@ tasks:
     inputs: ['/deny.toml', '/Cargo.toml', '/Cargo.lock', '/crates/*/Cargo.toml', '/devenv.nix', '/devenv.lock']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
+  # actionlint over sluice's pool's two workflows, sluice.yml and
+  # sluice-pr.yml, which the root owns, since the pool's runs are of the
+  # whole tree (sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448),
+  # by the actionlint devenv.nix pins (tools-at-their-pinned-versions).
+  workflow:
+    command: 'actionlint .github/workflows/sluice.yml .github/workflows/sluice-pr.yml'
+    inputs: ['/.github/workflows/sluice.yml', '/.github/workflows/sluice-pr.yml', '/devenv.nix', '/devenv.lock']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
   # The release's install.sh, which timber's publish packs as the output
   # install.sh of the component flake (.config/timber.toml): a copy of the
   # tree's install.sh in the ignored dist/, so the bytes a release attaches

@@ -17,11 +17,11 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static` and `nix:set-lis
 #### Scenario: Each check runs on a host
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** it names no `[pools]` and no `[place]`, so every check that a gate requires, `nix:set-lists` among them, runs on a host
+- **THEN** it names one pool, `forge`, sluice's Actions pool on GitHub, whose workflow is `.github/workflows/sluice.yml`, and no `[place]`, and each branch trusts `sessions` alone, so every check that a gate requires, `nix:set-lists` among them, runs on a host (`sluice-runs-in-a-workflow-by-its-own-action`)
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses` and `root:commits`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
+The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
 
 #### Scenario: The static tasks
 

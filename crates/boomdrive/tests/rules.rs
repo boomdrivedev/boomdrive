@@ -506,19 +506,30 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
 /// `nix:set-lists` and nothing else, so a bolt's gate requires what
 /// main's requires (a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
 /// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
-/// no `[pools]` and no `[place]`, so every check runs on a host
-/// (a-policy-lists-where-a-check-may-run).
+/// one pool, `forge`, sluice's Actions pool on GitHub, which no branch
+/// trusts, and no `[place]`, so every check a gate requires runs on a host
+/// (a-policy-lists-where-a-check-may-run;
+/// sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
 fn every_branch_requires_check_static_and_the_flakes_lists() {
     let text =
         std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
     let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
-    for table in ["pools", "place"] {
-        assert!(
-            !policy.contains_key(table),
-            "the policy names [{table}], so a check may run off the host"
-        );
-    }
+    assert!(
+        !policy.contains_key("place"),
+        "the policy names [place], so a check may run off the host"
+    );
+    let pools = policy["pools"].as_table().expect("a table of pools");
+    assert_eq!(
+        pools.keys().collect::<Vec<_>>(),
+        ["forge"],
+        "the policy's pools"
+    );
+    assert_eq!(
+        pools["forge"]["github"]["workflow"].as_str(),
+        Some(".github/workflows/sluice.yml"),
+        "the pool forge's workflow"
+    );
     let branches = policy["branches"].as_table().expect("a table of branches");
     assert!(
         branches.contains_key("main") && branches.contains_key("bolt/*"),
@@ -532,6 +543,13 @@ fn every_branch_requires_check_static_and_the_flakes_lists() {
             .map(|check| check.as_str().expect("a check's name"))
             .collect();
         assert_eq!(required, ["#check-static", "nix:set-lists"], "{branch}");
+        let trust: Vec<&str> = rules["trust"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{branch} trusts no list"))
+            .iter()
+            .map(|signer| signer.as_str().expect("a signer's name"))
+            .collect();
+        assert_eq!(trust, ["sessions"], "{branch} trusts a pool's signer");
     }
 }
 
@@ -554,6 +572,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "root:format",
         "root:licenses",
         "root:commits",
+        "root:workflow",
         "nix:format",
         "nix:lint",
         "nix:typecheck",
