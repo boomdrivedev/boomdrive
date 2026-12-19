@@ -43,6 +43,8 @@ paths = [
   ".config/**",
   ".github/workflows/cache.yml",
   ".github/workflows/publish.yml",
+  ".github/workflows/sluice-pr.yml",
+  ".github/workflows/sluice.yml",
   ".gitignore",
   ".moon/**",
   ".prototools",

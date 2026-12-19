@@ -501,24 +501,38 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// Every branch's gate requires check-static and the flake's lists: each
-/// branch `.config/sluice.toml` names requires `#check-static` and
-/// `nix:set-lists` and nothing else, so a bolt's gate requires what
-/// main's requires (a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
+/// Every branch's gate requires check-static, check-fast and the flake's
+/// lists: each branch `.config/sluice.toml` names requires
+/// `#check-static`, `#check-fast` and `nix:set-lists` and nothing else, so
+/// a bolt's gate requires what main's requires (the person, 2026-12-18:
+/// "Agents shouldn't be running by hand. They need to be part of the merge
+/// sluice gate and then they could run by hand using `sluice exec`";
+/// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
 /// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
-/// no `[pools]` and no `[place]`, so every check runs on a host
-/// (a-policy-lists-where-a-check-may-run).
+/// one pool, `forge`, sluice's Actions pool on GitHub, which no branch
+/// trusts, and no `[place]`, so every check a gate requires runs on a host
+/// (a-policy-lists-where-a-check-may-run;
+/// sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
-fn every_branch_requires_check_static_and_the_flakes_lists() {
+fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
     let text =
         std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
     let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
-    for table in ["pools", "place"] {
-        assert!(
-            !policy.contains_key(table),
-            "the policy names [{table}], so a check may run off the host"
-        );
-    }
+    assert!(
+        !policy.contains_key("place"),
+        "the policy names [place], so a check may run off the host"
+    );
+    let pools = policy["pools"].as_table().expect("a table of pools");
+    assert_eq!(
+        pools.keys().collect::<Vec<_>>(),
+        ["forge"],
+        "the policy's pools"
+    );
+    assert_eq!(
+        pools["forge"]["github"]["workflow"].as_str(),
+        Some(".github/workflows/sluice.yml"),
+        "the pool forge's workflow"
+    );
     let branches = policy["branches"].as_table().expect("a table of branches");
     assert!(
         branches.contains_key("main") && branches.contains_key("bolt/*"),
@@ -531,22 +545,32 @@ fn every_branch_requires_check_static_and_the_flakes_lists() {
             .iter()
             .map(|check| check.as_str().expect("a check's name"))
             .collect();
-        assert_eq!(required, ["#check-static", "nix:set-lists"], "{branch}");
+        assert_eq!(
+            required,
+            ["#check-static", "#check-fast", "nix:set-lists"],
+            "{branch}"
+        );
+        let trust: Vec<&str> = rules["trust"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{branch} trusts no list"))
+            .iter()
+            .map(|signer| signer.as_str().expect("a signer's name"))
+            .collect();
+        assert_eq!(trust, ["sessions"], "{branch} trusts a pool's signer");
     }
 }
 
-/// Every branch's gate requires check-static and `nix:set-lists`: the
-/// tasks tagged check-static are each project's format, lint and type
+/// The tasks tagged check-static are each project's format, lint and type
 /// check, the family's example's among them, `root:commits`, which holds
 /// every commit since the newest release tag to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
 /// part's passes (a-host-fetches-only-for-an-act-even-under-load), and no
-/// other, so no other test runs in a gate. `nix:set-lists` is not among
-/// them: the gate requires it by its name. Each but the count keeps its
-/// layer's tag, check-fast, to be run by hand. The count is in
-/// check-static alone: `boomdrive:test` runs every test of the crate, its
-/// own among them, in check-fast.
+/// other. `nix:set-lists` is not among them: the gate requires it by its
+/// name. Each but the count keeps the fast layer's tag, check-fast, which
+/// the gate requires too. The count is in check-static alone:
+/// `boomdrive:test` runs every test of the crate, its own among them, in
+/// check-fast.
 #[test]
 fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
@@ -554,6 +578,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "root:format",
         "root:licenses",
         "root:commits",
+        "root:workflow",
         "nix:format",
         "nix:lint",
         "nix:typecheck",

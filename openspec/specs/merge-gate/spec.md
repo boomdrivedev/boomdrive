@@ -1,27 +1,27 @@
 # merge-gate Specification
 
 ## Purpose
-The gate sluice holds each candidate to as it lands on `main` or into a bolt: which tasks each branch of boomdrive's `.config/sluice.toml` requires, and which tasks carry the moon tag `check-static`, so no test and no build runs in a gate and agents and people run every layer by hand (the user, 2026-12-03).
+The gate sluice holds each candidate to as it lands on `main` or into a bolt: which tasks each branch of boomdrive's `.config/sluice.toml` requires, and which tasks carry the moon tag `check-static`, so the static and fast layers run in every gate and no slow tier runs in any. The person, 2026-12-18: "Agents shouldn't be running by hand. They need to be part of the merge sluice gate and then they could run by hand using `sluice exec`". The user, 2026-12-03: "we do not want the slow tests running anywhere."
 
 ## Requirements
 
-### Requirement: Every branch's gate requires check-static and the flake's lists
+### Requirement: Every branch's gate requires check-static, check-fast and the flake's lists
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static` and `nix:set-lists` of every branch it names, and nothing else, for the projects a candidate affects (the user, 2026-12-03; `the-flakes-merge-gate-builds-each-system-and-boots`). So no test but the count of a crew part's passes, and no nix or site build, runs in any gate (`a-host-fetches-only-for-an-act-even-under-load`), and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast` and `nix:set-lists` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18; `the-flakes-merge-gate-builds-each-system-and-boots`). So no slow tier runs in any gate (the user, 2026-12-03), and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
 
 #### Scenario: boomdrive's policy
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require `#check-static` and `nix:set-lists` and nothing else
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require `#check-static`, `#check-fast` and `nix:set-lists` and nothing else
 
 #### Scenario: Each check runs on a host
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** it names no `[pools]` and no `[place]`, so every check that a gate requires, `nix:set-lists` among them, runs on a host
+- **THEN** it names one pool, `forge`, sluice's Actions pool on GitHub, whose workflow is `.github/workflows/sluice.yml`, and no `[place]`, and each branch trusts `sessions` alone, so every check that a gate requires, `nix:set-lists` among them, runs on a host (`sluice-runs-in-a-workflow-by-its-own-action`)
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses` and `root:commits`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
+The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
 
 #### Scenario: The static tasks
 
