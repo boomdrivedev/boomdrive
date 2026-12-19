@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 127,
+  "branch": "bolt/the-runners-package-names-its-whole-sources-tree",
+  "head": "eed8d5e2653f165b07fe09baeaad0b737c7bf1b5",
+  "from": {
+    "agent": "change/the-runners-nix-package-names-the-tree-of-its-whole-source",
+    "worktree": "change/the-runners-nix-package-names-the-tree-of-its-whole-source",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runners-nix-package-names-the-tree-of-its-whole-source",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-17T17:44:30Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "d486055a5779ed84281fcdb70e26ab7b497072a1",
+    "on": "aa70239248c68b80b7d84f69ac79c8bd7259ffa1",
+    "submissions": [
+      127
+    ]
+  },
+  "result": "passed",
+  "landed_as": "117d2766ffbfe91a0ac7e0107b3a305f75f2e4d7",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 56000,
+  "span": "00-4afa3dc84cc847e77a17ed9e946d3a0c-df324b0fb2c3e170-01"
+}

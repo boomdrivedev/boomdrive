@@ -1,0 +1,18 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runners-package-names-its-whole-sources-tree",
+  "log": "sluice/log@1",
+  "base": "0a7c4f16336f32183cfa45071602901f10a6ac06",
+  "verified": false,
+  "window": 2,
+  "next_place": 9,
+  "next_candidate": 8,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "0a7c4f16336f32183cfa45071602901f10a6ac06",
+  "made_from": "main",
+  "kept": "2026-12-19T01:56:38Z"
+}
