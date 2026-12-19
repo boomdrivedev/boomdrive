@@ -170,8 +170,8 @@ The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and 
 
 #### Scenario: Flume's plugin, which names no version
 
-- **WHEN** Flume's manifest names no version and the set's Flume is `0.57.1`
-- **THEN** the marketplace lists `flume` at `0.57.1` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.57.1`
+- **WHEN** Flume's manifest names no version and the set's Flume is `0.57.2`
+- **THEN** the marketplace lists `flume` at `0.57.2` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.57.2`
 
 ### Requirement: Rex is Rex's flake's own, at the release Flume's tree locks
 

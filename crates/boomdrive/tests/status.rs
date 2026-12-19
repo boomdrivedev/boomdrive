@@ -339,10 +339,48 @@ impl Drop for Running {
     }
 }
 
+/// The path of the program `name` on the test's own `PATH`.
+fn on_path(name: &str) -> PathBuf {
+    std::env::split_paths(&std::env::var_os("PATH").expect("a PATH"))
+        .map(|dir| dir.join(name))
+        .find(|path| path.is_file())
+        .unwrap_or_else(|| panic!("no {name} on the PATH"))
+}
+
+/// Waits up to ten seconds for `met`, failing with `what` past them.
+fn wait_for(what: &str, met: impl Fn() -> bool) {
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !met() {
+        assert!(std::time::Instant::now() < deadline, "{what}");
+        std::thread::sleep(Duration::from_millis(10));
+    }
+}
+
+/// Every file under the data directory `data` but the records that the
+/// runner `runner` keeps there of its own children, which come and go as
+/// its pass runs: what `boomdrive status` could change.
+fn but_the_runners_children(data: &Path, runner: u32) -> Vec<(PathBuf, Vec<u8>)> {
+    let (children, owner) = (data.join("children"), format!("owner: {runner}"));
+    files(data)
+        .into_iter()
+        .filter(|(path, bytes)| {
+            path.parent() != Some(children.as_path())
+                || !String::from_utf8_lossy(bytes)
+                    .lines()
+                    .any(|line| line == owner)
+        })
+        .collect()
+}
+
 /// While the runner runs: with `boomdrive run` running on the data
 /// directory, its first pass having named flume's view left, `boomdrive
 /// status` prints flume's line and exits 0, and the data directory is as
-/// it was before it ran.
+/// it was before it ran. The runner's pass still runs its count of the
+/// clone's objects, a child with its record in `children/`, once it has
+/// written its status; a stand-in `git` holds that count while
+/// `boomdrive status` runs and lets it end before the data directory is
+/// read again, the order a loaded host runs them in
+/// (code-behaves-correctly-under-load).
 #[test]
 fn while_the_runner_runs() {
     let scratch = Scratch::new();
@@ -356,6 +394,23 @@ fn while_the_runner_runs() {
     scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
     scratch.configure(&config);
     let line = left_line("agentplot/flume", &view, &c1);
+    let (counting, counted) = (scratch.bin.join("counting"), scratch.bin.join("counted"));
+    let git = scratch.bin.join("git");
+    fs::write(
+        &git,
+        format!(
+            "#!/bin/sh\n\
+             dir=$(dirname \"$0\")\n\
+             case \" $* \" in *\" count-objects \"*)\n\
+               touch \"$dir/counting\"\n\
+               while [ ! -e \"$dir/counted\" ]; do sleep 0.01; done ;;\n\
+             esac\n\
+             exec '{}' \"$@\"\n",
+            on_path("git").display()
+        ),
+    )
+    .expect("the stand-in git");
+    fs::set_permissions(&git, fs::Permissions::from_mode(0o755)).expect("its mode");
     let mut running = Running(
         scratch
             .boomdrive()
@@ -375,7 +430,11 @@ fn while_the_runner_runs() {
     while fs::read_to_string(file(&scratch)).ok() != Some(holding(std::slice::from_ref(&entry))) {
         std::thread::sleep(Duration::from_millis(20));
     }
-    let before = files(&scratch.data());
+    wait_for("the runner's pass never counted the clone", || {
+        counting.exists()
+    });
+    let runner = running.0.id();
+    let before = but_the_runners_children(&scratch.data(), runner);
 
     let output = scratch
         .boomdrive()
@@ -391,8 +450,14 @@ fn while_the_runner_runs() {
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), format!("{line}\n"));
     assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    fs::write(&counted, "").expect("the count let go");
+    wait_for("the runner's count never ended", || {
+        fs::read_dir(scratch.data().join("children"))
+            .map(|mut records| records.next().is_none())
+            .unwrap_or(true)
+    });
     assert!(
-        files(&scratch.data()) == before,
+        but_the_runners_children(&scratch.data(), runner) == before,
         "boomdrive status changed the data directory"
     );
 
