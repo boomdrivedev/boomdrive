@@ -149,14 +149,15 @@ let
     version = heldOf name;
   }) tools;
   # The version a tool's answer holds: its package's, but flume's,
-  # millpond's, Rollway's, sluice's and timber's, whose `--version` names
-  # the revision each was built from: the revision the set's lock pins its
-  # tag at.
+  # headwater's, millpond's, Rollway's, sluice's and timber's, whose
+  # `--version` names the revision each was built from: the revision the
+  # set's lock pins its tag at.
   heldOf =
     name:
     if
       lib.elem name [
         "flume"
+        "headwater"
         "millpond"
         "rollway"
         "sluice"

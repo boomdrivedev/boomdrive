@@ -659,10 +659,11 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   `boom-claude-plugin`, from the same tag at boom's revision;
 - millpond, through its own flake at its release tag;
 - headwater, which sees each release newer than what a repository pins,
-  through its own flake at its release tag, with its Boomdrive plugin,
-  `headwater-boomdrive-plugin`, `plugins/boomdrive` of the same tag at
-  headwater's version: millpond's adapter `headwater` and Flume's kind
-  `headwater/bump`;
+  through its own flake at its release tag, that flake's own package,
+  which names no version, its git crates fetched by their hashes, with
+  its Boomdrive plugin, `headwater-boomdrive-plugin`, `plugins/boomdrive`
+  of the same tag at the tag's version, as Rollway's is: millpond's
+  adapter `headwater` and Flume's kind `headwater/bump`;
 - Rollway, the family's planning tool, which runs on each host as a
   command line, through its own flake at its release tag, `rollway`
   that flake's own package, unchanged, with its Boomdrive plugin,
@@ -807,7 +808,7 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.60.0","version":"0.59.1"},...}
+    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.0"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
