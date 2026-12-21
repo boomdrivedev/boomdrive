@@ -170,8 +170,8 @@ The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and 
 
 #### Scenario: Flume's plugin, which names no version
 
-- **WHEN** Flume's manifest names no version and the set's Flume is `0.60.0`
-- **THEN** the marketplace lists `flume` at `0.60.0` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.60.0`
+- **WHEN** Flume's manifest names no version and the set's Flume is `0.60.4`
+- **THEN** the marketplace lists `flume` at `0.60.4` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.60.4`
 
 ### Requirement: Rex is Rex's flake's own, at the release Flume's tree locks
 
@@ -204,12 +204,12 @@ The `rex` package SHALL be Rex's flake's own `rex` for each system, unchanged, i
 
 ### Requirement: millpond is millpond's own flake's, its git crates fetched by their hashes
 
-The set's millpond SHALL be millpond's own flake's package at the release tag `flake.nix` names, its version the tag's, but for its git crates, which SHALL be fetched by the hashes `nix/packages/millpond-git-crates.nix` holds, each at the revision millpond's `Cargo.lock` names at that tag, so the set evaluates against no store (record 0033; core.44, core.45).
+The set's millpond SHALL be millpond's own flake's package at the release tag `flake.nix` names, which names no version, the set's version of millpond being the one `lib.versions` gives, but for its git crates, which SHALL be fetched by the hashes `nix/packages/millpond-git-crates.nix` holds, each at the revision millpond's `Cargo.lock` names at that tag, so the set evaluates against no store (record 0033; core.44, core.45).
 
 #### Scenario: millpond at its tag
 
 - **WHEN** the flake's packages are evaluated for each system
-- **THEN** `millpond` is built from millpond's flake's package, says the tag's version, and each git crate it fetches is held at its `Cargo.lock`'s revision
+- **THEN** `millpond` is built from millpond's flake's package, names no version, its program `millpond`, and each git crate it fetches is held at its `Cargo.lock`'s revision
 
 ### Requirement: The runner's tests pass with the set's own tools
 
@@ -384,7 +384,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's, Rollway's and headwater's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice and boom, by `withVersion`.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each version but Ghostty's, SecretSpec's, Rollway's, headwater's and millpond's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice and boom, by `withVersion`.
 
 #### Scenario: Flume through its own flake
 
