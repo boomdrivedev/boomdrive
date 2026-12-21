@@ -29,8 +29,8 @@ let
   # version of it, which its answer holds: its program's `--version`, and
   # Rex's `version`, since Rex takes no `--version`. millpond's and
   # timber's `--version` name the revision each was built from and no
-  # release, and flume's, Rollway's and sluice's name the revision each was
-  # built from and its build, and no release
+  # release, and flume's, headwater's, Rollway's and sluice's name the
+  # revision each was built from and its build, and no release
   # (rollway-is-released-as-millpond-is;
   # a-tool-reads-its-version-from-the-package-that-installed-it), so each
   # one's answer holds the revision of the set's tag, as `revisions` gives

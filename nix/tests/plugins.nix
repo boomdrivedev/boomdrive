@@ -185,14 +185,14 @@ in
       unnamed = versionsHeld {
         flume = {
           said = null;
-          version = "0.59.1";
+          version = "0.60.0";
           named = false;
         };
       };
       other = versionsHeld {
         flume = {
           said = "0.57.0";
-          version = "0.59.1";
+          version = "0.60.0";
           named = false;
         };
       };
@@ -203,9 +203,9 @@ in
       && builtins.all (word: lib.hasInfix word (builtins.head other)) [
         "flume"
         "0.57.0"
-        "0.59.1"
+        "0.60.0"
       ]
-    ) "a Flume plugin saying 0.57.0 beside the set's Flume 0.59.1 gives ${builtins.toJSON other}";
+    ) "a Flume plugin saying 0.57.0 beside the set's Flume 0.60.0 gives ${builtins.toJSON other}";
 
   # Every plugin a tool of the set ships, each at its tool's version, in
   # the marketplace `boomdrive` (plugins-come-from-the-tools-flake).

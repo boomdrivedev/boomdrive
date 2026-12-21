@@ -3,7 +3,8 @@
 # nix/packages/headwater-git-crates.nix holds, each at the revision
 # headwater's Cargo.lock names at that tag
 # (the-flakes-set-is-each-tool-at-a-release-tag), and its Boomdrive plugin,
-# plugins/boomdrive of the same tree at headwater's version, which holds
+# plugins/boomdrive of the same tree at the version the set gives
+# headwater, its tag's, since headwater's package names none, which holds
 # millpond's adapter beside its schema and Flume's kind `bump` in its kinds
 # folder (plugins-come-from-the-tools-flake;
 # a-boomdrive-plugin-is-one-flake-across-the-tools). Each case reads the
@@ -28,12 +29,13 @@ let
   cargoLock = builtins.fromTOML (builtins.readFile "${inputs.headwater}/Cargo.lock");
   cratesHeld = gitCrates hashes cargoLock;
 
-  # headwater's plugin against headwater: one failure where the plugin's
-  # version is not headwater's, naming both.
+  # headwater's plugin against the version the set gives headwater: one
+  # failure where the plugin's version is not that version, naming both.
   pluginHeld =
-    { headwater, plugin }:
-    t.expect (plugin.version == headwater.version)
-      "headwater-boomdrive-plugin says ${plugin.version}, and the set's headwater is ${headwater.version}";
+    { version, plugin }:
+    t.expect (
+      plugin.version == version
+    ) "headwater-boomdrive-plugin says ${plugin.version}, and the set's headwater is ${version}";
 
   # The plugin as headwater's tree holds it at the set's tag, and what of
   # it the modules give millpond and Flume: the adapter's declaration and
@@ -146,21 +148,27 @@ in
 {
   # headwater's own flake's package, its git crates fetched by the hashes
   # nix/packages/headwater-git-crates.nix holds, each at the revision
-  # headwater's Cargo.lock names at the set's tag.
+  # headwater's Cargo.lock names at the set's tag. The package names no
+  # version, as Rollway's names none, so the set's version of headwater is
+  # its pin's tag, which versions.nix's case "A tool's package names no
+  # version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set).
   "headwater through its own flake" =
     each (
       system: packages:
       let
         inherit (packages) headwater;
         own = inputs.headwater.packages.${system}.headwater;
-        version = t.lockedVersion "headwater";
+        name = "packages.${system}.headwater";
+        program = headwater.meta.mainProgram or "none";
       in
       t.expect (
-        headwater.pname == own.pname && toString headwater.src == toString own.src
-      ) "packages.${system}.headwater is not built from headwater's flake's package"
-      ++ t.expect (
-        headwater.version == version
-      ) "packages.${system}.headwater says ${headwater.version}, not its tag's ${version}"
+        headwater.name == own.name && toString headwater.src == toString own.src
+      ) "${name} is not built from headwater's flake's package"
+      ++
+        t.expect (!(headwater ? version))
+          "${name} says ${toString (headwater.version or null)}, and headwater's package names no version"
+      ++ t.expect (program == "headwater") "${name}'s program is ${program}, not headwater"
     )
     ++ cratesHeld held;
 
@@ -200,7 +208,7 @@ in
     ) "${name}'s ${kinds} folder holds no kind bump@<version>/kind.toml"
     ++ t.expect (plugin.dontFixup or false) "${name} rewrites the plugin's files"
     ++ pluginHeld {
-      inherit (packages) headwater;
+      version = t.lockedVersion "headwater";
       inherit plugin;
     }
   );
@@ -208,7 +216,7 @@ in
   "A plugin other than its headwater" =
     let
       found = pluginHeld {
-        headwater = versioned "headwater" "0.3.0";
+        version = "0.3.0";
         plugin = versioned "headwater-boomdrive-plugin" "0.2.1";
       };
     in
