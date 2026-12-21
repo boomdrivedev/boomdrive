@@ -8,17 +8,32 @@
 # is not headwater's Cargo.lock's.
 let
   weir = {
-    rev = "c499c74a8872789112da6b334ca6120864bb72e2";
-    hash = "sha256-NBJh1j8kloYFHOl1SEQ/tLCweeCvKH+hAngT0efZSOI=";
+    rev = "f06753b0dcf01838a9064d120dfe9dbb1be4b287";
+    hash = "sha256-zmWaSN4WoD+jWe9m+LURjYmlg8I7iL2aml73VlVa48k=";
+  };
+  livestore = {
+    rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
+    hash = "sha256-xty8D/x79vKqFaaip14B9lIQFM25SILwKBTH+XaM90k=";
   };
 in
 {
+  "livestore-0.0.0" = livestore;
+  "livestore-core-0.0.0" = livestore;
+  "livestore-macros-0.0.0" = livestore;
+  "livestore-schema-0.0.0" = livestore;
+  "livestore-sqlite-0.0.0" = livestore;
+  "livestore-sync-0.0.0" = livestore;
+  "livestore-sync-cf-0.0.0" = livestore;
+  "weir-attach-0.0.0" = weir;
   "weir-bounded-0.0.0" = weir;
   "weir-cadence-0.0.0" = weir;
   "weir-capture-0.0.0" = weir;
   "weir-delivery-0.0.0" = weir;
   "weir-engine-0.0.0" = weir;
+  "weir-instance-0.0.0" = weir;
   "weir-kinds-0.0.0" = weir;
   "weir-pack-0.0.0" = weir;
   "weir-policy-0.0.0" = weir;
+  "weir-resident-0.0.0" = weir;
+  "weir-schema-0.0.0" = weir;
 }

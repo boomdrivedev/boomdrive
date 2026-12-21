@@ -1,6 +1,6 @@
 # The family's host tools, pinned together and built from source: Flume,
 # sluice, timber, boom, herdr, worktrunk, millpond, headwater and Rollway
-# each at a version tag, a beta's for Rollway, through its own flake, and
+# each at a version tag, through its own flake, and
 # timber's herdr plugin, boom's Claude Code plugin and headwater's
 # Boomdrive plugin each from its tool's same tag
 # (boomdrive-is-the-familys-distribution,
@@ -44,7 +44,7 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.138.8: sluice host records each worktree's claim in its
+    # sluice at v0.138.10: sluice host records each worktree's claim in its
     # store of the host, `sluice_host`, which belongs to no drive and never
     # syncs, each store speaking versions 1 to 5 and 7, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
@@ -88,18 +88,26 @@
     # signer's runs with it, so a round judges a pool's run on runs as new
     # as its end (v0.138.6); and on NixOS its unit sets
     # `OOMPolicy=continue` and delegates the memory controller, so a memory
-    # kill ends only the run that caused it (v0.138.7). Its settings are
-    # v0.126.0's, `[clones]`, `[conflicts]` and `[runs] memory`, which the
-    # set leaves unset.
+    # kill ends only the run that caused it (v0.138.7).
+    # From v0.138.9 to v0.138.10: a room's reserve keeps cores for the
+    # queue's runs only while they hold less than it, so once they hold it
+    # the room that frees goes by the turn, and the sessions' runs wait no
+    # longer for ever (#197); and `sluice exec` holds only the checks the
+    # gate may run on its host's own system, saying `left out: <check>
+    # runs only on <systems>` of a check the gate requires only on
+    # another, and recording nothing of it (#198), both at v0.138.9.
+    # v0.138.10 changes only sluice's own policy and release check. Its
+    # settings are v0.126.0's, `[clones]`, `[conflicts]` and
+    # `[runs] memory`, which the set leaves unset.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.138.8";
+      url = "github:boomdrivedev/sluice/v0.138.10";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.59.1: flume host claims each place's worktree in sluice
+    # Flume at v0.60.0: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
@@ -149,9 +157,25 @@
     # and the schema unchanged (#182, at v0.59.0); and on NixOS a memory
     # kill of a process in flume host's unit leaves flume host running,
     # and status says why where Linux made no scope for a start (#186, at
-    # v0.59.1). Its settings, module, package and plugins are v0.57.2's.
+    # v0.59.1).
+    # At v0.60.0 (#192): flume host keeps a main checkout of each
+    # repository that a drive of the accounts' host.toml keeps, at
+    # `<main_checkouts>/<owner>/<name>`, detached at origin's default
+    # branch, and each drive's VS Code workspace beside them where the
+    # host's own host.toml asks with `[workspaces] vscode = true`, at its
+    # start and each minute. It reads each clone under `[host] clones` as
+    # the host's fetcher last fetched it, fetching nothing, records where
+    # it left each checkout in the clone, as the runner's views do, names a
+    # checkout it leaves with what holds it, and removes the checkout of a
+    # repository no drive keeps once it holds nothing the forge lacks. The
+    # managed layer's `[host] main_checkouts`, its module's
+    # `host.main_checkouts`, names their root, and a host whose
+    # configuration names none, or no `[host] clones`, keeps none. Its
+    # settings are v0.57.2's and
+    # `[host] main_checkouts`, which the set leaves unset; its package and
+    # plugins are v0.57.2's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.59.1";
+      url = "github:boomdrivedev/flume/v0.60.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -256,34 +280,55 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # headwater through its own flake at its first release tag whose
-    # Boomdrive plugin holds the kind `bump`, headwater and that plugin from
-    # this one pin at one version, following the set's nixpkgs and
+    # headwater through its own flake at its release tag, headwater and its
+    # Boomdrive plugin from this one pin, following the set's nixpkgs and
     # rust-overlay (the-flakes-set-is-each-tool-at-a-release-tag;
-    # plugins-come-from-the-tools-flake).
+    # plugins-come-from-the-tools-flake). Its package names no version and
+    # its flake gives no `withVersion`, and `headwater --version` names the
+    # revision it was built from and its build, so the set takes
+    # headwater's version, and its plugin's, from the tag this pin names,
+    # as it takes Rollway's (#21). From v0.4.0 to v0.6.0, each change at
+    # v0.5.0: headwater keeps each repository's held state, the repository
+    # named by its origin's owner and name, in its store for the drive,
+    # which it speaks at version 1, and no longer in the clone's git
+    # directory, the drive `--drive`, else HEADWATER_DRIVE, else `local`,
+    # and `headwater ack` keeps a person's word on one release, which each
+    # report applies (#15); `headwater check` holds each pin to its
+    # dependency channel's head, and the bump holds each move to it (#20),
+    # a pin on a branch to the branch's head (#24), and the check fails a
+    # declaration in its scope that it cannot read (#41); the capture
+    # adapter's configuration names the drive's checkouts, `repositories`,
+    # beside `repository`, and the drive, `drive`, and gives one capture of
+    # each release, offered to each repository that takes it, and a
+    # repository's `[updates] ignore` names the packages it takes no update
+    # of (#28); and a tool's archive input moves with its address's tag
+    # (#38). Its plugin's kind is `bump@1`, as at v0.4.0.
     headwater = {
-      url = "github:boomdrivedev/headwater/v0.4.0";
+      url = "github:boomdrivedev/headwater/v0.6.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # Rollway through its own flake at its beta's tag, its package
+    # Rollway through its own flake at its release tag, its package
     # `rollway`, following the set's nixpkgs and rust-overlay, so its paths
     # are the ones the family's cache holds. Its binary names the revision
     # it was built from and never a version, and its package names none, so
     # the set takes Rollway's version from the tag this pin names
     # (the-flakes-set-is-each-tool-at-a-release-tag;
-    # rollway-is-released-as-millpond-is). At v0.3.1-pre.4 it writes
-    # versions 1, 2, 4 and 5 of its store, a write's events committed
-    # together or none; a proposal comes in parts, one for each owner, and
-    # the plan changes once every part has a yes; each bolt has an owner and
-    # a promotion policy, `auto` or `manual`, set by `rollway bolt policy`
-    # (v0.3.0). Its Boomdrive plugin's kind `plan` is v0.2.2's. Its flake
+    # rollway-is-released-as-millpond-is). At v0.3.1 it writes versions 1,
+    # 2, 4 and 5 of its store, a write's events committed together or
+    # none; a proposal comes in parts, one for each owner, and the plan
+    # changes once every part has a yes; each bolt has an owner and a
+    # promotion policy, `auto` or `manual`, set by `rollway bolt policy`
+    # (v0.3.0). From v0.3.1-pre.4 to v0.3.1, its WebAssembly rules'
+    # reading `proposed`, which the cloud's proposals table reads, gives
+    # each proposal's repositories and state beside its changes, bolts and
+    # units (#39). Its Boomdrive plugin's kind `plan` is v0.2.2's. Its flake
     # also gives `rollway-claude-plugin`, which the set's marketplace does
     # not list.
     rollway = {
-      url = "github:boomdrivedev/rollway/v0.3.1-pre.4";
+      url = "github:boomdrivedev/rollway/v0.3.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -386,9 +431,12 @@
               src = inputs.millpond;
               crates = import ./nix/packages/millpond-git-crates.nix;
             };
-            # headwater's own flake's package, its tagged tree carrying its
-            # version, its git crates fetched by their hashes, as millpond's
-            # are (nix/packages/with-git-crates.nix).
+            # headwater's own flake's package, which names no version, its
+            # git crates fetched by their hashes, as millpond's are
+            # (nix/packages/with-git-crates.nix). The set takes headwater's
+            # version from the tag its pin names, never from the package,
+            # as it takes Rollway's
+            # (the-set-gives-flume-its-versions-in-host-set).
             headwater = pkgs.callPackage ./nix/packages/with-git-crates.nix {
               package = inputs.headwater.packages.${system}.headwater;
               src = inputs.headwater;
@@ -474,11 +522,15 @@
           # outside `plugins`, so `herdr-plugins` stays theirs.
           timber-herdr-plugin = pluginOf "timber";
           # headwater's Boomdrive plugin, plugins/boomdrive of headwater's
-          # tree at its tag, at headwater's version, which headwater's flake
-          # gives no package of (plugins-come-from-the-tools-flake;
+          # tree at its tag, which headwater's flake gives no package of.
+          # headwater's package names its revision and no version, so the
+          # plugin's version is the tag the set's lock pins headwater at,
+          # without its `v`, as Rollway's plugin's is
+          # (plugins-come-from-the-tools-flake;
           # a-boomdrive-plugin-is-one-flake-across-the-tools).
           headwater-boomdrive-plugin = pkgs.callPackage ./nix/packages/headwater-plugin.nix {
-            inherit (tools) headwater;
+            src = inputs.headwater;
+            version = lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "headwater");
           };
           # Rollway's Boomdrive plugin, plugins/boomdrive of Rollway's tree
           # at its tag, which Rollway's flake gives no package of at the
@@ -622,6 +674,7 @@
         inherit (inputs.flume.packages.aarch64-linux) flume;
         revisions = lib.genAttrs [
           "flume"
+          "headwater"
           "millpond"
           "rollway"
           "sluice"

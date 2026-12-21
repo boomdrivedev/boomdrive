@@ -81,6 +81,11 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 - **WHEN** the booted system's sluice is asked `sluice --version`
 - **THEN** its answer holds the revision of sluice's tag the set names, since sluice's `--version` names the revision it was built from and its build, and no release
 
+#### Scenario: headwater's answer is its revision
+
+- **WHEN** the booted system's headwater is asked `headwater --version`
+- **THEN** its answer holds the revision of headwater's tag the set names, since headwater's `--version` names the revision it was built from and its build, and no release
+
 ### Requirement: The workflow boots the commit of each run
 
 The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow builds `.#checks.aarch64-linux.boot`, printing its log. No machine's deployer SHALL read its check, and no job SHALL wait on it: each machine takes the version that its channel names, and nothing of the boot (the-persons-machines-take-beta-and-other-peoples-take-stable).

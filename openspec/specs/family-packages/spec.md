@@ -170,8 +170,8 @@ The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and 
 
 #### Scenario: Flume's plugin, which names no version
 
-- **WHEN** Flume's manifest names no version and the set's Flume is `0.59.1`
-- **THEN** the marketplace lists `flume` at `0.59.1` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.59.1`
+- **WHEN** Flume's manifest names no version and the set's Flume is `0.60.0`
+- **THEN** the marketplace lists `flume` at `0.60.0` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.60.0`
 
 ### Requirement: Rex is Rex's flake's own, at the release Flume's tree locks
 
@@ -384,7 +384,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's and Rollway's SHALL be its tag's without the `v`, read from its tagged tree, or, for Flume, sluice and boom, given by `withVersion`.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's, Rollway's and headwater's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice and boom, by `withVersion`.
 
 #### Scenario: Flume through its own flake
 
@@ -433,12 +433,12 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 ### Requirement: headwater is headwater's own flake's, its git crates fetched by their hashes
 
-The set's headwater SHALL be headwater's own flake's package at the release tag `flake.nix` names, its version the tag's without the `v`, but for its git crates, which SHALL be fetched by the hashes `nix/packages/headwater-git-crates.nix` holds, each at the revision headwater's `Cargo.lock` names at that tag, so the set evaluates against no store (the-flakes-set-is-each-tool-at-a-release-tag).
+The set's headwater SHALL be headwater's own flake's package at the release tag `flake.nix` names, which names no version, the set's version of headwater being the one `lib.versions` gives, but for its git crates, which SHALL be fetched by the hashes `nix/packages/headwater-git-crates.nix` holds, each at the revision headwater's `Cargo.lock` names at that tag, so the set evaluates against no store (the-flakes-set-is-each-tool-at-a-release-tag).
 
 #### Scenario: headwater at its tag
 
 - **WHEN** the flake's packages are evaluated for each system
-- **THEN** `headwater` is built from headwater's flake's package, says the tag's version, and each git crate it fetches is held at its `Cargo.lock`'s revision
+- **THEN** `headwater` is built from headwater's flake's package, names no version, its program `headwater`, and each git crate it fetches is held at its `Cargo.lock`'s revision
 
 #### Scenario: A git crate held at another revision
 
@@ -447,12 +447,12 @@ The set's headwater SHALL be headwater's own flake's package at the release tag 
 
 ### Requirement: headwater's Boomdrive plugin is headwater's, at headwater's tag
 
-The set's `headwater-boomdrive-plugin` SHALL be headwater's Boomdrive plugin at the tag `flake.nix` names, at the set's headwater's version: headwater's flake's own package of the plugin where that tag's flake gives one, unchanged, and otherwise `plugins/boomdrive` of headwater's source at the tag, copied whole, nothing in it rewritten (plugins-come-from-the-tools-flake; a-boomdrive-plugin-is-one-flake-across-the-tools).
+The set's `headwater-boomdrive-plugin` SHALL be headwater's Boomdrive plugin at the tag `flake.nix` names: headwater's flake's own package of the plugin where that tag's flake gives one, unchanged, and otherwise `plugins/boomdrive` of headwater's tree at the tag, copied whole, nothing in it rewritten. Its version SHALL be the set's headwater's, that tag without its `v`, since headwater's package names none (plugins-come-from-the-tools-flake; a-boomdrive-plugin-is-one-flake-across-the-tools).
 
 #### Scenario: The plugin at headwater's tag
 
 - **WHEN** the flake's packages are evaluated for each system
-- **THEN** `headwater-boomdrive-plugin` holds the adapter's declaration `adapter.toml` beside its schema, and the kind `bump` in its kinds folder, each as headwater's tree holds it at the tag, and its version is the set's `headwater`'s
+- **THEN** `headwater-boomdrive-plugin` holds the adapter's declaration `adapter.toml` beside its schema, and the kind `bump` in its kinds folder, each as headwater's tree holds it at the tag, and its version is the one `lib.versions.<system>` gives `headwater`
 
 #### Scenario: A plugin other than its headwater
 
