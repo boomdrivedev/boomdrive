@@ -170,8 +170,8 @@ The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and 
 
 #### Scenario: Flume's plugin, which names no version
 
-- **WHEN** Flume's manifest names no version and the set's Flume is `0.60.4`
-- **THEN** the marketplace lists `flume` at `0.60.4` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.60.4`
+- **WHEN** Flume's manifest names no version and the set's Flume is `0.60.0`
+- **THEN** the marketplace lists `flume` at `0.60.0` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.60.0`
 
 ### Requirement: Rex is Rex's flake's own, at the release Flume's tree locks
 
@@ -204,12 +204,12 @@ The `rex` package SHALL be Rex's flake's own `rex` for each system, unchanged, i
 
 ### Requirement: millpond is millpond's own flake's, its git crates fetched by their hashes
 
-The set's millpond SHALL be millpond's own flake's package at the release tag `flake.nix` names, which names no version, the set's version of millpond being the one `lib.versions` gives, but for its git crates, which SHALL be fetched by the hashes `nix/packages/millpond-git-crates.nix` holds, each at the revision millpond's `Cargo.lock` names at that tag, so the set evaluates against no store (record 0033; core.44, core.45).
+The set's millpond SHALL be millpond's own flake's package at the release tag `flake.nix` names, its version the tag's, but for its git crates, which SHALL be fetched by the hashes `nix/packages/millpond-git-crates.nix` holds, each at the revision millpond's `Cargo.lock` names at that tag, so the set evaluates against no store (record 0033; core.44, core.45).
 
 #### Scenario: millpond at its tag
 
 - **WHEN** the flake's packages are evaluated for each system
-- **THEN** `millpond` is built from millpond's flake's package, names no version, its program `millpond`, and each git crate it fetches is held at its `Cargo.lock`'s revision
+- **THEN** `millpond` is built from millpond's flake's package, says the tag's version, and each git crate it fetches is held at its `Cargo.lock`'s revision
 
 ### Requirement: The runner's tests pass with the set's own tools
 
@@ -290,6 +290,20 @@ On a scratch host whose attachment names a drive, a place the runner launches th
 
 - **WHEN** the scratch host has no attachment, and the runner launches a place there in the same way
 - **THEN** its `flume launch` names `--drive local`, the set's `flume store --json` holds the place in the store `flume_local` alone, and the runner's status ask gives the place with `drive` `local`
+
+### Requirement: Each tool of the set reads the host.toml that the set's Flume writes
+
+The runner's tests SHALL hold that this tree's runner and the set's own sluice, timber, headwater, Rollway, boom and millpond each find the drive in the `host.toml` that the set's Flume writes. The source of the set's Flume SHALL write the file, by its attach against a stand-in for the cloud and its write of a registered repository, never the test. The test of a tool that does not find the drive SHALL fail, naming the tool, with its words. The tests SHALL reach nothing outside the scratch host.
+
+#### Scenario: A drive that keeps stores, with a registered repository
+
+- **WHEN** the set's Flume attaches a scratch host to a stand-in for the cloud, whose answer names one drive, with the stores the cloud keeps for it where that Flume's version of the call gives them, and registers one repository to that drive
+- **THEN** the runner's `forge-token` serves that repository, sluice's daemon serves the drive's store, timber, millpond and boom each say that the drive's store syncs, and a write by headwater and by Rollway to that drive's store waits for the cloud, where the same write to a drive no file names ends
+
+#### Scenario: A tool that refuses the file
+
+- **WHEN** a tool of the set is built on a reader that refuses a key the set's Flume writes in the file
+- **THEN** that tool's test fails, naming the tool, with its words and the file
 
 ### Requirement: The runner's link to the set's flume host holds
 
@@ -384,7 +398,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each version but Ghostty's, SecretSpec's, Rollway's, headwater's and millpond's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice and boom, by `withVersion`.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each tool's version but Ghostty's, SecretSpec's, Rollway's and headwater's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice and boom, by `withVersion`.
 
 #### Scenario: Flume through its own flake
 
