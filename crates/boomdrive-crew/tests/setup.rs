@@ -297,6 +297,30 @@ fn crews_answer_is_carried_as_crew_printed_it() {
     assert_eq!(stand.calls("crew"), [args.join(" ")]);
 }
 
+/// Each drive set up, at a first setup and at a later one, names `change`
+/// as its unit kind to crew, once a run
+/// (crew-launches-each-unit-as-the-kind-its-drive-entry-names).
+#[test]
+fn each_drive_set_up_names_its_unit_kind() {
+    let stand = Stand::new();
+    let drives = ["home", "work", "home"];
+    for drive in drives {
+        stand
+            .set_up(drive, "example/state", &["agentplot/flume"], None)
+            .unwrap();
+    }
+    let calls = stand.calls("crew");
+    assert_eq!(calls.len(), drives.len(), "{calls:?}");
+    for (call, drive) in calls.iter().zip(drives) {
+        assert!(
+            call.starts_with(&format!("drive set {drive} --json ")),
+            "{call}"
+        );
+        assert_eq!(call.matches("--unit-kind").count(), 1, "{call}");
+        assert_eq!(call.matches(" --unit-kind change ").count(), 1, "{call}");
+    }
+}
+
 /// crew refuses: its refusal is carried with its words, as the tool's.
 #[test]
 fn crews_refusal_is_carried() {
