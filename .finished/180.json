@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 180,
+  "branch": "bolt/the-runner-reads-each-drives-stores",
+  "head": "259e4e81482992f10debdbfefb91597ee84c688d",
+  "from": {
+    "agent": "chore/boomdrives-set-takes-the-tools-that-keep-each-drives-stores",
+    "worktree": "chore/boomdrives-set-takes-the-tools-that-keep-each-drives-stores",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrives-set-takes-the-tools-that-keep-each-drives-stores",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T19:13:52Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "adc5c4ebb5da524d24503ccd2beaa32a8d2ee294",
+    "on": "24e473b85c63a08285d515debb5cc20a89ecc11c",
+    "submissions": [
+      180
+    ]
+  },
+  "result": "passed",
+  "landed_as": "420bc661612dd8414ac9cbfacee571622febe62d",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 407000,
+  "span": "00-0d6a9d4f479dcf2241b486a1dff5d0b2-4234af44a023d3bc-01"
+}

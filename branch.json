@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-runner-reads-each-drives-stores",
+  "log": "sluice/log@1",
+  "base": "420bc661612dd8414ac9cbfacee571622febe62d",
+  "verified": true,
+  "covered_by": {
+    "at": "420bc661612dd8414ac9cbfacee571622febe62d",
+    "result": "passed",
+    "ran": 12,
+    "replayed": 41
+  },
+  "window": 2,
+  "next_place": 7,
+  "next_candidate": 7,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "420bc661612dd8414ac9cbfacee571622febe62d",
+  "made_from": "main",
+  "kept": "2026-12-22T19:21:29Z"
+}

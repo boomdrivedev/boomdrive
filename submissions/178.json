@@ -1,0 +1,45 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 178,
+  "branch": "bolt/the-runner-reads-each-drives-stores",
+  "head": "e3a8142c9ef9a4489bfddcc0ebec3349baa63304",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T18:40:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 4,
+  "state": "failed",
+  "tested": {
+    "combination": "9f971c9b3f6422a5412bac03eb04650dcbce68c9",
+    "on": "24e473b85c63a08285d515debb5cc20a89ecc11c",
+    "submissions": [
+      178
+    ]
+  },
+  "result": "failed",
+  "failed": [
+    {
+      "task": "boomdrive:test",
+      "hash": "c31691d0274402757dc7e04e402c12376a45eadfd576b553c624dc34a266c8e3",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/bolt/the-runner-reads-each-drives-stores/c5/boomdrive:test.log",
+      "system": "macos-arm64"
+    }
+  ],
+  "run_logs": [
+    {
+      "system": "macos-arm64",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/bolt/the-runner-reads-each-drives-stores/c5/run.out"
+    }
+  ],
+  "under_test_ms": 426000,
+  "span": "00-6538d1fdddf31ef72f38f390f01b6f23-022695019dbc1ac0-01",
+  "sent_back": {
+    "name": "blamed",
+    "at": "2026-12-22T18:48:47Z"
+  }
+}
