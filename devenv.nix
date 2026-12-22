@@ -269,6 +269,12 @@ let
   # cache holds.
   set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
 
+  # The set's Flume's own write of an account's host.toml, compiled from
+  # the source flake.lock locks Flume at (nix/flume-attach.nix).
+  flumeAttach = import ./nix/flume-attach.nix {
+    inherit (flakeInputs.inputs.flume.packages.${pkgs.stdenv.hostPlatform.system}) flume;
+  };
+
   # The packages site/bun.lock locks, as bun's install cache holds them,
   # fetched by this shell outside the gate's sandbox, from which
   # site:install installs with no network. flume's function at the set's
@@ -486,6 +492,17 @@ in
   # on devenv's own push.
   env.BOOMDRIVE_SET_FLUME = lib.getExe set.flume;
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
+
+  # The set's other tools that read an account's host.toml, and the set's
+  # Flume's own write of one with no cloud (nix/flume-attach.nix), given
+  # the same way to the runner's test that each tool reads the file its
+  # set's Flume writes (crates/boomdrive/tests/host_toml.rs).
+  env.BOOMDRIVE_SET_BOOM = lib.getExe set.boom;
+  env.BOOMDRIVE_SET_HEADWATER = lib.getExe set.headwater;
+  env.BOOMDRIVE_SET_MILLPOND = lib.getExe set.millpond;
+  env.BOOMDRIVE_SET_ROLLWAY = lib.getExe set.rollway;
+  env.BOOMDRIVE_SET_TIMBER = lib.getExe set.timber;
+  env.BOOMDRIVE_SET_FLUME_ATTACH = lib.getExe flumeAttach;
 
   # macOS's /bin/sh, given to nix:mac-sh by its path and on no PATH.
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;

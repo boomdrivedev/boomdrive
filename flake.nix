@@ -127,7 +127,7 @@
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.60.4: flume host claims each place's worktree in sluice
+    # Flume at v0.60.0: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
@@ -190,31 +190,16 @@
     # repository no drive keeps once it holds nothing the forge lacks. The
     # managed layer's `[host] main_checkouts`, its module's
     # `host.main_checkouts`, names their root, and a host whose
-    # configuration names none, or no `[host] clones`, keeps none.
-    # From v0.60.1 to v0.60.4: `flume host attach` writes each drive's
-    # stores into the account's host.toml as the cloud's answer to
-    # `/host/v3/attach` gives them, `stores = []` for a drive that holds
-    # none, through weir's crates at weir v0.1.0, and a drive's store,
-    # flume's, millpond's or timber's, syncs with the cloud only where
-    # host.toml lists it among the drive's stores (#198, at v0.60.1);
-    # flume host asks sluice host on its socket to confirm an outcome and
-    # to read its inbox, and starts no `sluice` command for either (#199,
-    # at v0.60.2); each pending place settles in a task of its own, no more
-    # at once than `[host] max_settles`, 8 where unset (#200, at v0.60.3);
-    # and a settle whose tick fired settles the place again in the same
-    # command, so the settle that reads a stage's end also moves its region
-    # and starts the next entry's sessions (#202, at v0.60.4). Its store's
-    # versions are v0.60.0's. A drive assigned to a host after that host's
-    # attach gets
-    # `stores = []` from flume host's keep_drives, since the flume-host
-    # socket's v2.Drives names no drive's stores, so its stores sync with
-    # nothing until the stable schema set carries the socket's v8.Drives;
-    # `flume host attach` again on that host fixes it. Its settings are
-    # v0.57.2's, `[host] main_checkouts` and `[host] max_settles`, which
-    # the set leaves unset; its package's `withVersion` and its plugins are
-    # v0.57.2's.
+    # configuration names none, or no `[host] clones`, keeps none. Its
+    # settings are v0.57.2's and
+    # `[host] main_checkouts`, which the set leaves unset; its package and
+    # plugins are v0.57.2's.
+    # From v0.60.1 Flume writes each drive's `stores` into an account's
+    # host.toml, which the weir that the runner and the set's other tools
+    # are built on refuses with the whole file, so Flume moves past v0.60.0
+    # only with them (crates/boomdrive/tests/host_toml.rs).
     flume = {
-      url = "github:boomdrivedev/flume/v0.60.4";
+      url = "github:boomdrivedev/flume/v0.60.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -309,29 +294,11 @@
     };
     # millpond through its own flake at its release tag, whose tick the
     # service manager runs each minute for each drive the host names
-    # (the-service-manager-ticks-millpond). A drive's inbox is millpond's
-    # store for the drive, and its host configuration names no inbox. Its
-    # package names no version and its flake gives no `withVersion`, and
-    # `millpond --version` names the revision it was built from and its
-    # build, so the set takes millpond's version from the tag this pin
-    # names, as it takes headwater's and Rollway's (#14;
-    # rollway-is-released-as-millpond-is). From v0.2.0 to v0.3.0: a tick
-    # finds a send's landing on any branch, by `sluice overview` and each
-    # branch's `sluice status` (#9, at v0.2.1); and at v0.3.0 (#26)
-    # millpond takes weir's crates at 7f6a3467, so its store for the drive
-    # syncs with the cloud only where host.toml lists `millpond` among the
-    # drive's stores; it commits versions 1 and 5 of its store and reads 1
-    # to 5, its events from the published schemas at ac3cdcf1, writing a
-    # take as `v5.CaptureTaken` of `weir-capture/2` records, passing over
-    # a take written before it, a `v1.CaptureTaken`, and refusing a
-    # `weir-capture/1` record another event lays; each tick takes the
-    # waiting `v5.CaptureOffered`, words a member offers through the
-    # cloud, which `millpond status` shows; `millpond items --json` gives
-    # each capture marked as a new intent, `new_intents`; and a rule whose
-    # kind names no repository sends nothing. Its host configuration's
-    # keys are v0.2.0's.
+    # (the-service-manager-ticks-millpond). At v0.2.0 a drive's inbox is
+    # millpond's store for the drive, which it speaks at version 1, and its
+    # host configuration names no inbox.
     millpond = {
-      url = "github:boomdrivedev/millpond/v0.3.0";
+      url = "github:boomdrivedev/millpond/v0.2.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -480,12 +447,9 @@
             # set takes Rollway's version from the tag its pin names, never
             # from the package (the-set-gives-flume-its-versions-in-host-set).
             inherit (inputs.rollway.packages.${system}) rollway;
-            # millpond's own flake's package, which names no version, its
-            # git crates fetched by their hashes
-            # (nix/packages/with-git-crates.nix). The set takes millpond's
-            # version from the tag its pin names, never from the package,
-            # as it takes headwater's and Rollway's
-            # (the-set-gives-flume-its-versions-in-host-set).
+            # millpond's own flake's package, its tagged tree carrying its
+            # version, its git crates fetched by their hashes
+            # (nix/packages/with-git-crates.nix).
             millpond = pkgs.callPackage ./nix/packages/with-git-crates.nix {
               package = inputs.millpond.packages.${system}.millpond;
               src = inputs.millpond;
