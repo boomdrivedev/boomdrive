@@ -54,7 +54,9 @@ fn write(args: &[String]) -> Result<(), String> {
     };
     match keep_registered(Path::new(file), drive, &[repository.clone()].into())? {
         Registered::Written(_) => Ok(()),
-        other => Err(format!("{repository} is not registered to {drive}: {other:?}")),
+        other => Err(format!(
+            "{repository} is not registered to {drive}: {other:?}"
+        )),
     }
 }
 

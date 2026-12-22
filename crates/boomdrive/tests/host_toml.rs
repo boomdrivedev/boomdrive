@@ -105,8 +105,8 @@ fn cloud(listener: &TcpListener) {
         }
         _ => panic!("the stand-in for the cloud answers no {line:?}: give it that call's answer"),
     }
-    let answer =
-        json!({"host": format!("hst-{digest}"), "account": "acct-1", "drives": [drive]}).to_string();
+    let answer = json!({"host": format!("hst-{digest}"), "account": "acct-1", "drives": [drive]})
+        .to_string();
     write!(
         stream,
         "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\n\

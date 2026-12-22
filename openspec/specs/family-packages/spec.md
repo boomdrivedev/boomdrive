@@ -293,7 +293,7 @@ On a scratch host whose attachment names a drive, a place the runner launches th
 
 ### Requirement: Each tool of the set reads the host.toml that the set's Flume writes
 
-The runner's tests SHALL hold that the runner, sluice, timber, headwater, Rollway, boom and millpond each find the drive in the `host.toml` that the set's Flume writes, each but the runner as the flake's package of its lock, given to the tests by its path, and the runner as this tree's binary. The file SHALL be written by the source of the set's Flume, with its attach against a stand-in for the cloud and its write of a registered repository, and never by the test itself. The test of a tool that does not find the drive SHALL fail, naming the tool, with the tool's words. The tests SHALL reach nothing outside the scratch host.
+The runner's tests SHALL hold that this tree's runner and the set's own sluice, timber, headwater, Rollway, boom and millpond each find the drive in the `host.toml` that the set's Flume writes. The source of the set's Flume SHALL write the file, by its attach against a stand-in for the cloud and its write of a registered repository, never the test. The test of a tool that does not find the drive SHALL fail, naming the tool, with its words. The tests SHALL reach nothing outside the scratch host.
 
 #### Scenario: A drive that keeps stores, with a registered repository
 
