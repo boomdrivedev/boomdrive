@@ -1,0 +1,663 @@
+r-api2 v0.2.21
+         boomdrive-crew:test |    Compiling equivalent v1.0.3
+         boomdrive-crew:test |    Compiling foldhash v0.2.0
+         boomdrive-crew:test |    Compiling tokio v1.54.1
+         boomdrive-crew:test |    Compiling zerofrom v0.1.8
+         boomdrive-crew:test |    Compiling hashbrown v0.17.1
+         boomdrive-crew:test |    Compiling yoke-derive v0.8.4
+         boomdrive-crew:test |    Compiling stable_deref_trait v1.2.1
+         boomdrive-crew:test |    Compiling zmij v1.0.23
+         boomdrive-crew:test |    Compiling indexmap v2.14.2
+         boomdrive-crew:test |    Compiling yoke v0.8.4
+         boomdrive-crew:test |    Compiling futures-sink v0.3.34
+         boomdrive-crew:test |    Compiling serde_json v1.0.154
+         boomdrive-crew:test |    Compiling futures-channel v0.3.34
+         boomdrive-crew:test |    Compiling zerovec-derive v0.11.7
+         boomdrive-crew:test |    Compiling futures-macro v0.3.34
+         boomdrive-crew:test |    Compiling futures-io v0.3.34
+         boomdrive-crew:test |    Compiling autocfg v1.5.1
+         boomdrive-crew:test |    Compiling slab v0.4.12
+         boomdrive-crew:test |    Compiling futures-task v0.3.34
+         boomdrive-crew:test |    Compiling zeroize v1.9.1
+         boomdrive-crew:test |    Compiling futures-util v0.3.34
+         boomdrive-crew:test |    Compiling zerovec v0.11.9
+         boomdrive-crew:test |    Compiling num-traits v0.2.19
+      boomdrive-control:lint | Finished `dev` profile [unoptimized + debuginfo] target(s) in 0.25s
+      boomdrive-control:test | Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+      boomdrive-control:test | ────────────
+      boomdrive-control:test |  Nextest run ID b779becb-9dfd-4f16-9a0f-4a180398882b with nextest profile: default
+      boomdrive-control:test |     Starting 48 tests across 3 binaries
+      boomdrive-control:test |         PASS [   0.013s] ( 1/48) boomdrive-control report::tests::an_answer_is_given_to_a_launch_the_report_lacks
+      boomdrive-control:test |         PASS [   0.013s] ( 2/48) boomdrive-control report::tests::an_answers_time_stands_while_its_words_do
+      boomdrive-control:test |         PASS [   0.013s] ( 3/48) boomdrive-control::fake a_launch_let_go
+      boomdrive-control:test |         PASS [   0.014s] ( 4/48) boomdrive-control::fake a_launch_refused
+      boomdrive-control:test |         PASS [   0.014s] ( 5/48) boomdrive-control tests::a_forge_tokens_debug_names_its_end_alone
+      boomdrive-control:test |         PASS [   0.016s] ( 6/48) boomdrive-control report::tests::a_carried_texts_time_moves_with_its_text
+      boomdrive-control:test |         PASS [   0.015s] ( 7/48) boomdrive-control fake::tests::the_fake_holds_an_unleased_place
+      boomdrive-control:test |         PASS [   0.016s] ( 8/48) boomdrive-control fake::tests::the_fake_tokens_count_each_ask
+      boomdrive-control:test |         PASS [   0.015s] ( 9/48) boomdrive-control report::tests::a_launch_the_report_lacks_carries_nothing
+      boomdrive-control:test |         PASS [   0.016s] (10/48) boomdrive-control report::tests::the_leases_are_each_launchs_and_each_commands
+      boomdrive-control:test |         PASS [   0.016s] (11/48) boomdrive-control report::tests::an_answers_time_moves_with_its_outcome_and_place
+      boomdrive-control:test |         PASS [   0.016s] (12/48) boomdrive-control::fake a_pull_that_cannot_be_read
+      boomdrive-control:test |         PASS [   0.017s] (13/48) boomdrive-control report::tests::an_answer_keeps_what_was_carried_and_takes_the_lease
+      boomdrive-control:test |         PASS [   0.017s] (14/48) boomdrive-control::fake a_fake_owns_its_prefix_alone
+      boomdrive-control:test |         PASS [   0.018s] (15/48) boomdrive-control report::tests::a_carried_text_no_longer_listed_keeps_its_time
+      boomdrive-control:test |         PASS [   0.020s] (16/48) boomdrive-control report::tests::a_carried_texts_time_stands_while_its_text_does
+      boomdrive-control:test |         PASS [   0.023s] (17/48) boomdrive-control report::tests::an_answers_time_moves_with_its_words
+      boomdrive-control:test |         PASS [   0.012s] (18/48) boomdrive-control::fake a_report_not_sent
+      boomdrive-control:test |         PASS [   0.010s] (19/48) boomdrive-control::fake an_offer_carries_its_id_and_lease
+      boomdrive-control:test |         PASS [   0.011s] (20/48) boomdrive-control::fake a_terminals_far_end_stops_listening
+      boomdrive-control:test |         PASS [   0.025s] (21/48) boomdrive-control report::tests::a_time_is_utc_to_the_second
+      boomdrive-control:test |         PASS [   0.010s] (22/48) boomdrive-control::fake shared_a_report_comes_back
+      boomdrive-control:test |         PASS [   0.011s] (23/48) boomdrive-control::fake shared_each_id_given_is_owned
+      boomdrive-control:test |         PASS [   0.015s] (24/48) boomdrive-control::fake a_status_taken_and_one_left
+      boomdrive-control:test |         PASS [   0.015s] (25/48) boomdrive-control::fake an_offer_with_every_field
+      boomdrive-control:test |         PASS [   0.019s] (26/48) boomdrive-control::fake a_report_sent_twice
+      boomdrive-control:test |         PASS [   0.017s] (27/48) boomdrive-control::fake shared_wants_in_order
+      boomdrive-control:test |         PASS [   0.019s] (28/48) boomdrive-control::fake shared_a_report_twice
+      boomdrive-control:test |         PASS [   0.020s] (29/48) boomdrive-control::fake wants_in_order
+      boomdrive-control:test |         PASS [   0.018s] (30/48) boomdrive-control::json a_launch
+      boomdrive-control:test |         PASS [   0.015s] (31/48) boomdrive-control::json a_lease
+      boomdrive-control:test |         PASS [   0.012s] (32/48) boomdrive-control::json a_report_from_before_reads
+      boomdrive-control:test |         PASS [   0.020s] (33/48) boomdrive-control::json a_hello
+      boomdrive-control:test |         PASS [   0.022s] (34/48) boomdrive-control::fake shared_a_settled_want_is_given
+      boomdrive-control:test |         PASS [   0.025s] (35/48) boomdrive-control::fake a_terminal_is_given_once_and_its_link_is_the_tests
+      boomdrive-control:test |         PASS [   0.014s] (36/48) boomdrive-control::json a_previews_lease_among_the_reports_leases
+      boomdrive-control:test |         PASS [   0.014s] (37/48) boomdrive-control::json a_report_holding_a_preview
+      boomdrive-control:test |         PASS [   0.016s] (38/48) boomdrive-control::json a_report
+      boomdrive-control:test |         PASS [   0.016s] (39/48) boomdrive-control::json a_preview_of_each_kind
+      boomdrive-control:test |         PASS [   0.010s] (40/48) boomdrive-control::json a_time
+      boomdrive-control:test |         PASS [   0.025s] (41/48) boomdrive-control::json a_command_of_each_sort
+      boomdrive-control:test |         PASS [   0.013s] (42/48) boomdrive-control::json a_reports_answer
+      boomdrive-control:test |         PASS [   0.015s] (43/48) boomdrive-control::json a_report_written_holds_no_unleased_place
+      boomdrive-control:test |         PASS [   0.009s] (44/48) boomdrive-control::json an_act_of_each_sort
+      boomdrive-control:test |         PASS [   0.010s] (45/48) boomdrive-control::json an_id
+      boomdrive-control:test |         PASS [   0.014s] (46/48) boomdrive-control::json a_reports_answer_from_before_reads
+      boomdrive-control:test |         PASS [   0.009s] (47/48) boomdrive-control::json an_offer
+      boomdrive-control:test |         PASS [   0.010s] (48/48) boomdrive-control::json an_inbox
+      boomdrive-control:test | ────────────
+      boomdrive-control:test |      Summary [   0.048s] 48 tests run: 48 passed, 0 skipped
+                site:install | bun install v1.4.2 (744846f84)
+                site:install | 
+                site:install | + @types/bun@1.4.2
+                site:install | + @agentplot/site-theme@github:boomdrivedev/site-theme#adc35c1
+                site:install | + @astrojs/check@0.9.10
+                site:install | + astro@7.3.5
+                site:install | + typescript@6.0.3
+                site:install | + yaml@2.9.1
+                site:install | 
+                site:install | 277 packages installed [254.00ms]
+▮▮▮▮ site:install (6s 91ms, d23331b1)
+▮▮▮▮ boomdrive-control:lint (cached, dac9963a)
+▮▮▮▮ boomdrive-control:format (cached, c5cf710d)
+▮▮▮▮ boomdrive-control:test (cached, 1ms, 8188e90d)
+▮▮▮▮ boomdrive-crew:typecheck (cached, 680848a5)
+                  site:check | 03:23:13 [content] Syncing content
+                  site:check | 03:23:13 [content] Synced content
+                  site:check | 03:23:13 [types] Generated 296ms
+                  site:check | 03:23:13 [check] Getting diagnostics for Astro files in /Users/chuck/.local/share/flume/places/4665e7dad81e/fix--main--the-set-is-v0-65-6-with-sluice-v0-139-1/site...
+                  site:check | Result (33 files): 
+                  site:check | - 0 errors
+                  site:check | - 0 warnings
+                  site:check | - 0 hints
+▮▮▮▮ site:check (cached, 1ms, 56b9db22)
+                  site:build | 03:23:15 [content] Syncing content
+                  site:build | 03:23:15 [content] Synced content
+                  site:build | 03:23:15 [types] Generated 293ms
+                  site:build | 03:23:15 [build] output: "static"
+                  site:build | 03:23:15 [build] mode: "static"
+                  site:build | 03:23:15 [build] directory: /Users/chuck/.local/share/flume/places/4665e7dad81e/fix--main--the-set-is-v0-65-6-with-sluice-v0-139-1/site/dist/
+                  site:build | 03:23:15 [build] Collecting build info...
+                  site:build | 03:23:15 [build] ✓ Completed in 309ms.
+                  site:build | 03:23:15 [build] Building static entrypoints...
+                  site:build | 03:23:16 [vite] ✓ built in 193ms
+                  site:build | 03:23:16 [vite] ✓ built in 17ms
+                  site:build | 03:23:16 [build] Rearranging server assets...
+                  site:build | 
+                  site:build |  generating static routes 
+                  site:build | 03:23:16   ├─ /about/index.html (+7ms) 
+                  site:build | 03:23:16   ├─ /fleet/fleet-utilization/index.html (+10ms) 
+                  site:build | 03:23:16   ├─ /fleet/landed/index.html (+2ms) 
+                  site:build | 03:23:16   ├─ /fleet/tokens-by-role/index.html (+4ms) 
+                  site:build | 03:23:16   ├─ /fleet/work-in-flight/index.html (+2ms) 
+                  site:build | 03:23:16   ├─ /fleet/index.html (+5ms) 
+                  site:build | 03:23:16   ├─ /method/index.html (+30ms) 
+                  site:build | 03:23:16   ├─ /notes/index.html (+2ms) 
+                  site:build | 03:23:16   ├─ /start/setting-up-crew/SKILL.md (+2ms) 
+                  site:build | 03:23:16   ├─ /start/index.html (+2ms) 
+                  site:build | 03:23:16   ├─ /tools/index.html (+4ms) 
+                  site:build | 03:23:16   ├─ /uses/index.html (+1ms) 
+                  site:build | 03:23:16   ├─ /index.html (+3ms) 
+                  site:build | 03:23:16 ✓ Completed in 88ms.
+                  site:build | 
+                  site:build | 03:23:16 [build] ✓ Completed in 316ms.
+                  site:build | 03:23:16 [build] 12 page(s) built in 635ms
+                  site:build | 03:23:16 [build] Complete!
+    boomdrive-crew:typecheck | Blocking waiting for file lock on build directory
+    boomdrive-crew:typecheck |     Checking boomdrive-control v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F100/crates/boomdrive-control)
+    boomdrive-crew:typecheck |     Checking boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F100/crates/boomdrive-crew)
+    boomdrive-crew:typecheck |     Finished `dev` profile [unoptimized + debuginfo] target(s) in 20.40s
+                  site:check | $ astro check
+                  site:build | $ astro build
+▮▮▮▮ site:build (cached, 36ms, aecfd4d0)
+                   site:test | check-site: 12 pages, every link at the root of boomdrive.dev, none under /boomdrive/ or protocol-relative, and none of the old address's or boomdrive-web's but the theme's
+                   site:test | check-site: 22 .astro files under src/, none writing a bare root path, each linking through url()
+                   site:test | check-site: the workflow pages runs on a push to main that changes the site, the workflow or devenv.lock, and when dispatched
+                   site:test | check-site: the workflow pages runs one at a time, none cancelled
+                   site:test | check-site: the workflow pages installs bun.lock's packages and builds the site in site/ with site:build's command, Astro's telemetry off and crew's skill from its crew step, uploads site/dist and deploys it to github-pages
+                   site:test | check-site: the workflow pages runs no check
+                   site:test | check-site: the workflow pages installs no Nix: no line but a comment names cachix or runs nix or devenv
+                   site:test | check-site: the workflow pages's step crew reads the input crew's locked tree from devenv.lock and fetches its plugin/skills/setting-up-crew/SKILL.md from raw.githubusercontent.com with --fail
+                   site:test | check-site: the workflow pages takes bun at devenv.nix's bunVersion, 1.4.2, and Node.js at its nodeVersion, 24.20.0, each by its setup action pinned by a commit
+                   site:test | check-site: a workflow pages whose bun-version is 0.0.0 fails, naming bun, 0.0.0 and devenv.nix's bunVersion, 1.4.2
+                   site:test | check-site: the content kind's prompt ../site/docs/prompts/content-change.md is site/docs/prompts/content-change.md
+                   site:test | check-site: the content kind's prompt ../site/docs/prompts/content-preview.md is site/docs/prompts/content-preview.md
+                   site:test | check-site: the content kind lands through sluice, change then preview, one agent to each stage, the preview a conversation that waits and sends back to change
+                   site:test | check-site: the content kind's preview names no pane or session, opening where its place's stream puts it
+                   site:test | check-site: the quick start is its lede, the line's block, then two sections, each a heading and a numbered list, and no script
+                   site:test | check-site: the quick start's first section, the agent's steps, is a heading and a numbered list, with no code
+                   site:test | check-site: the quick start's second section, the first planning cycle, is its last, a heading and a numbered list, with no code
+                   site:test | check-site: every page's masthead links /start/ at the root of boomdrive.dev as Start, 12 pages
+                   site:test | check-site: the quick start's line names setting-up-crew at https://boomdrive.dev/start/setting-up-crew/SKILL.md, which the built site holds
+                   site:test | check-site: dist/start/setting-up-crew/SKILL.md is not empty, read by its size alone
+                   site:test | check-site: src and public hold no file named SKILL.md
+                   site:test | check-site: the built quick start names none of our 3 drives and machines
+                   site:test | check-site: the line's block carries no style and takes its colours from the page's tokens alone
+                   site:test | check-site: the line's block wraps its line and breaks a word where it must
+                   site:test | check-site: every page's masthead's sections link Pricing at https://app.boomdrive.dev/pricing, never as the page a reader is on, and its row links Sign up at https://app.boomdrive.dev/auth/sign-in?product=boomdrive after them, 12 pages
+                   site:test | check-site: every page's menu, a details element, holds Pricing at https://app.boomdrive.dev/pricing and Sign up at https://app.boomdrive.dev/auth/sign-in?product=boomdrive, 12 pages
+                   site:test | check-site: the call's rule takes its colour from --accent-text, which the stylesheet sets for :root, :root[data-theme="light"] and the reader's light setting
+                   site:test | check-site: no rule of the call, 4 in the built stylesheet, sets a transition or an animation
+                   site:test | check-site: dist holds no page under pricing/, sign-up/, signup/, auth/
+                   site:test | check-site: each of the 48 links whose text is Pricing or Sign up, on 12 pages, starts with https://app.boomdrive.dev/
+                   site:test | check-site: none of the 12 pages links or names an address at stripe.com
+                   site:test | check-site: site-stop exits zero where nothing was served
+▮▮▮▮ site:test (cached, 6be39583)
+         boomdrive-crew:test |    Compiling displaydoc v0.2.7
+         boomdrive-crew:test |    Compiling generic-array v0.14.7
+         boomdrive-crew:test |    Compiling ring v0.17.14
+         boomdrive-crew:test |    Compiling glob v0.3.4
+         boomdrive-crew:test |    Compiling regex-syntax v0.8.11
+         boomdrive-crew:test |    Compiling clang-sys v1.9.1
+         boomdrive-crew:test |    Compiling rustls-pki-types v1.15.1
+         boomdrive-crew:test |    Compiling aho-corasick v1.1.5
+         boomdrive-crew:test |    Compiling percent-encoding v2.3.2
+         boomdrive-crew:test |    Compiling regex-automata v0.4.18
+         boomdrive-crew:test |    Compiling tinystr v0.8.5
+         boomdrive-crew:test |    Compiling http v1.5.0
+         boomdrive-crew:test |    Compiling getrandom v0.2.17
+         boomdrive-crew:test |    Compiling subtle v2.6.1
+         boomdrive-crew:test |    Compiling untrusted v0.9.0
+         boomdrive-crew:test |    Compiling heck v0.5.0
+         boomdrive-crew:test |    Compiling writeable v0.6.4
+         boomdrive-crew:test |    Compiling utf_types v1.0.0
+         boomdrive-crew:test |    Compiling litemap v0.8.3
+         boomdrive-crew:test |    Compiling minimal-lexical v0.2.1
+         boomdrive-crew:test |    Compiling icu_locale_core v2.4.0
+         boomdrive-crew:test |    Compiling nom v7.1.3
+         boomdrive-crew:test |    Compiling utf8_iter v1.1.0
+         boomdrive-crew:test |    Compiling crypto-common v0.1.7
+         boomdrive-crew:test |    Compiling block-buffer v0.10.4
+         boomdrive-crew:test |    Compiling num-integer v0.1.47
+         boomdrive-crew:test |    Compiling zerotrie v0.2.5
+         boomdrive-crew:test |    Compiling potential_utf v0.1.6
+         boomdrive-crew:test |    Compiling tracing-attributes v0.1.32
+         boomdrive-crew:test |    Compiling hybrid-array v0.4.15
+         boomdrive-crew:test |    Compiling tracing-core v0.1.36
+         boomdrive-crew:test |    Compiling libloading v0.8.9
+         boomdrive-crew:test |    Compiling thiserror v2.0.21
+         boomdrive-crew:test |    Compiling getrandom v0.4.3
+         boomdrive-crew:test |    Compiling rustls v0.23.46
+         boomdrive-crew:test |    Compiling httparse v1.10.1
+         boomdrive-crew:test |    Compiling icu_normalizer_data v2.4.0
+         boomdrive-crew:test |    Compiling icu_properties_data v2.4.0
+         boomdrive-crew:test |    Compiling bindgen v0.72.1
+         boomdrive-crew:test |    Compiling rand_core v0.10.1
+         boomdrive-crew:test |    Compiling either v1.19.0
+         boomdrive-crew:test |    Compiling itertools v0.13.0
+         boomdrive-crew:test |    Compiling tracing v0.1.44
+         boomdrive-crew:test |    Compiling icu_provider v2.4.0
+         boomdrive-crew:test |    Compiling icu_collections v2.4.0
+         boomdrive-crew:test |    Compiling digest v0.10.7
+         boomdrive-crew:test |    Compiling rustls-webpki v0.103.16
+         boomdrive-crew:test |    Compiling cexpr v0.6.0
+         boomdrive-crew:test |    Compiling regex v1.13.1
+         boomdrive-crew:test |    Compiling thiserror-impl v2.0.21
+         boomdrive-crew:test |    Compiling strsim v0.11.1
+         boomdrive-crew:test |    Compiling fnv v1.0.7
+         boomdrive-crew:test |    Compiling rustc-hash v2.1.4
+         boomdrive-crew:test |    Compiling parking_lot_core v0.9.12
+         boomdrive-crew:test |    Compiling ident_case v1.0.1
+         boomdrive-crew:test |    Compiling shlex v1.3.0
+         boomdrive-crew:test |    Compiling zerocopy v0.8.63
+         boomdrive-crew:test |    Compiling getrandom v0.3.4
+         boomdrive-crew:test |    Compiling darling_core v0.20.11
+           site-address:test | $ bun test
+           site-address:test | 
+           site-address:test | test/address.test.ts:
+           site-address:test | (pass) the declaration of boomdrive-dev > The records: the nine records GitHub's Pages documentation gives, each DNS only, and no other [1.18ms]
+           site-address:test | (pass) the declaration of boomdrive-dev > The domain waits on the records: the domain names boomdrivedev/boomdrive and boomdrive.dev, and takes the records' names [0.03ms]
+           site-address:test | (pass) A stage the program does not know: any stage but boomdrive-dev stops with words that name it and boomdrive-dev [3.81ms]
+           site-address:test | 
+           site-address:test | test/apply.test.ts:
+           site-address:test | (pass) The apply's refusals > apply-cases/ holds a case for each kind of refusal [0.15ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/alchemy-stage: it answers with the case's exit and words, and runs no alchemy [91.88ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/argument: it answers with the case's exit and words, and runs no alchemy [87.82ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/stage: it answers with the case's exit and words, and runs no alchemy [93.95ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/stage-equals: it answers with the case's exit and words, and runs no alchemy [99.64ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/stage-missing: it answers with the case's exit and words, and runs no alchemy [104.64ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/telemetry: it answers with the case's exit and words, and runs no alchemy [150.62ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/y: it answers with the case's exit and words, and runs no alchemy [91.91ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/yes: it answers with the case's exit and words, and runs no alchemy [80.01ms]
+           site-address:test | (pass) The apply's refusals > apply-cases/yes-for-alchemy: it answers with the case's exit and words, and runs no alchemy [80.37ms]
+           site-address:test | (pass) The apply is the user's alone > An apply that runs: alchemy deploy --stage boomdrive-dev on the project's alchemy.run.ts, with what follows -- [218.55ms]
+           site-address:test | (pass) The apply is the user's alone > An apply that names its stage: --stage boomdrive-dev is the apply's own, and not passed on twice [178.05ms]
+           site-address:test | (pass) The apply signs in by the user's own logins > The user's logins: alchemy sees no Cloudflare credential and no CI, and GITHUB_TOKEN from gh, which no file holds [188.22ms]
+           site-address:test | (pass) The apply signs in by the user's own logins > No GitHub login: it exits 1 naming gh auth login, and runs no alchemy [128.74ms]
+           site-address:test | (pass) The program's state is outside every tree and clone > The state's folder: alchemy runs in <XDG_STATE_HOME>/boomdrive/site-address, which the run made, and not in the place or the git common dir [635.22ms]
+           site-address:test | (pass) The program's state is outside every tree and clone > No XDG_STATE_HOME, unset: alchemy runs in <home>/.local/state/boomdrive/site-address [238.29ms]
+           site-address:test | (pass) The program's state is outside every tree and clone > No XDG_STATE_HOME, empty: alchemy runs in <home>/.local/state/boomdrive/site-address [229.20ms]
+           site-address:test | 
+           site-address:test | test/pages.test.ts:
+           site-address:test | (pass) The program sets the Pages site's custom domain > A site with no custom domain: it sends PUT with cname boomdrive.dev, by GitHub's API version and media type [9.22ms]
+           site-address:test | (pass) The program sets the Pages site's custom domain > A site that already holds the domain: it sends no write, and its attributes give the domain and HTTPS enforced [0.64ms]
+           site-address:test | (pass) HTTPS is enforced once GitHub's certificate is approved > The certificate is approved after a wait: https_enforced is sent once, after the read that finds it approved [2.71ms]
+           site-address:test | (pass) HTTPS is enforced once GitHub's certificate is approved > The certificate is not approved within the hour: it fails saying boomdrive.dev is set, naming its state, and sends no https_enforced [22.40ms]
+           site-address:test | (pass) The resource finds its domain again and removes it > A lost state: the read gives the domain and whether HTTPS is enforced, as GitHub holds them [0.52ms]
+           site-address:test | (pass) The resource finds its domain again and removes it > A removal: it sends PUT with cname null [1.50ms]
+           site-address:test | (pass) The resource finds its domain again and removes it > A removal with nothing to remove, another cname: it succeeds and sends no write [0.41ms]
+           site-address:test | (pass) The resource finds its domain again and removes it > A removal with nothing to remove, none: it succeeds and sends no write [0.23ms]
+           site-address:test | (pass) The resource finds its domain again and removes it > A removal with nothing to remove, no Pages site: it succeeds and sends no write [0.19ms]
+           site-address:test | (pass) GitHub's refusals name the call and never the token > A refusal: it fails naming PUT /repos/boomdrivedev/boomdrive/pages, 403 and GitHub's message, and none holds the token [2.99ms]
+           site-address:test | (pass) GitHub's refusals name the call and never the token > A call that never answers: it fails naming GET /repos/boomdrivedev/boomdrive/pages, not answered in 30 seconds [1.94ms]
+           site-address:test | (pass) GitHub's refusals name the call and never the token > The state holds no token: the attributes hold the domain and whether HTTPS is enforced, and nothing of the token [0.34ms]
+           site-address:test | 
+           site-address:test |  32 pass
+           site-address:test |  0 fail
+           site-address:test |  428 expect() calls
+           site-address:test | Ran 32 tests across 3 files. [2.92s]
+        site-address:install | bun install v1.4.2 (744846f84)
+        site-address:install | 
+        site-address:install | + @types/bun@1.4.2
+        site-address:install | + typescript@6.0.3
+        site-address:install | + @alchemy.run/cloudflare@2.0.0-beta.88
+        site-address:install | + @effect/platform-node@4.2.0
+        site-address:install | + alchemy@2.0.0-beta.88
+        site-address:install | + effect@4.2.0
+        site-address:install | 
+        site-address:install | 79 packages installed [1.60s]
+▮▮▮▮ site-address:install (10s 668ms, 823a93a3)
+           site-address:test | bun test v1.4.2 (744846f84)
+▮▮▮▮ site-address:test (cached, 1ms, 707ff9fd)
+▮▮▮▮ site-address:typecheck (cached, 3d456317)
+      site-address:typecheck | $ tsc --noEmit
+         boomdrive-crew:test |    Compiling crypto-common v0.2.2
+         boomdrive-crew:test |    Compiling block-buffer v0.12.1
+         boomdrive-crew:test |    Compiling num-bigint v0.4.8
+         boomdrive-crew:test |    Compiling http-body v1.1.0
+         boomdrive-crew:test |    Compiling cpufeatures v0.2.17
+         boomdrive-crew:test |    Compiling ahash v0.8.12
+         boomdrive-crew:test |    Compiling pkg-config v0.3.34
+         boomdrive-crew:test |    Compiling scopeguard v1.2.0
+         boomdrive-crew:test |    Compiling const-oid v0.10.2
+         boomdrive-crew:test |    Compiling vcpkg v0.2.15
+         boomdrive-crew:test |    Compiling ref-cast v1.0.27
+         boomdrive-crew:test |    Compiling digest v0.11.3
+         boomdrive-crew:test |    Compiling lock_api v0.4.14
+         boomdrive-crew:test |    Compiling num-rational v0.4.2
+         boomdrive-crew:test |    Compiling sha2 v0.10.9
+         boomdrive-crew:test |    Compiling icu_properties v2.4.0
+         boomdrive-crew:test |    Compiling icu_normalizer v2.4.0
+         boomdrive-crew:test |    Compiling darling_macro v0.20.11
+         boomdrive-crew:test |    Compiling num-iter v0.1.46
+         boomdrive-crew:test |    Compiling num-complex v0.4.6
+         boomdrive-crew:test |    Compiling ref-cast-impl v1.0.27
+         boomdrive-crew:test |    Compiling cpufeatures v0.3.1
+         boomdrive-crew:test |    Compiling cfg_aliases v0.2.2
+         boomdrive-crew:test |    Compiling data-encoding v2.11.1
+         boomdrive-crew:test |    Compiling tower-service v0.3.3
+         boomdrive-crew:test |    Compiling try-lock v0.2.5
+         boomdrive-crew:test |    Compiling foldhash v0.1.5
+         boomdrive-crew:test |    Compiling core-foundation-sys v0.8.7
+         boomdrive-crew:test |    Compiling want v0.3.2
+         boomdrive-crew:test |    Compiling hashbrown v0.15.5
+         boomdrive-crew:test |    Compiling idna_adapter v1.2.2
+         boomdrive-crew:test |    Compiling num v0.4.3
+         boomdrive-crew:test |    Compiling libsqlite3-sys v0.35.0
+         boomdrive-crew:test |    Compiling darling v0.20.11
+         boomdrive-crew:test |    Compiling parking_lot v0.12.5
+         boomdrive-crew:test |    Compiling log v0.4.35
+         boomdrive-crew:test |    Compiling bit-vec v0.8.0
+         boomdrive-crew:test |    Compiling semver v1.0.28
+         boomdrive-crew:test |    Compiling rustix v1.1.6
+         boomdrive-crew:test |    Compiling time-core v0.1.9
+         boomdrive-crew:test |    Compiling borrow-or-share v0.2.4
+         boomdrive-crew:test |    Compiling unicode-general-category v1.1.0
+         boomdrive-crew:test |    Compiling base64 v0.22.1
+         boomdrive-crew:test |    Compiling jsonschema-value v0.60.1
+         boomdrive-crew:test |    Compiling num-conv v0.2.2
+         boomdrive-crew:test |    Compiling atomic-waker v1.1.2
+         boomdrive-crew:test |    Compiling hyper v1.13.1
+         boomdrive-crew:test |    Compiling time-macros v0.2.32
+         boomdrive-crew:test |    Compiling fluent-uri v0.4.1
+         boomdrive-crew:test |    Compiling rustc_version v0.4.1
+         boomdrive-crew:test |    Compiling derive_builder_core v0.20.2
+         boomdrive-crew:test |    Compiling bit-set v0.8.0
+         boomdrive-crew:test |    Compiling fraction v0.17.0
+         boomdrive-crew:test |    Compiling hashlink v0.10.0
+         boomdrive-crew:test |    Compiling idna v1.1.0
+         boomdrive-crew:test |    Compiling security-framework-sys v2.17.0
+         boomdrive-crew:test |    Compiling core-foundation v0.10.1
+         boomdrive-crew:test |    Compiling tokio-rustls v0.26.6
+         boomdrive-crew:test |    Compiling livestore-core v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling strum_macros v0.28.0
+         boomdrive-crew:test |    Compiling form_urlencoded v1.2.2
+         boomdrive-crew:test |    Compiling futures-executor v0.3.34
+         boomdrive-crew:test |    Compiling sync_wrapper v1.0.3
+         boomdrive-crew:test |    Compiling livestore-macros v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling base64 v0.23.1
+         boomdrive-crew:test |    Compiling fastrand v2.5.0
+         boomdrive-crew:test |    Compiling deranged v0.5.9
+         boomdrive-crew:test |    Compiling num-cmp v0.1.0
+         boomdrive-crew:test |    Compiling fallible-iterator v0.3.0
+         boomdrive-crew:test |    Compiling tower-layer v0.3.3
+         boomdrive-crew:test |    Compiling vsimd v0.8.0
+         boomdrive-crew:test |    Compiling micromap v0.3.0
+         boomdrive-crew:test |    Compiling winnow v1.0.4
+         boomdrive-crew:test |    Compiling outref v0.5.2
+         boomdrive-crew:test |    Compiling powerfmt v0.2.1
+         boomdrive-crew:test |    Compiling bytecount v0.6.9
+         boomdrive-crew:test |    Compiling ipnet v2.12.3
+         boomdrive-crew:test |    Compiling fallible-streaming-iterator v0.1.9
+         boomdrive-crew:test |    Compiling time v0.3.55
+         boomdrive-crew:test |    Compiling hyper-util v0.1.21
+         boomdrive-crew:test |    Compiling rusqlite v0.37.0
+         boomdrive-crew:test |    Compiling uuid-simd v0.8.0
+         boomdrive-crew:test |    Compiling toml_parser v1.1.5+spec-1.1.0
+         boomdrive-crew:test |    Compiling referencing v0.60.1
+         boomdrive-crew:test |    Compiling strum v0.28.0
+         boomdrive-crew:test |    Compiling tower v0.5.3
+         boomdrive-crew:test |    Compiling livestore-schema v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling futures v0.3.34
+         boomdrive-crew:test |    Compiling url v2.5.8
+         boomdrive-crew:test |    Compiling security-framework v3.7.0
+         boomdrive-crew:test |    Compiling fancy-regex v0.19.2
+         boomdrive-crew:test |    Compiling derive_builder_macro v0.20.2
+         boomdrive-crew:test |    Compiling curve25519-dalek v4.1.3
+         boomdrive-crew:test |    Compiling chacha20 v0.10.2
+         boomdrive-crew:test |    Compiling strum_macros v0.27.2
+         boomdrive-crew:test |    Compiling webpki-roots v1.0.11
+         boomdrive-crew:test |    Compiling jsonschema-regex v0.60.1
+         boomdrive-crew:test |    Compiling email_address v0.2.9
+         boomdrive-crew:test |    Compiling serde_spanned v1.1.2
+         boomdrive-crew:test |    Compiling toml_datetime v1.1.2+spec-1.1.0
+         boomdrive-crew:test |    Compiling jiff-core v0.1.8
+         boomdrive-crew:test |    Compiling toml_writer v1.1.3+spec-1.1.0
+         boomdrive-crew:test |    Compiling jsonschema v0.60.1
+         boomdrive-crew:test |    Compiling jiff v0.2.46
+         boomdrive-crew:test |    Compiling toml v1.1.8+spec-1.1.0
+         boomdrive-crew:test |    Compiling strum v0.27.2
+         boomdrive-crew:test |    Compiling livestore-sqlite v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling tempfile v3.27.0
+         boomdrive-crew:test |    Compiling rand v0.10.3
+         boomdrive-crew:test |    Compiling derive_builder v0.20.2
+         boomdrive-crew:test |    Compiling rustls-platform-verifier v0.7.1
+         boomdrive-crew:test |    Compiling tower-http v0.6.11
+         boomdrive-crew:test |    Compiling hyper-rustls v0.27.10
+         boomdrive-crew:test |    Compiling nix v0.32.0
+         boomdrive-crew:test |    Compiling sha1 v0.11.0
+         boomdrive-crew:test |    Compiling http-body-util v0.1.5
+         boomdrive-crew:test |    Compiling tokio-util v0.7.20
+         boomdrive-crew:test |    Compiling signature v2.2.0
+         boomdrive-crew:test |    Compiling ed25519 v2.2.3
+         boomdrive-crew:test |    Compiling livestore-sync v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling reqwest v0.13.5
+         boomdrive-crew:test |    Compiling tungstenite v0.30.0
+         boomdrive-crew:test |    Compiling croner v4.0.3
+         boomdrive-crew:test |    Compiling weir-bounded v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling webpki-roots v0.26.11
+         boomdrive-crew:test |    Compiling nix v0.31.4
+         boomdrive-crew:test |    Compiling sha2 v0.11.1
+         boomdrive-crew:test |    Compiling objc2-core-foundation v0.3.2
+         boomdrive-crew:test |    Compiling objc2-io-kit v0.3.2
+         boomdrive-crew:test |    Compiling tokio-tungstenite v0.30.0
+         boomdrive-crew:test |    Compiling ed25519-dalek v2.2.0
+         boomdrive-crew:test |    Compiling weir-cadence v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling backon v1.7.0
+         boomdrive-crew:test |    Compiling livestore-sync-cf v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling weir-policy v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling process-wrap v11.1.0
+         boomdrive-crew:test |    Compiling sysinfo v0.37.2
+         boomdrive-crew:test |    Compiling livestore v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+         boomdrive-crew:test |    Compiling weir-branch v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling boomdrive-control v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F101/crates/boomdrive-control)
+         boomdrive-crew:test |    Compiling weir-instance v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling weir-capture v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling weir-attach v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling weir-resident v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+         boomdrive-crew:test |    Compiling boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F101/crates/boomdrive-crew)
+         boomdrive-crew:test |     Finished `test` profile [unoptimized + debuginfo] target(s) in 26.61s
+         boomdrive-crew:test | ────────────
+         boomdrive-crew:test |  Nextest run ID 830d3561-79eb-459a-bd6f-277fc8d8abc5 with nextest profile: default
+         boomdrive-crew:test |     Starting 201 tests across 11 binaries
+         boomdrive-crew:test |         PASS [   0.012s] (  1/201) boomdrive-crew config::tests::a_kinds_file_named
+         boomdrive-crew:test |         PASS [   0.012s] (  2/201) boomdrive-crew config::tests::no_label
+         boomdrive-crew:test |         PASS [   0.013s] (  3/201) boomdrive-crew config::tests::no_state_repository
+         boomdrive-crew:test |         PASS [   0.013s] (  4/201) boomdrive-crew reported::tests::the_last_line_holding_anything
+         boomdrive-crew:test |         PASS [   0.013s] (  5/201) boomdrive-crew config::tests::a_kinds_file_named_in_a_partition
+         boomdrive-crew:test |         PASS [   0.013s] (  6/201) boomdrive-crew roles::tests::a_place_tidied_is_found_by_its_path_and_reads_its_phase
+         boomdrive-crew:test |         PASS [   0.013s] (  7/201) boomdrive-crew config::tests::a_token_in_crews_table
+         boomdrive-crew:test |         PASS [   0.013s] (  8/201) boomdrive-crew config::tests::two_partitions_in_the_tables_order
+         boomdrive-crew:test |         PASS [   0.013s] (  9/201) boomdrive-crew config::tests::no_partitions
+         boomdrive-crew:test |         PASS [   0.013s] ( 10/201) boomdrive-crew config::tests::a_label_twice
+         boomdrive-crew:test |         PASS [   0.014s] ( 11/201) boomdrive-crew config::tests::the_table_read
+         boomdrive-crew:test |         PASS [   0.014s] ( 12/201) boomdrive-crew config::tests::no_host
+         boomdrive-crew:test |         PASS [   0.013s] ( 13/201) boomdrive-crew config::tests::a_host_or_a_label_crew_would_not_write
+         boomdrive-crew:test |         PASS [   0.014s] ( 14/201) boomdrive-crew roles::tests::a_place_waits_on_its_caller_as_crew_reads_it
+         boomdrive-crew:test |         PASS [   0.014s] ( 15/201) boomdrive-crew ids::tests::each_id_names_what_it_was_given_for
+         boomdrive-crew:test |         PASS [   0.015s] ( 16/201) boomdrive-crew records::tests::records_are_read_with_their_sets_and_descriptors_left_out
+         boomdrive-crew:test |         PASS [   0.015s] ( 17/201) boomdrive-crew config::tests::a_state_repository_not_owner_and_name
+         boomdrive-crew:test |         PASS [   0.019s] ( 18/201) boomdrive-crew records::tests::a_whole_number_is_digits_alone
+         boomdrive-crew:test |         PASS [   0.012s] ( 19/201) boomdrive-crew setup::drive_set::no_flume_is_ever_passed
+         boomdrive-crew:test |         PASS [   0.012s] ( 20/201) boomdrive-crew setup::tests::a_blueprints_repository_the_drive_does_not_keep
+         boomdrive-crew:test |         PASS [   0.014s] ( 21/201) boomdrive-crew setup::drive_set::crews_flags_are_the_drives_answers
+         boomdrive-crew:test |         PASS [   0.013s] ( 22/201) boomdrive-crew setup::tests::a_review_of_nothing
+         boomdrive-crew:test |         PASS [   0.012s] ( 23/201) boomdrive-crew write::tests::places_changed_by_no_run_and_no_place_that_stands
+         boomdrive-crew:test |         PASS [   0.012s] ( 24/201) boomdrive-crew write::tests::a_target_that_changes_is_named_drive
+         boomdrive-crew:test |         PASS [   0.013s] ( 25/201) boomdrive-crew setup::tests::the_first_setups_own_answers
+         boomdrive-crew:test |         PASS [   0.013s] ( 26/201) boomdrive-crew write::tests::a_drives_target_text
+         boomdrive-crew:test |         PASS [   0.013s] ( 27/201) boomdrive-crew write::tests::places_changed_by_a_place_added_changed_or_removed
+         boomdrive-crew:test |         PASS [   0.014s] ( 28/201) boomdrive-crew setup::tests::a_role_crew_does_not_have
+         boomdrive-crew:test |         PASS [   0.014s] ( 29/201) boomdrive-crew write::tests::a_label_with_no_target_is_the_descriptor_alone
+         boomdrive-crew:test |         PASS [   0.015s] ( 30/201) boomdrive-crew roles::tests::a_status_that_holds_no_one_place_is_none
+         boomdrive-crew:test |         PASS [   0.014s] ( 31/201) boomdrive-crew setup::tests::a_later_setup_keeps_what_crews_file_holds
+         boomdrive-crew:test |         PASS [   0.015s] ( 32/201) boomdrive-crew setup::tests::one_role_changed
+         boomdrive-crew:test |         PASS [   0.383s] ( 33/201) boomdrive-crew::claims a_launch_naming_this_host_in_a_repository_draining
+         boomdrive-crew:test |         PASS [   0.384s] ( 34/201) boomdrive-crew::claims an_unanswered_launch_in_a_repository_draining
+         boomdrive-crew:test |         PASS [   0.399s] ( 35/201) boomdrive-crew::claims a_name_two_kept_addresses_share
+         boomdrive-crew:test |         PASS [   0.404s] ( 36/201) boomdrive-crew::claims a_repository_not_kept
+▮▮▮▮ nix:set-lists (running for 30s)
+         boomdrive-crew:test |         PASS [   1.024s] ( 37/201) boomdrive-crew::claims a_host_whose_room_is_unbounded_claims
+         boomdrive-crew:test |         PASS [   1.028s] ( 38/201) boomdrive-crew::claims a_kit_named_by_its_name_alone
+         boomdrive-crew:test |         PASS [   1.085s] ( 39/201) boomdrive-crew::claims a_launch_in_a_repository_another_drive_keeps
+         boomdrive-crew:test |         PASS [   1.109s] ( 40/201) boomdrive-crew::claims a_launch_answered_in_a_repository_draining
+         boomdrive-crew:test |         PASS [   0.769s] ( 41/201) boomdrive-crew::claims another_runners_branch_that_cant_be_read_holds_back_a_claim
+         boomdrive-crew:test |         PASS [   1.190s] ( 42/201) boomdrive-crew::claims a_launch_answered_before_its_repository_was_renamed
+         boomdrive-crew:test |         PASS [   1.538s] ( 43/201) boomdrive-crew::claims an_act_naming_no_host_goes_to_the_runner_holding_its_launch
+         boomdrive-crew:test |         PASS [   1.569s] ( 44/201) boomdrive-crew::claims a_hold_naming_no_host_goes_to_the_runner_holding_its_launch
+         boomdrive-crew:test |         PASS [   1.577s] ( 45/201) boomdrive-crew::claims a_confirm_naming_no_host_goes_to_the_runner_holding_its_launch
+         boomdrive-crew:test |         PASS [   0.446s] ( 46/201) boomdrive-crew::drops a_drop_naming_another_host
+         boomdrive-crew:test |         PASS [   1.601s] ( 47/201) boomdrive-crew::claims a_land_naming_no_host_goes_to_the_runner_holding_its_launch
+         boomdrive-crew:test |         PASS [   0.471s] ( 48/201) boomdrive-crew::drops a_drop_written_as_its_work_leaves_the_plan
+         boomdrive-crew:test |         PASS [   1.741s] ( 49/201) boomdrive-crew::claims a_claim_names_the_drives_target
+         boomdrive-crew:test |         PASS [   1.748s] ( 50/201) boomdrive-crew::claims a_claim_names_the_drives_repositories
+         boomdrive-crew:test |         PASS [   1.829s] ( 51/201) boomdrive-crew::claims a_claim_waiting_for_its_streams_room
+         boomdrive-crew:test |         PASS [   0.834s] ( 52/201) boomdrive-crew::claims no_room_on_the_host
+         boomdrive-crew:test |         PASS [   0.973s] ( 53/201) boomdrive-crew::claims taken_elsewhere
+         boomdrive-crew:test |         PASS [   0.581s] ( 54/201) boomdrive-crew::drops a_dropped_launch_the_runner_launched
+         boomdrive-crew:test |         PASS [   0.586s] ( 55/201) boomdrive-crew::drops a_held_launch_dropped
+         boomdrive-crew:test |         PASS [   0.596s] ( 56/201) boomdrive-crew::drops a_kits_launch_dropped_before_it_is_claimed
+         boomdrive-crew:test |         PASS [   0.593s] ( 57/201) boomdrive-crew::drops work_gone_that_the_runner_does_not_hold
+         boomdrive-crew:test |         PASS [   1.227s] ( 58/201) boomdrive-crew::drops a_drop_answered_from_the_report_its_work_gone
+         boomdrive-crew:test |         PASS [   1.960s] ( 59/201) boomdrive-crew::claims claimed_alone
+▮▮▮▮ boomdrive-crew:test (running for 30s)
+         boomdrive-crew:test |         PASS [   2.563s] ( 60/201) boomdrive-crew::claims a_claim_found_again_after_a_stop
+         boomdrive-crew:test |         PASS [   2.844s] ( 61/201) boomdrive-crew::claims a_claim_replaced_by_the_runners_answer
+         boomdrive-crew:test |         PASS [   0.588s] ( 62/201) boomdrive-crew::letgo a_preview_whose_work_has_left_the_plan
+         boomdrive-crew:test |         PASS [   2.550s] ( 63/201) boomdrive-crew::claims another_claim_seen
+         boomdrive-crew:test |         PASS [   0.068s] ( 64/201) boomdrive-crew::letgo a_report_before_any_partition_is_read
+         boomdrive-crew:test |         PASS [   1.558s] ( 65/201) boomdrive-crew::drops a_held_launch_dropped_is_let_go
+         boomdrive-crew:test |         PASS [   1.428s] ( 66/201) boomdrive-crew::letgo a_fix_of_main
+         boomdrive-crew:test |         PASS [   1.691s] ( 67/201) boomdrive-crew::drops a_kits_drop_goes_to_the_runner_holding_its_launch
+         boomdrive-crew:test |         PASS [   1.431s] ( 68/201) boomdrive-crew::letgo a_preview_brought_up_after_its_done_stays
+         boomdrive-crew:test |         PASS [   1.299s] ( 69/201) boomdrive-crew::letgo a_record_of_a_kind_crew_writes_is_left_as_it_stands
+         boomdrive-crew:test |         PASS [   1.445s] ( 70/201) boomdrive-crew::letgo a_preview_still_up_its_work_gone
+         boomdrive-crew:test |         PASS [   0.573s] ( 71/201) boomdrive-crew::letgo a_unit_gone_from_the_plan_is_still_given_while_the_runner_holds_it
+         boomdrive-crew:test |         PASS [   1.366s] ( 72/201) boomdrive-crew::letgo a_refused_launch_of_work_gone_goes
+         boomdrive-crew:test |         PASS [   1.302s] ( 73/201) boomdrive-crew::letgo a_refused_preview_its_bolt_landed
+         boomdrive-crew:test |         PASS [   2.695s] ( 74/201) boomdrive-crew::drops a_dropped_launch_the_runner_launched_stays_until_its_place_is_over
+         boomdrive-crew:test |         PASS [   0.556s] ( 75/201) boomdrive-crew::priorities a_later_priority_that_cannot_be_read
+         boomdrive-crew:test |         PASS [   1.443s] ( 76/201) boomdrive-crew::letgo a_refused_preview_its_bolt_still_in_the_plan
+         boomdrive-crew:test |         PASS [   0.587s] ( 77/201) boomdrive-crew::priorities a_launch_reordered_many_times_is_given_its_newest_priority_alone
+         boomdrive-crew:test |         PASS [   3.394s] ( 78/201) boomdrive-crew::drops a_claimed_launch_dropped
+         boomdrive-crew:test |         PASS [   0.590s] ( 79/201) boomdrive-crew::priorities a_priority_the_runner_holds
+         boomdrive-crew:test |         PASS [   0.587s] ( 80/201) boomdrive-crew::priorities moot_priorities_naming_no_host
+         boomdrive-crew:test |         PASS [   0.547s] ( 81/201) boomdrive-crew::priorities moot_priorities_the_runner_does_not_hold
+         boomdrive-crew:test |         PASS [   1.382s] ( 82/201) boomdrive-crew::letgo a_unit_still_in_the_plan
+         boomdrive-crew:test |         PASS [   3.026s] ( 83/201) boomdrive-crew::letgo a_fix_on_a_bolt_gone_with_its_bolt
+         boomdrive-crew:test |         PASS [   0.572s] ( 84/201) boomdrive-crew::read a_confirm_is_an_act_on_the_launch_it_names
+         boomdrive-crew:test |         PASS [   0.551s] ( 85/201) boomdrive-crew::read a_confirm_naming_no_recipient_two_or_no_delivery_is_refused
+         boomdrive-crew:test |         PASS [   0.524s] ( 86/201) boomdrive-crew::read a_done_of_a_landed_bolts_preview
+         boomdrive-crew:test |         PASS [   2.807s] ( 87/201) boomdrive-crew::letgo a_preview_put_away_its_work_still_in_the_plan
+         boomdrive-crew:test |         PASS [   2.851s] ( 88/201) boomdrive-crew::letgo a_preview_put_away_its_work_gone
+         boomdrive-crew:test |         PASS [   0.584s] ( 89/201) boomdrive-crew::read a_done_of_a_preview_written_before_a_later_bring_up
+         boomdrive-crew:test |         PASS [   0.585s] ( 90/201) boomdrive-crew::read a_file_missing_at_the_tip
+         boomdrive-crew:test |         PASS [   2.849s] ( 91/201) boomdrive-crew::letgo a_preview_sluice_no_longer_lists_its_work_gone
+         boomdrive-crew:test |         PASS [   1.515s] ( 92/201) boomdrive-crew::letgo one_partition_missing_at_a_report
+         boomdrive-crew:test |         PASS [   0.486s] ( 93/201) boomdrive-crew::read a_hold_is_an_act_on_the_launch_it_names
+         boomdrive-crew:test |         PASS [   0.379s] ( 94/201) boomdrive-crew::read a_listing_halted_in_flight
+         boomdrive-crew:test |         PASS [   0.573s] ( 95/201) boomdrive-crew::read a_hold_naming_no_words_no_bound_or_a_bound_of_no_whole_seconds_is_refused
+         boomdrive-crew:test |         PASS [   0.569s] ( 96/201) boomdrive-crew::read a_hold_or_a_number_crew_does_not_write
+         boomdrive-crew:test |         PASS [   0.526s] ( 97/201) boomdrive-crew::read a_land_is_an_act_on_the_launch_it_names
+         boomdrive-crew:test |         PASS [   0.531s] ( 98/201) boomdrive-crew::read a_launchs_every_field
+         boomdrive-crew:test |         PASS [   0.569s] ( 99/201) boomdrive-crew::read a_preview
+         boomdrive-crew:test |         PASS [   0.256s] (100/201) boomdrive-crew::read a_pull_after_the_runners_stop_is_unread
+         boomdrive-crew:test |         PASS [   0.615s] (101/201) boomdrive-crew::read a_partition_read_again_once_it_can_be
+         boomdrive-crew:test |         PASS [   3.874s] (102/201) boomdrive-crew::letgo a_bolt_landed_and_gone_from_the_plan
+         boomdrive-crew:test |         PASS [   0.597s] (103/201) boomdrive-crew::read a_preview_and_its_done_the_runner_does_not_hold
+         boomdrive-crew:test |         PASS [   0.580s] (104/201) boomdrive-crew::read a_preview_marked_done
+         boomdrive-crew:test |         PASS [   0.012s] (105/201) boomdrive-crew::read a_stores_listing_tries_for_thirty_seconds
+         boomdrive-crew:test |         PASS [   2.700s] (106/201) boomdrive-crew::letgo a_roles_earlier_run_once_a_later_one_is_recorded
+         boomdrive-crew:test |         PASS [   0.048s] (107/201) boomdrive-crew::read a_stores_branches_carry_its_halt
+         boomdrive-crew:test |         PASS [   0.173s] (108/201) boomdrive-crew::read a_state_repository_that_cannot_be_reached_is_named_on_one_line
+         boomdrive-crew:test |         PASS [   0.590s] (109/201) boomdrive-crew::read a_preview_of_a_bolt_gone_that_the_runner_does_not_hold
+         boomdrive-crew:test |         PASS [   0.566s] (110/201) boomdrive-crew::read a_preview_with_no_revision
+         boomdrive-crew:test |         PASS [   0.405s] (111/201) boomdrive-crew::read a_read_halted_in_flight
+         boomdrive-crew:test |         PASS [   2.726s] (112/201) boomdrive-crew::letgo a_roles_last_run_once_its_role_has_gone_and_its_place_is_over
+         boomdrive-crew:test |         PASS [   0.552s] (113/201) boomdrive-crew::read a_record_with_no_request_number_is_left_out_and_named
+         boomdrive-crew:test |         PASS [   0.515s] (114/201) boomdrive-crew::read a_repo_by_its_name_alone_on_a_request_naming_this_host
+         boomdrive-crew:test |         PASS [   0.529s] (115/201) boomdrive-crew::read a_retry_of_the_submission
+         boomdrive-crew:test |         PASS [   0.255s] (116/201) boomdrive-crew::read no_partition_read
+         boomdrive-crew:test |         PASS [   0.342s] (117/201) boomdrive-crew::read crews_ids_by_partition
+         boomdrive-crew:test |         PASS [   0.422s] (118/201) boomdrive-crew::read a_write_halted_in_flight
+         boomdrive-crew:test |         PASS [   0.602s] (119/201) boomdrive-crew::read a_state_repository_that_never_answers_the_listing
+         boomdrive-crew:test |         PASS [   1.314s] (120/201) boomdrive-crew::read a_kits_launch_naming_no_stream
+         boomdrive-crew:test |         PASS [   0.509s] (121/201) boomdrive-crew::read an_act_crew_does_not_write
+         boomdrive-crew:test |         PASS [   0.532s] (122/201) boomdrive-crew::read only_this_hosts_requests
+         boomdrive-crew:test |         PASS [   0.565s] (123/201) boomdrive-crew::read requests_in_request_order_whatever_the_files
+         boomdrive-crew:test |         PASS [   1.400s] (124/201) boomdrive-crew::read a_preview_naming_no_host
+         boomdrive-crew:test |         PASS [   0.735s] (125/201) boomdrive-crew::read one_partition_missing
+         boomdrive-crew:test |         PASS [   6.220s] (126/201) boomdrive-crew::claims both_claiming_before_either_checks
+         boomdrive-crew:test |         PASS [   1.118s] (127/201) boomdrive-crew::read crews_partitions_as_parts
+         boomdrive-crew:test |         PASS [   0.674s] (128/201) boomdrive-crew::reported a_report_whose_branch_cannot_be_written
+         boomdrive-crew:test |         PASS [   1.131s] (129/201) boomdrive-crew::read the_shared_cache_of_a_release_before
+         boomdrive-crew:test |         PASS [   0.012s] (130/201) boomdrive-crew::reported the_limit_is_five_minutes
+         boomdrive-crew:test |         PASS [   1.142s] (131/201) boomdrive-crew::read two_partitions_of_one_state_repository
+         boomdrive-crew:test |         PASS [   1.506s] (132/201) boomdrive-crew::read one_partition_missing_at_a_report
+         boomdrive-crew:test |         PASS [   1.482s] (133/201) boomdrive-crew::reported a_places_status_is_reported
+         boomdrive-crew:test |         PASS [   4.244s] (134/201) boomdrive-crew::letgo a_unit_landed_and_gone_from_the_plan
+         boomdrive-crew:test |         PASS [   0.617s] (135/201) boomdrive-crew::roles a_burst_of_asks
+         boomdrive-crew:test |         PASS [   1.638s] (136/201) boomdrive-crew::reported a_run_that_never_ends
+         boomdrive-crew:test |         PASS [   1.625s] (137/201) boomdrive-crew::reported crew_is_not_found
+         boomdrive-crew:test |         PASS [   1.400s] (138/201) boomdrive-crew::reported crews_command_runs_in_a_group_of_its_own_with_its_record
+         boomdrive-crew:test |         PASS [   1.737s] (139/201) boomdrive-crew::reported crew_refuses_in_other_words
+         boomdrive-crew:test |         PASS [   0.579s] (140/201) boomdrive-crew::roles a_role_of_another_host
+         boomdrive-crew:test |         PASS [   1.821s] (141/201) boomdrive-crew::reported crew_refuses_twice_in_the_same_words
+         boomdrive-crew:test |         PASS [   2.317s] (142/201) boomdrive-crew::reported a_report_that_changes_no_place
+         boomdrive-crew:test |         PASS [   1.453s] (143/201) boomdrive-crew::reported the_runner_stops_while_a_run_goes
+         boomdrive-crew:test |         PASS [   2.367s] (144/201) boomdrive-crew::reported a_run_asked_for_when_the_crew_is_dropped
+         boomdrive-crew:test |         PASS [   1.100s] (145/201) boomdrive-crew::roles a_host_whose_branch_does_not_parse
+         boomdrive-crew:test |         PASS [   2.033s] (146/201) boomdrive-crew::reported crew_runs_after_failing
+         boomdrive-crew:test |         PASS [   1.517s] (147/201) boomdrive-crew::roles a_dones_refusal_is_the_runs_words
+         boomdrive-crew:test |         PASS [   0.118s] (148/201) boomdrive-crew::setup a_host_name_crew_refuses
+         boomdrive-crew:test |         PASS [   0.596s] (149/201) boomdrive-crew::roles a_superseded_turn_answers_nothing
+         boomdrive-crew:test |         PASS [   0.594s] (150/201) boomdrive-crew::roles a_turn_delivered
+         boomdrive-crew:test |         PASS [   1.151s] (151/201) boomdrive-crew::roles a_roles_work_landed
+         boomdrive-crew:test |         PASS [   2.623s] (152/201) boomdrive-crew::reported another_partitions_run_goes_meanwhile
+         boomdrive-crew:test |         PASS [   0.936s] (153/201) boomdrive-crew::roles a_run_done_or_tidied_stands_no_more
+         boomdrive-crew:test |         PASS [   0.879s] (154/201) boomdrive-crew::roles a_run_standing
+         boomdrive-crew:test |         PASS [   2.281s] (155/201) boomdrive-crew::reported the_first_report_of_a_start_changes_no_place
+         boomdrive-crew:test |         PASS [   0.919s] (156/201) boomdrive-crew::roles a_run_on_the_branch_before_the_first_report
+         boomdrive-crew:test |         PASS [   0.563s] (157/201) boomdrive-crew::roles nothing_pending
+         boomdrive-crew:test |         PASS [   0.256s] (158/201) boomdrive-crew::setup crews_answer_is_carried_as_crew_printed_it
+         boomdrive-crew:test |         PASS [   0.258s] (159/201) boomdrive-crew::setup a_state_repository_there_is_left
+         boomdrive-crew:test |         PASS [   0.235s] (160/201) boomdrive-crew::setup crews_refusal_is_carried
+         boomdrive-crew:test |         PASS [   0.287s] (161/201) boomdrive-crew::setup no_state_repository_is_made_private
+         boomdrive-crew:test |         PASS [   0.232s] (162/201) boomdrive-crew::shared a_crew_parts_wake_keeps_a_floor
+         boomdrive-crew:test |         PASS [   0.250s] (163/201) boomdrive-crew::shared crews_control_plane_is_read_on_the_host
+         boomdrive-crew:test |         PASS [   3.300s] (164/201) boomdrive-crew::reported a_report_while_a_run_goes
+         boomdrive-crew:test |         PASS [   0.363s] (165/201) boomdrive-crew::setup the_forges_refusal_is_carried
+         boomdrive-crew:test |         PASS [   0.492s] (166/201) boomdrive-crew::setup each_drive_set_up_names_its_unit_kind
+         boomdrive-crew:test |         PASS [   1.252s] (167/201) boomdrive-crew::roles a_run_waiting_for_room_keeps_its_id
+         boomdrive-crew:test |         PASS [   0.484s] (168/201) boomdrive-crew::setup the_table_names_each_drive_set_up
+         boomdrive-crew:test |         PASS [   1.060s] (169/201) boomdrive-crew::roles another_hosts_place_asks_the_planner
+         boomdrive-crew:test |         PASS [   1.153s] (170/201) boomdrive-crew::roles an_ask_after_a_turn_began
+         boomdrive-crew:test |         PASS [   1.045s] (171/201) boomdrive-crew::roles the_place_taken_by_an_ended_turn_is_no_longer_pending
+         boomdrive-crew:test |         PASS [   0.601s] (172/201) boomdrive-crew::shared shared_each_id_given_is_owned
+         boomdrive-crew:test |         PASS [   0.592s] (173/201) boomdrive-crew::shared shared_wants_in_order
+         boomdrive-crew:test |         PASS [   1.385s] (174/201) boomdrive-crew::write a_branch_with_no_unleased_place
+         boomdrive-crew:test |         PASS [   1.415s] (175/201) boomdrive-crew::write a_branch_with_no_preview
+         boomdrive-crew:test |         PASS [   1.412s] (176/201) boomdrive-crew::write a_drives_target
+         boomdrive-crew:test |         PASS [   1.441s] (177/201) boomdrive-crew::write a_drives_repositories_and_their_folders
+         boomdrive-crew:test |         PASS [   1.339s] (178/201) boomdrive-crew::write a_label_no_drive_has
+         boomdrive-crew:test |         PASS [   1.828s] (179/201) boomdrive-crew::shared shared_a_report_comes_back
+         boomdrive-crew:test |         PASS [   1.398s] (180/201) boomdrive-crew::write a_label_no_drive_has_and_no_target
+         boomdrive-crew:test |         PASS [   1.869s] (181/201) boomdrive-crew::shared shared_a_settled_want_is_given
+         boomdrive-crew:test |         PASS [   1.529s] (182/201) boomdrive-crew::write a_place_started_by_hand_is_written_in_unleased_rec
+         boomdrive-crew:test |         PASS [   1.530s] (183/201) boomdrive-crew::write a_preview_brought_up_is_written_in_previews_rec
+         boomdrive-crew:test |         PASS [   1.738s] (184/201) boomdrive-crew::write a_places_status_as_flume_gave_it
+         boomdrive-crew:test |         PASS [   2.623s] (185/201) boomdrive-crew::shared shared_a_report_twice
+         boomdrive-crew:test |         PASS [   2.334s] (186/201) boomdrive-crew::write a_held_answer_becoming_launched
+         boomdrive-crew:test |         PASS [   2.135s] (187/201) boomdrive-crew::write a_preview_read_back
+         boomdrive-crew:test |         PASS [   1.415s] (188/201) boomdrive-crew::write a_run_with_words
+         boomdrive-crew:test |         PASS [   1.552s] (189/201) boomdrive-crew::write an_acts_done
+         boomdrive-crew:test |         PASS [   1.416s] (190/201) boomdrive-crew::write the_first_report
+         boomdrive-crew:test |         PASS [   1.665s] (191/201) boomdrive-crew::write each_file_reads_as_crew_reads_it
+         boomdrive-crew:test |         PASS [   1.659s] (192/201) boomdrive-crew::write nothing_changed
+         boomdrive-crew:test |         PASS [   2.740s] (193/201) boomdrive-crew::write a_repository_the_drive_comes_to_keep
+         boomdrive-crew:test |         PASS [   1.885s] (194/201) boomdrive-crew::write only_the_runners_branch
+         boomdrive-crew:test |         PASS [   1.726s] (195/201) boomdrive-crew::write the_report_comes_back_in_the_next_pull
+         boomdrive-crew:test |         PASS [   5.728s] (196/201) boomdrive-crew::roles a_place_lost_past_its_bound_held_or_stalled_waits_on_the_role
+         boomdrive-crew:test |         PASS [   2.690s] (197/201) boomdrive-crew::write a_repository_the_drive_no_longer_names
+         boomdrive-crew:test |         PASS [   2.673s] (198/201) boomdrive-crew::write a_target_that_changes
+         boomdrive-crew:test |         PASS [   3.006s] (199/201) boomdrive-crew::write since_is_the_first_writes_time_kept_after
+               nix:set-lists | warning: ignoring untrusted flake configuration setting 'extra-substituters'.
+               nix:set-lists | Pass '--accept-flake-config' to trust it
+               nix:set-lists | warning: ignoring untrusted flake configuration setting 'extra-trusted-public-keys'.
+               nix:set-lists | Pass '--accept-flake-config' to trust it
+               nix:set-lists | warning: ignoring untrusted flake configuration setting 'extra-substituters'.
+               nix:set-lists | Pass '--accept-flake-config' to trust it
+               nix:set-lists | warning: ignoring untrusted flake configuration setting 'extra-trusted-public-keys'.
+               nix:set-lists | Pass '--accept-flake-config' to trust it
+▮▮▮▮ nix:set-lists (running for 60s)
+▮▮▮▮ boomdrive-crew:test (running for 60s)
+         boomdrive-crew:test |         PASS [  30.146s] (200/201) boomdrive-crew::read a_state_repository_that_never_answers_a_write
+         boomdrive-crew:test |         PASS [  30.152s] (201/201) boomdrive-crew::read a_state_repository_that_never_answers_the_read
+         boomdrive-crew:test | ────────────
+         boomdrive-crew:test |      Summary [  35.789s] 201 tests run: 201 passed, 0 skipped
+▮▮▮▮ boomdrive-crew:test (1m 3s 304ms, 40e81510)
+▮▮▮▮ nix:set-lists (1m 26s 337ms, 6598acd9)
+
+Tasks: 55 completed (48 cached)
+ Time: 1m 26s 484ms
+
