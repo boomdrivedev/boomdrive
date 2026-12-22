@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-publish-waits-for-a-slow-signing-log",
+  "log": "sluice/log@1",
+  "base": "45994c08bebeb21738806916f8ddedec786f5028",
+  "verified": true,
+  "covered_by": {
+    "at": "45994c08bebeb21738806916f8ddedec786f5028",
+    "result": "passed",
+    "ran": 12,
+    "replayed": 41
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "45994c08bebeb21738806916f8ddedec786f5028",
+  "made_from": "main",
+  "kept": "2026-12-22T16:56:02Z"
+}
