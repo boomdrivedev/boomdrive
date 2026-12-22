@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 183,
+  "branch": "bolt/boomdrives-checks-of-specs-and-format",
+  "head": "42b2a3560e665f4c1139c2418ab7f099c5ccf3bf",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T19:52:16Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "952464a0e554d7a950a52dbe9bcf5e735cde1dab",
+    "on": "cc23226601ed32ddb703a489ad567d2e2b70838c",
+    "submissions": [
+      183
+    ]
+  },
+  "result": "passed",
+  "landed_as": "ffd1527ee6c5c8bb84d74e8609c6aedf875c8462",
+  "under_test_ms": 590000,
+  "span": "00-55c679a4cfada6c0be98c7989defed7a-5903aff10dd5bf58-01"
+}

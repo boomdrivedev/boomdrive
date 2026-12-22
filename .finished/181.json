@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 181,
+  "branch": "bolt/boomdrives-checks-of-specs-and-format",
+  "head": "f34a10dc309a957bf9019353c59040955e82ed79",
+  "from": {
+    "agent": "chore/boomdrive-runs-check-openspec-and-checks-its-format-in-a-copy",
+    "worktree": "chore/boomdrive-runs-check-openspec-and-checks-its-format-in-a-copy",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrive-runs-check-openspec-and-checks-its-format-in-a-copy",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T19:39:11Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "27fa0a603c0f9b75b5ea29cb09a2b94422c5e95c",
+    "on": "46c63ea7d6da4d59053a219d06605b93325a37d2",
+    "submissions": [
+      181
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cc23226601ed32ddb703a489ad567d2e2b70838c",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 507000,
+  "span": "00-11e9642fb1108d7a34f220e3ca0f4b06-a965f2281ad75444-01"
+}

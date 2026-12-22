@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-checks-of-specs-and-format",
+  "log": "sluice/log@1",
+  "base": "ffd1527ee6c5c8bb84d74e8609c6aedf875c8462",
+  "verified": true,
+  "covered_by": {
+    "at": "ffd1527ee6c5c8bb84d74e8609c6aedf875c8462",
+    "result": "passed",
+    "ran": 52,
+    "replayed": 0
+  },
+  "window": 2,
+  "next_place": 4,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "ffd1527ee6c5c8bb84d74e8609c6aedf875c8462",
+  "made_from": "main",
+  "kept": "2026-12-22T20:02:50Z"
+}
