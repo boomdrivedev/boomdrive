@@ -340,6 +340,7 @@ fn crews_flags_through_setup() {
         want.push_str(&format!(" --runs {role} standing"));
     }
     want.push_str(" --review 5 4");
+    want.push_str(" --unit-kind change");
     for repository in ["agentplot/flume", "agentplot/sluice"] {
         want.push_str(&format!(
             " --repositories {repository} {home}/.local/share/boomdrive/repositories/{repository} \

@@ -3,10 +3,10 @@
 //! crew's table of the runner's file and crew's own file; those answers
 //! settled and checked before any program runs; and the drive set up, its
 //! state repository made private by gh where none exists and the drive
-//! named in crew's file by `crew drive set`, with each role's `--runs`
-//! and the drive's `--review` and never `--flume`. Every program is found
-//! by the finder the runner hands it, and runs through the child call the
-//! runner hands it
+//! named in crew's file by `crew drive set`, with each role's `--runs`,
+//! the drive's `--review` and its `--unit-kind`, and never `--flume`.
+//! Every program is found by the finder the runner hands it, and runs
+//! through the child call the runner hands it
 //! (the-runners-processes-go-through-weir-residents-child-call), and each
 //! tool's answer is carried as the tool gave it.
 
@@ -35,6 +35,11 @@ const STANDING: &str = "standing";
 /// The review where neither a flag nor crew's file gives one: five changes
 /// or four hours.
 const REVIEW: (&str, &str) = ("5", "4");
+
+/// The kind crew launches each new unit of the drive as, setup's own for
+/// every drive, which no flag or file gives
+/// (crew-launches-each-unit-as-the-kind-its-drive-entry-names).
+const UNIT_KIND: &str = "change";
 
 /// Where the set gives crew, named where it is not found.
 const CREW_FROM: &str = "github:boomdrivedev/boomdrive#crew";
@@ -372,9 +377,10 @@ fn refused(words: String) -> Refusal {
 /// `kept`: `drive set <drive> --json`, then `--state`, each
 /// `--blueprints`, `--machine`, `--hosts <host> <host> darwin`, `--session
 /// <drive>`, `--folder`, each `--repos`, `--accounts <role> <account>` for
-/// each role, `--runs <role> <how>` for each role, `--review`, and
-/// `--repositories <repository> <dir> <checkout>` for each kept
-/// repository. No `--flume`, `--roles` or `--console` is ever given.
+/// each role, `--runs <role> <how>` for each role, `--review`,
+/// `--unit-kind change`, and `--repositories <repository> <dir>
+/// <checkout>` for each kept repository. No `--flume`, `--roles` or
+/// `--console` is ever given.
 pub fn drive_set(
     settled: &Settled,
     drive: &str,
@@ -410,6 +416,7 @@ pub fn drive_set(
         &settled.review.0.as_str(),
         &settled.review.1.as_str(),
     ]);
+    put(&[&"--unit-kind", &UNIT_KIND]);
     for repository in kept {
         put(&[
             &"--repositories",
@@ -935,6 +942,8 @@ mod drive_set {
             "--review",
             "5",
             "4",
+            "--unit-kind",
+            "change",
             "--repositories",
             "agentplot/flume",
             "/h/.local/share/boomdrive/repositories/agentplot/flume",
