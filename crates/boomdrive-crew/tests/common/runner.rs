@@ -19,31 +19,6 @@ use weir_bounded::{taken, Halt};
 use weir_resident::children::{Call, Children, Ended, Exit, Run, Stopped};
 use weir_resident::tasks::Tasks;
 
-/// How many times [`owned`] asks for the children before it fails.
-const TRIES: u32 = 5;
-
-/// The children on the state folder `state`, asked for again only where
-/// weir-resident could not read this process's own start time. On macOS
-/// it reads that through sysinfo, which counts the host's processes, then
-/// lists them, and lists none where some twenty more started between the
-/// two, as they do while a gate runs. The process runs, so the next read
-/// finds it. Every other failure, and the last try's, is the caller's.
-async fn owned(state: &Path, tasks: &Tasks) -> io::Result<Children> {
-    let unread = format!(
-        "the start time of this process, {}, does not read",
-        std::process::id()
-    );
-    for _ in 1..TRIES {
-        match Children::own(state, tasks, 64).await {
-            Err(failed) if failed.to_string() == unread => {
-                tokio::time::sleep(Duration::from_millis(20)).await;
-            }
-            owned => return owned,
-        }
-    }
-    Children::own(state, tasks, 64).await
-}
-
 /// The runner's children on a scratch state folder, under a runtime of
 /// their own, which end with it.
 pub struct Runner {
@@ -63,7 +38,7 @@ impl Runner {
             .expect("the runner's runtime");
         let tasks = Tasks::new();
         let children = runtime
-            .block_on(owned(state, &tasks))
+            .block_on(Children::own(state, &tasks, 64))
             .expect("the runner's children");
         Runner {
             runtime: Some(runtime),
