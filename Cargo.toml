@@ -57,17 +57,17 @@ serde_json = { version = "1", features = ["raw_value"] }
 # runs in a process group of its own, with its record in the data
 # directory's `children/`, under the runner's bound, and ends with its
 # owner (the-runners-processes-go-through-weir-residents-child-call). The
-# revision is e1109212, the one Flume v0.48.0, the runner's least Flume,
-# takes. v0.55.0, the set's Flume, takes 47487cc3, whose weir-attach reads
-# and writes host.toml as e1109212's does, so the runner reads host.toml,
-# its drives and each drive's registered repositories, in the form that
-# Flume writes.
-weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-resident = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
+# revision is d9d6029e, weir v0.2.2, the one Flume v0.62.1, sluice, boom,
+# headwater and Rollway take. Its weir-attach reads the stores that each
+# drive of host.toml lists, and none for a drive that lists none, so the
+# runner reads host.toml, its drives and each drive's registered
+# repositories, in the form that Flume writes.
+weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-resident = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
 # Each tool's version and range in a release's versions.json, read by the
 # library Cargo uses, so no code of the tree parses a range by hand
 # (each-release-names-each-tools-version-range).

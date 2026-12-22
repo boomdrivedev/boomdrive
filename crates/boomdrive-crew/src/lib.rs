@@ -281,7 +281,7 @@ impl Crew {
     /// Two partitions of one state repository share no git directory and so
     /// no weir lock, and one's fetch or push holds no other's pull or
     /// report (no-drive-delays-another-drives-work). Its listing, and each
-    /// try of weir-branch's fetch, listing and push, is stopped at thirty
+    /// try of weir-branch's fetch and push, is stopped at thirty
     /// seconds, or at the crew's halt, which the store is given, whichever
     /// comes first
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
