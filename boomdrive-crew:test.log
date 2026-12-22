@@ -1,0 +1,346 @@
+--- stderr ---
+    Blocking waiting for file lock on build directory
+   Compiling cfg-if v1.0.5
+   Compiling libc v0.2.191
+   Compiling memchr v2.8.3
+   Compiling once_cell v1.21.4
+   Compiling pin-project-lite v0.2.17
+   Compiling itoa v1.0.18
+   Compiling serde_core v1.0.229
+   Compiling bytes v1.12.1
+   Compiling typenum v1.20.1
+   Compiling errno v0.3.14
+   Compiling smallvec v1.16.4
+   Compiling bitflags v2.13.2
+   Compiling futures-core v0.3.34
+   Compiling signal-hook-registry v1.4.8
+   Compiling mio v1.2.4
+   Compiling socket2 v0.6.5
+   Compiling equivalent v1.0.3
+   Compiling foldhash v0.2.0
+   Compiling allocator-api2 v0.2.21
+   Compiling tokio v1.54.1
+   Compiling zerofrom v0.1.8
+   Compiling hashbrown v0.17.1
+   Compiling stable_deref_trait v1.2.1
+   Compiling indexmap v2.14.2
+   Compiling yoke v0.8.4
+   Compiling futures-sink v0.3.34
+   Compiling futures-channel v0.3.34
+   Compiling zmij v1.0.23
+   Compiling zeroize v1.9.1
+   Compiling futures-io v0.3.34
+   Compiling slab v0.4.12
+   Compiling futures-task v0.3.34
+   Compiling zerovec v0.11.9
+   Compiling futures-util v0.3.34
+   Compiling serde v1.0.229
+   Compiling serde_json v1.0.154
+   Compiling regex-syntax v0.8.11
+   Compiling num-traits v0.2.19
+   Compiling generic-array v0.14.7
+   Compiling rustls-pki-types v1.15.1
+   Compiling aho-corasick v1.1.5
+   Compiling percent-encoding v2.3.2
+   Compiling regex-automata v0.4.18
+   Compiling tinystr v0.8.5
+   Compiling http v1.5.0
+   Compiling getrandom v0.2.17
+   Compiling litemap v0.8.3
+   Compiling subtle v2.6.1
+   Compiling untrusted v0.9.0
+   Compiling writeable v0.6.4
+   Compiling utf_types v1.0.0
+   Compiling ring v0.17.14
+   Compiling icu_locale_core v2.4.0
+   Compiling utf8_iter v1.1.0
+   Compiling crypto-common v0.1.7
+   Compiling block-buffer v0.10.4
+   Compiling num-integer v0.1.47
+   Compiling zerotrie v0.2.5
+   Compiling potential_utf v0.1.6
+   Compiling hybrid-array v0.4.15
+   Compiling tracing-core v0.1.36
+   Compiling libloading v0.8.9
+   Compiling rand_core v0.10.1
+   Compiling tracing v0.1.44
+   Compiling clang-sys v1.9.1
+   Compiling icu_collections v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling digest v0.10.7
+   Compiling rustls-webpki v0.103.16
+   Compiling regex v1.13.1
+   Compiling bindgen v0.72.1
+   Compiling thiserror v2.0.21
+   Compiling rustls v0.23.46
+   Compiling getrandom v0.4.3
+   Compiling icu_properties_data v2.4.0
+   Compiling httparse v1.10.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling block-buffer v0.12.1
+   Compiling crypto-common v0.2.2
+   Compiling num-bigint v0.4.8
+   Compiling http-body v1.1.0
+   Compiling cpufeatures v0.2.17
+   Compiling const-oid v0.10.2
+   Compiling scopeguard v1.2.0
+   Compiling digest v0.11.3
+   Compiling num-rational v0.4.2
+   Compiling lock_api v0.4.14
+   Compiling sha2 v0.10.9
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling zerocopy v0.8.63
+   Compiling getrandom v0.3.4
+   Compiling parking_lot_core v0.9.12
+   Compiling num-iter v0.1.46
+   Compiling num-complex v0.4.6
+   Compiling cpufeatures v0.3.1
+   Compiling foldhash v0.1.5
+   Compiling tower-service v0.3.3
+   Compiling try-lock v0.2.5
+   Compiling core-foundation-sys v0.8.7
+   Compiling data-encoding v2.11.1
+   Compiling want v0.3.2
+   Compiling hashbrown v0.15.5
+   Compiling ref-cast v1.0.27
+   Compiling num v0.4.3
+   Compiling idna_adapter v1.2.2
+   Compiling ahash v0.8.12
+   Compiling parking_lot v0.12.5
+   Compiling base64 v0.22.1
+   Compiling num-conv v0.2.2
+   Compiling bit-vec v0.8.0
+   Compiling atomic-waker v1.1.2
+   Compiling log v0.4.35
+   Compiling time-core v0.1.9
+   Compiling borrow-or-share v0.2.4
+   Compiling hyper v1.13.1
+   Compiling time-macros v0.2.32
+   Compiling fluent-uri v0.4.1
+   Compiling bit-set v0.8.0
+   Compiling idna v1.1.0
+   Compiling fraction v0.17.0
+   Compiling libsqlite3-sys v0.35.0
+   Compiling hashlink v0.10.0
+   Compiling security-framework-sys v2.17.0
+   Compiling core-foundation v0.10.1
+   Compiling tokio-rustls v0.26.6
+   Compiling livestore-core v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+   Compiling futures-executor v0.3.34
+   Compiling form_urlencoded v1.2.2
+   Compiling sync_wrapper v1.0.3
+   Compiling outref v0.5.2
+   Compiling bytecount v0.6.9
+   Compiling fallible-streaming-iterator v0.1.9
+   Compiling fastrand v2.5.0
+   Compiling ipnet v2.12.3
+   Compiling deranged v0.5.9
+   Compiling num-cmp v0.1.0
+   Compiling base64 v0.23.1
+   Compiling fallible-iterator v0.3.0
+   Compiling micromap v0.3.0
+   Compiling tower-layer v0.3.3
+   Compiling vsimd v0.8.0
+   Compiling powerfmt v0.2.1
+   Compiling winnow v1.0.4
+   Compiling time v0.3.55
+   Compiling uuid-simd v0.8.0
+   Compiling toml_parser v1.1.5+spec-1.1.0
+   Compiling tower v0.5.3
+   Compiling referencing v0.60.1
+   Compiling hyper-util v0.1.21
+   Compiling jsonschema-value v0.60.1
+   Compiling livestore-schema v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+   Compiling url v2.5.8
+   Compiling rusqlite v0.37.0
+   Compiling futures v0.3.34
+   Compiling strum v0.28.0
+   Compiling security-framework v3.7.0
+   Compiling fancy-regex v0.19.2
+   Compiling rustix v1.1.6
+   Compiling unicode-general-category v1.1.0
+   Compiling chacha20 v0.10.2
+   Compiling webpki-roots v1.0.11
+   Compiling jsonschema-regex v0.60.1
+   Compiling email_address v0.2.9
+   Compiling toml_datetime v1.1.2+spec-1.1.0
+   Compiling serde_spanned v1.1.2
+   Compiling jiff-core v0.1.8
+   Compiling toml_writer v1.1.3+spec-1.1.0
+   Compiling jsonschema v0.60.1
+   Compiling livestore-sqlite v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+   Compiling jiff v0.2.46
+   Compiling toml v1.1.8+spec-1.1.0
+   Compiling rand v0.10.3
+   Compiling strum v0.27.2
+   Compiling tempfile v3.27.0
+   Compiling derive_builder v0.20.2
+   Compiling rustls-platform-verifier v0.7.1
+   Compiling tower-http v0.6.11
+   Compiling hyper-rustls v0.27.10
+   Compiling sha1 v0.11.0
+   Compiling http-body-util v0.1.5
+   Compiling tokio-util v0.7.20
+   Compiling signature v2.2.0
+   Compiling reqwest v0.13.5
+   Compiling ed25519 v2.2.3
+   Compiling livestore-sync v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+   Compiling tungstenite v0.30.0
+   Compiling croner v4.0.3
+   Compiling weir-bounded v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling curve25519-dalek v4.1.3
+   Compiling webpki-roots v0.26.11
+   Compiling sha2 v0.11.1
+   Compiling objc2-core-foundation v0.3.2
+   Compiling ed25519-dalek v2.2.0
+   Compiling objc2-io-kit v0.3.2
+   Compiling tokio-tungstenite v0.30.0
+   Compiling weir-cadence v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling nix v0.32.0
+   Compiling backon v1.7.0
+   Compiling livestore-sync-cf v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+   Compiling weir-policy v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling process-wrap v11.1.0
+   Compiling sysinfo v0.37.2
+   Compiling nix v0.31.4
+   Compiling livestore v0.0.0 (https://github.com/afterthought/livestore-contrib?rev=fc59ceea48433714d97ba23bd27273d40aac11a2#fc59ceea)
+   Compiling weir-branch v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling boomdrive-control v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F100/crates/boomdrive-control)
+   Compiling weir-instance v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling weir-capture v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling weir-attach v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling weir-resident v0.0.0 (https://github.com/boomdrivedev/weir?rev=e11092127c0bb0e299916b708240f92cf3fd63b6#e1109212)
+   Compiling boomdrive-crew v0.0.0 (/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice/.places/sluice+2Ftry+2Fmain+2F100/crates/boomdrive-crew)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 34.92s
+────────────
+ Nextest run ID 821cc375-5a0d-4cf2-944b-2913762c7fe5 with nextest profile: default
+    Starting 201 tests across 11 binaries
+        PASS [   0.012s] (  1/201) boomdrive-crew config::tests::no_host
+        PASS [   0.012s] (  2/201) boomdrive-crew config::tests::no_state_repository
+        PASS [   0.012s] (  3/201) boomdrive-crew config::tests::a_kinds_file_named_in_a_partition
+        PASS [   0.012s] (  4/201) boomdrive-crew config::tests::no_partitions
+        PASS [   0.012s] (  5/201) boomdrive-crew config::tests::a_label_twice
+        PASS [   0.013s] (  6/201) boomdrive-crew ids::tests::each_id_names_what_it_was_given_for
+        PASS [   0.013s] (  7/201) boomdrive-crew config::tests::two_partitions_in_the_tables_order
+        PASS [   0.013s] (  8/201) boomdrive-crew config::tests::a_host_or_a_label_crew_would_not_write
+        PASS [   0.013s] (  9/201) boomdrive-crew roles::tests::a_place_tidied_is_found_by_its_path_and_reads_its_phase
+        PASS [   0.013s] ( 10/201) boomdrive-crew config::tests::a_kinds_file_named
+        PASS [   0.014s] ( 11/201) boomdrive-crew records::tests::a_whole_number_is_digits_alone
+        PASS [   0.015s] ( 12/201) boomdrive-crew records::tests::records_are_read_with_their_sets_and_descriptors_left_out
+        PASS [   0.017s] ( 13/201) boomdrive-crew config::tests::no_label
+        PASS [   0.017s] ( 14/201) boomdrive-crew config::tests::a_state_repository_not_owner_and_name
+        PASS [   0.017s] ( 15/201) boomdrive-crew roles::tests::a_place_waits_on_its_caller_as_crew_reads_it
+        PASS [   0.017s] ( 16/201) boomdrive-crew config::tests::the_table_read
+        PASS [   0.018s] ( 17/201) boomdrive-crew config::tests::a_token_in_crews_table
+        PASS [   0.020s] ( 18/201) boomdrive-crew reported::tests::the_last_line_holding_anything
+        PASS [   0.010s] ( 19/201) boomdrive-crew setup::drive_set::crews_flags_are_the_drives_answers
+        PASS [   0.011s] ( 20/201) boomdrive-crew setup::tests::a_blueprints_repository_the_drive_does_not_keep
+        PASS [   0.011s] ( 21/201) boomdrive-crew setup::drive_set::no_flume_is_ever_passed
+        PASS [   0.012s] ( 22/201) boomdrive-crew roles::tests::a_status_that_holds_no_one_place_is_none
+        PASS [   0.012s] ( 23/201) boomdrive-crew setup::tests::a_later_setup_keeps_what_crews_file_holds
+        PASS [   0.011s] ( 24/201) boomdrive-crew setup::tests::a_review_of_nothing
+        PASS [   0.011s] ( 25/201) boomdrive-crew setup::tests::the_first_setups_own_answers
+        PASS [   0.012s] ( 26/201) boomdrive-crew setup::tests::a_role_crew_does_not_have
+        PASS [   0.011s] ( 27/201) boomdrive-crew write::tests::a_label_with_no_target_is_the_descriptor_alone
+        PASS [   0.014s] ( 28/201) boomdrive-crew write::tests::a_drives_target_text
+        PASS [   0.011s] ( 29/201) boomdrive-crew write::tests::places_changed_by_no_run_and_no_place_that_stands
+        PASS [   0.015s] ( 30/201) boomdrive-crew setup::tests::one_role_changed
+        PASS [   0.012s] ( 31/201) boomdrive-crew write::tests::places_changed_by_a_place_added_changed_or_removed
+        PASS [   0.014s] ( 32/201) boomdrive-crew write::tests::a_target_that_changes_is_named_drive
+        PASS [   0.568s] ( 33/201) boomdrive-crew::claims an_unanswered_launch_in_a_repository_draining
+        PASS [   0.587s] ( 34/201) boomdrive-crew::claims a_launch_naming_this_host_in_a_repository_draining
+        PASS [   0.602s] ( 35/201) boomdrive-crew::claims a_name_two_kept_addresses_share
+        PASS [   0.611s] ( 36/201) boomdrive-crew::claims a_repository_not_kept
+        PASS [   1.380s] ( 37/201) boomdrive-crew::claims a_kit_named_by_its_name_alone
+        PASS [   1.389s] ( 38/201) boomdrive-crew::claims a_host_whose_room_is_unbounded_claims
+        PASS [   1.413s] ( 39/201) boomdrive-crew::claims a_launch_in_a_repository_another_drive_keeps
+        PASS [   0.926s] ( 40/201) boomdrive-crew::claims another_runners_branch_that_cant_be_read_holds_back_a_claim
+        PASS [   1.520s] ( 41/201) boomdrive-crew::claims a_launch_answered_in_a_repository_draining
+        PASS [   1.658s] ( 42/201) boomdrive-crew::claims a_launch_answered_before_its_repository_was_renamed
+        PASS [   2.061s] ( 43/201) boomdrive-crew::claims an_act_naming_no_host_goes_to_the_runner_holding_its_launch
+        PASS [   2.075s] ( 44/201) boomdrive-crew::claims a_confirm_naming_no_host_goes_to_the_runner_holding_its_launch
+        PASS [   2.092s] ( 45/201) boomdrive-crew::claims a_hold_naming_no_host_goes_to_the_runner_holding_its_launch
+        PASS [   0.671s] ( 46/201) boomdrive-crew::drops a_drop_naming_another_host
+        PASS [   2.209s] ( 47/201) boomdrive-crew::claims a_land_naming_no_host_goes_to_the_runner_holding_its_launch
+        PASS [   2.292s] ( 48/201) boomdrive-crew::claims a_claim_names_the_drives_target
+        PASS [   2.306s] ( 49/201) boomdrive-crew::claims a_claim_names_the_drives_repositories
+        PASS [   0.686s] ( 50/201) boomdrive-crew::drops a_drop_written_as_its_work_leaves_the_plan
+        PASS [   0.969s] ( 51/201) boomdrive-crew::claims no_room_on_the_host
+        PASS [   2.446s] ( 52/201) boomdrive-crew::claims a_claim_waiting_for_its_streams_room
+        PASS [   1.203s] ( 53/201) boomdrive-crew::claims taken_elsewhere
+        PASS [   0.697s] ( 54/201) boomdrive-crew::drops a_dropped_launch_the_runner_launched
+        PASS [   0.686s] ( 55/201) boomdrive-crew::drops a_held_launch_dropped
+        PASS [   0.658s] ( 56/201) boomdrive-crew::drops work_gone_that_the_runner_does_not_hold
+        PASS [   0.698s] ( 57/201) boomdrive-crew::drops a_kits_launch_dropped_before_it_is_claimed
+        PASS [   1.497s] ( 58/201) boomdrive-crew::drops a_drop_answered_from_the_report_its_work_gone
+        PASS [   2.456s] ( 59/201) boomdrive-crew::claims claimed_alone
+        PASS [   3.172s] ( 60/201) boomdrive-crew::claims a_claim_found_again_after_a_stop
+        PASS [   0.655s] ( 61/201) boomdrive-crew::letgo a_preview_whose_work_has_left_the_plan
+        PASS [   3.110s] ( 62/201) boomdrive-crew::claims another_claim_seen
+        PASS [   3.705s] ( 63/201) boomdrive-crew::claims a_claim_replaced_by_the_runners_answer
+        PASS [   0.074s] ( 64/201) boomdrive-crew::letgo a_report_before_any_partition_is_read
+        PASS [   1.732s] ( 65/201) boomdrive-crew::drops a_held_launch_dropped_is_let_go
+        PASS [   1.596s] ( 66/201) boomdrive-crew::letgo a_fix_of_main
+        PASS [   2.007s] ( 67/201) boomdrive-crew::drops a_kits_drop_goes_to_the_runner_holding_its_launch
+        PASS [   1.672s] ( 68/201) boomdrive-crew::letgo a_preview_brought_up_after_its_done_stays
+        PASS [   1.574s] ( 69/201) boomdrive-crew::letgo a_record_of_a_kind_crew_writes_is_left_as_it_stands
+        PASS [   0.727s] ( 70/201) boomdrive-crew::letgo a_unit_gone_from_the_plan_is_still_given_while_the_runner_holds_it
+        PASS [   1.726s] ( 71/201) boomdrive-crew::letgo a_preview_still_up_its_work_gone
+        PASS [   1.618s] ( 72/201) boomdrive-crew::letgo a_refused_launch_of_work_gone_goes
+        PASS [   3.389s] ( 73/201) boomdrive-crew::drops a_dropped_launch_the_runner_launched_stays_until_its_place_is_over
+        PASS [   1.812s] ( 74/201) boomdrive-crew::letgo a_refused_preview_its_bolt_landed
+        PASS [   1.830s] ( 75/201) boomdrive-crew::letgo a_refused_preview_its_bolt_still_in_the_plan
+        PASS [   0.896s] ( 76/201) boomdrive-crew::priorities a_later_priority_that_cannot_be_read
+        PASS [   0.879s] ( 77/201) boomdrive-crew::priorities a_launch_reordered_many_times_is_given_its_newest_priority_alone
+        PASS [   0.845s] ( 78/201) boomdrive-crew::priorities a_priority_the_runner_holds
+        PASS [   4.245s] ( 79/201) boomdrive-crew::drops a_claimed_launch_dropped
+        PASS [   1.793s] ( 80/201) boomdrive-crew::letgo a_unit_still_in_the_plan
+        PASS [   0.683s] ( 81/201) boomdrive-crew::priorities moot_priorities_naming_no_host
+        PASS [   3.381s] ( 82/201) boomdrive-crew::letgo a_preview_put_away_its_work_still_in_the_plan
+        PASS [   0.687s] ( 83/201) boomdrive-crew::priorities moot_priorities_the_runner_does_not_hold
+        PASS [   0.672s] ( 84/201) boomdrive-crew::read a_confirm_is_an_act_on_the_launch_it_names
+        PASS [   3.761s] ( 85/201) boomdrive-crew::letgo a_fix_on_a_bolt_gone_with_its_bolt
+        PASS [   3.451s] ( 86/201) boomdrive-crew::letgo a_preview_put_away_its_work_gone
+        FAIL [   0.073s] ( 87/201) boomdrive-crew::read a_listing_halted_in_flight
+  stdout ───
+
+    running 1 test
+    test a_listing_halted_in_flight ... FAILED
+
+    failures:
+
+    failures:
+        a_listing_halted_in_flight
+
+    test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 40 filtered out; finished in 0.05s
+
+  stderr ───
+
+    thread 'a_listing_halted_in_flight' (122154609) panicked at crates/boomdrive-crew/tests/common/runner.rs:42:14:
+    the runner's children: Custom { kind: Other, error: "the start time of this process, 96751, does not read" }
+    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+  Cancelling due to test failure: 17 tests still running
+        PASS [   0.759s] ( 88/201) boomdrive-crew::read a_done_of_a_landed_bolts_preview
+        PASS [   0.830s] ( 89/201) boomdrive-crew::read a_confirm_naming_no_recipient_two_or_no_delivery_is_refused
+        PASS [   0.777s] ( 90/201) boomdrive-crew::read a_file_missing_at_the_tip
+        PASS [   0.834s] ( 91/201) boomdrive-crew::read a_done_of_a_preview_written_before_a_later_bring_up
+        PASS [   3.599s] ( 92/201) boomdrive-crew::letgo a_preview_sluice_no_longer_lists_its_work_gone
+        PASS [   2.053s] ( 93/201) boomdrive-crew::letgo one_partition_missing_at_a_report
+        PASS [   0.687s] ( 94/201) boomdrive-crew::read a_hold_is_an_act_on_the_launch_it_names
+        PASS [   0.691s] ( 95/201) boomdrive-crew::read a_hold_naming_no_words_no_bound_or_a_bound_of_no_whole_seconds_is_refused
+        PASS [   0.728s] ( 96/201) boomdrive-crew::read a_hold_or_a_number_crew_does_not_write
+        PASS [   0.703s] ( 97/201) boomdrive-crew::read a_land_is_an_act_on_the_launch_it_names
+        PASS [   0.723s] ( 98/201) boomdrive-crew::read a_launchs_every_field
+        PASS [   4.709s] ( 99/201) boomdrive-crew::letgo a_bolt_landed_and_gone_from_the_plan
+        PASS [   3.405s] (100/201) boomdrive-crew::letgo a_roles_earlier_run_once_a_later_one_is_recorded
+        PASS [   3.401s] (101/201) boomdrive-crew::letgo a_roles_last_run_once_its_role_has_gone_and_its_place_is_over
+        PASS [   1.505s] (102/201) boomdrive-crew::read a_kits_launch_naming_no_stream
+        PASS [   7.490s] (103/201) boomdrive-crew::claims both_claiming_before_either_checks
+        PASS [   4.177s] (104/201) boomdrive-crew::letgo a_unit_landed_and_gone_from_the_plan
+────────────
+     Summary [   8.417s] 104/201 tests run: 103 passed, 1 failed, 0 skipped
+        FAIL [   0.073s] ( 87/201) boomdrive-crew::read a_listing_halted_in_flight
+warning: 97/201 tests were not run due to test failure (run with --no-fail-fast to run all tests, or run with --max-fail)
+error: test run failed
