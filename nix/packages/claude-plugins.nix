@@ -3,15 +3,15 @@
 # files, never a link into the store, from which Claude Code's own
 # commands install each plugin. Nothing is compiled. Each plugin,
 # `copied` below, is copied whole from the source the set builds the tool
-# from: timber's `plugins/claude-code`, its guard's mode
-# kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
+# from: timber's `plugins/claude-code` of the tree at its tag,
+# `timberSource`, its guard's mode kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
 # `plugins/sluice-board` of the tree at its tag, `sluiceSource`, since the
-# set's sluice, given its version by `withVersion`, has no source of its
-# own, and worktrunk's `plugins/worktrunk` of the tree at its tag,
+# set's timber and sluice, each given its version by `withVersion`, have no
+# source of their own, and worktrunk's `plugins/worktrunk` of the tree at its tag,
 # `worktrunkSource`, since its package's source holds only what its build
 # compiles. The marketplace lists each at its tool's version, and the
-# build fails where a manifest says another. Flume's, sluice's and
-# worktrunk's manifests name no version, so the marketplace's entry gives
+# build fails where a manifest says another. No plugin's manifest names a
+# version, so the marketplace's entry gives
 # each its tool's, which Claude Code reads (design Decision 4 of the change
 # the-set-writes-flumes-inbox-and-sources-for-each-drive).
 #
@@ -30,6 +30,7 @@
   writeText,
   jq,
   timber,
+  timberSource,
   flume,
   sluice,
   sluiceSource,
@@ -45,7 +46,8 @@ let
     {
       name = "timber";
       tool = timber;
-      from = "${timber.src}/plugins/claude-code";
+      from = "${timberSource}/plugins/claude-code";
+      named = false;
       description = "timber: an ecosystem's own publish command refused in a timber repository, naming timber publish";
     }
     {

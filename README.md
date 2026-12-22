@@ -650,8 +650,9 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   with the set's Flume;
 - worktrunk, through its own flake at the release sluice's tag pins,
   which sluice's worktree driver was checked against;
-- timber, through its own flake at its release tag, which delivers what
-  the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
+- timber, through its own flake at its release tag, given its tag's
+  version by its `withVersion`, as Flume and sluice are, which delivers
+  what the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
   from the same tag;
 - boom, the ledger of the claims a project makes about itself, through
   its own flake at its release tag, given its tag's version by its
@@ -809,11 +810,11 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.0"},...}
+    {"boom":{"requires":">=0.46.0, <0.48.0","version":"0.47.0"},"flume":{"requires":">=0.60.1, <0.63.0","version":"0.62.1"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
-reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
-range above, and its flume 0.56.0 is not. The flake's `lib.versionsJson`
+reads it, and parses none by hand: a host's boom 0.46.1 is in boom's
+range above, and its flume 0.60.0 is not. The flake's `lib.versionsJson`
 makes the file from `lib.versions`, only where every system gives each
 tool a version and a range, and the same ones, and fails otherwise,
 naming the tool, so no one writes it by hand; `nix:test` gives it to
@@ -975,7 +976,7 @@ Wherever the set installs Flume, with the set's switch or without, the
 set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
 `version`, the set's version, such as `0.55.9` for the release
 `v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
-each that tool's version, such as `boom = "0.45.2"`. No file of the tree
+each that tool's version, such as `boom = "0.47.0"`. No file of the tree
 names a version (`no-file-of-a-tree-carries-a-version`), and a flake
 knows its revision but never its tag, so the set's version comes from
 the flake that pins the set: it fills `services.boomdrive.version` with
