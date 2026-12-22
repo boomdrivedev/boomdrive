@@ -5,8 +5,10 @@
 # earlier follow answered, as timber's action does
 # (every-merge-and-each-deploy-runs-one-timber-workflow). A release of the
 # flake that was followed gives the job cache its tag. The step ends with the
-# exit code of timber's publish, or, where that passed, of the first follow
-# that failed. nix/tests/publish.sh runs it on timber's own answers.
+# exit code of timber's publish where that is not 0, with 1 where timber exits
+# 0 and its answer is not ok of each component, whatever a follow answers, and
+# else with the exit code of the first follow that failed. nix/tests/publish.sh
+# runs it on timber's own answers.
 set -eu
 
 mkdir -p "$HOME/.config/timber"

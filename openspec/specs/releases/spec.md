@@ -281,7 +281,7 @@ The step `publish` SHALL follow each version that the publish named, in its answ
 
 ### Requirement: The publish ends red where any part of it failed
 
-The step `publish` SHALL print timber's whole answer. It SHALL end red where a component was refused or unreadable or a follow failed: with the publish's exit code where that is not 0, else with the first failed follow's, else with 1. An answer that is not one JSON document SHALL be followed by nothing and SHALL end the step red.
+The step `publish` SHALL print timber's whole answer. It SHALL end red where a component was refused or unreadable or a follow failed: with the publish's exit code where that is not 0, with 1 where timber exits 0 and yet its answer is not ok of each component, whatever a follow answers, and else with the first failed follow's exit code. An answer that is not one JSON document SHALL be followed by nothing and SHALL end the step red.
 
 #### Scenario: A refused component under an exit code of 0
 
