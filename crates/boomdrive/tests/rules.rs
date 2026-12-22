@@ -10,9 +10,10 @@
 //! the sources of every crate it builds (each-part-is-a-moon-project,
 //! one-task-per-check). Every branch's gate requires check-static, the
 //! tasks tagged so each project's format, lint and type check, and the
-//! count of a crew part's passes, the one test the gate runs, and
-//! `nix:set-lists` by its name, which evaluates the flake and builds
-//! nothing. No
+//! count of a crew part's passes, the one test the gate runs,
+//! check-openspec, the one task that checks the specs and the open
+//! changes, and `nix:set-lists` by its name, which evaluates the flake and
+//! builds nothing. No
 //! crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
@@ -501,16 +502,17 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// Every branch's gate requires check-static, check-fast and the flake's
-/// lists: each branch `.config/sluice.toml` names requires
-/// `#check-static`, `#check-fast` and `nix:set-lists` and nothing else, so
-/// a bolt's gate requires what main's requires (the person, 2026-12-18:
+/// Every branch's gate requires check-static, check-fast, check-openspec
+/// and the flake's lists: each branch `.config/sluice.toml` names requires
+/// `#check-static`, `#check-fast`, `#check-openspec` and `nix:set-lists`
+/// and nothing else, so a bolt's gate requires what main's requires (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
 /// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
 /// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
 /// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
-/// `linux-x64`, and no `[place]`. Each branch trusts deneb's `sessions` and
+/// `linux-x64`, and its `[place]` keeps `#check-openspec` to the hosts,
+/// since the pool's setup reads no `devenv.nix`. Each branch trusts deneb's `sessions` and
 /// `forge` (the person, 2026-12-19: "all the open-source and public repo
 /// tools have their checks running in Sluice on the GitHub pool"), and its
 /// checks are of `macos-arm64`, deneb's one system, with no `systems_for`:
@@ -520,13 +522,16 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
 /// nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
 /// sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
-fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
+fn every_branch_requires_the_layers_check_openspec_and_the_flakes_lists() {
     let text =
         std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
     let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
-    assert!(
-        !policy.contains_key("place"),
-        "the policy names [place], so a check may run off the host"
+    let place: toml::Table =
+        toml::from_str("\"#check-openspec\" = [\"hosts\"]").expect("a table that reads");
+    assert_eq!(
+        policy.get("place").and_then(|place| place.as_table()),
+        Some(&place),
+        "[place] keeps check-openspec to the hosts, and names no other check"
     );
     let pools = policy["pools"].as_table().expect("a table of pools");
     assert_eq!(
@@ -575,7 +580,12 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
             .collect();
         assert_eq!(
             required,
-            ["#check-static", "#check-fast", "nix:set-lists"],
+            [
+                "#check-static",
+                "#check-fast",
+                "#check-openspec",
+                "nix:set-lists"
+            ],
             "{branch}"
         );
         let trust: Vec<&str> = rules["trust"]
@@ -672,6 +682,30 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     assert_eq!(
         boomdrive.tasks["test"].command,
         "cargo nextest run -p boomdrive"
+    );
+}
+
+/// `root:openspec` alone is tagged `check-openspec`, and runs
+/// plugin-openspec's program of that name over the specs and the open
+/// changes (the-open-changes-check-is-one-plugins-check-that-sluice-runs,
+/// the-specs-check-is-one-plugins-check-that-sluice-runs).
+#[test]
+fn one_task_checks_the_specs_and_the_open_changes() {
+    let mut tagged = Vec::new();
+    for (name, path) in workspace_projects() {
+        for (check, task) in project_at(&path).tasks {
+            if task.tags.iter().any(|tag| tag == "check-openspec") {
+                tagged.push((format!("{name}:{check}"), task.command, task.tags));
+            }
+        }
+    }
+    assert_eq!(
+        tagged,
+        [(
+            "root:openspec".to_string(),
+            "check-openspec".to_string(),
+            vec!["check-openspec".to_string()]
+        )]
     );
 }
 

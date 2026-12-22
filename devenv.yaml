@@ -6,6 +6,12 @@ inputs:
     inputs:
       nixpkgs:
         follows: nixpkgs
+  # Gives check-openspec, which root:openspec runs.
+  plugin-openspec:
+    url: github:boomdrivedev/plugin-openspec/v0.1.0
+    inputs:
+      nixpkgs:
+        follows: nixpkgs
   # For the site's copy of crew's setup skill, apart from flake.lock's pin.
   crew:
     url: github:boomdrivedev/crew/v0.73.0
