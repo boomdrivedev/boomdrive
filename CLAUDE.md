@@ -230,10 +230,13 @@ its notes under `cliff.toml`, which names no output and holds no
 `[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
 `a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
 and then timber's follow of each version it named, by its component
-(`mains-ci-job-runs-timber-follow-after-its-publish`). timber's policy,
-`.config/timber.toml`, declares two components, the flake, `flake`, and
-the policy library, `policies`. The flake's paths are every path of the
-tree but the site's, `site/`, `site-address/` and
+(`mains-ci-job-runs-timber-follow-after-its-publish`). The job runs a
+timber of its own, the flake's input `timber-publish`, the Linux file of
+a timber release that waits 30 seconds for the signing log, while hosts
+get the set's timber, and nothing that a host takes names that input.
+timber's policy, `.config/timber.toml`, declares two components, the
+flake, `flake`, and the policy library, `policies`. The flake's paths
+are every path of the tree but the site's, `site/`, `site-address/` and
 `.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
 leaves out, so a landing that changes only the site makes no version and
 is in no notes, and but the library's, `policies/`. The library,
