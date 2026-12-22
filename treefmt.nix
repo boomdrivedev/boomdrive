@@ -78,6 +78,12 @@ in
     # The site's content, written by hand: yamlfmt would unwrap its folded
     # prose onto one line and respace its flow mappings.
     "site/src/content/**/*.yaml"
+    # The pool's two workflows, kept as `sluice init actions` writes them:
+    # yamlfmt moves the two comments that open and close the room for the
+    # repository's own steps to another indentation, and sluice then reads
+    # the workflow as one it does not write.
+    ".github/workflows/sluice.yml"
+    ".github/workflows/sluice-pr.yml"
     # Build outputs and caches.
     "target/**"
     ".devenv/**"
