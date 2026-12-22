@@ -1,7 +1,7 @@
 # releases Specification
 
 ## Purpose
-Boomdrive's notes and the tree's checks of its version. timber's publish names and tags each version of the set from the Conventional Commits since the newest tag, and the tree names none. It covers the notes that git-cliff makes under `cliff.toml`, `release-preview`, the check that every commit since the newest tag is conventional, and the check that no file of the tree names a version and no workflow makes a release (core.48; record 0024).
+Boomdrive's notes and the tree's checks of its version. timber's publish names and tags each version of the set from the Conventional Commits since the newest tag, and the tree names none. It covers the notes that git-cliff makes under `cliff.toml`, `release-preview`, the check that every commit since the newest tag is conventional, and that no file of the tree names a version and no workflow makes a release (core.48; record 0024).
 
 ## Requirements
 
@@ -26,12 +26,22 @@ Boomdrive's notes and the tree's checks of its version. timber's publish names a
 
 ### Requirement: Every commit since the newest release is conventional
 
-`root:commits` SHALL fail where a commit since the newest release tag `v<major>.<minor>.<patch>` by version, every commit where there is none, is not a Conventional Commit under `.versionrc`, naming it, and SHALL pass otherwise. A merge commit, and a commit whose subject opens `Revert "`, SHALL not be checked. A scope SHALL be allowed to name several parts of the tree, separated by commas.
+`root:commits` SHALL fail, naming the commit, where git-cliff under `cliff.toml`'s `require_conventional` reads a commit since the newest release tag `v<major>.<minor>.<patch>`, or any commit where there is none, as no Conventional Commit. It SHALL check the site's commits too. It SHALL not check a merge commit, one whose subject opens `Revert "`, or sluice's own `sluice candidate`. A scope MAY name several parts of the tree, separated by commas.
 
 #### Scenario: A commit that is not conventional
 
 - **WHEN** the newest release tag is followed by a commit `Add a feature`
 - **THEN** the check fails, naming that commit
+
+#### Scenario: A commit to the site that is not conventional
+
+- **WHEN** the newest release tag is followed by a commit `Add a page`, which changes only a file under `site/`
+- **THEN** the check fails, naming that commit
+
+#### Scenario: sluice's candidate
+
+- **WHEN** the newest release tag is followed by conventional commits and a commit `sluice candidate`
+- **THEN** the check passes
 
 #### Scenario: Merges, reverts and several scopes
 
@@ -74,60 +84,30 @@ After git-cliff's groups, the notes that `git cliff` makes under `cliff.toml` fo
 
 ### Requirement: No file of the tree names Boomdrive's version
 
-`root:versions` SHALL fail where `Cargo.toml`'s `[workspace.package]` gives a `version`, where a crate that `[workspace]` lists gives a `version` or `version.workspace = true` in its `[package]`, or where `install.sh` has a line `version=`, naming the file and what it gives. It SHALL pass otherwise. It SHALL NOT read `Cargo.lock`, whose `0.0.0` for each crate is cargo's record of a crate that names no version.
+`Cargo.toml`'s `[workspace.package]` SHALL give no `version`, no crate that `[workspace]` lists SHALL give a `version` or `version.workspace = true` in its `[package]`, and `install.sh` SHALL have no line `version=` (`no-file-of-a-tree-carries-a-version`). `Cargo.lock`'s `0.0.0` for each crate is cargo's record of a crate that names no version.
 
 #### Scenario: The tree
 
-- **WHEN** `root:versions` runs on the tree
-- **THEN** it passes
-
-#### Scenario: A version under the workspace
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree whose `Cargo.toml` gives `version = "0.8.0"` under `[workspace.package]`
-- **THEN** it fails, naming `Cargo.toml` and `0.8.0`
-
-#### Scenario: A crate that takes the workspace's version
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree whose `crates/boomdrive-control/Cargo.toml` gives `version.workspace = true`
-- **THEN** it fails, naming `crates/boomdrive-control/Cargo.toml`
-
-#### Scenario: An install that names a version
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree whose `install.sh` has the line `version=0.8.0`
-- **THEN** it fails, naming `install.sh` and `0.8.0`
+- **WHEN** `Cargo.toml`, the manifest of each crate it lists and `install.sh` are read
+- **THEN** none of them gives a version of Boomdrive
 
 ### Requirement: Boomdrive makes no version, tag or release of its own
 
-No workflow line of the tree SHALL run `git commit`, `git tag`, `git push` or `gh release`. `root:versions` SHALL fail where a workflow under `.github/workflows/` runs one of them, naming the workflow and the line. Only timber's publish, which the workflow `publish` runs, SHALL name and tag a version of the set (`a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it`).
+No workflow line of the tree SHALL run `git commit`, `git tag`, `git push` or `gh release`. Only timber's publish, which the workflow `publish` runs, SHALL name and tag a version of the set (`a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it`).
 
 #### Scenario: The tree's workflows
 
-- **WHEN** `root:versions` runs on the tree
-- **THEN** no workflow under `.github/workflows/` makes a commit, a tag or a release, or pushes, and the tree holds no `release.sh` and no `set-version.sh`
-
-#### Scenario: A workflow that releases
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree with a workflow `.github/workflows/release.yml` that runs `gh release create "$TAG"`
-- **THEN** it fails, naming `.github/workflows/release.yml` and that line
+- **WHEN** the workflows under `.github/workflows/` are read
+- **THEN** none makes a commit, a tag or a release, or pushes, and the tree holds no `release.sh` and no `set-version.sh`
 
 ### Requirement: cliff.toml names no output and no bump
 
-`cliff.toml` SHALL name no `output` under `[changelog]`, so Boomdrive takes no release commit and keeps no changelog file (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`). It SHALL hold no `[bump]`, since timber's version rule gives the bump. `root:versions` SHALL fail where it names either, naming `cliff.toml` and the key.
+`cliff.toml` SHALL name no `output` under `[changelog]`, so Boomdrive takes no release commit and keeps no changelog file (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`). It SHALL hold no `[bump]`, since timber's version rule gives the bump.
 
 #### Scenario: The tree's cliff.toml
 
-- **WHEN** `root:versions` runs on the tree
-- **THEN** `cliff.toml` names no `output` and holds no `[bump]`
-
-#### Scenario: A changelog file
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree whose `cliff.toml` gives `output = "CHANGELOG.md"` under `[changelog]`
-- **THEN** it fails, naming `cliff.toml` and `output`
-
-#### Scenario: A bump of git-cliff's own
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree whose `cliff.toml` holds `[bump]`
-- **THEN** it fails, naming `cliff.toml` and `[bump]`
+- **WHEN** `cliff.toml` is read
+- **THEN** it names no `output` and holds no `[bump]`
 
 ### Requirement: A commit that changes only the site is in no notes
 
