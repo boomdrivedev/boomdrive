@@ -3,8 +3,18 @@ $schema: 'https://moonrepo.dev/schemas/project.json'
 tasks:
   # moon walks the file system for a root task's globs, so each path that
   # .gitignore names is negated here too.
+  # treefmt --ci writes each file that it would format, so it runs in a copy of
+  # the tracked files, as they are on the disk, and the task writes no file of
+  # the checkout (a-check-leaves-each-tracked-file-as-it-found-it). The diff is
+  # against a second copy, so it holds no uncommitted change of the checkout.
   format:
-    command: 'treefmt --ci'
+    script: |
+      copy=$(mktemp -d) || exit 1
+      trap 'rm -rf "$copy"' EXIT
+      mkdir "$copy/a" "$copy/b" || exit 1
+      git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$copy/a" || exit 1
+      cp -RP "$copy/a/." "$copy/b" || exit 1
+      (cd "$copy/b" && treefmt --ci) || { cd "$copy" && git --no-pager diff --no-index --no-prefix a b; exit 1; }
     inputs:
       - '/**/*'
       - '!/**/.devenv/**/*'
@@ -26,16 +36,12 @@ tasks:
       - '/devenv.lock'
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  specs:
-    command: 'openspec validate --specs --strict --no-interactive'
-    env: {OPENSPEC_TELEMETRY: '0', OPENSPEC_NO_UPDATE_CHECK: '1'}
-    inputs: ['/openspec/specs/**/*', '/openspec/config.yaml', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast]
-    options: {runFromWorkspaceRoot: true}
-  changes:
-    command: 'sh check-changes.sh'
-    inputs: ['/openspec/changes/**/*', '!/openspec/changes/archive/**/*', '/openspec/specs/**/*', '/openspec/config.yaml', '/check-changes.sh', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast]
+  # The specs and each open change, by plugin-openspec's program. devenv's
+  # files pin it and openspec.
+  openspec:
+    command: 'check-openspec'
+    inputs: ['/openspec/**/*', '/devenv.nix', '/devenv.yaml', '/devenv.lock']
+    tags: [check-openspec]
     options: {runFromWorkspaceRoot: true}
   # Each commit since the last v* tag, under cliff.toml's require_conventional.
   # The notes leave out exclude_paths' commits, and this check does not. Reads the
