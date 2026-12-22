@@ -754,18 +754,15 @@ of `main`, the workflow `publish` runs timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named. The workflow runs a timber of its own,
+follow of the version it named. The workflow runs a timber of its own,
 the flake's input `timber-publish`, which no host gets: a host's timber
-is the set's. timber's policy declares two components. The flake,
-`flake`, is every path of the tree but the site's, `site/`,
-`site-address/` and `.github/workflows/pages.yml`, so a landing that
-changes only the site makes no version and is in no notes,
-and but the policy library's. The policy library, `policies`, is
-`policies/`: the recommended policy and the format every policy is
-written in, released apart from the flake, each version tagged
-`policies-v<version>` and carrying `recommended.toml`, which a
-repository's policy extends by name and exact version
-(`policies/README.md`). No file of the tree names a version
+is the set's. timber's policy declares one component, the flake,
+`flake`: every path of the tree but the site's, `site/`, `site-address/`
+and `.github/workflows/pages.yml`, and the policy library's,
+`policies/`, so a landing that changes only those makes no version and
+is in no notes. The policy library is the recommended policy and the
+format every policy is written in (`policies/README.md`), and no version
+of it is published from here. No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): a build of the runner names its
 revision and its build, as `cargo run -p boomdrive -- --version` prints
 them, and a flake that pins the set gives the set's modules its tag with

@@ -1,8 +1,8 @@
 [[component]]
 name = "flake"
 outputs = ["install.sh", "versions.json"]
-# Every path but the site's, which cliff.toml's exclude_paths leaves out, and
-# the policy library's; root:component holds the three to the tracked tree.
+# Every path but the site's and the policy library's, which cliff.toml's
+# exclude_paths leaves out; root:component holds the two to the tracked tree.
 # `*` matches `/` too, so each pattern opens with a top-level name.
 paths = [
   ".claude/**",
@@ -51,16 +51,6 @@ task = "root:release-install"
 
 [build.outputs."versions.json"]
 task = "nix:release-versions"
-
-[[component]]
-name = "policies"
-outputs = ["recommended.toml"]
-paths = ["policies/**"]
-prefix = "policies-v"
-projections = { "recommended.toml" = "file" }
-
-[build.outputs."recommended.toml"]
-task = "policies:release-recommended"
 
 # timber's own rule would make a breaking change 1.0.0.
 [version]

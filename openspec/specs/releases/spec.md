@@ -109,9 +109,9 @@ No workflow line of the tree SHALL run `git commit`, `git tag`, `git push` or `g
 - **WHEN** `cliff.toml` is read
 - **THEN** it names no `output` and holds no `[bump]`
 
-### Requirement: A commit that changes only the site is in no notes
+### Requirement: A commit that changes only the site or the policy library is in no notes
 
-A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, SHALL be in no group of the notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes the site's paths and any other path SHALL be in the notes as any commit is (core.48; record 0038).
+A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, or the policy library's, `policies/`, SHALL be in no group of the notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes one of those paths and any other path SHALL be in the notes as any commit is (core.48; record 0038).
 
 #### Scenario: A change to the site alone
 
@@ -122,6 +122,11 @@ A commit that changes only the site's paths, `site/`, `site-address/` and `.gith
 
 - **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(site-address): a record`, which changes only a file under `site-address/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
 - **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the record
+
+#### Scenario: A change to the policy library alone
+
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(policies): a gate`, which changes only a file under `policies/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the gate
 
 #### Scenario: A change to the site and the runner
 
@@ -157,16 +162,16 @@ After the section `Moving a host`, the notes of a version of the flake SHALL hol
 
 ### Requirement: The flake is one component of timber's policy
 
-`.config/timber.toml` SHALL declare the `[[component]]` `flake`, with the outputs `install.sh` and `versions.json` and the tag `prefix` `v`, and beside it the library's, `policies`, and no other. timber's publish SHALL name each version of the flake from this component, from the commits since its newest release tag that touch its paths (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
+`.config/timber.toml` SHALL declare the `[[component]]` `flake`, with the outputs `install.sh` and `versions.json` and the tag `prefix` `v`, and no other component. timber's publish SHALL name each version of the flake from this component, from the commits since its newest release tag that touch its paths (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
 
 #### Scenario: The component
 
 - **WHEN** the nix project's test reads `.config/timber.toml` as TOML
-- **THEN** it holds the `[[component]]` named `flake`, whose `outputs` are `install.sh` and `versions.json` and whose `prefix` is `v`, and beside it only the `[[component]]` named `policies`
+- **THEN** it holds the `[[component]]` named `flake`, whose `outputs` are `install.sh` and `versions.json` and whose `prefix` is `v`, and no other `[[component]]`
 
 #### Scenario: A second component
 
-- **WHEN** a copy of the policy also declares a `[[component]]` named `runner`, beside `flake` and `policies`
+- **WHEN** a copy of the policy also declares a `[[component]]` named `runner`, beside `flake`
 - **THEN** the nix project's publish case names `runner`
 
 #### Scenario: A component with no versions.json
@@ -174,9 +179,9 @@ After the section `Moving a host`, the notes of a version of the flake SHALL hol
 - **WHEN** a copy of the policy gives the component `flake` the outputs `["install.sh"]`
 - **THEN** the nix project's publish case names `outputs` and `versions.json`
 
-### Requirement: The component's paths are every path but the site's
+### Requirement: The component's paths are every path but the site's and the policy library's
 
-The flake's paths SHALL hold every tracked file but the site's, under `site/` and `site-address/` and `.github/workflows/pages.yml`, and the library's, under `policies/`. The library's paths SHALL hold the files under `policies/`, and `cliff.toml`'s `exclude_paths` the site's. Each tracked file SHALL be held by exactly one of the three, and `root:component` SHALL fail naming each file that none or two hold.
+The flake's paths SHALL hold every tracked file but the site's, under `site/` and `site-address/` and `.github/workflows/pages.yml`, and the policy library's, under `policies/` (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`), which `cliff.toml`'s `exclude_paths` SHALL hold. Exactly one of the two SHALL hold each tracked file, and `root:component` SHALL fail naming each file that neither or both hold.
 
 #### Scenario: The tree
 
@@ -203,9 +208,9 @@ The flake's paths SHALL hold every tracked file but the site's, under `site/` an
 - **WHEN** `check-component.sh` runs on a copy of the tree whose component `flake`'s paths also hold `policies/**`
 - **THEN** it fails, naming a file under `policies/`
 
-#### Scenario: The library with no paths of its own
+#### Scenario: The library in neither
 
-- **WHEN** `check-component.sh` runs on a copy of the tree whose `.config/timber.toml` declares no component `policies`
+- **WHEN** `check-component.sh` runs on a copy of the tree whose `cliff.toml`'s `exclude_paths` do not hold `policies/**`
 - **THEN** it fails, naming a file under `policies/`
 
 ### Requirement: timber's policy keeps the flake's bump
@@ -238,12 +243,12 @@ The policy SHALL name the signer `main`, the identity of `.github/workflows/publ
 
 ### Requirement: Main's publish job publishes and follows each landing
 
-On each push to `main`, the job `publish` SHALL run `timber publish` on the pushed commit, then `timber follow --component <name>` with each version the publish named, of `flake` and of `policies`. It SHALL be the only job granted `id-token: write`, and its runs SHALL go one at a time, none cancelled (`mains-ci-job-runs-timber-follow-after-its-publish`).
+On each push to `main`, the job `publish` SHALL run `timber publish` on the pushed commit, then `timber follow --component <name>` with the version the publish named of `flake`. It SHALL be the only job granted `id-token: write`, and its runs SHALL go one at a time, none cancelled (`mains-ci-job-runs-timber-follow-after-its-publish`).
 
 #### Scenario: The publish job
 
 - **WHEN** the nix project's test reads `.github/workflows/publish.yml`
-- **THEN** it runs on a push to `main` alone, and its job `publish` reads no trailer of the head, runs no step under an `if`, runs `timber publish "$GITHUB_SHA"` and after it `timber follow --component flake` and `timber follow --component policies`, each with the version the publish named of its component, is granted `contents: write`, `id-token: write` and `packages: write`, and is in a concurrency group with `cancel-in-progress: false`
+- **THEN** it runs on a push to `main` alone, and its job `publish` reads no trailer of the head, runs no step under an `if`, runs `timber publish "$GITHUB_SHA"` and after it `timber follow --component flake` with the version the publish named of the flake, is granted `contents: write`, `id-token: write` and `packages: write`, and is in a concurrency group with `cancel-in-progress: false`
 
 #### Scenario: A second job with the identity token
 
@@ -280,7 +285,7 @@ Nothing that a host takes SHALL name the input `timber-publish`: no package of t
 
 ### Requirement: The publish caches each release
 
-Where timber's publish names a release of the flake, a version with no prerelease part, the workflow `publish` SHALL call the workflow `cache` with the release's tag, `v<version>`, once the job `publish` has passed. It SHALL not call it where the publish names a prerelease, a version of the library alone or no version, or where timber refused the publish (`the-set-reaches-a-host-from-the-familys-cache`).
+Where timber's publish names a release of the flake, a version with no prerelease part, the workflow `publish` SHALL call the workflow `cache` with the release's tag, `v<version>`, once the job `publish` has passed. It SHALL not call it where the publish names a prerelease or no version, or where timber refused the publish (`the-set-reaches-a-host-from-the-familys-cache`).
 
 #### Scenario: The call
 
@@ -365,38 +370,6 @@ The job `publish` SHALL be the only job granted `packages: write`. Before the pu
 
 - **WHEN** the nix project's test reads `.github/workflows/publish.yml`
 - **THEN** the job `publish` has a step `login`, before its step `publish`, that runs at each push, is given `GITHUB_TOKEN` from `github.token`, and runs `docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin` with that token on standard input, and no job but `publish` is granted `packages: write`
-
-### Requirement: The policy library is a component of timber's policy
-
-`.config/timber.toml` SHALL declare the `[[component]]` `policies`, over the paths `["policies/**"]`, with the tag `prefix` `policies-v` and the one output `recommended.toml`, packed by timber's `file` projection and made by the moon task `policies:release-recommended`. So each landing that changes the library is a version of the library, tagged `policies-v<version>` (`a-policy-is-a-released-file-that-a-repository-extends@1bcc7cb6406b`).
-
-#### Scenario: The library's component
-
-- **WHEN** the nix project's test reads `.config/timber.toml` as TOML
-- **THEN** it holds a `[[component]]` named `policies`, whose `paths` are `policies/**`, whose `prefix` is `policies-v`, whose `outputs` are `recommended.toml` and whose `projections` give `file` for it, and `[build.outputs."recommended.toml"]` gives the task `policies:release-recommended`
-
-#### Scenario: The library under the flake's prefix
-
-- **WHEN** a copy of the policy gives the component `policies` the prefix `v`
-- **THEN** the nix project's publish case names `policies` and `prefix`
-
-### Requirement: The library's release carries the recommended policy as it is
-
-`policies:release-recommended` SHALL copy `policies/recommended.toml`, unchanged, to `dist/recommended.toml`, its one declared output, and read only `policies/recommended.toml`. It SHALL carry no layer's tag. So the policy that a release carries holds the bytes that `policies:typecheck` read, and names no version of the library.
-
-#### Scenario: The task
-
-- **WHEN** the nix project's test reads `policies/moon.yml`
-- **THEN** the task `release-recommended` copies `policies/recommended.toml` to `dist/recommended.toml`, declares `/dist/recommended.toml` as its one output and `/policies/recommended.toml` as its one input, and carries no layer's tag
-
-### Requirement: A library version's notes hold the groups alone
-
-`git cliff --unreleased --tag policies-v<version>`, under `cliff.toml`, SHALL print git-cliff's groups of the commits, headed by the tag, as for a version of the flake, and SHALL hold no section `Moving a host` and no section `Tools`, which are the flake's.
-
-#### Scenario: A library version's notes
-
-- **WHEN** the newest release tag is `v0.1.0`, followed by `feat(policies): a gate`, and `git cliff --unreleased --tag policies-v0.2.0` runs under `cliff.toml`
-- **THEN** the notes are headed `policies-v0.2.0`, hold `**policies**: A gate` under Features, and hold no section `Moving a host` and no section `Tools`
 
 ### Requirement: The publish passes the cache its service account's token by name
 

@@ -1,4 +1,4 @@
-# timber's publish of each push to main, then its follow of each version it
+# timber's publish of each push to main, then its follow of the version it
 # named. timber refuses a head that sluice did not land. The timber it runs is
 # the flake's input timber-publish, never the set's, which hosts get.
 name: publish
@@ -57,10 +57,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
 
-      # Each version is taken by its component's name, never by its place. A
+      # The version is taken by its component's name, never by its place. A
       # prerelease of the flake gives the job cache no tag. nix/inputs.nix gives
       # the folder of timber-publish's file, fetched by the hash flake.lock holds.
-      - name: Publish the head and follow its versions
+      - name: Publish the head and follow its version
         id: publish
         env:
           TIMBER_DRIVE: ${{ vars.TIMBER_DRIVE }}
@@ -91,7 +91,6 @@ jobs:
             jq -r --arg component "$1" '[.value.components[]? | select(.component == $component) | .value.version // empty] | first // empty' "$RUNNER_TEMP/published.json"
           }
           flake=$(version_of flake)
-          policies=$(version_of policies)
           if [ -n "$flake" ]; then
             timber follow --component flake "$flake"
             case $flake in
@@ -100,11 +99,6 @@ jobs:
             esac
           else
             echo "timber's publish of $GITHUB_SHA named no version of the flake"
-          fi
-          if [ -n "$policies" ]; then
-            timber follow --component policies "$policies"
-          else
-            echo "timber's publish of $GITHUB_SHA named no version of the policy library"
           fi
 
   # A called workflow gets no secret that its caller does not pass, and a
