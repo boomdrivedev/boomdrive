@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-runs-on-github-use-sluices-own-action",
+  "log": "sluice/log@1",
+  "base": "4cfefacf4ec27411f1cd6cc2642970be1f5f1f6b",
+  "verified": true,
+  "covered_by": {
+    "at": "4cfefacf4ec27411f1cd6cc2642970be1f5f1f6b",
+    "result": "passed",
+    "ran": 12,
+    "replayed": 41
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 3,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "4cfefacf4ec27411f1cd6cc2642970be1f5f1f6b",
+  "made_from": "main",
+  "kept": "2026-12-22T22:38:40Z"
+}

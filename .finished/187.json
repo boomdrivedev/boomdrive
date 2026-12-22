@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 187,
+  "branch": "bolt/boomdrives-runs-on-github-use-sluices-own-action",
+  "head": "3ab2fe4a98c107b8e284ac45ece90731b63cb140",
+  "from": {
+    "agent": "chore/boomdrives-runs-are-signed-by-sluices-own-action",
+    "worktree": "chore/boomdrives-runs-are-signed-by-sluices-own-action",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrives-runs-are-signed-by-sluices-own-action",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T21:16:17Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "20d2c2182e668b43a0ab6a10fdb1b50df35e6f74",
+    "on": "46c63ea7d6da4d59053a219d06605b93325a37d2",
+    "submissions": [
+      187
+    ]
+  },
+  "result": "passed",
+  "landed_as": "948d9a5c3fa3ebcac4bda59fe5dd737368d3d865",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 784000,
+  "span": "00-05663b57c52dda1b0e6af60cb1d7f348-85f5d92b6e4ddc95-01"
+}
