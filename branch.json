@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-agents-build-and-test-in-turn",
+  "log": "sluice/log@1",
+  "base": "c5d69e9e3d883ded57239d5a8957418450ed8d25",
+  "verified": true,
+  "covered_by": {
+    "at": "c5d69e9e3d883ded57239d5a8957418450ed8d25",
+    "result": "passed",
+    "ran": 5,
+    "replayed": 47
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "c5d69e9e3d883ded57239d5a8957418450ed8d25",
+  "made_from": "main",
+  "kept": "2026-12-22T23:58:41Z"
+}

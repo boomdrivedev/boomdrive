@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 192,
+  "branch": "bolt/boomdrives-agents-build-and-test-in-turn",
+  "head": "a265f0f7de3284d3b8de58f1fe29a7f093c5f342",
+  "from": {
+    "agent": "chore/boomdrives-instructions-send-each-build-and-test-through-sluice",
+    "worktree": "chore/boomdrives-instructions-send-each-build-and-test-through-sluice",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrives-instructions-send-each-build-and-test-through-sluice",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T23:50:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7524d24b0f3e1732994e83c8539ce4ffdc22dc98",
+    "on": "5539dfa4905ac00d9578e1c43b34e2472031f7f3",
+    "submissions": [
+      192
+    ]
+  },
+  "result": "passed",
+  "landed_as": "c5d69e9e3d883ded57239d5a8957418450ed8d25",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 470000,
+  "span": "00-23114de1f332f78199bd913c2bbe86f0-3f53739b0fa1b9ae-01"
+}
