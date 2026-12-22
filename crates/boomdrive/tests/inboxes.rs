@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use weir_capture::{CameIn, Capture, Facts, Key, RawFile, Taken};
+use weir_capture::{CameIn, Capture, Facts, Key, RawFile, Soaks, Taken};
 use weir_signals::{InboxAt, ReadSignal, Write};
 
 /// The repository whose branch holds the inbox.
@@ -68,11 +68,14 @@ fn weirs_inbox() -> InboxAt {
         taken_at: "2026-10-17T04:30:05Z".into(),
         unread: true,
         facts: Facts::default(),
+        wait: None,
+        soaks: Soaks::default(),
     };
     let taken = Taken {
         capture,
         own_signal: None,
         rule_move: None,
+        rule_wait: None,
     };
     let inbox = after(&inbox, inbox.take(&taken));
     let line = "The shim times out after ten seconds.";

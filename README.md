@@ -1983,7 +1983,7 @@ helper. crew's implementation reads `requests.rec`, `roles.rec`,
 seconds is stopped with everything it started, as a fetch is, and the
 partition is named unread and pulled again at the next pull. weir-branch,
 which reads each branch and writes the runner's, stops each try of its
-fetch, listing and push at the same limit: a stopped read leaves the
+fetch and push at the same limit: a stopped read leaves the
 partition unread, and a stopped write its report unsent, as any read or
 write that fails. The listing, and each try of weir-branch's, also ends
 at the runner's stop as at its limit, and none begins after it: a

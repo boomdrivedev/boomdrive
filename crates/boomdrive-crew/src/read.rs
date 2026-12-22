@@ -1,7 +1,7 @@
 //! crew's records, read at one tip of a partition's drive branch, and each
 //! runner's branch beside it: `requests.rec`, `roles.rec`, `asks.rec` and
 //! `plan.rec` at `<label>/main`, through a bare cache by weir-branch's
-//! read; every `<label>/runner/*` the state repository lists; and each
+//! fetch and read; every `<label>/runner/*` the state repository lists; and each
 //! request for this host given as a want under the lease number 1.
 
 use crate::ids;
@@ -17,7 +17,7 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 use weir_bounded::{Halt, Stopped};
-use weir_branch::{Branch, Tip};
+use weir_branch::{Branch, Remote, Tip};
 use weir_capture::rec::Record;
 use weir_resident::children::{Call, Run};
 
@@ -248,19 +248,37 @@ impl Store {
     }
 
     /// The branch `name` of the state repository, carrying the store's
-    /// halt, so each try of weir-branch's fetch, listing and push of it,
+    /// halt, so each try of weir-branch's fetch and push of it,
     /// for a read or a write, ends at the first of its limit and the halt,
     /// and none begins once the halt is set
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn branch(&self, name: &str) -> Branch {
-        Branch::remote(name, &self.cache, &self.url).with_halt(self.halt.clone())
+        self.remote().branch(name)
+    }
+
+    /// The state repository and its bare cache as weir-branch takes them,
+    /// carrying the store's halt.
+    fn remote(&self) -> Remote {
+        Remote::new(&self.cache, &self.url).with_halt(self.halt.clone())
+    }
+
+    /// The branch `name` at the tip the state repository holds now, none
+    /// where it holds no such branch, or why it could not be read: the
+    /// branch is fetched into the cache, then read there, since
+    /// weir-branch's read makes no call to the remote
+    /// (weir-branch-reads-its-copy-and-a-write-fetches-only-after-a-refused-push).
+    pub fn tip(&self, name: &str) -> Result<Option<Tip>, String> {
+        self.remote()
+            .fetch(&[name], &[])
+            .and_then(|()| weir_branch::read(&self.branch(name)))
+            .map_err(|failure| one_line(&failure.to_string()))
     }
 
     /// `<label>/main` at its tip, or why it could not be read.
     pub fn main(&self, label: &str) -> Result<Main, String> {
         let name = format!("{label}/main");
-        let tip = weir_branch::read(&self.branch(&name))
-            .map_err(|failure| one_line(&failure.to_string()))?
+        let tip = self
+            .tip(&name)?
             .ok_or_else(|| format!("the state repository holds no {name}"))?;
         let file = |path: &str| -> Result<Sets, String> {
             let text = tip
@@ -380,9 +398,7 @@ impl Store {
         host: &str,
     ) -> Result<Option<(Tip, RunnerFiles)>, String> {
         let name = runner_branch(label, host);
-        let Some(tip) = weir_branch::read(&self.branch(&name))
-            .map_err(|failure| one_line(&failure.to_string()))?
-        else {
+        let Some(tip) = self.tip(&name)? else {
             return Ok(None);
         };
         let mut files = RunnerFiles::new();
