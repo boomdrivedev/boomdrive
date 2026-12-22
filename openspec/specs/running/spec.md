@@ -386,8 +386,8 @@ At each keeping pass, after it reads the registered layer, the runner SHALL give
 
 #### Scenario: A drive no attachment names is given too
 
-- **WHEN** the drive `willdan` keeps `WilldanGroup/atlas-kit` and says `cloud_id = "drv-c"`, and no attachment names `drv-c`
-- **THEN** the stub flume host is given `drv-c` with `WilldanGroup/atlas-kit`
+- **WHEN** the drive `example` keeps `ExampleGroup/atlas-kit` and says `cloud_id = "drv-c"`, and no attachment names `drv-c`
+- **THEN** the stub flume host is given `drv-c` with `ExampleGroup/atlas-kit`
 
 #### Scenario: A repository whose clone is not made
 
