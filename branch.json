@@ -1,0 +1,24 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-setup-names-each-drives-unit-kind",
+  "log": "sluice/log@1",
+  "base": "331f0c0406d0362f3f67253f1b11100e1c59fa79",
+  "verified": true,
+  "covered_by": {
+    "at": "331f0c0406d0362f3f67253f1b11100e1c59fa79",
+    "result": "passed",
+    "ran": 8,
+    "replayed": 47
+  },
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "331f0c0406d0362f3f67253f1b11100e1c59fa79",
+  "made_from": "main",
+  "kept": "2026-12-22T09:37:49Z"
+}

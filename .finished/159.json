@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 159,
+  "branch": "bolt/boomdrive-setup-names-each-drives-unit-kind",
+  "head": "e716dd6f52881727f577238619afdaf9cb42823c",
+  "from": {
+    "agent": "change/boomdrive-setup-passes-each-drives-unit-kind",
+    "worktree": "change/boomdrive-setup-passes-each-drives-unit-kind",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--boomdrive-setup-passes-each-drives-unit-kind",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T09:36:26Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3998e443e6fc8935330a3e6d89bce686bc8b6e9a",
+    "on": "9bee90aa4ee67c0bc82a2437f7dce0e98ca9acbd",
+    "submissions": [
+      159
+    ]
+  },
+  "result": "passed",
+  "landed_as": "331f0c0406d0362f3f67253f1b11100e1c59fa79",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 63000,
+  "span": "00-d0ec8ffe4f869ae77e2a67d5a574769a-81271c8c45cfb7d5-01"
+}
