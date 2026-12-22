@@ -1672,8 +1672,9 @@ only crew's agents need them. Then, in order, it:
 2. makes the state repository private with `gh repo create`, where `gh
    repo view` finds none;
 3. names the drive in crew's file, `~/.config/crew/teams.json`, by `crew
-   drive set <drive>`, with each role's `--runs` and the drive's
-   `--review`, never `--flume`, and the Mac's own values: this host, a
+   drive set <drive>`, with each role's `--runs`, the drive's `--review`
+   and `--unit-kind change`, the kind crew launches each new unit of the
+   drive as, never `--flume`, and the Mac's own values: this host, a
    session named for the drive, the repository root as its folder, the
    account for each role, and the runner's clone and view of each
    repository;
