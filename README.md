@@ -754,10 +754,12 @@ of `main`, the workflow `publish` runs timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named. timber's policy declares two
-components. The flake, `flake`, is every path of the tree but the
-site's, `site/`, `site-address/` and `.github/workflows/pages.yml`, so a
-landing that changes only the site makes no version and is in no notes,
+follow of each version it named. The workflow runs a timber of its own,
+the flake's input `timber-publish`, which no host gets: a host's timber
+is the set's. timber's policy declares two components. The flake,
+`flake`, is every path of the tree but the site's, `site/`,
+`site-address/` and `.github/workflows/pages.yml`, so a landing that
+changes only the site makes no version and is in no notes,
 and but the policy library's. The policy library, `policies`, is
 `policies/`: the recommended policy and the format every policy is
 written in, released apart from the flake, each version tagged

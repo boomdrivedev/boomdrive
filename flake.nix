@@ -278,6 +278,18 @@
         sluice.follows = "sluice";
       };
     };
+    # The timber that Boomdrive's own publish runs, the job `publish` of
+    # .github/workflows/publish.yml, and nothing else does: the Linux file
+    # of timber's release v0.24.4, the first that waits 30 seconds for the
+    # signing log's answer, where v0.16.0 waits 5. It is no flake and no
+    # tool of the set: no package, version or list of the flake names it,
+    # and the timber a host gets is the input `timber`'s alone. The lock
+    # holds its hash, and the job reads it by the lock, through
+    # nix/inputs.nix.
+    timber-publish = {
+      url = "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz";
+      flake = false;
+    };
     # boom through its own flake at its version tag, boom and its Claude
     # Code plugin from this one pin at one revision, following the set's
     # nixpkgs, rust-overlay and nix-darwin, so the paths are the ones the
