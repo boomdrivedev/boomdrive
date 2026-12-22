@@ -5,19 +5,19 @@ The gate sluice holds each candidate to as it lands on `main` or into a bolt: wh
 
 ## Requirements
 
-### Requirement: Every branch's gate requires check-static, check-fast and the flake's lists
+### Requirement: Every branch's gate requires check-static, check-fast, check-openspec and the flake's lists
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast` and `nix:set-lists` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18; `the-flakes-merge-gate-builds-each-system-and-boots`). So no slow tier runs in any gate (the user, 2026-12-03), and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec` and `nix:set-lists` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18; `the-flakes-merge-gate-builds-each-system-and-boots`). So no slow tier runs in any gate (the user, 2026-12-03), and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
 
 #### Scenario: boomdrive's policy
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require `#check-static`, `#check-fast` and `nix:set-lists` and nothing else
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require `#check-static`, `#check-fast`, `#check-openspec` and `nix:set-lists` and nothing else
 
 #### Scenario: Each check runs on a host
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** it names one pool, `forge`, sluice's Actions pool on GitHub, whose workflow is `.github/workflows/sluice.yml`, and no `[place]`, and each branch trusts `sessions` alone, so every check that a gate requires, `nix:set-lists` among them, runs on a host (`sluice-runs-in-a-workflow-by-its-own-action`)
+- **THEN** it names one pool, `forge`, sluice's Actions pool on GitHub, whose workflow is `.github/workflows/sluice.yml`, and one `[place]` entry, which keeps `#check-openspec` to the hosts, and each branch's checks are of `macos-arm64`, which the pool has no runner for, so every check that a gate requires, `nix:set-lists` among them, runs on a host (`sluice-runs-in-a-workflow-by-its-own-action`)
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
@@ -51,6 +51,15 @@ The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples
 
 - **WHEN** `crates/boomdrive/moon.yml` is read
 - **THEN** `boomdrive:count` runs `cargo nextest run -p boomdrive --test parts`, tagged `check-static` alone, and `boomdrive:test` runs `cargo nextest run -p boomdrive`, the whole suite
+
+### Requirement: One gate task checks the specs and the open changes
+
+`root:openspec` SHALL run plugin-openspec's program `check-openspec`, which `devenv.yaml` pins at a version, over the specs and each open change, validated as it would archive (`the-open-changes-check-is-one-plugins-check-that-sluice-runs`, `the-specs-check-is-one-plugins-check-that-sluice-runs`). It SHALL be the one task tagged `check-openspec`, and carry no other tag.
+
+#### Scenario: The task
+
+- **WHEN** the boomdrive crate's rules test reads the `moon.yml` of each project `.moon/workspace.yml` lists
+- **THEN** `root:openspec` alone is tagged `check-openspec`, with no other tag, and its command is `check-openspec`
 
 ### Requirement: One gate task writes the flake's lists and builds nothing
 
