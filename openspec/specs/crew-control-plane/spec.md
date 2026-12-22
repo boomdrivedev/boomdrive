@@ -667,7 +667,7 @@ Where the hello names no drive by the partition's label, crew's implementation S
 
 ### Requirement: No try of weir-branch's call to a state repository outlasts its limit
 
-crew's implementation SHALL read `<label>/main` and each runner's branch, and write its own, by a weir-branch that runs each try of its fetch, listing and push to `weir-bounded`'s limit, thirty seconds, stopped with everything it started. A stopped read SHALL leave its partition unread, and a stopped write its report unsent, each with weir-branch's words (weir record 0008; record 0042 as amended on 2026-11-11; core.58).
+crew's implementation SHALL read `<label>/main` and each runner's branch, and write its own, by a weir-branch that runs each try of its fetch and push to `weir-bounded`'s limit, thirty seconds, stopped with everything it started. A stopped read SHALL leave its partition unread, and a stopped write its report unsent, each with weir-branch's words (weir record 0008; record 0042 as amended on 2026-11-11; core.58).
 
 #### Scenario: A state repository that never answers the read
 
@@ -713,7 +713,7 @@ crew's implementation SHALL take the runner's halt, `weir-bounded`'s, at its ope
 
 ### Requirement: A call to a state repository in flight ends at the runner's stop
 
-The store's listing of `<label>/runner/*`, and each try of weir-branch's fetch, listing and push of a branch the store gives, SHALL end at the first of its limit and the runner's halt. A try in flight when the halt is set SHALL have its group asked to end, given two seconds, then killed; a try begun once it is set SHALL run no git (weir record 0008 as amended 2026-11-12; core.58).
+The store's listing of `<label>/runner/*`, and each try of weir-branch's fetch and push of a branch the store gives, SHALL end at the first of its limit and the runner's halt. A try in flight when the halt is set SHALL have its group asked to end, given two seconds, then killed; a try begun once it is set SHALL run no git (weir record 0008 as amended 2026-11-12; core.58).
 
 #### Scenario: A listing in flight when the runner stops
 

@@ -540,8 +540,9 @@ pub fn write<F>(
 where
     F: FnMut(&read::RunnerFiles) -> Result<Texts, String>,
 {
-    let branch = store.branch(&runner_branch(label, host));
-    let tip = weir_branch::read(&branch).map_err(|failure| read::one_line(&failure.to_string()))?;
+    let name = runner_branch(label, host);
+    let branch = store.branch(&name);
+    let tip = store.tip(&name)?;
     let old = files_at(tip.as_ref())?;
     let Some(changed) = what(&old, &form(&old)?) else {
         return Ok(None);

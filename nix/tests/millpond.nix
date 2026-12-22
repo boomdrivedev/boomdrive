@@ -162,21 +162,27 @@ in
 {
   # millpond's own flake's package, its git crates fetched by the hashes
   # nix/packages/millpond-git-crates.nix holds, each at the revision
-  # millpond's Cargo.lock names at the set's tag.
+  # millpond's Cargo.lock names at the set's tag. The package names no
+  # version, as headwater's and Rollway's name none, so the set's version
+  # of millpond is its pin's tag, which versions.nix's case "A tool's
+  # package names no version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set).
   "millpond through its own flake" =
     each (
       system: packages:
       let
         inherit (packages) millpond;
         own = inputs.millpond.packages.${system}.millpond;
-        version = t.lockedVersion "millpond";
+        name = "packages.${system}.millpond";
+        program = millpond.meta.mainProgram or "none";
       in
       t.expect (
-        millpond.pname == own.pname && toString millpond.src == toString own.src
-      ) "packages.${system}.millpond is not built from millpond's flake's package"
-      ++ t.expect (
-        millpond.version == version
-      ) "packages.${system}.millpond says ${millpond.version}, not its tag's ${version}"
+        millpond.name == own.name && toString millpond.src == toString own.src
+      ) "${name} is not built from millpond's flake's package"
+      ++
+        t.expect (!(millpond ? version))
+          "${name} says ${toString (millpond.version or null)}, and millpond's package names no version"
+      ++ t.expect (program == "millpond") "${name}'s program is ${program}, not millpond"
     )
     ++ (
       let
