@@ -259,9 +259,10 @@ version while the major is 0, and a version counts only with a provenance that
 of the flake reaches the family's cache through the workflow `cache`,
 which `publish` calls with the release's tag. Every branch's gate runs
 `root:commits`, which holds every commit since the newest release tag
-to the convention. No file of the tree names a version, and no workflow
-line makes a commit, a tag or a release, which `root:versions` holds it
-to (`no-file-of-a-tree-carries-a-version`). The runner names its revision
+to the convention, by git-cliff under `cliff.toml`'s
+`require_conventional`. No file of the tree names a version, and no
+workflow line makes a commit, a tag or a release
+(`no-file-of-a-tree-carries-a-version`). The runner names its revision
 and its build, never a version
 (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 A flake that pins the set fills `services.boomdrive.version` with
@@ -389,8 +390,8 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (convco); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (convco), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), specs, open changes, the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under

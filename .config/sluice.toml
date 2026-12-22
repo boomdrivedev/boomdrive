@@ -1,105 +1,40 @@
-# sluice gates every merge onto main and into a bolt: the checks moon
-# tags, and one moon task by its name, in boomdrive's devenv shell, main
-# on GitHub as the sluice app lands it. A bolt is made on GitHub with
-# `sluice branch create` and lands into main by sluice, through main's
-# gate. The tags are .moon/workspace.yml's.
 [tests]
 runner = "moon"
 toolchain = ["devenv", "print-dev-env"]
-# Stops the site a preview served in a place (`sluice exec <branch> --
-# site-serve`, the content kind's preview); where nothing was served, as
-# after every candidate's checks, it does nothing and succeeds.
+# Stops the site that a preview served in a place, and does nothing where none was.
 release = "site-stop"
 
-# SLUICE_PORT_WEB, held for each checkout and worktree: the port
-# site-serve serves the place's own site on, so no two places share one.
 [checkout]
+# SLUICE_PORT_WEB, which site-serve serves on.
 ports = ["web"]
 
 [executor]
 kind = "sandbox"
-# No check reaches past the host but what it starts there. The network
-# stays open to the checks until a gate run proves each passes with it
-# closed.
+# Open until a gate run proves that each check passes with it closed.
 network = true
 
-# deneb, where the sessions run and submit, signing as sessions with its
-# own key, as sluice's own policy names it, and of macos-arm64 alone. A
-# branch that takes pull requests names its signers.
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
 systems = ["macos-arm64"]
 
-# The systems a run says it ran on. deneb is macos-arm64, and its signer
-# claims that alone. The pool's one system is linux-x64, its runner's.
 [systems]
 macos-arm64 = { os = "macos", arch = "aarch64" }
 linux-x64 = { os = "linux", arch = "x86_64" }
 
-# boomdrive's Actions pool, on GitHub's runners: the workflow
-# .github/workflows/sluice.yml on main signs its runs by its own identity,
-# and each run of a pull request's head that .github/workflows/sluice-pr.yml
-# makes (`sluice-runs-in-a-workflow-by-its-own-action@197d9eba5767`).
 [signers.forge]
 github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
 
-# The pool, on GitHub's Linux runner; boomdrivedev/boomdrive is public, so
-# the runner costs nothing. sluice's release is stuck, since no release
-# records a pool's run on the host that leads the branch, so the pool
-# names `action`, the commit of sluice's action that installs the fix
-# build sluice-a70d071, by its full hash, sluice-action's v1.0.0, as
-# sluice's own policy does; sluice.yml and sluice-pr.yml name it
-# (`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build@dead0e25f435`).
-# It sits in the pool's github table, which every sluice passes to its
-# pool unread, so a sluice that knows no `action` still reads the policy.
-# Once sluice-action releases a v1 that names a release of sluice, the
-# key goes and `sluice init actions --force` writes v1.
+# `action` is the commit of sluice's action that installs the fix build
+# sluice-a70d071. Once sluice-action's v1 names a version of sluice, drop the
+# key and run `sluice init actions --force`.
 [pools.forge]
 github = { workflow = ".github/workflows/sluice.yml", action = "1d8f0b597d684172bf3a7cf15592889d1210b481" }
 signer = "forge"
 runners = { linux-x64 = "ubuntu-24.04" }
 
-# Every branch requires the tasks tagged check-static, each project's
-# format, lint and typecheck, root:commits, the commits since the newest
-# release tag held to the convention, a lint of their messages
-# (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
-# boomdrive:count, the count of a crew part's passes on a paused clock
-# (a-host-fetches-only-for-an-act-even-under-load); those tagged
-# check-fast, each project's tests and the tree's fast checks, the site's
-# build and the flake's evaluated tests among them; each for the projects
-# a candidate affects; and beside them nix:set-lists, by its name, which
-# writes each system's list of the flake's store paths by nix's own
-# evaluation of the flake and builds nothing
-# (the-flakes-merge-gate-builds-each-system-and-boots). The fast layer is
-# in the gate: the person, 2026-12-18: "Agents shouldn't be running by
-# hand. They need to be part of the merge sluice gate and then they could
-# run by hand using `sluice exec`". No slow tier is in any gate of a
-# boomdrive kit: the user, 2026-12-03: "We still want Crew, Flume, and
-# Sluice running but we do not want the slow tests running anywhere." A
-# bolt's gate requires what main's requires
-# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main), and each
-# gate's timeout is 20m, as timber's and boom's, for check-fast.
-#
-# Each branch trusts deneb and the pool, as sluice's and boom's do: the
-# person, 2026-12-19, "all the open-source and public repo tools have
-# their checks running in Sluice on the GitHub pool". Every check runs in
-# boomdrive's devenv shell, which the pool's setup, proto, does not give,
-# and no pool installs Nix
-# (nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
-# a-workflow-runs-the-repositorys-tasks-with-the-tools-the-tree-pins). So
-# each branch's checks are of macos-arm64, which the pool has no runner
-# for, and deneb runs each, nix:set-lists among them; only a task that a
-# branch's systems_for puts on linux-x64 goes to the pool, and none does
-# yet (a-run-counts-only-through-a-signer-the-gate-trusts). A check with
-# no [place] entry runs on a host first, then in the pools in order
-# (a-policy-lists-where-a-check-may-run), and the policy holds no [place],
-# which sluice 0.133, the one deneb runs, refuses.
-#
-# A bolt is held to main's bar: its replay counts only when a run deneb or
-# the pool signed recorded a pass for its key, since the cache also holds
-# what open shells ran.
+# Every check needs the devenv shell, which no pool has, so deneb runs each.
 [branches."bolt/*"]
-required = ["#check-static", "#check-fast", "nix:set-lists"]
+require = ["#check-static", "#check-fast", "nix:set-lists"]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
 parallel = 2
@@ -108,10 +43,8 @@ flaky = "fail"
 timeout = "20m"
 remote = "origin"
 
-# A replay counts on main only when a run deneb or the pool signed
-# recorded a pass for its key: the cache also holds what open shells ran.
 [branches.main]
-required = ["#check-static", "#check-fast", "nix:set-lists"]
+require = ["#check-static", "#check-fast", "nix:set-lists"]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
 parallel = 2

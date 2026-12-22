@@ -1,25 +1,9 @@
-# flume's binding for this repository: its places are plain git
-# worktrees, its changes OpenSpec's, and its work lands through sluice. It
-# declares one kind of its own, content, beside flume's built-in fix,
-# chore and change.
 [profiles]
 place = "git-worktree"
 change = "openspec"
 merge_queue = "sluice"
 
-# content: the one kind of work that changes what the site shows, a
-# diagram, a page's words, a figure or a tools strip
-# (a-change-to-what-the-site-shows-is-content-work). change makes it and
-# gets the checks green; preview serves the place's own site and asks the
-# operator whether it now says what the task asked, a no going back to
-# change with their words. The preview's one agent names no pane or
-# session of a host's terminal, so it opens where the place's stream puts
-# it (an-agent-runs-in-its-streams-session-unless-its-settings-name-another-place),
-# and beside a pane only where its launch names one,
-# `--agent preview.beside=<pane>`. The kind and its prompts are the same
-# in every family site; what tailors them here is
-# site/docs/content-brief.md and the task line. Each prompt is read from
-# this file's folder.
+# A change to what the site shows. Each prompt is read from this file's folder.
 [kinds.content]
 branch = "content"
 lands = true
