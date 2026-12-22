@@ -1,0 +1,17 @@
+{
+  "answer": "refused",
+  "refused": {
+    "source": {
+      "seam": "landing",
+      "profile": "bound"
+    },
+    "why": {
+      "not_landed": {
+        "branch": "main",
+        "revision": "be894a91a55a1d6f799ddfcf61b96ff7eb2d59fc"
+      }
+    },
+    "said": null
+  },
+  "drive": "local"
+}

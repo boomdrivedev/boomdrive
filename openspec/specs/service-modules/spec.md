@@ -1813,13 +1813,13 @@ Each activation that keeps the signed copy SHALL keep `flume.version` beside it,
 
 #### Scenario: A new build with its version
 
-- **WHEN** the step runs for a program other than the one `flume.source` names, and `bin/flume.version` beside the program says `0.60.4`
-- **THEN** `flume.version` beside the copy says `0.60.4`, and it is in place before `flume.source` is written
+- **WHEN** the step runs for a program other than the one `flume.source` names, and `bin/flume.version` beside the program says `0.62.1`
+- **THEN** `flume.version` beside the copy says `0.62.1`, and it is in place before `flume.source` is written
 
 #### Scenario: The same build with another version beside it
 
-- **WHEN** the step runs for the program `flume.source` names, the copy is signed with the identity, and `flume.version` beside it is missing or says `0.55.0` while the package's says `0.60.4`
-- **THEN** it signs nothing, writes `flume.version` as the package's, `0.60.4`, changes no other file, and says one line naming it
+- **WHEN** the step runs for the program `flume.source` names, the copy is signed with the identity, and `flume.version` beside it is missing or says `0.55.0` while the package's says `0.62.1`
+- **THEN** it signs nothing, writes `flume.version` as the package's, `0.62.1`, changes no other file, and says one line naming it
 
 #### Scenario: A package that names no version
 

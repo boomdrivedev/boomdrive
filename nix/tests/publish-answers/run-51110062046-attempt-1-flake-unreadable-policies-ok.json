@@ -1,0 +1,119 @@
+{
+  "answer": "ok",
+  "value": {
+    "policy": {
+      "answer": "ok",
+      "value": {
+        "branch": "main",
+        "revision": "10d8774451f2a97db8837b9a841a3001623ecb61",
+        "installations": [
+          {
+            "component": "flake",
+            "installation": "github",
+            "channel": "stable",
+            "applied_by": {
+              "ci": "github-actions"
+            }
+          }
+        ],
+        "channels": [
+          {
+            "component": "flake",
+            "channel": "beta",
+            "bound_to": null,
+            "after": []
+          },
+          {
+            "component": "policies",
+            "channel": "beta",
+            "bound_to": null,
+            "after": []
+          },
+          {
+            "component": "flake",
+            "channel": "stable",
+            "bound_to": "beta",
+            "after": []
+          },
+          {
+            "component": "policies",
+            "channel": "stable",
+            "bound_to": "beta",
+            "after": []
+          }
+        ]
+      }
+    },
+    "components": [
+      {
+        "answer": "unreadable",
+        "unreadable": {
+          "source": {
+            "seam": "store",
+            "profile": "OCI registry ghcr.io/boomdrivedev/timber"
+          },
+          "what": "the referrers tag sha256-5c2a45eb755f78a0c39ff7052f8b015a24721942661b6f329061f33934671d41",
+          "said": "the referrers tag sha256-5c2a45eb755f78a0c39ff7052f8b015a24721942661b6f329061f33934671d41 no longer lists sha256:cdbe268889f67bd98c5c284bcf389c12e90abc5cc36b93b2ff725419885a5006 once it was pushed: another writer pushed over it"
+        },
+        "component": "flake"
+      },
+      {
+        "answer": "ok",
+        "value": {
+          "published": "version",
+          "component": "policies",
+          "version": "0.1.1-pre.4",
+          "tag": "policies-v0.1.1-pre.4",
+          "revision": "10d8774451f2a97db8837b9a841a3001623ecb61",
+          "branch": "main",
+          "index": "sha256:062040f09e3e4de750e879b29d1ed350d4e4b769b7953580cbd69d0d370b8868",
+          "link": {
+            "kind": "link",
+            "signer": "main",
+            "envelope": "sha256:d92ce5c1a3d28608d81b78f5c92071932d1e946cf123a5591ac0ee255ae7ed43",
+            "on": "sha256:062040f09e3e4de750e879b29d1ed350d4e4b769b7953580cbd69d0d370b8868"
+          },
+          "artifacts": [
+            {
+              "digest": "sha256:de587e0d8a50783ce8623e90c778de9df997ce2299c6a9a748d4811aaf804f6e",
+              "bytes": "sha256:ef20ef7904eb0c10168745d56ff69bde3c82f64c75d22861e1e05f0626d05d0f",
+              "ecosystem": "file",
+              "name": "recommended.toml",
+              "store_name": "artifact/file/recommended.toml@0.1.1-pre.4",
+              "output": "recommended.toml",
+              "build": "b7fdfb22faccec47bd1c964f7aedac49a18df00681391c64bb270720dd8a3e06",
+              "same_again": true,
+              "claims": [
+                {
+                  "kind": "provenance",
+                  "signer": "main",
+                  "envelope": "sha256:65c350f775003296f4430be8e4c7814f3e50d7b91b5bd5f94f4a04564435b2b3",
+                  "on": "sha256:de587e0d8a50783ce8623e90c778de9df997ce2299c6a9a748d4811aaf804f6e"
+                }
+              ]
+            }
+          ],
+          "notes": {
+            "digest": "sha256:f0c056d437a53f1c7eeb2434f4e4780a8846b0298db41241f31904044a388af0",
+            "bytes": "sha256:f83a3a44f982ae76abd7b5818f52a2a4400ea4739ff008394b938562ee9ec987",
+            "text": "## policies-v0.1.1-pre.4 (2026-12-22)\n",
+            "claims": [
+              {
+                "kind": "provenance",
+                "signer": "main",
+                "envelope": "sha256:039ac8b301089b4f0b0bef4461a8f2212e53017cd57ea29ce0e5471637c0ed11",
+                "on": "sha256:f0c056d437a53f1c7eeb2434f4e4780a8846b0298db41241f31904044a388af0"
+              }
+            ]
+          },
+          "store": {
+            "seam": "store",
+            "profile": "registry ghcr.io/boomdrivedev/timber"
+          }
+        },
+        "component": "policies"
+      }
+    ]
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1"
+}

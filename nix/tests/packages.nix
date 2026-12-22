@@ -402,21 +402,28 @@ in
     ) "${name}'s build is given VERGEN_GIT_DESCRIBE ${given}, not its tag v${version}"
   );
 
-  # timber's flake builds timber's tagged tree: the set's timber is its
-  # flake's `default`, unchanged. Its version is its pin's tag, which
+  # timber's flake builds timber's tagged tree, and its package names no
+  # version: the set's timber is its flake's `default` given its pin's tag,
+  # without the `v`, by timber's own `withVersion`, which copies the same
+  # files and writes bin/timber.version beside the binary, as Flume's is
+  # (a-tool-reads-its-version-from-the-package-that-installed-it).
   # versions.nix's case "A tool's package names no version but its pin's"
-  # holds (the-set-gives-flume-its-versions-in-host-set).
+  # holds the same tag (the-set-gives-flume-its-versions-in-host-set).
   "timber through its own flake" = each (
     system: packages:
     let
       inherit (packages) timber;
-      own = inputs.timber.packages.${system}.default;
+      v = t.lockedVersion "timber";
+      own = inputs.timber.packages.${system}.default.withVersion v;
       name = "packages.${system}.timber";
       program = timber.meta.mainProgram or "none";
     in
     t.expect (
       timber.drvPath == own.drvPath
-    ) "${name} is not timber's flake's packages.${system}.default"
+    ) "${name} is not timber's flake's packages.${system}.default.withVersion ${v}"
+    ++
+      t.expect ((timber.version or null) == v)
+        "${name} says ${toString (timber.version or null)}, not timber's locked ${v}"
     ++ t.expect (program == "timber") "${name}'s program is ${program}, not timber"
   );
 

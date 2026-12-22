@@ -20,19 +20,22 @@
 # registry with its own token, then publishes the head of each push, which
 # timber refuses where sluice did not land it, reading no trailer of the
 # head (`publish-refuses-a-revision-that-has-not-landed`), and follows
-# each version it named, of the flake and of the library, each by its
-# component's name
-# (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
-# `cache` calls the workflow `cache` with each release's tag of the flake
+# each version it named, each by its component's name
+# (`mains-ci-job-runs-timber-follow-after-its-publish`), by the step's own
+# script, nix/publish.sh, whose words are read here and which
+# nix/tests/publish.sh runs on timber's answers, and its job `cache`
+# calls the workflow `cache` with each release's tag of the flake
 # (`the-set-reaches-a-host-from-the-familys-cache`), passing it the
-# service account's token by name. GitHub runs it; the
+# service account's token by name. The timber it runs is the flake's input
+# `timber-publish`, a release's Linux file by the hash flake.lock holds,
+# and nothing that a host takes names that input. GitHub runs it; the
 # gate holds what it says. Last, moon.yml, nix/moon.yml and .gitignore,
 # read line by line as they are laid out, with policies/moon.yml: the moon
 # task that makes each output, and dist/, where each writes, which git
 # ignores.
 t:
 let
-  inherit (t) lib;
+  inherit (t) flake lib;
 
   policy = builtins.fromTOML (builtins.readFile ../../.config/timber.toml);
 
@@ -327,47 +330,53 @@ let
     in
     if from == null then [ ] else lib.take end after;
 
-  # The publish's script, from its configuration to the tag. The line that
-  # runs timber publish keeps its exit code in `published`.
-  publishText = "timber publish \"$GITHUB_SHA\" --json >\"$RUNNER_TEMP/published.json\" || published=$?";
-  publishLine = at publishText publish;
-  # What the step does where the publish fails: it prints the answer
-  # timber wrote, and nothing of its own, and ends with timber's exit code.
-  failed = [
-    "          if [ \"$published\" -ne 0 ]; then"
-    "            cat \"$RUNNER_TEMP/published.json\""
-    "            exit \"$published\""
-    "          fi"
-  ];
-  followFlake = at "timber follow --component flake \"$flake\"" publish;
-  followLibrary = at "timber follow --component policies \"$policies\"" publish;
-  caseLine = at "case $flake in" publish;
-  # The lines of the case that gives the tag, from its own line to esac.
-  caseOf =
-    let
-      after = lib.drop caseLine publish;
-      end = lib.lists.findFirstIndex (l: builtins.match " *esac" l != null) (builtins.length after) after;
-    in
-    if caseLine == null then [ ] else lib.take (end + 1) after;
+  # The step publish's script, nix/publish.sh, a line each, less its
+  # comments, and the step's line that runs it. The line that runs timber
+  # publish keeps its exit code in `ended`.
+  publishRun = "run: sh nix/publish.sh";
+  script = builtins.filter (l: builtins.match " *#.*" l == null) (
+    lib.splitString "\n" (builtins.readFile ../publish.sh)
+  );
+  publishText = "timber publish \"$GITHUB_SHA\" --json >\"$answer\" || ended=$?";
+  followText = "timber follow --component \"$component\" \"$version\" </dev/null || followed=$?";
   before =
     a: b: what:
     t.expect (a != null && b != null && a < b) what;
 
-  # A line for each line of the step `step` that runs timber follow with no
-  # --component, which timber needs where the policy declares two.
+  # A line for each break of the releases requirement `The publish runs a
+  # timber of its own` in the step's script `step`: it reads the folder of
+  # the input timber-publish by the lock, runs the timber in it, both before it
+  # publishes, and runs no timber of the set.
+  timberFindings =
+    step:
+    let
+      read = at "timber_publish=$(nix eval --raw --file nix/inputs.nix paths.timber-publish)" step;
+      run = at "timber() { \"$timber_publish/timber\" \"$@\"; }" step;
+    in
+    before read run
+      "the step publish does not read timber-publish by the lock and then run the timber in it"
+    ++
+      before run (at publishText step)
+        "the step publish runs timber publish before it names timber-publish's timber"
+    ++ map (l: "the step publish runs the set's timber, .#timber, which hosts get: ${l}") (
+      builtins.filter (lib.hasInfix ".#timber") step
+    );
+  # The step publish run by the set's timber.
+  publishBySet = map (
+    l: if lib.hasInfix "timber() {" l then "timber() { nix run .#timber -- \"$@\"; }" else l
+  ) script;
+
+  # A line for each line of the step's script `step` that runs timber
+  # follow with no --component, which timber needs where the policy declares two.
   followFindings =
     step:
     map (l: "the step publish runs timber follow with no --component: ${l}") (
       builtins.filter (l: names "timber follow" l && !(names "--component" l)) step
     );
-  # The step publish with its follow of the flake naming no component.
+  # The step's script with its follow naming no component.
   followUnnamed = map (
-    l:
-    if holds "timber follow --component flake \"$flake\"" [ l ] then
-      "            timber follow \"$flake\""
-    else
-      l
-  ) publish;
+    l: if holds followText [ l ] then "  timber follow \"$version\" || followed=$?" else l
+  ) script;
 
   # A line for each break of the releases requirement `timber judges
   # whether sluice landed the head` in the job `job`
@@ -413,7 +422,7 @@ let
         l: builtins.match " *(- )?uses: moonrepo/setup-toolchain@.*" l != null
       ) null job;
       install = at "run: proto install moon" job;
-      published = at publishText job;
+      published = at publishRun job;
       versioned = builtins.filter (
         l: builtins.match ".*(moon-version|moon(@| *[=:]? *)v?[0-9]+\\.[0-9]+).*" l != null
       ) workflow;
@@ -445,11 +454,8 @@ let
   moonAfterPublish =
     let
       without = lib.take installAt lines ++ lib.drop (installAt + builtins.length installStep) lines;
-      # The step publish's last line, the last `fi` of the job's steps.
-      lastAt =
-        builtins.length without
-        - 1
-        - lib.lists.findFirstIndex (l: l == "          fi") null (lib.reverseList without);
+      # The step publish's last line, the one that runs its script.
+      lastAt = at publishRun without;
     in
     lib.take (lastAt + 1) without ++ installStep ++ lib.drop (lastAt + 1) without;
 
@@ -638,7 +644,7 @@ in
     ) "no finding names signers.main where it is cache.yml's identity";
 
   # The publish runs at each push to main alone, publishes its head with
-  # the flake's own timber, which judges whether sluice landed it, and then
+  # the publish's own timber, which judges whether sluice landed it, and then
   # follows each version it named, one run at a time.
   "The publish job" =
     t.expect (
@@ -672,21 +678,16 @@ in
     ++ t.expect (
       holds "fetch-depth: 0" publishJob && holds "fetch-tags: true" publishJob
     ) "the job publish does not check out every commit and tag"
-    ++ (landingFindings publishJob)
-    ++ t.expect (holds "timber() { nix run .#timber -- \"$@\"; }" publish) "the step publish does not run the timber the flake's lock pins"
+    ++ (landingFindings (publishJob ++ script))
+    ++ (timberFindings script)
+    ++ t.expect (holds publishRun publish) "the step publish does not run nix/publish.sh"
     ++ t.expect (
-      publishLine != null
+      at publishText script != null
     ) "the step publish does not run timber publish \"$GITHUB_SHA\" --json"
     ++
-      before publishLine followFlake
-        "the step publish does not run timber follow --component flake \"$flake\" after timber publish"
-    ++
-      before followFlake followLibrary
-        "the step publish does not run timber follow --component policies \"$policies\" after the flake's follow"
-    ++ t.expect (
-      holds "flake=$(version_of flake)" publish && holds "policies=$(version_of policies)" publish
-    ) "the step publish does not take the flake's and the library's versions by their names"
-    ++ (followFindings publish)
+      before (at publishText script) (at followText script)
+        "the step publish does not run timber follow --component \"$component\" \"$version\" after timber publish"
+    ++ (followFindings script)
     ++
       t.expect
         (
@@ -695,7 +696,57 @@ in
           && holds "GH_TOKEN: \${{ github.token }}" publish
         )
         "the step publish is not given TIMBER_DRIVE and TIMBER_REGISTRY from the repository's variables and GH_TOKEN"
-    ++ t.expect (holds "signer = \"main\"" publish) "the step publish does not sign as main";
+    ++ t.expect (holds "signer = \"main\"" script) "the step publish does not sign as main";
+
+  "The publish by the set's timber" = t.expect (
+    naming ".#timber" (timberFindings publishBySet) != [ ]
+  ) "no finding names .#timber where the step publish runs the set's timber";
+
+  # The input is the Linux file of one release of timber's, no flake, and
+  # flake.lock holds the hash of what it unpacks to.
+  "The publish's timber" =
+    let
+      input = flake.inputs.timber-publish or { };
+      node = t.lock.nodes.${t.lock.nodes.${t.lock.root}.inputs.timber-publish or ""} or { };
+      url = input.url or "";
+    in
+    t.expect
+      (
+        builtins.match "https://github\\.com/boomdrivedev/timber/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/timber-x86_64-linux\\.tar\\.gz" url
+        != null
+      )
+      "flake.nix's timber-publish is ${builtins.toJSON url}, not timber-x86_64-linux.tar.gz of a release of timber's"
+    ++ t.expect (!(input.flake or true) && !(node.flake or true)) "timber-publish is taken as a flake"
+    ++ t.expect (
+      (node.locked.url or null) == url && lib.hasPrefix "sha256-" (node.locked.narHash or "")
+    ) "flake.lock does not lock timber-publish's file by its hash";
+
+  # Nothing that a host takes names the publish's timber (the releases
+  # requirement `A host takes nothing of the publish's timber`): with the input
+  # taken away, the flake gives the same packages on each system and the
+  # same versions.json.
+  "A host takes nothing of the publish's timber" =
+    let
+      without = flake.outputs (
+        removeAttrs t.inputs [ "timber-publish" ]
+        // {
+          inherit (t) self;
+        }
+      );
+      paths =
+        outputs:
+        lib.genAttrs t.systems (
+          system:
+          lib.mapAttrs (_: p: builtins.unsafeDiscardStringContext p.drvPath) outputs.packages.${system}
+        );
+    in
+    t.expect (paths t.outputs == paths without) "a package of the flake takes timber-publish"
+    ++ t.expect (
+      t.outputs.lib.versionsJson == without.lib.versionsJson
+    ) "versions.json takes timber-publish"
+    ++ t.expect (
+      !(lib.hasInfix "timber-publish" t.outputs.lib.versionsJson)
+    ) "versions.json names timber-publish";
 
   "A second job with the identity token" =
     let
@@ -728,16 +779,14 @@ in
       granted == [ "publish" ]
     ) "jobs ${toString granted} are granted packages: write, not publish alone";
 
-  # The job cache calls the workflow cache with the release's tag, once
-  # the publish has passed and given one. Its if names no status function,
-  # so GitHub skips it where timber refused the publish.
+  # The job cache calls the workflow cache with the release's tag wherever
+  # the job publish gave one, though that job ended red for another
+  # component: an if with no status function would skip it there. A run
+  # that was cancelled calls nothing.
   "The call" =
     t.expect (holds "tag: \${{ steps.publish.outputs.tag }}" (underOf publishJob "outputs")) "the job publish gives no output tag of its step publish"
     ++ t.expect (holds "needs: publish" cacheJob) "the job cache does not need publish"
-    ++ t.expect (holds "if: needs.publish.outputs.tag != ''" cacheJob) "the job cache runs where publish gives no tag"
-    ++ t.expect (
-      !(has ".*(always|failure|cancelled)\\(\\).*" cacheJob)
-    ) "the job cache names a status function, so it can run where timber refused the publish"
+    ++ t.expect (holds "if: \${{ !cancelled() && needs.publish.outputs.tag != '' }}" cacheJob) "the job cache does not run wherever publish gives a tag, though the job publish failed, and nowhere else"
     ++ t.expect (holds "uses: ./.github/workflows/cache.yml" cacheJob) "the job cache does not use ./.github/workflows/cache.yml"
     ++ t.expect (
       underOf cacheJob "with" == [ "      tag: \${{ needs.publish.outputs.tag }}" ]
@@ -759,39 +808,22 @@ in
       "the job cache does not pass the workflow cache OP_SERVICE_ACCOUNT_TOKEN by name, and no other secret"
     ++ t.expect (!has " *secrets: *inherit.*" lines) "a job passes every secret by secrets: inherit";
 
-  # The publish gives a tag for a release alone: a version with a `-` is
-  # a prerelease, and gives none.
-  "A prerelease" =
+  # The script gives one output, the tag, and after a follow. Which version
+  # it gives the tag of, nix/tests/publish.sh holds by its answers.
+  "The tag" =
     let
-      outputs = builtins.filter (l: builtins.match ".*GITHUB_OUTPUT.*" l != null) publish;
+      outputs = builtins.filter (lib.hasInfix "GITHUB_OUTPUT") script;
+      tag = "\"flake \"*) echo \"tag=v$version\" >>\"$GITHUB_OUTPUT\" ;;";
     in
-    before followFlake caseLine "the step publish does not give the tag after the flake's timber follow"
+    before (at followText script) (at tag script)
+      "the step publish does not give the tag after the flake's timber follow"
     ++
-      t.expect
-        (
-          builtins.length caseOf == 4
-          && builtins.match " *\\*-\\*\\) echo .*" (builtins.elemAt caseOf 1) != null
-          && builtins.match ".*GITHUB_OUTPUT.*" (builtins.elemAt caseOf 1) == null
-          && holds "*) echo \"tag=v$flake\" >>\"$GITHUB_OUTPUT\" ;;" [ (builtins.elemAt caseOf 2) ]
-        )
-        "the step publish's case on the flake's version does not give tag=v$flake for a version with no - alone"
-    ++
-      t.expect (outputs == [ (builtins.elemAt caseOf 2) ])
+      t.expect (builtins.length outputs == 1)
         "the step publish writes ${toString (builtins.length outputs)} lines to GITHUB_OUTPUT, not the release's tag alone";
-
-  # The version the tag is made of is the flake's, selected by the
-  # component's name from the publish's answer, never the first
-  # component's.
-  "The flake's version alone" =
-    t.expect (holds "jq -r --arg component \"$1\" '[.value.components[]? | select(.component == $component) | .value.version // empty] | first // empty' \"$RUNNER_TEMP/published.json\"" publish) "the step publish does not select a component's version by its name"
-    ++ t.expect (holds "flake=$(version_of flake)" publish) "the step publish does not take the flake's version by its name"
-    ++ t.expect (
-      !(lib.any (lib.hasInfix ".value.components[]?.value.version") publish)
-    ) "the step publish takes a version of the first component, whatever its name";
 
   "A follow that names no component" = t.expect (
     naming "--component" (naming "timber follow" (followFindings followUnnamed)) != [ ]
-  ) "no finding names timber follow and --component where the flake's follow names no component";
+  ) "no finding names timber follow and --component where the follow names no component";
 
   # A job that reads sluice's trailer to learn whether sluice landed the
   # head is a second owner of timber's question, and reads the wrong fact:
@@ -804,21 +836,6 @@ in
   "A publish step under an if" = t.expect (
     naming "if:" (landingFindings publishUnder) != [ ]
   ) "no finding names if: where the step publish runs only where a step found sluice's trailer";
-
-  # Where timber's publish fails, the step prints the JSON answer timber
-  # wrote, its refusal of a head that did not land among them, and ends
-  # with timber's own exit code, before it reads a version
-  # (absent-refused-and-unreadable-are-three-answers).
-  "A publish that fails" =
-    t.expect (
-      publishLine != null
-      && publishLine > 0
-      && builtins.elemAt publish (publishLine - 1) == "          published=0"
-    ) "the step publish does not set published=0 on the line before timber publish"
-    ++
-      t.expect
-        (publishLine != null && lib.sublist (publishLine + 1) (builtins.length failed) publish == failed)
-        "the step publish does not print the answer timber wrote and end with timber's exit code, and nothing else, where its publish fails";
 
   "The publish job's moon" =
     let

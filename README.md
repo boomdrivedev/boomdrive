@@ -650,8 +650,9 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   with the set's Flume;
 - worktrunk, through its own flake at the release sluice's tag pins,
   which sluice's worktree driver was checked against;
-- timber, through its own flake at its release tag, which delivers what
-  the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
+- timber, through its own flake at its release tag, given its tag's
+  version by its `withVersion`, as Flume and sluice are, which delivers
+  what the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
   from the same tag;
 - boom, the ledger of the claims a project makes about itself, through
   its own flake at its release tag, given its tag's version by its
@@ -754,10 +755,14 @@ of `main`, the workflow `publish` runs timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named. timber's policy declares two
-components. The flake, `flake`, is every path of the tree but the
-site's, `site/`, `site-address/` and `.github/workflows/pages.yml`, so a
-landing that changes only the site makes no version and is in no notes,
+follow of each version it named, though another component was refused:
+the job then ends red, with timber's whole answer in its log. The
+workflow runs a timber of its own,
+the flake's input `timber-publish`, which no host gets: a host's timber
+is the set's. timber's policy declares two components. The flake,
+`flake`, is every path of the tree but the site's, `site/`,
+`site-address/` and `.github/workflows/pages.yml`, so a landing that
+changes only the site makes no version and is in no notes,
 and but the policy library's. The policy library, `policies`, is
 `policies/`: the recommended policy and the format every policy is
 written in, released apart from the flake, each version tagged
@@ -769,15 +774,16 @@ revision and its build, as `cargo run -p boomdrive -- --version` prints
 them, and a flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
 family's cache through the workflow `cache`, which `publish` calls with the
-release's tag, so the cache is built once for it; a prerelease, and a
+release's tag once the flake's follow passed, though the policy library was
+refused, so the cache is built once for it; a prerelease, and a
 landing that makes no version, builds nothing.
 `devenv shell -- release-preview` shows the notes of the commits since
 the newest tag, headed `Unreleased`, since timber's publish names the
 version. To stay on one set, pin a tag,
-`github:boomdrivedev/boomdrive/<tag>`, whose run of `publish` passed,
-its call of `cache` among it:
+`github:boomdrivedev/boomdrive/<tag>`, each of whose `cache` jobs passed
+in its run of `publish`, which prints `success` for each of them:
 
-    gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json conclusion --jq '.[0].conclusion'
+    gh run view --repo boomdrivedev/boomdrive "$(gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json databaseId --jq '.[0].databaseId')" --json jobs --jq '.jobs[] | select(.name | startswith("cache")) | "\(.name): \(.conclusion)"'
 
 That run's job `cache / boot (aarch64-linux)` boots a NixOS system with
 the module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
@@ -804,11 +810,11 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.4"},...}
+    {"boom":{"requires":">=0.46.0, <0.48.0","version":"0.47.0"},"flume":{"requires":">=0.60.1, <0.63.0","version":"0.62.1"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
-reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
-range above, and its flume 0.56.0 is not. The flake's `lib.versionsJson`
+reads it, and parses none by hand: a host's boom 0.46.1 is in boom's
+range above, and its flume 0.60.0 is not. The flake's `lib.versionsJson`
 makes the file from `lib.versions`, only where every system gives each
 tool a version and a range, and the same ones, and fails otherwise,
 naming the tool, so no one writes it by hand; `nix:test` gives it to
@@ -970,7 +976,7 @@ Wherever the set installs Flume, with the set's switch or without, the
 set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
 `version`, the set's version, such as `0.55.9` for the release
 `v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
-each that tool's version, such as `boom = "0.45.2"`. No file of the tree
+each that tool's version, such as `boom = "0.47.0"`. No file of the tree
 names a version (`no-file-of-a-tree-carries-a-version`), and a flake
 knows its revision but never its tag, so the set's version comes from
 the flake that pins the set: it fills `services.boomdrive.version` with
