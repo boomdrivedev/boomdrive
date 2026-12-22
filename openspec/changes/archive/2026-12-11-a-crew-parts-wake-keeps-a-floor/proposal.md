@@ -2,7 +2,7 @@
 
 ## Why
 
-On deneb, on 2026-12-11, the runner started 144 of the host's 1,228 git processes in 74 seconds. On 2026-12-12, crew's passes fetched crew's state repository several times a second on deneb and on the Willdan host. The cause is in the runner: each document from flume host that differs from the one it holds wakes every part, and a woken part passes at once. A part woken while its pass is under way passes again as soon as that pass ends. On a busy host, Flume's status changes several times a second, so each crew part passes back to back, as fast as its own git calls let it.
+On deneb, on 2026-12-11, the runner started 144 of the host's 1,228 git processes in 74 seconds. On 2026-12-12, crew's passes fetched crew's state repository several times a second on deneb and on a client's machine. The cause is in the runner: each document from flume host that differs from the one it holds wakes every part, and a woken part passes at once. A part woken while its pass is under way passes again as soon as that pass ends. On a busy host, Flume's status changes several times a second, so each crew part passes back to back, as fast as its own git calls let it.
 
 Each crew pass calls the remote of the partition's state repository for each read and write: a fetch of `<label>/main`, a `git ls-remote` of `<label>/runner/*`, a fetch of each other host's runner branch, a fetch of its own, and at its report a fetch of its own branch again and a push where its files changed. With two hosts that is five calls or more for each pass.
 

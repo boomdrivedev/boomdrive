@@ -1,68 +1,3 @@
-# moon runs boomdrive's checks: one project per crate, holding its
-# own checks, and the root, holding what spans the tree
-# (each-part-is-a-moon-project):
-#   boomdrive          the binary and its library
-#   boomdrive-control  the interface to the control plane, its fake and
-#                     the cases every implementation passes
-#   boomdrive-crew     crew's implementation of the interface
-#   boomdrive-hosted   the hosted control plane's implementation, which
-#                     holds the runner's protocol
-#   boomdrive-versions the reader of a release's versions.json, which
-#                     reads each tool's version and range with the
-#                     semver crate
-#   examples           the family's example: one script that a person
-#                     runs by hand, from a claim to main through boom,
-#                     Rollway, Flume and sluice, and its test
-#   nix                the flake: the family's packages, the service's
-#                     modules and the cache's workflow
-#                     (boomdrive-is-the-familys-distribution)
-#   policies           the policy library Boomdrive releases: the
-#                     recommended policy and the format each policy
-#                     names, a timber component of its own
-#   site               the site: the Method, its field notes and the
-#                     fleet's measurements
-#   site-address       the Alchemy program that declares where the site
-#                     is served, boomdrive.dev's records and the Pages
-#                     site's custom domain
-# A branch's policy requires checks by tag (.config/sluice.toml):
-#   check-static  each project's format, lint and typecheck, which run no
-#                 test and build nothing: each crate's format, lint and
-#                 type check, the flake's format, lint and type check
-#                 (an evaluation), the root's format, its workflow's
-#                 lint and its crates' licenses (cargo-deny), the site's
-#                 type check and its workflow's lint, the site's
-#                 address's format, lint and type check, the policy
-#                 library's format, lint and type check, the example's
-#                 format, lint and type check, and the models' check;
-#                 and boomdrive:count, the one test, the count of
-#                 a crew part's passes on a paused clock
-#                 (a-host-fetches-only-for-an-act-even-under-load). Every
-#                 branch requires it
-# Each check but the count is tagged with its layer too, which every
-# branch requires as well (the person, 2026-12-18); boomdrive:test runs
-# the count's tests with the rest:
-#   check-fast    each crate's and the flake's format, lint, type check
-#                 and tests; the flake's Mac scripts read by macOS's
-#                 /bin/sh; the root's format, toolchain, crates'
-#                 licenses, specs, changes, commits since the newest
-#                 release, the release's tests and its workflow's lint;
-#                 the site's
-#                 type check, build, tests and workflow's lint; the site's
-#                 address's format, lint, type check and tests; the
-#                 policy library's format, lint, type check and tests;
-#                 the example's format, lint, type check and tests
-# A task whose inputs are identical to a run that passed on this host, in
-# any worktree, replays from .moon/cache/outputs (a link into the git common
-# dir, made by devenv.nix) instead of running again.
-# Each test task is a script, to which moon passes no argument after `--`
-# and whose key holds none, so it always runs its whole suite and its
-# replay stands for the whole suite. A run narrowed to some tests is its
-# project's test-files, where its runner takes them, never cached, whose
-# state is its own. moon 2.6.1, under the read-only cache each agent's
-# login sets (MOON_CACHE=read), still writes a run's logs into its task's
-# state, .moon/cache/states/, and leaves the task's last run as it was,
-# and a later run whose key is that last run's prints those logs as its
-# own cached output.
 $schema: 'https://moonrepo.dev/schemas/workspace.json'
 
 projects:
@@ -79,7 +14,6 @@ projects:
   models: 'models'
   root: '.'
 
-# --affected compares against the merge-base with main.
 vcs:
   client: 'git'
   defaultBranch: 'main'

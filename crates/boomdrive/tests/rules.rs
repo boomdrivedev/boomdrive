@@ -567,7 +567,7 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
         "{branches:?}"
     );
     for (branch, rules) in branches {
-        let required: Vec<&str> = rules["required"]
+        let required: Vec<&str> = rules["require"]
             .as_array()
             .unwrap_or_else(|| panic!("{branch} requires no list"))
             .iter()

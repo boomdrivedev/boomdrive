@@ -25,6 +25,9 @@ in
     "*.md"
     # Written by cargo and devenv in their own layouts.
     "*.lock"
+    # Claude Code's project files, as devenv writes them from devenv.nix.
+    ".mcp.json"
+    ".claude/settings.json"
     # Lists in gitignore syntax.
     ".gitignore"
     # Empty markers that keep OpenSpec's empty directories in the tree.
@@ -152,9 +155,7 @@ in
   programs.clang-format.enable = true;
   programs.clang-format.includes = [ "nix/packages/*.m" ];
 
-  # .versionrc, convco's, is YAML under a name with no extension.
   programs.yamlfmt.enable = true;
-  settings.formatter.yamlfmt.includes = [ ".versionrc" ];
   programs.yamlfmt.settings.formatter = {
     type = "basic";
     retain_line_breaks_single = true;
