@@ -44,7 +44,7 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.138.10: sluice host records each worktree's claim in its
+    # sluice at v0.139.1: sluice host records each worktree's claim in its
     # store of the host, `sluice_host`, which belongs to no drive and never
     # syncs, each store speaking versions 1 to 5 and 7, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
@@ -96,11 +96,31 @@
     # gate may run on its host's own system, saying `left out: <check>
     # runs only on <systems>` of a check the gate requires only on
     # another, and recording nothing of it (#198), both at v0.138.9.
-    # v0.138.10 changes only sluice's own policy and release check. Its
-    # settings are v0.126.0's, `[clones]`, `[conflicts]` and
-    # `[runs] memory`, which the set leaves unset.
+    # v0.138.10 changes only sluice's own policy and release check.
+    # From v0.138.11 to v0.139.1: a check's toolchain is sourced by the
+    # first bash on the run's PATH of version 4 or later, by its path, and
+    # a PATH with none is refused, naming each bash on it (#203, at
+    # v0.138.11); a candidate lands only with a result for every check the
+    # gate in force requires, so one behind a landing that adds a check
+    # runs that check first (#205), and each run's nix builds take its
+    # cores, one build at a time, by `NIX_CONFIG`, `DEVENV_CORES` and
+    # `DEVENV_MAX_JOBS`, which a `[[caches]]` entry's `env` may no longer
+    # set (#206), both at v0.138.12; the release's macOS archive links only
+    # the system's libraries (#208, at v0.138.13); the install lines of
+    # sluice's plugins name the tag of the sluice they run beside (#211, at
+    # v0.138.14); a branch's submission to the base it follows is refused
+    # while a take of that base into the branch is open, naming the take,
+    # unless the base's queue holds the branch's own submission already
+    # (#217, at v0.139.0); and a pool's run that its record ends with no
+    # outcome counts toward the runs in a row, so a pool whose job hands
+    # over nothing is not dispatched for ever (#218, at v0.139.1). No
+    # published beta names v0.139.1 yet: timber refused its publish at
+    # sluice's component `site`, not at sluice's code (run 50942470903).
+    # Its store's versions are v0.138.10's. Its settings are v0.126.0's,
+    # `[clones]`, `[conflicts]` and `[runs] memory`, which the set leaves
+    # unset.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.138.10";
+      url = "github:boomdrivedev/sluice/v0.139.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
