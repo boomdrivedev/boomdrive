@@ -754,7 +754,9 @@ of `main`, the workflow `publish` runs timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of the version it named. The workflow runs a timber of its own,
+follow of each version it named, though another component was refused:
+the job then ends red, with timber's whole answer in its log. The
+workflow runs a timber of its own,
 the flake's input `timber-publish`, which no host gets: a host's timber
 is the set's. timber's policy declares one component, the flake,
 `flake`: every path of the tree but the site's, `site/`, `site-address/`
@@ -768,15 +770,16 @@ revision and its build, as `cargo run -p boomdrive -- --version` prints
 them, and a flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
 family's cache through the workflow `cache`, which `publish` calls with the
-release's tag, so the cache is built once for it; a prerelease, and a
+release's tag once the flake's follow passed, though the policy library was
+refused, so the cache is built once for it; a prerelease, and a
 landing that makes no version, builds nothing.
 `devenv shell -- release-preview` shows the notes of the commits since
 the newest tag, headed `Unreleased`, since timber's publish names the
 version. To stay on one set, pin a tag,
-`github:boomdrivedev/boomdrive/<tag>`, whose run of `publish` passed,
-its call of `cache` among it:
+`github:boomdrivedev/boomdrive/<tag>`, each of whose `cache` jobs passed
+in its run of `publish`, which prints `success` for each of them:
 
-    gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json conclusion --jq '.[0].conclusion'
+    gh run view --repo boomdrivedev/boomdrive "$(gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json databaseId --jq '.[0].databaseId')" --json jobs --jq '.jobs[] | select(.name | startswith("cache")) | "\(.name): \(.conclusion)"'
 
 That run's job `cache / boot (aarch64-linux)` boots a NixOS system with
 the module on `aarch64-linux`, its guest emulated on GitHub's arm runner:

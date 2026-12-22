@@ -229,8 +229,12 @@ landed (`a-versions-tag-names-the-commit-that-main-landed`), and renders
 its notes under `cliff.toml`, which names no output and holds no
 `[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
 `a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
-and then timber's follow of the version it named, by its component
-(`mains-ci-job-runs-timber-follow-after-its-publish`). The job runs a
+and then timber's follow of each version it named, by its component,
+though another component was refused, and then the job ends red
+(`mains-ci-job-runs-timber-follow-after-its-publish`;
+`every-merge-and-each-deploy-runs-one-timber-workflow@95969dc919b8`). The
+step's shell is `nix/publish.sh`, which `nix:test` runs on timber's own
+answers. The job runs a
 timber of its own, the flake's input `timber-publish`, the Linux file of
 a timber release that waits 30 seconds for the signing log, while hosts
 get the set's timber, and nothing that a host takes names that input.
@@ -259,7 +263,8 @@ version while the major is 0, and a version counts only with a provenance that
 `main`, the job `publish`'s workflow identity, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
 of the flake reaches the family's cache through the workflow `cache`,
-which `publish` calls with the release's tag. Every branch's gate runs
+which `publish` calls with the release's tag once the flake's follow
+passed, whatever else the job answered. Every branch's gate runs
 `root:commits`, which holds every commit since the newest release tag
 to the convention, by git-cliff under `cliff.toml`'s
 `require_conventional`. No file of the tree names a version, and no
