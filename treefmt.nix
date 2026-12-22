@@ -40,6 +40,9 @@ in
     # nix:test holds the renderer to each byte, so no formatter may change
     # one.
     "nix/tests/files/**"
+    # timber's own answers to a publish, as it printed them: nix:test runs
+    # the step publish on each, so no formatter may change one.
+    "nix/tests/publish-answers/**"
     # The install's answers to its command line, as it gives them:
     # root:install compares each answer with its case's bytes, so no
     # formatter may change one.
