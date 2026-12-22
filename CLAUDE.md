@@ -195,12 +195,17 @@ passes only once its one stage ends delivered at its first start
 
 sluice's Actions pool, `forge` in `.config/sluice.toml`, runs in
 `.github/workflows/sluice.yml`, and a pull request's head in
-`.github/workflows/sluice-pr.yml`: each run job is one step of
-sluice-action at its release v1.0.0, by its full hash, and the sign jobs
-keep their record step and install the fix build `sluice-a70d071`,
-checked by its SHA-256, as timber's own do
-(`sluice-runs-in-a-workflow-by-its-own-action@e0bc9dd12448`;
-`a-tools-workflows-run-its-release-or-a-stuck-releases-fix-build@dead0e25f435`).
+`.github/workflows/sluice-pr.yml`. `sluice init actions --force` writes
+both from `.config/sluice.toml`, and each job runs sluice only as one step
+of its own action, at the commit that `[pools.forge]`'s `action` gives,
+v2.0.0's, so a new version of the action moves that key and the command
+writes the steps
+(`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action@4eca4291451e`;
+`sluice-runs-in-a-workflow-by-its-own-action@ac4acdec6758`).
+`sluice.yml`'s one sign job signs a dispatched run and a pull request's
+head alike, holds no secret and records nothing: the host that leads the
+branch reads the signed result from the workflow run and records it
+(`the-leading-host-records-a-pools-signed-result@493f8781b50e`).
 Each branch's gate trusts `forge` beside deneb's `sessions`, and its
 checks are of `macos-arm64`, which the pool has no runner for, so deneb
 runs every run of the gate; only a task that a branch's `systems_for`
@@ -214,7 +219,7 @@ that only deneb makes, and deneb has no store it can push their cache
 entries to; the cache's installations need a `nix` setup, which
 timber's action does not give, and to name their machines, which
 timber's policy does not read; the boot needs a pool whose setup is
-`nix`, which sluice's action does not give
+`nix`, which `forge` does not name
 (`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`;
 `the-flakes-merge-gate-builds-each-system-and-boots`); and `timber.yml`
 would publish beside `publish`, so the site's apply, which only
