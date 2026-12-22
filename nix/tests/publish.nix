@@ -25,14 +25,16 @@
 # (`mains-ci-job-runs-timber-follow-after-its-publish`), and its job
 # `cache` calls the workflow `cache` with each release's tag of the flake
 # (`the-set-reaches-a-host-from-the-familys-cache`), passing it the
-# service account's token by name. GitHub runs it; the
+# service account's token by name. The timber it runs is the flake's input
+# `timber-publish`, a release's Linux file by the hash flake.lock holds,
+# and nothing that a host takes names that input. GitHub runs it; the
 # gate holds what it says. Last, moon.yml, nix/moon.yml and .gitignore,
 # read line by line as they are laid out, with policies/moon.yml: the moon
 # task that makes each output, and dist/, where each writes, which git
 # ignores.
 t:
 let
-  inherit (t) lib;
+  inherit (t) flake lib;
 
   policy = builtins.fromTOML (builtins.readFile ../../.config/timber.toml);
 
@@ -353,6 +355,29 @@ let
     a: b: what:
     t.expect (a != null && b != null && a < b) what;
 
+  # A line for each break of the releases requirement `The publish runs a
+  # timber of its own` in the step `step`: it reads the folder of the input
+  # timber-publish by the lock, runs the timber in it, both before it
+  # publishes, and runs no timber of the set.
+  timberFindings =
+    step:
+    let
+      read = at "timber_publish=$(nix eval --raw --file nix/inputs.nix paths.timber-publish)" step;
+      run = at "timber() { \"$timber_publish/timber\" \"$@\"; }" step;
+    in
+    before read run
+      "the step publish does not read timber-publish by the lock and then run the timber in it"
+    ++
+      before run (at publishText step)
+        "the step publish runs timber publish before it names timber-publish's timber"
+    ++ map (l: "the step publish runs the set's timber, .#timber, which hosts get: ${l}") (
+      builtins.filter (lib.hasInfix ".#timber") step
+    );
+  # The step publish run by the set's timber.
+  publishBySet = map (
+    l: if lib.hasInfix "timber() {" l then "          timber() { nix run .#timber -- \"$@\"; }" else l
+  ) publish;
+
   # A line for each line of the step `step` that runs timber follow with no
   # --component, which timber needs where the policy declares two.
   followFindings =
@@ -638,7 +663,7 @@ in
     ) "no finding names signers.main where it is cache.yml's identity";
 
   # The publish runs at each push to main alone, publishes its head with
-  # the flake's own timber, which judges whether sluice landed it, and then
+  # the publish's own timber, which judges whether sluice landed it, and then
   # follows each version it named, one run at a time.
   "The publish job" =
     t.expect (
@@ -673,7 +698,7 @@ in
       holds "fetch-depth: 0" publishJob && holds "fetch-tags: true" publishJob
     ) "the job publish does not check out every commit and tag"
     ++ (landingFindings publishJob)
-    ++ t.expect (holds "timber() { nix run .#timber -- \"$@\"; }" publish) "the step publish does not run the timber the flake's lock pins"
+    ++ (timberFindings publish)
     ++ t.expect (
       publishLine != null
     ) "the step publish does not run timber publish \"$GITHUB_SHA\" --json"
@@ -696,6 +721,56 @@ in
         )
         "the step publish is not given TIMBER_DRIVE and TIMBER_REGISTRY from the repository's variables and GH_TOKEN"
     ++ t.expect (holds "signer = \"main\"" publish) "the step publish does not sign as main";
+
+  "The publish by the set's timber" = t.expect (
+    naming ".#timber" (timberFindings publishBySet) != [ ]
+  ) "no finding names .#timber where the step publish runs the set's timber";
+
+  # The input is the Linux file of one release of timber's, no flake, and
+  # flake.lock holds the hash of what it unpacks to.
+  "The publish's timber" =
+    let
+      input = flake.inputs.timber-publish or { };
+      node = t.lock.nodes.${t.lock.nodes.${t.lock.root}.inputs.timber-publish or ""} or { };
+      url = input.url or "";
+    in
+    t.expect
+      (
+        builtins.match "https://github\\.com/boomdrivedev/timber/releases/download/v[0-9]+\\.[0-9]+\\.[0-9]+/timber-x86_64-linux\\.tar\\.gz" url
+        != null
+      )
+      "flake.nix's timber-publish is ${builtins.toJSON url}, not timber-x86_64-linux.tar.gz of a release of timber's"
+    ++ t.expect (!(input.flake or true) && !(node.flake or true)) "timber-publish is taken as a flake"
+    ++ t.expect (
+      (node.locked.url or null) == url && lib.hasPrefix "sha256-" (node.locked.narHash or "")
+    ) "flake.lock does not lock timber-publish's file by its hash";
+
+  # Nothing that a host takes names the publish's timber (the releases
+  # requirement `A host takes nothing of the publish's timber`): with the input
+  # taken away, the flake gives the same packages on each system and the
+  # same versions.json.
+  "A host takes nothing of the publish's timber" =
+    let
+      without = flake.outputs (
+        removeAttrs t.inputs [ "timber-publish" ]
+        // {
+          inherit (t) self;
+        }
+      );
+      paths =
+        outputs:
+        lib.genAttrs t.systems (
+          system:
+          lib.mapAttrs (_: p: builtins.unsafeDiscardStringContext p.drvPath) outputs.packages.${system}
+        );
+    in
+    t.expect (paths t.outputs == paths without) "a package of the flake takes timber-publish"
+    ++ t.expect (
+      t.outputs.lib.versionsJson == without.lib.versionsJson
+    ) "versions.json takes timber-publish"
+    ++ t.expect (
+      !(lib.hasInfix "timber-publish" t.outputs.lib.versionsJson)
+    ) "versions.json names timber-publish";
 
   "A second job with the identity token" =
     let

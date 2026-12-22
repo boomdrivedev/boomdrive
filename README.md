@@ -754,10 +754,12 @@ of `main`, the workflow `publish` runs timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named. timber's policy declares two
-components. The flake, `flake`, is every path of the tree but the
-site's, `site/`, `site-address/` and `.github/workflows/pages.yml`, so a
-landing that changes only the site makes no version and is in no notes,
+follow of each version it named. The workflow runs a timber of its own,
+the flake's input `timber-publish`, which no host gets: a host's timber
+is the set's. timber's policy declares two components. The flake,
+`flake`, is every path of the tree but the site's, `site/`,
+`site-address/` and `.github/workflows/pages.yml`, so a landing that
+changes only the site makes no version and is in no notes,
 and but the policy library's. The policy library, `policies`, is
 `policies/`: the recommended policy and the format every policy is
 written in, released apart from the flake, each version tagged
@@ -804,7 +806,7 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.4"},...}
+    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.0"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's

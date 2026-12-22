@@ -238,7 +238,7 @@ The policy SHALL name the signer `main`, the identity of `.github/workflows/publ
 
 ### Requirement: Main's publish job publishes and follows each landing
 
-On each push to `main`, the job `publish` SHALL run the flake's own `timber publish` on the pushed commit, then `timber follow --component <name>` with each version the publish named, of `flake` and of `policies`. It SHALL be the only job granted `id-token: write`, and its runs SHALL go one at a time, none cancelled (`mains-ci-job-runs-timber-follow-after-its-publish`).
+On each push to `main`, the job `publish` SHALL run `timber publish` on the pushed commit, then `timber follow --component <name>` with each version the publish named, of `flake` and of `policies`. It SHALL be the only job granted `id-token: write`, and its runs SHALL go one at a time, none cancelled (`mains-ci-job-runs-timber-follow-after-its-publish`).
 
 #### Scenario: The publish job
 
@@ -254,6 +254,29 @@ On each push to `main`, the job `publish` SHALL run the flake's own `timber publ
 
 - **WHEN** a copy of the workflow runs `timber follow "$version"` with no `--component`
 - **THEN** the nix project's publish case names `timber follow` and `--component`
+
+### Requirement: The publish runs a timber of its own
+
+The job `publish` SHALL run the timber of the flake's input `timber-publish`, read by the lock, and never the set's, `.#timber`. The input SHALL be the file `timber-x86_64-linux.tar.gz` of one of timber's releases, taken with `flake = false`, so `flake.lock` holds its hash. That timber SHALL wait 30 seconds for the signing log, so a slow log does not end the publish.
+
+#### Scenario: The publish's timber
+
+- **WHEN** the nix project's test reads `flake.nix`, `flake.lock` and the step `publish`
+- **THEN** `timber-publish` is `timber-x86_64-linux.tar.gz` of a release of timber's, is no flake and is locked by its hash, and the step reads its folder by the lock and runs the timber in it for the publish and each follow
+
+#### Scenario: The publish by the set's timber
+
+- **WHEN** a copy of the step `publish` runs `nix run .#timber`
+- **THEN** the nix project's publish case names `.#timber`
+
+### Requirement: A host takes nothing of the publish's timber
+
+Nothing that a host takes SHALL name the input `timber-publish`: no package of the flake, no list of its store paths, and not `versions.json`, whose timber is the one that the set's lock pins.
+
+#### Scenario: The input taken away
+
+- **WHEN** the flake's outputs are made with the input `timber-publish` taken away
+- **THEN** each system's packages and `lib.versionsJson` are the same as with it
 
 ### Requirement: The publish caches each release
 

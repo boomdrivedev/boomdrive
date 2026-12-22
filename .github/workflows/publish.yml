@@ -1,5 +1,6 @@
 # timber's publish of each push to main, then its follow of each version it
-# named. timber refuses a head that sluice did not land.
+# named. timber refuses a head that sluice did not land. The timber it runs is
+# the flake's input timber-publish, never the set's, which hosts get.
 name: publish
 
 on:
@@ -57,7 +58,8 @@ jobs:
         run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$GITHUB_TOKEN"
 
       # Each version is taken by its component's name, never by its place. A
-      # prerelease of the flake gives the job cache no tag.
+      # prerelease of the flake gives the job cache no tag. nix/inputs.nix gives
+      # the folder of timber-publish's file, fetched by the hash flake.lock holds.
       - name: Publish the head and follow its versions
         id: publish
         env:
@@ -77,7 +79,8 @@ jobs:
           signer = "main"
           workflow = "github-actions"
           EOF
-          timber() { nix run .#timber -- "$@"; }
+          timber_publish=$(nix eval --raw --file nix/inputs.nix paths.timber-publish)
+          timber() { "$timber_publish/timber" "$@"; }
           published=0
           timber publish "$GITHUB_SHA" --json >"$RUNNER_TEMP/published.json" || published=$?
           if [ "$published" -ne 0 ]; then
