@@ -238,22 +238,21 @@ answers. The job runs a
 timber of its own, the flake's input `timber-publish`, the Linux file of
 a timber release that waits 30 seconds for the signing log, while hosts
 get the set's timber, and nothing that a host takes names that input.
-timber's policy, `.config/timber.toml`, declares two components, the
-flake, `flake`, and the policy library, `policies`. The flake's paths
-are every path of the tree but the site's, `site/`, `site-address/` and
-`.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
-leaves out, so a landing that changes only the site makes no version and
-is in no notes, and but the library's, `policies/`. The library,
-`policies/`, holds the recommended policy, `policies/recommended.toml`,
-and the policy format, one JSON Schema for each version under
-`policies/format/`, documented in `policies/README.md`; its versions
-are tagged `policies-v<version>`, its one output is `recommended.toml`,
-which `policies:release-recommended` makes, and its notes hold
-git-cliff's groups alone
-(`a-policy-is-a-released-file-that-a-repository-extends`;
-`a-policy-names-its-format-and-every-released-format-stays-readable`).
+timber's policy, `.config/timber.toml`, declares one component, the
+flake, `flake`. Its paths are every path of the tree but the site's,
+`site/`, `site-address/` and `.github/workflows/pages.yml`, and the
+policy library's, `policies/`, the ones `cliff.toml`'s `exclude_paths`
+leaves out, so a landing that changes only those makes no version and is
+in no notes. The library, `policies/`, holds the recommended policy,
+`policies/recommended.toml`, and the policy format, one JSON Schema for
+each version under `policies/format/`, documented in
+`policies/README.md`. boomdrive publishes no version of it
+(`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`),
+and the tags `policies-v*` stay, whose newest `policies:lint` holds each
+released format to
+(`a-policy-names-its-format-and-every-released-format-stays-readable`).
 `root:component` holds each tracked file to exactly one of the flake's
-paths, the library's and `exclude_paths`. The flake has
+paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
 which timber's publish runs through the moon that `.prototools` pins,

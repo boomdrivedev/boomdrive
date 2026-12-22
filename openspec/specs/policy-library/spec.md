@@ -1,7 +1,7 @@
 # policy-library Specification
 
 ## Purpose
-The policy library that Boomdrive releases: the recommended policy, whose three risk tiers say what each requires at each gate, the format each policy names, and the checks that hold each policy to its format and each released format unchanged.
+The policy library that Boomdrive's tree holds in `policies/`: the recommended policy, whose three risk tiers say what each requires at each gate, the format each policy names, and the checks that hold each policy to its format and each released format unchanged.
 
 ## Requirements
 
