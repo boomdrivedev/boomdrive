@@ -191,6 +191,12 @@ let
 
   set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
 
+  # The set's Flume's own write of an account's host.toml, compiled from
+  # the source flake.lock locks Flume at (nix/flume-attach.nix).
+  flumeAttach = import ./nix/flume-attach.nix {
+    inherit (flakeInputs.inputs.flume.packages.${pkgs.stdenv.hostPlatform.system}) flume;
+  };
+
   # flume's function at the flake's flume tag, which fetches bun.lock's packages
   # here, so that the gate installs them with no network.
   sitePackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
@@ -360,6 +366,17 @@ in
   # By path and on no PATH, so `sluice exec` here runs the host's sluice.
   env.BOOMDRIVE_SET_FLUME = lib.getExe set.flume;
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
+
+  # The set's other tools that read an account's host.toml, and the set's
+  # Flume's own write of one with no cloud (nix/flume-attach.nix), given
+  # the same way to the runner's test that each tool reads the file its
+  # set's Flume writes (crates/boomdrive/tests/host_toml.rs).
+  env.BOOMDRIVE_SET_BOOM = lib.getExe set.boom;
+  env.BOOMDRIVE_SET_HEADWATER = lib.getExe set.headwater;
+  env.BOOMDRIVE_SET_MILLPOND = lib.getExe set.millpond;
+  env.BOOMDRIVE_SET_ROLLWAY = lib.getExe set.rollway;
+  env.BOOMDRIVE_SET_TIMBER = lib.getExe set.timber;
+  env.BOOMDRIVE_SET_FLUME_ATTACH = lib.getExe flumeAttach;
 
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;
   cachix.pull = [ "boomdrive" ];

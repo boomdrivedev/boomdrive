@@ -44,10 +44,10 @@ tasks:
     tags: [check-openspec]
     options: {runFromWorkspaceRoot: true}
   # Each commit since the last v* tag, under cliff.toml's require_conventional.
-  # The notes leave out the site's commits, and this check does not. Reads the
+  # The notes leave out exclude_paths' commits, and this check does not. Reads the
   # history, which is no input, so it never replays.
   commits:
-    script: 'scratch=$(mktemp -d) && trap ''rm -rf "$scratch"'' EXIT && grep -v ''^exclude_paths'' cliff.toml > "$scratch/cliff.toml" && git-cliff --offline --config "$scratch/cliff.toml" --unreleased --output /dev/null'
+    script: 'scratch=$(mktemp -d) && trap ''rm -rf "$scratch"'' EXIT && awk ''/^exclude_paths/ { skip = 1 } !skip; /\]/ { skip = 0 }'' cliff.toml > "$scratch/cliff.toml" && git-cliff --offline --config "$scratch/cliff.toml" --unreleased --output /dev/null'
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true, cache: false}
   # Reads the list of files git tracks, which is no input, so it never replays.

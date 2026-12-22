@@ -19,12 +19,12 @@ tasks:
     inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  # tests/family.rs runs the set's programs by the paths the shell gives,
-  # tests/setup.rs reads nix/tests/files, and tests/rules.rs reads each
-  # project's moon.yml and sluice's policy.
+  # tests/family.rs and tests/host_toml.rs run the set's programs by the
+  # paths the shell gives, tests/setup.rs reads nix/tests/files, and
+  # tests/rules.rs reads each project's moon.yml and sluice's policy.
   test:
     script: 'cargo nextest run -p boomdrive'
-    inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml', '/flake.lock', '/nix/tests/files/**/*', '/.moon/workspace.yml', '/moon.yml', '/nix/moon.yml', '/site/moon.yml', '/models/moon.yml', '/.config/sluice.toml', '$BOOMDRIVE_SET_FLUME', '$BOOMDRIVE_SET_SLUICE']
+    inputs: ['/crates/boomdrive/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive-crew/**/*', '/crates/boomdrive-hosted/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml', '/flake.lock', '/nix/tests/files/**/*', '/.moon/workspace.yml', '/moon.yml', '/nix/moon.yml', '/site/moon.yml', '/models/moon.yml', '/.config/sluice.toml', '$BOOMDRIVE_SET_FLUME', '$BOOMDRIVE_SET_SLUICE', '$BOOMDRIVE_SET_BOOM', '$BOOMDRIVE_SET_HEADWATER', '$BOOMDRIVE_SET_MILLPOND', '$BOOMDRIVE_SET_ROLLWAY', '$BOOMDRIVE_SET_TIMBER', '$BOOMDRIVE_SET_FLUME_ATTACH']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # In check-static alone: `test` runs it with the rest in check-fast.

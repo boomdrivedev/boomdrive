@@ -229,24 +229,30 @@ landed (`a-versions-tag-names-the-commit-that-main-landed`), and renders
 its notes under `cliff.toml`, which names no output and holds no
 `[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
 `a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
-and then timber's follow of each version it named, by its component
-(`mains-ci-job-runs-timber-follow-after-its-publish`). timber's policy,
-`.config/timber.toml`, declares two components, the flake, `flake`, and
-the policy library, `policies`. The flake's paths are every path of the
-tree but the site's, `site/`, `site-address/` and
-`.github/workflows/pages.yml`, the ones `cliff.toml`'s `exclude_paths`
-leaves out, so a landing that changes only the site makes no version and
-is in no notes, and but the library's, `policies/`. The library,
-`policies/`, holds the recommended policy, `policies/recommended.toml`,
-and the policy format, one JSON Schema for each version under
-`policies/format/`, documented in `policies/README.md`; its versions
-are tagged `policies-v<version>`, its one output is `recommended.toml`,
-which `policies:release-recommended` makes, and its notes hold
-git-cliff's groups alone
-(`a-policy-is-a-released-file-that-a-repository-extends`;
-`a-policy-names-its-format-and-every-released-format-stays-readable`).
+and then timber's follow of each version it named, by its component,
+though another component was refused, and then the job ends red
+(`mains-ci-job-runs-timber-follow-after-its-publish`;
+`every-merge-and-each-deploy-runs-one-timber-workflow@95969dc919b8`). The
+step's shell is `nix/publish.sh`, which `nix:test` runs on timber's own
+answers. The job runs a
+timber of its own, the flake's input `timber-publish`, the Linux file of
+a timber release that waits 30 seconds for the signing log, while hosts
+get the set's timber, and nothing that a host takes names that input.
+timber's policy, `.config/timber.toml`, declares one component, the
+flake, `flake`. Its paths are every path of the tree but the site's,
+`site/`, `site-address/` and `.github/workflows/pages.yml`, and the
+policy library's, `policies/`, the ones `cliff.toml`'s `exclude_paths`
+leaves out, so a landing that changes only those makes no version and is
+in no notes. The library, `policies/`, holds the recommended policy,
+`policies/recommended.toml`, and the policy format, one JSON Schema for
+each version under `policies/format/`, documented in
+`policies/README.md`. boomdrive publishes no version of it
+(`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`),
+and the tags `policies-v*` stay, whose newest `policies:lint` holds each
+released format to
+(`a-policy-names-its-format-and-every-released-format-stays-readable`).
 `root:component` holds each tracked file to exactly one of the flake's
-paths, the library's and `exclude_paths`. The flake has
+paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
 which timber's publish runs through the moon that `.prototools` pins,
@@ -257,7 +263,8 @@ version while the major is 0, and a version counts only with a provenance that
 `main`, the job `publish`'s workflow identity, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
 of the flake reaches the family's cache through the workflow `cache`,
-which `publish` calls with the release's tag. Every branch's gate runs
+which `publish` calls with the release's tag once the flake's follow
+passed, whatever else the job answered. Every branch's gate runs
 `root:commits`, which holds every commit since the newest release tag
 to the convention, by git-cliff under `cliff.toml`'s
 `require_conventional`. No file of the tree names a version, and no

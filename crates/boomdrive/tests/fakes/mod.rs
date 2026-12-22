@@ -2514,6 +2514,7 @@ pub fn attach_with(
             .map(|(id, name)| weir_attach::Drive {
                 id: (*id).to_string(),
                 name: name.map(str::to_string),
+                stores: Vec::new(),
             })
             .collect(),
         tools,

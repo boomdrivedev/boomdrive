@@ -150,26 +150,6 @@ else
   pass "the notes hold nothing of the chore or the trailer"
 fi
 
-# Scenario: A library version's notes. timber hands the template the
-# library's full tag, and its notes hold git-cliff's groups alone: Moving a
-# host and Tools are the flake's.
-repo library
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-commit "feat(policies): a gate"
-library_notes=$(notes policies-v0.2.0)
-case $(heading "$library_notes") in
-"## policies-v0.2.0 ("*) pass "a library version's notes are headed policies-v0.2.0" ;;
-*) fail "a library version's notes are not headed policies-v0.2.0: $(heading "$library_notes")" ;;
-esac
-if [ "$(section "$library_notes" Features)" = "- **policies**: A gate $(link HEAD)" ] &&
-  [ "$(headings "$library_notes")" = "### Features|" ]; then
-  pass "a library version's notes hold the feature under Features, and no Moving a host and no Tools"
-else
-  fail "a library version's notes do not hold the feature under Features alone, or hold Moving a host or Tools:
-$library_notes"
-fi
-
 # Scenario: The tools of a release.
 repo tools
 commit "feat: a start"
@@ -260,6 +240,20 @@ if fix_alone "$address_notes" "**nix**: A fix $(link HEAD~1)" 'a record'; then
 else
   fail "the notes do not hold the fix under Fixes, or hold a record that changes only site-address/:
 $address_notes"
+fi
+
+# Scenario: A change to the policy library alone.
+repo library
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+site_commit alone "feat(policies): a gate" policies
+library_notes=$(notes v0.1.1)
+if fix_alone "$library_notes" "**nix**: A fix $(link HEAD~1)" 'a gate'; then
+  pass "the notes hold the fix under Fixes and nothing of a gate that changes only policies/"
+else
+  fail "the notes do not hold the fix under Fixes, or hold a gate that changes only policies/:
+$library_notes"
 fi
 
 # Scenario: A change to the site and the runner.
@@ -386,24 +380,12 @@ awk '{ print } /^paths = \[$/ { print "  \"policies/**\"," }' \
   "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
 component_refused "a copy whose component flake's paths also hold policies/**" policies/
 
-# Scenario: The library with no paths of its own.
-component_repo nolibrary
-awk '
-  function flush() {
-    if (table !~ /\nname = "policies"\n/) printf "%s", table
-    table = ""
-  }
-  /^\[/ {
-    flush()
-    collecting = ($0 == "[[component]]")
-  }
-  collecting { table = table $0 "\n"; next }
-  { print }
-  END { flush() }
-' "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
-if grep -q 'name = "policies"' "$dir/.config/timber.toml"; then
-  fail "the copy with no component policies still declares it"
+# Scenario: The library in neither.
+component_repo libraryout
+grep -v '^ *"policies/\*\*",$' "$tree/cliff.toml" >"$dir/cliff.toml"
+if cmp -s "$tree/cliff.toml" "$dir/cliff.toml"; then
+  fail "the copy whose exclude_paths leave the library out still names it"
 fi
-component_refused "a copy whose .config/timber.toml declares no component policies" policies/
+component_refused "a copy whose cliff.toml's exclude_paths do not hold policies/**" policies/
 
 exit "$status"

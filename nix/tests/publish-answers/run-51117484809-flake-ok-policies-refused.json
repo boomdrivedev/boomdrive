@@ -1,0 +1,178 @@
+{
+  "answer": "ok",
+  "value": {
+    "policy": {
+      "answer": "ok",
+      "value": {
+        "branch": "main",
+        "revision": "a8e923855a932fbc4c65db021d4dcd8854f3eb62",
+        "installations": [
+          {
+            "component": "flake",
+            "installation": "github",
+            "channel": "stable",
+            "applied_by": {
+              "ci": "github-actions"
+            }
+          }
+        ],
+        "channels": [
+          {
+            "component": "flake",
+            "channel": "beta",
+            "bound_to": null,
+            "after": [],
+            "policy": "auto",
+            "require": [
+              {
+                "kind": "provenance",
+                "signers": [
+                  "main"
+                ]
+              }
+            ]
+          },
+          {
+            "component": "policies",
+            "channel": "beta",
+            "bound_to": null,
+            "after": [],
+            "policy": "auto",
+            "require": [
+              {
+                "kind": "provenance",
+                "signers": [
+                  "main"
+                ]
+              }
+            ]
+          },
+          {
+            "component": "flake",
+            "channel": "stable",
+            "bound_to": "beta",
+            "after": [],
+            "policy": "manual",
+            "require": [
+              {
+                "kind": "provenance",
+                "signers": [
+                  "main"
+                ]
+              }
+            ]
+          },
+          {
+            "component": "policies",
+            "channel": "stable",
+            "bound_to": "beta",
+            "after": [],
+            "policy": "manual",
+            "require": [
+              {
+                "kind": "provenance",
+                "signers": [
+                  "main"
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "components": [
+      {
+        "answer": "ok",
+        "value": {
+          "published": "version",
+          "component": "flake",
+          "version": "0.66.2",
+          "tag": "v0.66.2",
+          "revision": "a8e923855a932fbc4c65db021d4dcd8854f3eb62",
+          "branch": "main",
+          "index": "sha256:bda0a9d85ad695fcc1da2d8b54a24b5d31e3814a8743a45e94e9c1d0201f9fbf",
+          "link": {
+            "kind": "link",
+            "signer": "main",
+            "envelope": "sha256:3d1d35ba8bd26f0720287c98e0c4e598942972bb3c0418b5cb71aed0ba94b0e2",
+            "on": "sha256:bda0a9d85ad695fcc1da2d8b54a24b5d31e3814a8743a45e94e9c1d0201f9fbf"
+          },
+          "artifacts": [
+            {
+              "digest": "sha256:4b4a5c339dbe0829a29b6c0cfa47db2281c7414020f8df1663f9345fbc084da5",
+              "bytes": "sha256:7628fb8befd682bb98d55c745cad3e61a31327246fe545a76494a712b38efa94",
+              "ecosystem": "file",
+              "name": "install.sh",
+              "store_name": "artifact/file/install.sh@0.66.2",
+              "output": "install.sh",
+              "build": "a2cb6fcc24b500d60bca0973ed03e82197d7b353e8446acdc0b69fafcf8ee514",
+              "same_again": true,
+              "claims": [
+                {
+                  "kind": "provenance",
+                  "signer": "main",
+                  "envelope": "sha256:48fb900651493434ad20b47d38f40d3afecb662ab8afa8a558df5fd96124b583",
+                  "on": "sha256:4b4a5c339dbe0829a29b6c0cfa47db2281c7414020f8df1663f9345fbc084da5"
+                }
+              ]
+            },
+            {
+              "digest": "sha256:a7c1052b9a53eef771866c3d15e316436653e08e1f7c783f46073c740b1da250",
+              "bytes": "sha256:078d9357dca60ed4c74fc7b89d9614bf2b5f50c7a1ad40c275555ae409b09f1e",
+              "ecosystem": "file",
+              "name": "versions.json",
+              "store_name": "artifact/file/versions.json@0.66.2",
+              "output": "versions.json",
+              "build": "7b59a9c28357f3691b8c0baf99f11a66c2356cdb28ad5e4efc8149d24dbf7e57",
+              "same_again": true,
+              "claims": [
+                {
+                  "kind": "provenance",
+                  "signer": "main",
+                  "envelope": "sha256:c903de758a1b7877d73ac585ec35e02eb3af76bf42a431904f9e12e865c3aca0",
+                  "on": "sha256:a7c1052b9a53eef771866c3d15e316436653e08e1f7c783f46073c740b1da250"
+                }
+              ]
+            }
+          ],
+          "notes": {
+            "digest": "sha256:14bcd112841505682ab640b4630eee57c06de56663672104e7026896f69e0ee0",
+            "bytes": "sha256:2b4ab7397e1eb32ebb67cc8c0a09f861a715d2501a6dd0e33d9e4a1664fad37a",
+            "text": "## v0.66.2 (2026-12-22)\n\n### Fixes\n\n- **publish**: Boomdrive's publish runs a timber of its own ([5fd4f3e](https://github.com/boomdrivedev/boomdrive/commit/5fd4f3ef6c9453d21cbdaad6f6d4abb628c98a6e))\n\n### Moving a host\n\nA host takes no step by hand to move to this release.\n\n### Tools\n\nEach tool of the set, its version in the set and the SemVer range of its versions that the set runs with are in `versions.json`, beside `install.sh`.\n",
+            "claims": [
+              {
+                "kind": "provenance",
+                "signer": "main",
+                "envelope": "sha256:76f3fcb20a374b627896dee05c5268fb4725957baaab692120591497a93c7e0d",
+                "on": "sha256:14bcd112841505682ab640b4630eee57c06de56663672104e7026896f69e0ee0"
+              }
+            ]
+          },
+          "store": {
+            "seam": "store",
+            "profile": "registry ghcr.io/boomdrivedev/timber/boomdrive"
+          }
+        },
+        "component": "flake"
+      },
+      {
+        "answer": "refused",
+        "refused": {
+          "source": {
+            "seam": "store",
+            "profile": "bound"
+          },
+          "why": {
+            "unpublished": {
+              "name": "policies-v0.1.1-pre.4",
+              "revision": "10d8774451f2a97db8837b9a841a3001623ecb61"
+            }
+          },
+          "said": null
+        },
+        "component": "policies"
+      }
+    ]
+  },
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1"
+}

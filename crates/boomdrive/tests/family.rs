@@ -827,9 +827,8 @@ const NOTE_PROMPT: &str = "Write the note {{name}} in {{place}}. To stop short: 
 
 /// The scratch host's `acct-1/host.toml`, in the accounts folder the
 /// runner reads, written by weir's own write, naming `drv-a` at a cloud
-/// origin where nothing answers. The store of `drv-a` asks its sync's
-/// token of the key kept under the scratch file's path, which no
-/// credential store keeps, so nothing leaves the host
+/// origin where nothing answers. The file lists no store of `drv-a`, so
+/// Flume syncs none, and nothing leaves the host
 /// (a-store-syncs-with-its-object-while-host-toml-names-its-drive).
 fn attach_drv_a(family: &Family) {
     let accounts = family.scratch.home.join(".config/flume/accounts");
@@ -845,6 +844,7 @@ fn attach_drv_a(family: &Family) {
             drives: vec![weir_attach::Drive {
                 id: "drv-a".into(),
                 name: None,
+                stores: Vec::new(),
             }],
             tools: toml::Table::new(),
         },
