@@ -806,7 +806,7 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.4"},...}
+    {"boom":{"requires":">=0.38.0, <0.46.0","version":"0.45.2"},"flume":{"requires":">=0.57.0, <0.61.0","version":"0.60.0"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
 reads it, and parses none by hand: a host's boom 0.38.2 is in boom's

@@ -887,7 +887,7 @@ other=9A8B7C6D5E4F30211203F4E5D6C7B8A99A8B7C6D
 # A case of the signing: the keychain, a word the stubs take; the folder,
 # with a space in its path as on macOS, and not made yet; the program, a
 # build of flume in the case's store, with `flume.version` beside it saying
-# 0.60.4, as Flume's package by `withVersion` has it; and stubs of
+# 0.60.0, as Flume's package by `withVersion` has it; and stubs of
 # security, codesign
 # and openssl, which record their calls. security's find-identity lists the
 # lines of `identities` in its own form. Its import refuses with the words
@@ -913,7 +913,7 @@ freshSign() {
   version=$folder/flume.version
   mkdir -p "$(dirname "$folder")" "$(dirname "$program")"
   echo "the flume" >"$program"
-  echo 0.60.4 >"$given"
+  echo 0.60.0 >"$given"
   chmod 0444 "$given"
   : >"$dir/identities"
   echo "$made" >"$dir/made"
@@ -1246,7 +1246,7 @@ freshSign
 signedBefore "$held"
 run sign "$keychain" "$folder" "$program"
 expect "$named" "sign exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "flume.version holds $(cat "$version" 2>/dev/null), not 0.60.4" holds "$version" 0.60.4
+expect "$named" "flume.version holds $(cat "$version" 2>/dev/null), not 0.60.0" holds "$version" 0.60.0
 expect "$named" "flume.version is not the bytes of the program's" cmp -s "$given" "$version"
 expect "$named" "sign put flume.version in place by $(calledOf mv), not by a rename after the copy's and before the source's" \
   [ "$(calledOf mv)" = "mv -f $copy.new $copy
@@ -1272,8 +1272,8 @@ for beside in missing 0.55.0; do
   expect "$named" "sign with flume.version $beside exits $status: $err" [ "$status" -eq 0 ]
   expect "$named" "sign with flume.version $beside signed again by $(calledOf 'codesign --force')" \
     [ -z "$(calledOf 'codesign --force')" ]
-  expect "$named" "sign with flume.version $beside left it holding $(cat "$version" 2>/dev/null), not 0.60.4" \
-    holds "$version" 0.60.4
+  expect "$named" "sign with flume.version $beside left it holding $(cat "$version" 2>/dev/null), not 0.60.0" \
+    holds "$version" 0.60.0
   expect "$named" "sign with flume.version $beside changed flume or flume.source" [ "$(
     ls -li "$copy" "$source"
     cat "$copy" "$source"
