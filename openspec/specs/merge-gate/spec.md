@@ -25,7 +25,12 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's, `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but `boomdrive:count` SHALL keep its layer's tag, `check-fast`.
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+
+#### Scenario: A crate's lint is its type check
+
+- **WHEN** the boomdrive crate's rules test reads each crate's `moon.yml`
+- **THEN** its `lint` runs Clippy over every target and every feature, with each warning an error, and no task of it runs `cargo check` (`one-task-per-check`)
 
 #### Scenario: The static tasks
 

@@ -2188,7 +2188,8 @@ The rules and decisions every change keeps are claims in Boom, which
 in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
 `.config/sluice.toml`, requires of every branch the tasks tagged
 `check-static`, each project's format, lint and type check, the
-policy library's among them,
+policy library's among them, a crate's lint, Clippy, being its type
+check too,
 `root:licenses`, which reads the license of each crate the workspace's
 build resolves with cargo-deny against `deny.toml`, and
 `boomdrive:count`, the count of a crew part's passes on a paused clock,
