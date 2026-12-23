@@ -36,8 +36,11 @@ pub const INTERFACE_VERSION: u32 = 1;
 /// The runner's control plane, through one of its implementations.
 pub trait ControlPlane {
     /// What the control plane wants of the host now, handed the runner's
-    /// hello and its report, or why it could not be read.
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread>;
+    /// hello and its report, and told what made the pass that pulls due,
+    /// or why it could not be read. An implementation that keeps a copy of
+    /// its control plane's state may read that copy at a pass a change of
+    /// Flume's status alone made due.
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread>;
     /// Takes the runner's report, which renews every lease it names. A
     /// second report of one report changes nothing.
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent>;
@@ -56,10 +59,22 @@ pub trait ControlPlane {
     /// start of a pass that a change of Flume's status wakes: a change
     /// heard sooner makes its pass once that time has passed, and every
     /// change heard meanwhile joins that one pass. Zero makes the pass at
-    /// once. An implementation whose pass calls a remote names the floor
-    /// that its calls keep, as crew's does
+    /// once. An implementation whose woken pass can call a remote names
+    /// the floor that its calls keep, as crew's does, which pushes a
+    /// changed report
     /// (sluice-host-alone-fetches-and-only-when-an-act-asks).
     fn status_wake_floor(&self) -> std::time::Duration;
+}
+
+/// What made a control pass due, which its pull is told.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cause {
+    /// A change of Flume's status heard, and nothing else.
+    Change,
+    /// Anything else, a change heard with it or not: the part's first
+    /// pass, its timer, a lease, its implementation's wake, or
+    /// `boomdrive run --once`.
+    Other,
 }
 
 /// A part of the control plane, which the runner carries on its own: its

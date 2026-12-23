@@ -2,7 +2,10 @@
 //! and the one crate that names crew, its branches or its records. It reads
 //! crew's records at one tip of each partition's drive branch,
 //! `<label>/main`, and every runner's branch beside it, and gives this
-//! host's requests and role runs as wants under the lease number 1. It
+//! host's requests and role runs as wants under the lease number 1. One
+//! fetch brings them all at each pass the part's timer makes, and a pass
+//! that a change of Flume's status makes reads what that fetch brought
+//! (sluice-host-alone-fetches-and-only-when-an-act-asks). It
 //! writes the runner's own branch, `<label>/runner/<host>`, in crew's
 //! formats, and pushes no other: at every write, `repositories.rec` among
 //! its files names each repository of the drive named by the partition's
@@ -25,11 +28,11 @@ pub mod setup;
 pub mod write;
 
 use boomdrive_control::{
-    Acted, Capacity, ControlPlane, Hello, Id, KeptRepository, Launched, Outcome, Part, Pulled,
-    Report, Reported, Unread, Unsent, Want,
+    Acted, Capacity, Cause, ControlPlane, Hello, Id, KeptRepository, Launched, Outcome, Part,
+    Pulled, Report, Reported, Unread, Unsent, Want,
 };
 use config::{Config, Partition, StateRepository};
-use read::{runner_branch, Kept, Main, Request, Runner, Store};
+use read::{runner_branch, Kept, Main, Request, Runner, Standing, Store};
 use reported::{Program, Runs, Saying};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -45,9 +48,9 @@ use weir_resident::children::Run;
 pub const GITHUB: &str = "https://github.com/";
 
 /// The least time from the start of a crew part's pass to the start of a
-/// pass that a change of Flume's status wakes: each pass reads and writes
-/// the partition's branches of the state repository, a call to its remote
-/// for each, so a burst of changes makes one pass in each 15 seconds at
+/// pass that a change of Flume's status wakes: a pass whose report changed
+/// pushes the runner's branch to the partition's state repository, so a
+/// burst of changes makes one pass, and one push, in each 15 seconds at
 /// most, and the last change of the burst is read by the pass that ends
 /// it (sluice-host-alone-fetches-and-only-when-an-act-asks).
 pub const STATUS_WAKE_FLOOR: Duration = Duration::from_secs(15);
@@ -56,8 +59,7 @@ pub const STATUS_WAKE_FLOOR: Duration = Duration::from_secs(15);
 /// line each.
 pub type Say = Box<dyn FnMut(String) + Send>;
 
-/// A test's hook, run before a claim's write or between it and its
-/// check.
+/// A test's hook, run before a claim's write.
 pub type Hook = Box<dyn FnMut() + Send>;
 
 /// crew's implementation, serving each partition of its table in turn.
@@ -78,10 +80,10 @@ pub struct Crew {
     /// a report writes each partition's `drive.rec` from the drive named by
     /// its label.
     targets: BTreeMap<String, String>,
-    /// Each partition's `<label>/main` as the last pull that could read
-    /// it read it, by label.
-    mains: BTreeMap<String, Main>,
-    /// The pulls made, counting from 1.
+    /// What is held of each partition between its passes, by label.
+    held: BTreeMap<String, Held>,
+    /// The pulls made at passes that no change of Flume's status alone
+    /// made due, counting from 1: those that can claim.
     pulls: u64,
     /// Each launch withdrawn, by label and request, with the pull from
     /// which it may be claimed again.
@@ -89,15 +91,13 @@ pub struct Crew {
     /// The lines the last pull said, so a pull says only what is new.
     said: BTreeSet<String>,
     before_claim: Option<Hook>,
-    between_claim_and_check: Option<Hook>,
     /// The halt weir-branch's calls to its state repositories also end
     /// at: the runner's, which the runner's stop sets, or one never set
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). No run
     /// of crew's command begins once it is set.
     halt: Halt,
-    /// The child call its listing of each state repository and each run of
-    /// crew's command go through: the runner's halting call, which ends
-    /// each at the runner's halt too
+    /// The child call each run of crew's command goes through: the
+    /// runner's halting call, which ends it at the runner's halt too
     /// (the-runners-processes-go-through-weir-residents-child-call).
     run: Arc<dyn Run>,
     /// crew's program, run as `crew _reported <label>` after a report whose
@@ -114,8 +114,8 @@ pub struct Crew {
 /// and each given `halt`, the runner's, at which every call to a state
 /// repository ends
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds), and
-/// `halting`, the runner's halting call, through which its listing and
-/// crew's command run, and each running `crew` on the runner's `PATH`
+/// `halting`, the runner's halting call, through which crew's command
+/// runs, and each running `crew` on the runner's `PATH`
 /// after a report whose commit changed a place, for five minutes at most.
 pub fn open(
     table: &toml::Table,
@@ -142,8 +142,8 @@ pub fn open(
 /// and each is pulled, answered and reported on its own, so one that cannot
 /// be read or written hides only its own work
 /// (no-drive-delays-another-drives-work). Each part's crew is given a clone
-/// of `halt`, the runner's, and of its halting call, so its listing and
-/// every read and write of its state repository end at the runner's stop,
+/// of `halt`, the runner's, and of its halting call, so every fetch and
+/// write of its state repository, and crew's command, end at the runner's stop,
 /// and none begins after it
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Each part's
 /// crew runs crew's command by `program` after a report whose commit
@@ -181,8 +181,8 @@ pub fn parts(
 
 impl Crew {
     /// crew's implementation of `config`, its state repositories reached on
-    /// `forge`, a base address ending in `/`, its listing and crew's
-    /// command run through `run`. The cache a release before shared among
+    /// `forge`, a base address ending in `/`, crew's command run through
+    /// `run`. The cache a release before shared among
     /// every partition of a state repository is removed where it is there,
     /// and said. Its halt is never set until [`Crew::halted_by`] gives it
     /// one, and it runs no command of crew's until [`Crew::running`] gives
@@ -205,12 +205,11 @@ impl Crew {
             version: None,
             drives: BTreeMap::new(),
             targets: BTreeMap::new(),
-            mains: BTreeMap::new(),
+            held: BTreeMap::new(),
             pulls: 0,
             again: BTreeMap::new(),
             said: BTreeSet::new(),
             before_claim: None,
-            between_claim_and_check: None,
             halt: Halt::default(),
             run,
             program: None,
@@ -261,16 +260,9 @@ impl Crew {
             .reported(places_changed);
     }
 
-    /// Runs `hook` at every pull that claims, between the claim's write
-    /// and its check: a test's way to have another runner claim then.
-    pub fn between_claim_and_check(&mut self, hook: impl FnMut() + Send + 'static) {
-        self.between_claim_and_check = Some(Box::new(hook));
-    }
-
     /// Runs `hook` at every pull that claims, after it has read the other
-    /// runners' branches and before its claim's write: with
-    /// [`Crew::between_claim_and_check`], a test's way to have two runners
-    /// claim before either checks.
+    /// runners' branches and before its claim's write: a test's way to
+    /// have two runners claim before either checks.
     pub fn before_claim(&mut self, hook: impl FnMut() + Send + 'static) {
         self.before_claim = Some(Box::new(hook));
     }
@@ -280,8 +272,8 @@ impl Crew {
     /// outside `repositories/` so the keeper never takes it for a clone.
     /// Two partitions of one state repository share no git directory and so
     /// no weir lock, and one's fetch or push holds no other's pull or
-    /// report (no-drive-delays-another-drives-work). Its listing, and each
-    /// try of weir-branch's fetch and push, is stopped at thirty
+    /// report (no-drive-delays-another-drives-work). Each try of
+    /// weir-branch's fetch and push is stopped at thirty
     /// seconds, or at the crew's halt, which the store is given, whichever
     /// comes first
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
@@ -293,7 +285,6 @@ impl Crew {
                 .join(&repository.name)
                 .join(format!("{}.git", partition.label)),
             repository.url(&self.forge),
-            self.run.clone(),
         );
         store.halt = self.halt.clone();
         store
@@ -353,6 +344,74 @@ impl Lines {
     }
 }
 
+/// What crew's implementation holds of a partition between its passes. It
+/// is a true copy of the partition's cache, since nothing but this
+/// implementation's own fetches and writes moves the cache.
+#[derive(Default)]
+struct Held {
+    /// `<label>/main` as the last pull that could read it read it.
+    main: Option<Main>,
+    /// Every other host's branch as the last fetch brought it.
+    others: BTreeMap<String, Other>,
+    /// This host's branch as last read or written, none where a write of
+    /// it failed: the next use reads it from the copy.
+    own: Option<Standing>,
+    /// The launches claimed since the last fetch that succeeded. Another
+    /// runner's claim may stand that no reading here shows, so nothing is
+    /// given for them.
+    unchecked: BTreeSet<u64>,
+    /// Why the last pull that was to fetch could not be read, none where
+    /// it was.
+    unread: Option<String>,
+}
+
+/// Another host's branch, and its reading or why it can't be read.
+struct Other {
+    standing: Option<Standing>,
+    read: Result<Runner, String>,
+}
+
+impl Other {
+    /// `host`'s branch of `label` as the copy holds it, `before` the
+    /// reading before.
+    fn read(store: &Store, label: &str, host: &str, before: Option<Other>) -> Other {
+        let before = before.and_then(|before| before.standing);
+        match store.standing(label, host, before) {
+            Ok(standing) => Other {
+                read: standing.runner(label, host).and_then(|runner| {
+                    runner.ok_or_else(|| format!("{} is not there", runner_branch(label, host)))
+                }),
+                standing: Some(standing),
+            },
+            Err(why) => Other {
+                standing: None,
+                read: Err(why),
+            },
+        }
+    }
+}
+
+impl Held {
+    /// Fetches `label`'s branches once, and reads each whose commit moved
+    /// since the reading held. A fetch that succeeds brought every claim
+    /// made before those of `unchecked` were pushed, so it leaves none
+    /// unchecked.
+    fn fetch(&mut self, store: &Store, label: &str, host: &str) -> Result<(), String> {
+        store.fetch(label)?;
+        self.unchecked.clear();
+        self.main = Some(store.main(label, self.main.clone())?);
+        let hosts = store.hosts(label)?;
+        let mut before = std::mem::take(&mut self.others);
+        for other in hosts.into_iter().filter(|other| other != host) {
+            let read = Other::read(store, label, &other, before.remove(&other));
+            self.others.insert(other, read);
+        }
+        // Where it can't be read, the pull reads it again, and says why.
+        self.own = store.standing(label, host, self.own.take()).ok();
+        Ok(())
+    }
+}
+
 /// One partition's part of a pull: what it read, and what it gives.
 struct Pulling<'a> {
     label: &'a str,
@@ -360,9 +419,9 @@ struct Pulling<'a> {
     main: &'a Main,
     report: &'a Report,
     /// This host's branch as read, none where it has none.
-    own: Option<Runner>,
+    own: Option<&'a Runner>,
     /// Every other host's branch, read or why it can't be.
-    others: BTreeMap<String, Result<Runner, String>>,
+    others: &'a BTreeMap<String, Other>,
 }
 
 impl Pulling<'_> {
@@ -421,8 +480,10 @@ impl Pulling<'_> {
     fn answering(&self, number: u64) -> Vec<String> {
         self.others
             .iter()
-            .filter(|(_, read)| {
-                read.as_ref()
+            .filter(|(_, other)| {
+                other
+                    .read
+                    .as_ref()
                     .is_ok_and(|runner| runner.answers.contains_key(&number))
             })
             .map(|(host, _)| host.clone())
@@ -432,7 +493,9 @@ impl Pulling<'_> {
     /// Why another host's branch can't be read, where one can't: whether
     /// it answers a launch can't then be told.
     fn unread(&self) -> Option<&String> {
-        self.others.values().find_map(|read| read.as_ref().err())
+        self.others
+            .values()
+            .find_map(|other| other.read.as_ref().err())
     }
 
     /// Whether the runner holds its answer to request `number`, in its
@@ -504,32 +567,17 @@ impl Crew {
         self.said = said;
     }
 
-    /// Every other runner's branch of `label` the state repository lists.
-    fn others(
-        &self,
-        store: &Store,
-        label: &str,
-    ) -> Result<BTreeMap<String, Result<Runner, String>>, String> {
-        let mut others = BTreeMap::new();
-        for host in store.hosts(label)? {
-            if host == self.config.host {
-                continue;
-            }
-            let read = store.runner(label, &host).and_then(|runner| {
-                runner.ok_or_else(|| format!("{} is not there", runner_branch(label, &host)))
-            });
-            others.insert(host, read);
-        }
-        Ok(others)
-    }
-
     /// One partition's part of a pull: its wants, in `Request` order and
     /// then its roles', and the runner's report as its branch holds it.
+    /// A pass that a change of Flume's status alone made due reads what is
+    /// held, and claims and withdraws nothing. Any other fetches, then
+    /// checks each claim made before it.
     fn pull_partition(
         &mut self,
         partition: &Partition,
-        hello: &Hello,
-        report: &Report,
+        (hello, report): (&Hello, &Report),
+        cause: Cause,
+        held: &mut Held,
         lines: &mut Lines,
     ) -> Result<(Vec<Want>, Option<Report>), String> {
         let label = partition.label.clone();
@@ -547,7 +595,23 @@ impl Crew {
             ));
         }
         let store = self.store(partition);
-        let main = store.main(&label)?;
+        let fetches = cause == Cause::Other;
+        if fetches {
+            held.unread = held.fetch(&store, &label, &host).err();
+        }
+        if let Some(why) = &held.unread {
+            return Err(why.clone());
+        }
+        let Held {
+            main,
+            others,
+            own: standing,
+            unchecked,
+            ..
+        } = held;
+        let main = main
+            .as_ref()
+            .ok_or_else(|| format!("{label}/main has not been fetched"))?;
         if main.unnumbered > 0 {
             lines.say(format!(
                 "{label}/main's requests.rec holds {} record(s) with no whole Request number, \
@@ -555,31 +619,40 @@ impl Crew {
                 main.unnumbered
             ));
         }
-        let mut others = self.others(&store, &label)?;
-        let own = match store.runner(&label, &host) {
-            Ok(own) => own,
-            Err(why) => {
+        if standing.is_none() {
+            match store.standing(&label, &host, None) {
+                Ok(read) => *standing = Some(read),
+                Err(why) => lines.say(why),
+            }
+        }
+        let own = match standing.as_ref().map(|own| own.runner(&label, &host)) {
+            Some(Ok(own)) => own,
+            Some(Err(why)) => {
                 lines.say(why);
                 None
             }
+            None => None,
         };
-        for why in others.values().filter_map(|read| read.as_ref().err()) {
+        for why in others
+            .values()
+            .filter_map(|other| other.read.as_ref().err())
+        {
             lines.say(why.clone());
         }
+        let pulling = Pulling {
+            label: &label,
+            host: &host,
+            main,
+            report,
+            own: own.as_ref(),
+            others,
+        };
 
         // Which requests are this host's, before any claim.
         let mut given: BTreeMap<u64, Want> = BTreeMap::new();
         let mut kits: Vec<(&Request, String)> = Vec::new();
         let mut acts: Vec<&Request> = Vec::new();
         {
-            let pulling = Pulling {
-                label: &label,
-                host: &host,
-                main: &main,
-                report,
-                own: own.clone(),
-                others: std::mem::take(&mut others),
-            };
             // A request is given while its work is in the plan or the
             // runner holds it, a preview request while crew still asks for
             // it or the runner holds it, and a priority while it is its
@@ -684,18 +757,10 @@ impl Crew {
                     )),
                 }
             }
-            others = pulling.others;
         }
 
-        // A launch naming no host, claimed before it is given.
-        let pulling = Pulling {
-            label: &label,
-            host: &host,
-            main: &main,
-            report,
-            own: own.clone(),
-            others,
-        };
+        // A launch naming no host, claimed at one fetch and given once a
+        // fetch after it shows no other runner's answer.
         let room = has_room(hello);
         let mut claims: Vec<u64> = Vec::new();
         let mut withdraws: BTreeMap<u64, Vec<String>> = BTreeMap::new();
@@ -707,11 +772,14 @@ impl Crew {
                 alone.insert(n);
             } else if pulling.claimed(n) {
                 if !answering.is_empty() {
-                    withdraws.insert(n, answering);
-                } else if pulling.unread().is_none() {
+                    if fetches {
+                        withdraws.insert(n, answering);
+                    }
+                } else if pulling.unread().is_none() && !unchecked.contains(&n) {
                     alone.insert(n);
                 }
-            } else if answering.is_empty()
+            } else if fetches
+                && answering.is_empty()
                 && pulling.unread().is_none()
                 && room
                 && self
@@ -722,15 +790,20 @@ impl Crew {
                 claims.push(n);
             }
         }
-        let mut others = pulling.others;
-        // A claim of a launch a drop names is given nothing, so no act
-        // goes with it.
-        let mut own_claims: BTreeSet<u64> = own
+        // A claim of a launch a drop names, one not yet checked, or one
+        // another runner answers too, is given nothing, so no act goes with
+        // it.
+        let own_claims: BTreeSet<u64> = own
             .as_ref()
             .map(|own| {
                 own.answers
                     .iter()
-                    .filter(|(n, answer)| write::is_claim(answer, &host) && !main.dropped(**n))
+                    .filter(|(n, answer)| {
+                        write::is_claim(answer, &host)
+                            && !main.dropped(**n)
+                            && !unchecked.contains(*n)
+                            && pulling.answering(**n).is_empty()
+                    })
                     .map(|(n, _)| *n)
                     .collect()
             })
@@ -752,7 +825,9 @@ impl Crew {
             let what = parts.join(", ");
             let at = boomdrive_control::At::now().to_string();
             let version = hello.runner_version.clone();
-            let written = write::write(&store, &label, &host, Some(&what), |old| {
+            // Before the write, since one that fails may have landed.
+            unchecked.extend(&claims);
+            let written = write::write(&store, &label, &host, Some(&what), standing, |old| {
                 Ok(claim_texts(
                     &label,
                     &host,
@@ -765,86 +840,17 @@ impl Crew {
                 ))
             });
             match written {
-                Ok(_) => {
-                    lines.say(format!("{}: {what}", runner_branch(&label, &host)));
-                    own_claims.extend(&claims);
-                    for n in withdraws.keys() {
-                        own_claims.remove(n);
-                    }
-                }
-                Err(why) => {
-                    lines.say(format!(
-                        "{} could not be written: {why}",
-                        runner_branch(&label, &host)
-                    ));
-                    claims.clear();
-                    for n in withdraws.keys() {
-                        alone.remove(n);
-                    }
-                }
+                Ok(_) => lines.say(format!("{}: {what}", runner_branch(&label, &host))),
+                Err(why) => lines.say(format!(
+                    "{} could not be written: {why}",
+                    runner_branch(&label, &host)
+                )),
             }
-            for (n, answering) in std::mem::take(&mut withdraws) {
+            for (n, answering) in withdraws {
                 self.wait(&label, &host, n, answering);
             }
         }
-        if !claims.is_empty() {
-            if let Some(hook) = &mut self.between_claim_and_check {
-                hook();
-            }
-            others = self.others(&store, &label)?;
-            let mut contested: BTreeMap<u64, Vec<String>> = BTreeMap::new();
-            for n in &claims {
-                let answering: Vec<String> = others
-                    .iter()
-                    .filter(|(_, read)| {
-                        read.as_ref()
-                            .map_or(true, |runner| runner.answers.contains_key(n))
-                    })
-                    .map(|(host, _)| host.clone())
-                    .collect();
-                match answering.is_empty() {
-                    true => {
-                        alone.insert(*n);
-                    }
-                    false => {
-                        contested.insert(*n, answering);
-                    }
-                }
-            }
-            if !contested.is_empty() {
-                let withdrawn: Vec<u64> = contested.keys().copied().collect();
-                let what = format!("withdraws {}", numbers(&withdrawn));
-                let version = hello.runner_version.clone();
-                let at = boomdrive_control::At::now().to_string();
-                match write::write(&store, &label, &host, Some(&what), |old| {
-                    Ok(claim_texts(
-                        &label,
-                        &host,
-                        &version,
-                        &at,
-                        old,
-                        hello,
-                        &[],
-                        &withdrawn,
-                    ))
-                }) {
-                    Ok(_) => {
-                        lines.say(format!("{}: {what}", runner_branch(&label, &host)));
-                        for n in &withdrawn {
-                            own_claims.remove(n);
-                        }
-                    }
-                    Err(why) => lines.say(format!(
-                        "{} could not be written: {why}",
-                        runner_branch(&label, &host)
-                    )),
-                }
-                for (n, answering) in contested {
-                    self.wait(&label, &host, n, answering);
-                }
-            }
-        }
-        if let Some(why) = others.values().find_map(|read| read.as_ref().err()) {
+        if let Some(why) = pulling.unread() {
             if !kits.is_empty() {
                 lines.say(format!(
                     "{label}: no launch naming no host is claimed while another runner's \
@@ -861,14 +867,6 @@ impl Crew {
         }
 
         // An act naming no host goes to the runner that holds its launch.
-        let pulling = Pulling {
-            label: &label,
-            host: &host,
-            main: &main,
-            report,
-            own: own.clone(),
-            others,
-        };
         for request in acts {
             let holds = request.of().is_some_and(|of| {
                 pulling.reported(of)
@@ -894,7 +892,7 @@ impl Crew {
         for runner in pulling
             .others
             .values()
-            .filter_map(|read| read.as_ref().ok())
+            .filter_map(|other| other.read.as_ref().ok())
         {
             places.extend(placed(&runner.places));
         }
@@ -924,18 +922,16 @@ impl Crew {
             .map(|own| own.runs.clone())
             .unwrap_or_default();
         let (role_wants, role_lines) =
-            roles::wants(&label, &host, &main, report, &places, &branch_runs);
+            roles::wants(&label, &host, main, report, &places, &branch_runs);
         for line in role_lines {
             lines.say(line);
         }
 
         let back = own
             .as_ref()
-            .map(|own| read_back(&label, &host, &main, own, hello));
+            .map(|own| read_back(&label, &host, main, own, hello));
         let mut wants: Vec<Want> = given.into_values().collect();
         wants.extend(role_wants);
-        drop(places);
-        self.mains.insert(label, main);
         Ok((wants, back))
     }
 
@@ -1087,8 +1083,10 @@ fn read_back(label: &str, host: &str, main: &Main, own: &Runner, hello: &Hello) 
 }
 
 impl ControlPlane for Crew {
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread> {
-        self.pulls += 1;
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread> {
+        if cause == Cause::Other {
+            self.pulls += 1;
+        }
         self.version = Some(hello.runner_version.clone());
         self.drives = hello.drives.clone();
         self.targets = hello.targets.clone();
@@ -1098,7 +1096,11 @@ impl ControlPlane for Crew {
         let mut unread = Vec::new();
         let partitions = self.config.partitions.clone();
         for partition in &partitions {
-            match self.pull_partition(partition, hello, report, &mut lines) {
+            let mut held = self.held.remove(&partition.label).unwrap_or_default();
+            let pulled =
+                self.pull_partition(partition, (hello, report), cause, &mut held, &mut lines);
+            self.held.insert(partition.label.clone(), held);
+            match pulled {
                 Ok((given, held)) => {
                     wants.extend(given);
                     if let Some(held) = held {
@@ -1137,7 +1139,9 @@ impl ControlPlane for Crew {
         let partitions = self.config.partitions.clone();
         for partition in &partitions {
             let label = &partition.label;
-            let (Some(main), Some(version)) = (self.mains.get(label), self.version.clone()) else {
+            let store = self.store(partition);
+            let held = self.held.entry(label.clone()).or_default();
+            let (Some(main), Some(version)) = (held.main.as_ref(), self.version.clone()) else {
                 let words = format!(
                     "{label}/main has not been read, so {} is not written",
                     runner_branch(label, &host)
@@ -1162,8 +1166,8 @@ impl ControlPlane for Crew {
                 })
                 .collect();
             let at = boomdrive_control::At::now().to_string();
-            let store = self.store(partition);
             let main = main.clone();
+            let mut own = held.own.take();
             // The drive named by the label, as its latest pull's hello gave
             // it: a pass always pulls before it reports.
             let repositories = self.drives.get(label).cloned().unwrap_or_default();
@@ -1172,7 +1176,7 @@ impl ControlPlane for Crew {
             // commit that lands, change a place, since only a place's
             // change can prove a bolt.
             let mut places_changed = false;
-            let written = write::write(&store, label, &host, None, |old| {
+            let written = write::write(&store, label, &host, None, &mut own, |old| {
                 let claims: Vec<Record> = write::answers_at(old)
                     .into_iter()
                     .filter(|(n, answer)| {
@@ -1204,6 +1208,7 @@ impl ControlPlane for Crew {
                 places_changed = write::places_changed(old, &texts);
                 Ok(texts)
             });
+            self.held.entry(label.clone()).or_default().own = own;
             match written {
                 Ok(what) => {
                     let committed = what.is_some();

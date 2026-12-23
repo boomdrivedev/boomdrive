@@ -1,14 +1,15 @@
-//! One control pass end to end: crew's implementation over a state
+//! Control passes end to end: crew's implementation over a state
 //! repository on the scratch forge, a stub `flume` answering as Flume
 //! 0.4.1 answered, and the sibling's clones. crew's start of `a` and `b`,
 //! `b` after `a`, writes two launch requests of a kit's work naming no
-//! host or stream. The first pass claims both, launches `a` and holds
-//! `b`; once Flume's status says `a` landed, the next pass launches `b`.
+//! host or stream. The first pass claims both and launches neither; the
+//! second finds no other runner's claim, launches `a` and holds `b`; once
+//! Flume's status says `a` landed, the next pass launches `b`.
 //!
 //! Flume's own answers line up: `launch.json` launched `fix--parser`, and
 //! `status.json` lists `fix--parser`'s record once it landed and was
 //! tidied. Before the launch, Flume lists no such place, so the first
-//! pass's listing is `status.json` without it, and the status of the
+//! two passes' listing is `status.json` without it, and the status of the
 //! place just launched is its entry in `launch.json`'s answer.
 
 mod common;
@@ -233,7 +234,7 @@ fn request(text: &str, n: u64) -> String {
 }
 
 #[test]
-fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands() {
+fn a_kits_two_launches_claimed_then_launched_or_held_then_launched_once_the_first_lands() {
     let host = Host::new();
     host.start_a_and_b();
     let (mut crew, crew_said) = host.crew();
@@ -268,6 +269,23 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
 
     let (passed, lines) = host.pass(&mut crew);
 
+    // The claim of both, in one write, and neither given.
+    assert!(
+        passed.reported,
+        "{lines:#?}\n{:#?}",
+        crew_said.lock().unwrap()
+    );
+    assert_eq!(host.launches(), [] as [Vec<String>; 0]);
+    assert_eq!(lines, [] as [String; 0]);
+    let claims = host.branch_file(BRANCH, "answers.rec");
+    for n in [1, 2] {
+        let claim = request(&claims, n);
+        assert!(claim.contains("Outcome: held"), "{claim}");
+        assert!(claim.contains(&format!("Words: {CLAIMED}")), "{claim}");
+    }
+
+    let (passed, lines) = host.pass(&mut crew);
+
     assert!(
         passed.reported,
         "{lines:#?}\n{:#?}",
@@ -283,13 +301,6 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
             format!("home/2: held: waits on home/1 (launched at {place}, not landed)"),
         ]
     );
-    // The claim of both, in one write, before either was given.
-    let claims = host.branch_file(&format!("{BRANCH}~1"), "answers.rec");
-    for n in [1, 2] {
-        let claim = request(&claims, n);
-        assert!(claim.contains("Outcome: held"), "{claim}");
-        assert!(claim.contains(&format!("Words: {CLAIMED}")), "{claim}");
-    }
     let answers = host.branch_file(BRANCH, "answers.rec");
     let a = request(&answers, 1);
     assert!(a.contains("Outcome: launched"), "{a}");

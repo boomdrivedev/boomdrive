@@ -6,11 +6,11 @@
 mod common;
 
 use boomdrive_control::{
-    Acted, Answer, At, Carried, ControlPlane, Hello, Id, Launched, Outcome, Report, Want,
+    Acted, Answer, At, Carried, Cause, ControlPlane, Hello, Id, Launched, Outcome, Report, Want,
 };
 use boomdrive_crew::read::{host_read, RunnerFiles, LEASE};
 use boomdrive_crew::write;
-use common::{act, file, hello, ids, launch, plan, pull, State, REQUESTS};
+use common::{act, file, hello, ids, launch, plan, pull, pull_checked, State, REQUESTS};
 use std::collections::BTreeMap;
 use weir_capture::rec::Record;
 
@@ -105,7 +105,9 @@ fn a_drop_naming_another_host() {
         &["u"],
     );
     let (mut host_a, _) = state.crew("host-a");
-    let pulled = host_a.pull(&kept(), &held(12)).expect("a pull");
+    let pulled = host_a
+        .pull(&kept(), &held(12), Cause::Other)
+        .expect("a pull");
     assert!(pulled.wants.is_empty(), "{:?}", ids(&pulled));
 }
 
@@ -123,7 +125,9 @@ fn a_held_launch_dropped() {
         &["u"],
     );
     let (mut host_a, _) = state.crew("host-a");
-    let pulled = host_a.pull(&kept(), &held(12)).expect("a pull");
+    let pulled = host_a
+        .pull(&kept(), &held(12), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/14"]);
 }
 
@@ -145,7 +149,7 @@ fn a_dropped_launch_the_runner_launched() {
         12,
         answered(Outcome::Launched, Some(PLACE), None, Some(true)),
     );
-    let pulled = host_a.pull(&kept(), &report).expect("a pull");
+    let pulled = host_a.pull(&kept(), &report, Cause::Other).expect("a pull");
     assert_eq!(ids(&pulled), ["home/12", "home/14"]);
 }
 
@@ -178,7 +182,7 @@ fn a_claimed_launch_dropped() {
     let kit = launch(20, None, "unit/u", CREW, "u", &[]);
     main_holding(&state, std::slice::from_ref(&kit), &["u"]);
     let (mut host_a, _) = state.crew("host-a");
-    assert_eq!(ids(&pull(&mut host_a, &kept())), ["home/20"]);
+    assert_eq!(ids(&pull_checked(&mut host_a, &kept())), ["home/20"]);
     // The runner leaves the offer unanswered, its stream having no room.
     host_a.report(&Report::default()).expect("a report");
     assert!(answers(&state, "host-a").contains_key(&20));
@@ -228,7 +232,7 @@ fn a_drop_written_as_its_work_leaves_the_plan() {
         12,
         answered(Outcome::Launched, Some(PLACE), None, Some(true)),
     );
-    let pulled = host_a.pull(&kept(), &report).expect("a pull");
+    let pulled = host_a.pull(&kept(), &report, Cause::Other).expect("a pull");
     assert_eq!(ids(&pulled), ["home/12", "home/14"]);
     assert!(
         matches!(common::want(&pulled, "home/14"), Want::Act(_)),
@@ -284,7 +288,7 @@ fn a_kits_drop_goes_to_the_runner_holding_its_launch() {
 /// A pull of `crew`, handed `report`, then a report of it: the ids let
 /// go.
 fn let_go(crew: &mut boomdrive_crew::Crew, report: &Report) -> Vec<String> {
-    crew.pull(&kept(), report).expect("a pull");
+    crew.pull(&kept(), report, Cause::Other).expect("a pull");
     let reported = crew.report(report).expect("a report");
     reported.let_go.iter().map(Id::to_string).collect()
 }

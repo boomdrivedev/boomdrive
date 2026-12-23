@@ -16,7 +16,7 @@ mod fakes;
 use boomdrive::flume::Cli;
 use boomdrive::hands;
 use boomdrive_control::fake::Fake;
-use boomdrive_control::{ActSort, Id, Offer, Outcome, Want};
+use boomdrive_control::{ActSort, Cause, Id, Offer, Outcome, Want};
 use fakes::{act, offer, printed, Bench, Stub, PART};
 use serde_json::{json, Value};
 use std::fs;
@@ -233,7 +233,9 @@ fn a_sourced_kind_and_the_launch_on_its_branch() {
         bench.pause(),
         |underway| {
             for _ in 0..2 {
-                carrier.carry_pass(&mut plane, underway, &mut |line| lines.push(line));
+                carrier.carry_pass(&mut plane, underway, Cause::Other, &mut |line| {
+                    lines.push(line)
+                });
                 let marks = underway.launches().into_iter().map(|(_, mark)| mark);
                 flying.push(marks.collect());
                 carrier.finish(&mut plane, underway, &mut |line| lines.push(line));
