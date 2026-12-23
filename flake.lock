@@ -250,7 +250,6 @@
         "rust-overlay": "rust-overlay",
         "sluice": "sluice",
         "timber": "timber",
-        "timber-publish": "timber-publish",
         "worktrunk": "worktrunk"
       }
     },
@@ -344,19 +343,6 @@
         "ref": "v0.24.4",
         "repo": "timber",
         "type": "github"
-      }
-    },
-    "timber-publish": {
-      "flake": false,
-      "locked": {
-        "lastModified": 1797952501,
-        "narHash": "sha256-40ixDh1K1yZRHY+G3tnLgM937p0WHOOSE+C4tnEe5TQ=",
-        "type": "tarball",
-        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz"
-      },
-      "original": {
-        "type": "tarball",
-        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz"
       }
     },
     "worktrunk": {

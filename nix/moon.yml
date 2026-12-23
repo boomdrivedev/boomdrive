@@ -9,7 +9,7 @@ tasks:
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   lint:
-    script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix && actionlint .github/workflows/cache.yml .github/workflows/publish.yml'
+    script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix && actionlint .github/workflows/cache.yml .github/workflows/timber.yml'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/.github/workflows/**/*']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
@@ -28,11 +28,12 @@ tasks:
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/.gitignore']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
-  # Not a check: the output versions.json that timber's publish packs. nix's
-  # caches go to a scratch folder, since sluice's sandbox lets no task write
-  # the home's.
+  # In no layer: each branch's gate requires it by its name, in the pool, and
+  # timber's publish packs its file as the output versions.json. nix's caches go
+  # to a scratch folder, since sluice's sandbox lets no task write the home's.
+  # The pool's Nix has no configuration, so the command turns on its features.
   release-versions:
-    script: 'mkdir -p dist && cache=$(mktemp -d) && trap ''rm -rf "$cache"'' EXIT && XDG_CACHE_HOME=$cache nix eval --raw .#lib.versionsJson > dist/versions.json'
+    script: 'mkdir -p dist && cache=$(mktemp -d) && trap ''rm -rf "$cache"'' EXIT && XDG_CACHE_HOME=$cache nix --extra-experimental-features ''nix-command flakes'' eval --raw .#lib.versionsJson > dist/versions.json'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*']
     outputs: ['/dist/versions.json']
     toolchains: ['system']

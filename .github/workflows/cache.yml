@@ -1,26 +1,25 @@
-# Builds every package of every system and pushes it to the family's cache.
-# publish calls it with each release's tag, since a tag that a job's own token
-# pushes starts no workflow.
+# Builds every package of every system and pushes it to the family's cache, once
+# for each release: at the end of each run of timber.yml that a push of main
+# started and that passed, where its publish named a release of the head. A tag
+# that a job's own token pushes starts no workflow, and timber.yml holds one job
+# of one step, so this workflow starts itself.
 name: cache
+# GitHub gives a run that another started main's newest commit as its own, so the
+# name says which head this one builds.
+run-name: cache ${{ github.event.workflow_run.head_sha || github.ref_name }}
 
 on:
-  workflow_call:
-    inputs:
-      tag:
-        description: The release's tag, v<x.y.z>, whose set is built and pushed.
-        required: true
-        type: string
-    secrets:
-      OP_SERVICE_ACCOUNT_TOKEN:
-        description: The 1Password service account's token, which the caller passes by name and the environment cachix holds.
-        required: true
+  workflow_run:
+    workflows: [timber]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: cache-${{ inputs.tag || github.ref }}
+  group: cache-${{ github.event.workflow_run.head_sha || github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -28,8 +27,37 @@ defaults:
     shell: bash
 
 jobs:
+  # What is built: by hand the dispatched ref, and after timber the tag v<x.y.z>
+  # that its publish pushed at the head. A head with no such tag, whose publish
+  # named no version or a prerelease, gives none, and nothing is built.
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.release.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Find the release of the head
+        id: release
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          ref=$GITHUB_REF
+          if [ -n "$HEAD_SHA" ]; then
+            ref=$(git tag --points-at "$HEAD_SHA" --sort=-version:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/{p;q;}')
+          fi
+          echo "ref=$ref" >>"$GITHUB_OUTPUT"
+
   build:
     name: build (${{ matrix.system }})
+    needs: release
+    if: needs.release.outputs.ref != ''
     environment: cachix
     strategy:
       fail-fast: false
@@ -69,7 +97,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.release.outputs.ref }}
           persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
@@ -129,11 +157,13 @@ jobs:
   # The arm runner gives no KVM, so QEMU emulates the guest.
   boot:
     name: boot (aarch64-linux)
+    needs: release
+    if: needs.release.outputs.ref != ''
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || github.ref }}
+          ref: ${{ needs.release.outputs.ref }}
           persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3

@@ -93,7 +93,7 @@ After git-cliff's groups, the notes that `git cliff` makes under `cliff.toml` fo
 
 ### Requirement: Boomdrive makes no version, tag or release of its own
 
-No workflow line of the tree SHALL run `git commit`, `git tag`, `git push` or `gh release`. Only timber's publish, which the workflow `publish` runs, SHALL name and tag a version of the set (`a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it`).
+No workflow line of the tree SHALL run `git commit`, `git tag`, `git push` or `gh release`. Only timber's publish, which the workflow `timber` runs, SHALL name and tag a version of the set (`a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it`).
 
 #### Scenario: The tree's workflows
 
@@ -227,118 +227,56 @@ The policy's `[version]` SHALL set `features_always_bump_minor` to true and `bre
 - **WHEN** a copy of the policy gives `breaking_always_bump_major` true
 - **THEN** the nix project's publish case names `breaking_always_bump_major`
 
-### Requirement: A version of the flake counts on main's provenance
+### Requirement: A version of the flake counts on main's provenance and the pool's verdicts
 
-The policy SHALL name the signer `main`, the identity of `.github/workflows/publish.yml` on `refs/heads/main`, with the kinds `provenance` and `promotion` alone. Its `[acceptance]` SHALL require a provenance that `main` signed, and nothing else (`timber-signs-in-a-ci-job-by-its-workflow-identity`).
+The policy SHALL name the signer `main`, `timber.yml`'s identity on `refs/heads/main`, for `provenance` and `promotion` alone, and the signer `forge`, `sluice.yml`'s, for the `verdict` of `root:release-install` and of `nix:release-versions` alone. Its `[acceptance]` SHALL require a provenance that `main` signed and both verdicts from `forge`, and nothing else (`timber-signs-in-a-ci-job-by-its-workflow-identity`).
 
 #### Scenario: The signer and the acceptance
 
 - **WHEN** the nix project's test reads `.config/timber.toml` as TOML
-- **THEN** `[signers.main]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/publish.yml@refs/heads/main` and the kinds `provenance` and `promotion`, and `[acceptance]` requires the kind `provenance` signed by `main` alone
+- **THEN** `[signers.main]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main` and the kinds `provenance` and `promotion`, `[signers.forge]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main`, the kind `verdict` and the two checks, and `[acceptance]` requires the kind `provenance` signed by `main` alone and the kind `verdict` of each check signed by `forge` alone
 
 #### Scenario: A signer of another workflow
 
 - **WHEN** a copy of the policy gives `[signers.main]` the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/cache.yml@refs/heads/main`
 - **THEN** the nix project's publish case names `signers.main`
 
-### Requirement: Main's publish job publishes and follows each landing
+#### Scenario: A version with no verdict of its files
 
-On each push to `main`, the job `publish` SHALL run `nix/publish.sh`: `timber publish` on the pushed commit, then `timber follow --component <name>` with each version the publish named. It SHALL be the only job granted `id-token: write`, and its runs SHALL go one at a time, none cancelled (`mains-ci-job-runs-timber-follow-after-its-publish`).
+- **WHEN** a copy of the policy's `[acceptance]` requires main's provenance alone
+- **THEN** the nix project's publish case names `acceptance`
 
-#### Scenario: The publish job
+### Requirement: One timber workflow publishes and follows each landing
 
-- **WHEN** the nix project's test reads `.github/workflows/publish.yml` and `nix/publish.sh`
-- **THEN** it runs on a push to `main` alone, and its job `publish` reads no trailer of the head, runs no step under an `if`, runs `nix/publish.sh`, which runs `timber publish "$GITHUB_SHA"` and after it `timber follow --component` with each component's name and the version the publish named of it, is granted `contents: write`, `id-token: write` and `packages: write`, and is in a concurrency group with `cancel-in-progress: false`
+`.github/workflows/timber.yml` SHALL be as `timber init actions` writes it, with the line `registry`, which timber's action requires. It SHALL run on each push of `main`, which the action publishes and follows, and on each dispatch of the cloud. Its one job SHALL hold one step, `boomdrivedev/timber-action@v1`, and cancel no run in progress (`every-merge-and-each-deploy-runs-one-timber-workflow`; `mains-ci-job-runs-timber-follow-after-its-publish`).
 
-#### Scenario: A second job with the identity token
+#### Scenario: The timber workflow
 
-- **WHEN** the nix project's test reads `.github/workflows/publish.yml`
-- **THEN** no job but `publish` is granted `id-token: write`
+- **WHEN** the nix project's test reads `.github/workflows/timber.yml`
+- **THEN** it runs on a push to `main` alone and on `workflow_dispatch`, grants its jobs nothing by default, and its one job `timber` is granted `contents: write`, `deployments: write`, `id-token: write` and `packages: write` alone, is in a concurrency group with `cancel-in-progress: false`, and has as its one step timber's action with the registry and the drive of the repository's variables and the two lines of credentials
 
-#### Scenario: A follow that names no component
+#### Scenario: A step beside timber's
 
-- **WHEN** a copy of `nix/publish.sh` runs `timber follow "$version"` with no `--component`
-- **THEN** the nix project's publish case names `timber follow` and `--component`
+- **WHEN** a copy of the job `timber` holds a second step, which runs a script
+- **THEN** the nix project's publish case names the job's steps
 
-### Requirement: Each published version is followed, whatever another component answered
+### Requirement: The pool pushes a version's files to timber's store
 
-The step `publish` SHALL follow each version that the publish named, in its answer's order, whatever the publish answered of another component and whatever an earlier follow answered (`every-merge-and-each-deploy-runs-one-timber-workflow@95969dc919b8`).
+The run job of `.github/workflows/sluice.yml` SHALL push what `root:release-install` and `nix:release-versions` built to timber's store, by timber's push action, `boomdrivedev/timber-action/push@v1`. A publish takes both files from there, since `timber.yml`'s job has no Nix (merge-gate).
 
-#### Scenario: The flake published and the library refused
+#### Scenario: The pool pushes the files
 
-- **WHEN** `nix/publish.sh` runs on timber's answer of run 51117484809, which published the flake's 0.66.2 and refused the library, exiting 1
-- **THEN** it follows the flake's 0.66.2 alone, gives the tag `v0.66.2`, prints timber's whole answer and ends with 1
+- **WHEN** the nix project's test reads `.github/workflows/sluice.yml`
+- **THEN** its run job, granted `packages: write`, pushes from the checkout that the checks ran in, to the registry of the repository's variable
 
-#### Scenario: The flake unreadable and the library published
+### Requirement: Each published release is cached
 
-- **WHEN** `nix/publish.sh` runs on timber's answer of run 51110062046, whose flake is unreadable and which published the library's 0.1.1-pre.4, exiting 3
-- **THEN** it follows the library's 0.1.1-pre.4 alone, gives no tag, prints timber's whole answer and ends with 3
+The workflow `cache` SHALL start at the end of each run of the workflow `timber` on `main`. Where a push started that run and the run passed, so that each version the publish named was followed, its job `release` SHALL give the tag `v<version>` at the run's head, and the cache SHALL be built from it. For a prerelease, no version, or a run that failed or was cancelled, it SHALL build nothing (`the-set-reaches-a-host-from-the-familys-cache`).
 
-#### Scenario: A follow that fails
+#### Scenario: The start
 
-- **WHEN** the publish named a version of the flake and one of the library, and the follow of either fails
-- **THEN** `nix/publish.sh` runs the follow of the other too, and ends with the failed follow's exit code
-
-### Requirement: The publish ends red where any part of it failed
-
-The step `publish` SHALL print timber's whole answer. It SHALL end red where a component was refused or unreadable or a follow failed: with the publish's exit code where that is not 0, with 1 where timber exits 0 and yet its answer is not ok of each component, whatever a follow answers, and else with the first failed follow's exit code. An answer that is not one JSON document SHALL be followed by nothing and SHALL end the step red.
-
-#### Scenario: A refused component under an exit code of 0
-
-- **WHEN** timber's answer refuses the library and timber exits 0
-- **THEN** `nix/publish.sh` follows the flake's version and ends with 1
-
-#### Scenario: An answer that is no JSON
-
-- **WHEN** timber prints nothing, words, a part of an answer or two answers
-- **THEN** `nix/publish.sh` follows nothing, gives no tag, and ends with timber's exit code, or with 1 where that is 0
-
-### Requirement: The publish runs a timber of its own
-
-The job `publish` SHALL run the timber of the flake's input `timber-publish`, read by the lock, and never the set's, `.#timber`. The input SHALL be the file `timber-x86_64-linux.tar.gz` of one of timber's releases, taken with `flake = false`, so `flake.lock` holds its hash. That timber SHALL wait 30 seconds for the signing log, so a slow log does not end the publish.
-
-#### Scenario: The publish's timber
-
-- **WHEN** the nix project's test reads `flake.nix`, `flake.lock` and the step `publish`'s `nix/publish.sh`
-- **THEN** `timber-publish` is `timber-x86_64-linux.tar.gz` of a release of timber's, is no flake and is locked by its hash, and the step reads its folder by the lock and runs the timber in it for the publish and each follow
-
-#### Scenario: The publish by the set's timber
-
-- **WHEN** a copy of `nix/publish.sh` runs `nix run .#timber`
-- **THEN** the nix project's publish case names `.#timber`
-
-### Requirement: A host takes nothing of the publish's timber
-
-Nothing that a host takes SHALL name the input `timber-publish`: no package of the flake, no list of its store paths, and not `versions.json`, whose timber is the one that the set's lock pins.
-
-#### Scenario: The input taken away
-
-- **WHEN** the flake's outputs are made with the input `timber-publish` taken away
-- **THEN** each system's packages and `lib.versionsJson` are the same as with it
-
-### Requirement: The publish caches each release
-
-Where timber's publish names a release of the flake, a version with no prerelease part, and its follow passes, the job `publish` SHALL give the tag `v<version>`, and the workflow `publish` SHALL call the workflow `cache` with it, though the job ended red for another component. For a prerelease of the flake, no version of it, or a follow of it that failed, the job SHALL give no tag, and nothing SHALL call `cache` (`the-set-reaches-a-host-from-the-familys-cache`).
-
-#### Scenario: The call
-
-- **WHEN** the nix project's test reads `.github/workflows/publish.yml`
-- **THEN** its job `cache` needs `publish`, runs wherever `publish` gives a tag and the run was not cancelled, by an `if` of `!cancelled()` and the tag, since `needs` alone skips it where `publish` failed, uses `./.github/workflows/cache.yml` and gives it that tag
-
-#### Scenario: A prerelease
-
-- **WHEN** `nix/publish.sh` runs on an answer that published the flake's `0.66.3-pre.1`
-- **THEN** it follows that version and gives no tag
-
-#### Scenario: The flake's version alone
-
-- **WHEN** `nix/publish.sh` runs on an answer whose first component is the library, and on one whose flake is unchanged
-- **THEN** it gives the tag of the version named of the component `flake` in the first, and no tag in the second
-
-#### Scenario: A follow of the flake that failed
-
-- **WHEN** the publish named a release of the flake and its follow fails
-- **THEN** `nix/publish.sh` gives no tag, and ends red
+- **WHEN** the nix project's test reads `.github/workflows/cache.yml`
+- **THEN** it starts at each completed run of `timber` on `main`, its job `release` runs by hand or where a push started that run and it passed, and gives the newest tag `v<x.y.z>` at the run's head, and each other job needs `release` and runs only where it gives one
 
 ### Requirement: Each output of the flake is a file that its moon task makes
 
@@ -385,54 +323,3 @@ The component `flake` SHALL pack each of its outputs with timber's `file` projec
 
 - **WHEN** the nix project's test reads `.gitignore` and `moon.yml`
 - **THEN** `.gitignore` holds the line `/dist`, and the task `format` gives `!/dist/**/*` among its inputs
-
-### Requirement: The publish job runs moon at the tree's pin
-
-The job `publish` of `.github/workflows/publish.yml` SHALL install proto, and then moon at the version that `.prototools` pins, before the step that runs `timber publish`, so timber's publish runs each output's task with the moon that the tree pins (`tools-at-their-pinned-versions`). It SHALL name no version of moon of its own.
-
-#### Scenario: The publish job's moon
-
-- **WHEN** the nix project's test reads `.github/workflows/publish.yml`
-- **THEN** a step of the job `publish` before the step that runs `timber publish` installs moon from `.prototools`, and no line of the workflow names a version of moon
-
-#### Scenario: moon after the publish
-
-- **WHEN** a copy of the workflow installs moon in a step after the step that runs `timber publish`
-- **THEN** the nix project's publish case names moon and the step that runs `timber publish`
-
-### Requirement: Main's publish job reaches GitHub's registry by its own token
-
-The job `publish` SHALL be the only job granted `packages: write`. Before the publish, it SHALL log in to `ghcr.io` by `docker login` with its own `GITHUB_TOKEN`, which timber's registry profile reads from Docker's configuration at use, since its forge identity token reaches the drive's timber store alone (`timber-keeps-no-credential@450181b543cb`; `a-ci-job-reaches-its-drives-timber-store-by-its-forge-identity@d49745a67d91`).
-
-#### Scenario: The registry's login
-
-- **WHEN** the nix project's test reads `.github/workflows/publish.yml`
-- **THEN** the job `publish` has a step `login`, before its step `publish`, that runs at each push, is given `GITHUB_TOKEN` from `github.token`, and runs `docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin` with that token on standard input, and no job but `publish` is granted `packages: write`
-
-### Requirement: The publish passes the cache its service account's token by name
-
-The workflow `publish`'s call of the workflow `cache` SHALL pass the service account's token, `OP_SERVICE_ACCOUNT_TOKEN`, by name, and no other secret: a called workflow gets no secret that its caller does not pass, the environment `cachix`'s among them, and `secrets: inherit` would pass every secret the repository holds (binary-cache).
-
-#### Scenario: The token passed by name
-
-- **WHEN** the nix project's test reads `.github/workflows/publish.yml`
-- **THEN** its job `cache` passes `OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}` under `secrets`, and no other secret, and no job of the workflow passes `secrets: inherit`
-
-### Requirement: timber judges whether sluice landed the head
-
-The job `publish` SHALL read no trailer of the head and run no step under an `if`: timber refuses a head that sluice did not land, and a landing beside the chain is a landing. Such a refusal names no version, so the step `publish` SHALL follow nothing, give no tag and end with timber's exit code (`publish-refuses-a-revision-that-has-not-landed`; `a-landing-beside-names-its-own-verdict-passed-with-nothing-run`).
-
-#### Scenario: A publish job that reads sluice's trailer
-
-- **WHEN** a copy of the job `publish` has a step that reads the head's `Sluice-Tested` trailer
-- **THEN** the nix project's publish case names `Sluice-Tested`
-
-#### Scenario: A publish step under an if
-
-- **WHEN** a copy of the job `publish` runs its step `publish` under an `if`
-- **THEN** the nix project's publish case names `if:`
-
-#### Scenario: A head that sluice did not land
-
-- **WHEN** `nix/publish.sh` runs on timber's refusal of a head that did not land, `not_landed`, exiting 1
-- **THEN** it prints timber's whole answer, follows nothing, gives no tag and ends with 1
