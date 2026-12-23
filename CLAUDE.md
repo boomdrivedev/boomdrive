@@ -385,7 +385,8 @@ decision as a file.
 ## Checks
 
 Every tool runs through the shell, one command at a time:
-`devenv shell -- <command>`. moon runs the checks, tagged by layer
+`devenv shell -- <command>`, but a build, a check or a test, which runs as
+`sluice exec main -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
 `check-openspec`, for the projects a candidate affects, and
@@ -425,13 +426,21 @@ a claim to `main` that a person runs by hand, with its `format`, `lint`,
 `typecheck` and `test`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
 (`site-address/`) and `root`, which owns sluice's pool's two workflows,
-`.github/workflows/sluice.yml` and `.github/workflows/sluice-pr.yml`. A quick, narrow call,
-`cargo check` or one unit test, is fine to run directly. A project's
+`.github/workflows/sluice.yml` and `.github/workflows/sluice-pr.yml`.
+
+Every build, check or test you run, a quick, narrow one such as
+`cargo check`, a `cargo test` of one crate or one unit test among them,
+runs as `sluice exec main -- <command>`, so sluice counts it in the
+host's one count of cores and memory, and it waits for room
+(`every-build-and-test-of-an-agent-counts-in-its-hosts-room`). When
+`sluice exec` misbehaves, find the cause and fix it or report it; don't
+route around it. A project's
 `test` always runs its whole suite and takes no argument after `--`; a
 run narrowed to some tests is its project's `test-files`, which is never
-cached, as `moon run boomdrive:test-files -- --test rules`.
-`devenv shell -- moon run :#check-static` runs the gate's layer, and
-`devenv shell -- moon run :#check-fast` the fast layer.
+cached, as
+`sluice exec main -- moon run boomdrive:test-files -- --test rules`.
+`sluice exec main -- moon run :#check-static` runs the gate's layer, and
+`sluice exec main -- moon run :#check-fast` the fast layer.
 `sluice exec main -- check-openspec` checks the specs and each open change.
 
 ## Commits
