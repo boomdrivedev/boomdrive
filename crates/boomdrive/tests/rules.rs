@@ -6,16 +6,15 @@
 //! protocol, only the binary's crate depends on it, and `planes.rs` is the
 //! one file of the binary's sources that names it. Every crate is a moon
 //! project of its own, its language declared, whose check-fast tasks
-//! format, lint, type-check and test it, one task per check, each taking
-//! the sources of every crate it builds (each-part-is-a-moon-project,
-//! one-task-per-check). Every branch's gate requires check-static, the
-//! tasks tagged so each project's format, lint and type check, and the
-//! count of a crew part's passes, the one test the gate runs,
-//! check-openspec, the one task that checks the specs and the open
-//! changes, `nix:set-lists` by its name, which evaluates the flake and
-//! builds nothing, and the two tasks that make a version's files, which
-//! run in the pool. No
-//! crate's source asks sluice for a branch. `no_listener.rs`, the test
+//! format, lint and test it, one task per check, its lint, Clippy, its type
+//! check too, each taking the sources of every crate it builds
+//! (each-part-is-a-moon-project, one-task-per-check). Every branch's gate
+//! requires check-static, the tasks tagged so each project's format, lint
+//! and type check, and the count of a crew part's passes, the one test the
+//! gate runs, check-openspec, the one task that checks the specs and the
+//! open changes, `nix:set-lists` by its name, which evaluates the flake
+//! and builds nothing, and the two tasks that make a version's files,
+//! which run in the pool. No crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
 //! these. No output but setup's question offers a product: of the crates'
@@ -434,15 +433,16 @@ fn every_crate_is_a_moon_project_of_its_own() {
     }
 }
 
-/// Each crate's check-fast tasks format, lint, type-check and test it,
-/// one task per check, each one command (one-task-per-check); its tests
-/// run under cargo-nextest (each-tools-tests-run-under-cargo-nextest).
+/// Each crate's check-fast tasks format, lint and test it, one task per
+/// check, each one command. Clippy runs the compiler's type check, so the
+/// lint is the type check too: it covers every target and every feature,
+/// and no task runs `cargo check` (one-task-per-check). The tests run under
+/// cargo-nextest (each-tools-tests-run-under-cargo-nextest).
 #[test]
 fn each_check_is_one_task() {
     let checks = [
         ("format", "cargo fmt --check -p"),
         ("lint", "cargo clippy -p"),
-        ("typecheck", "cargo check -p"),
         ("test", "cargo nextest run -p"),
     ];
     for name in crates() {
@@ -471,6 +471,17 @@ fn each_check_is_one_task() {
             assert!(
                 task.tags.iter().any(|tag| tag == "check-fast"),
                 "{name}:{check} is not in check-fast"
+            );
+        }
+        assert_eq!(
+            project.tasks["lint"].command,
+            format!("cargo clippy -p {package} --all-targets --all-features -- -D warnings"),
+            "{name}:lint is the crate's type check, over every target and feature"
+        );
+        for (check, task) in &project.tasks {
+            assert!(
+                !task.command.contains("cargo check"),
+                "{name}:{check} compiles again what {name}:lint type-checks"
             );
         }
     }
@@ -635,8 +646,8 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
 }
 
 /// The tasks tagged check-static are each project's format, lint and type
-/// check, the family's example's among them, `root:commits`, which holds
-/// every commit since the newest release tag to the convention
+/// check, the family's example's among them, a crate's lint being its type
+/// check too (one-task-per-check), `root:commits`, which holds every commit since the newest release tag to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
 /// part's passes (a-host-fetches-only-for-an-act-even-under-load), and no
@@ -673,7 +684,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     .map(|task| task.to_string())
     .collect();
     for name in crates() {
-        for check in ["format", "lint", "typecheck"] {
+        for check in ["format", "lint"] {
             expected.insert(format!("{name}:{check}"));
         }
     }
@@ -974,7 +985,7 @@ fn moons_files_are_read() {
     let project = project("boomdrive");
     assert_eq!(
         project.tasks.keys().collect::<Vec<_>>(),
-        ["count", "format", "lint", "test", "test-files", "typecheck"]
+        ["count", "format", "lint", "test", "test-files"]
     );
     assert!(project.tasks["test"]
         .inputs

@@ -10,13 +10,10 @@ tasks:
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # The tests carry Flume's answers from boomdrive's fixtures.
+  # Clippy runs the compiler's type check, then its lints, so this is the crate's
+  # type check too (one-task-per-check).
   lint:
     command: 'cargo clippy -p boomdrive-crew --all-targets --all-features -- -D warnings'
-    inputs: ['/crates/boomdrive-crew/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive/tests/fixtures/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast, check-static]
-    options: {runFromWorkspaceRoot: true}
-  typecheck:
-    command: 'cargo check -p boomdrive-crew --all-targets --all-features'
     inputs: ['/crates/boomdrive-crew/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive/tests/fixtures/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
