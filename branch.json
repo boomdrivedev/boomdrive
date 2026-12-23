@@ -1,0 +1,17 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/the-crew-part-fetches-crews-state-once-a-minute",
+  "log": "sluice/log@1",
+  "base": "8c83b6c2d035048b6a4562cff6c2b18372f56fac",
+  "verified": false,
+  "window": 2,
+  "next_place": 2,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "8c83b6c2d035048b6a4562cff6c2b18372f56fac",
+  "kept": "2026-12-23T08:27:46Z"
+}

@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 202,
+  "branch": "bolt/the-crew-part-fetches-crews-state-once-a-minute",
+  "head": "8eb8ae39f2f7f1dd43680448d04280094d524c55",
+  "from": {
+    "agent": "change/a-crew-parts-woken-pass-reads-its-copy-of-crews-state",
+    "worktree": "change/a-crew-parts-woken-pass-reads-its-copy-of-crews-state",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--a-crew-parts-woken-pass-reads-its-copy-of-crews-state",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-23T08:26:24Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6271ea43421e93e3301ad9a022e11c266d6a74e1",
+    "on": "8ef3740794999032e7ffb440211caf9e1468d004",
+    "submissions": [
+      202
+    ]
+  },
+  "result": "passed",
+  "landed_as": "8c83b6c2d035048b6a4562cff6c2b18372f56fac",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 65000,
+  "span": "00-103fed9222f8d119e95dfd20f350fc00-b7810b79bac7aa3a-01"
+}
