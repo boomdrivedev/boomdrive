@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-checks-its-types-once",
+  "log": "sluice/log@1",
+  "base": "a232bce960f9a1b169126cf7537c9bbc3da2f35f",
+  "verified": true,
+  "covered_by": {
+    "at": "a232bce960f9a1b169126cf7537c9bbc3da2f35f",
+    "result": "passed",
+    "ran": 24,
+    "replayed": 23
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "a232bce960f9a1b169126cf7537c9bbc3da2f35f",
+  "made_from": "main",
+  "kept": "2026-12-23T18:56:37Z",
+  "pool_starts": {
+    "forge": [
+      4
+    ]
+  }
+}

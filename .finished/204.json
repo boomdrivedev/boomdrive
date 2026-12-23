@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 204,
+  "branch": "bolt/boomdrive-checks-its-types-once",
+  "head": "a7228b2654060e47f6543546f4b7ab9ee0250aa3",
+  "from": {
+    "agent": "chore/boomdrives-clippy-is-its-type-check",
+    "worktree": "chore/boomdrives-clippy-is-its-type-check",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrives-clippy-is-its-type-check",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-23T17:59:45Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "588c79acbd57c809479e653d9da437daf62c09cd",
+    "on": "2e060629e0247d4c712d6f005b6fc120e57d7df6",
+    "submissions": [
+      204
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a232bce960f9a1b169126cf7537c9bbc3da2f35f",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 3389000,
+  "span": "00-04d8122d1a1286f53c2d25913560f6a0-8284633facb40979-01"
+}
