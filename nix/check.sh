@@ -10,9 +10,8 @@
 # way in's, nix/tests/way-in.sh, the login lines' of the check caches,
 # nix/tests/caches.sh, the places' compiler cache server's refresh's,
 # nix/tests/caches-refresh.sh, millpond's tick's,
-# nix/tests/millpond-tick.sh, the bound's of each interval job,
-# nix/tests/interval-bound.sh, and the step publish's,
-# nix/tests/publish.sh, by sh in scratch folders, and gives the
+# nix/tests/millpond-tick.sh, and the bound's of each interval job,
+# nix/tests/interval-bound.sh, by sh in scratch folders, and gives the
 # text of the tree's versions.json to boomdrive-versions, which reads each
 # tool's range with the semver crate
 # (each-release-names-each-tools-version-range). Each failure is one line,
@@ -83,9 +82,8 @@ if [ "$check" = test ]; then
   refresh=$(sh nix/tests/caches-refresh.sh)
   tick=$(sh nix/tests/millpond-tick.sh)
   bound=$(sh nix/tests/interval-bound.sh)
-  publish=$(sh nix/tests/publish.sh)
   semver=$(ranges)
-  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" "$publish" "$semver" | sed '/^$/d')
+  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" "$semver" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then

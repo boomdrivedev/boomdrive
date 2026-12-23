@@ -180,9 +180,11 @@ flake gives a shell, `devShells.<system>.default`, that starts herdr.
 The
 workflow `.github/workflows/cache.yml` builds every package of every
 system the flake gives and pushes it to the family's cache, `boomdrive`
-on Cachix, once for each release, when the workflow `publish` calls it
-with the release's tag, since a tag that a job's own token pushes starts
-no workflow, and by hand, and at no push
+on Cachix, once for each release: it starts itself at the end of each run
+of `timber.yml` that a push of `main` started and that passed, and builds
+the release's tag at that head, or nothing where the publish named no
+release, since a tag that a job's own token pushes starts no workflow. It
+also runs by hand, and at no push
 (`the-set-reaches-a-host-from-the-familys-cache`). It also boots a NixOS system with the module
 on `aarch64-linux`, its guest emulated on GitHub's arm runner, the job
 `boot (aarch64-linux)`, whose check no machine's deployer reads
@@ -206,43 +208,40 @@ writes the steps
 head alike, holds no secret and records nothing: the host that leads the
 branch reads the signed result from the workflow run and records it
 (`the-leading-host-records-a-pools-signed-result@493f8781b50e`).
-Each branch's gate trusts `forge` beside deneb's `sessions`, and its
-checks are of `macos-arm64`, which the pool has no runner for, so deneb
-runs every run of the gate; only a task that a branch's `systems_for`
-puts on `linux-x64` would go to the pool, and none does
-(`nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages`).
-boomdrive departs from
-`every-merge-and-each-deploy-runs-one-timber-workflow@9bd399a55c1e`,
-since it keeps `publish`, `cache` and `pages` and has no `timber.yml`:
-the flake's `versions.json` and each system's list are Nix evaluations
-that only deneb makes, and deneb has no store it can push their cache
-entries to; the cache's installations need a `nix` setup, which
-timber's action does not give, and to name their machines, which
-timber's policy does not read; the boot needs a pool whose setup is
-`nix`, which `forge` does not name
-(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`;
-`the-flakes-merge-gate-builds-each-system-and-boots`); and `timber.yml`
-would publish beside `publish`, so the site's apply, which only
-`timber.yml` runs, waits with it.
+The pool runs two checks, `root:release-install` and
+`nix:release-versions`, which make `install.sh` and `versions.json`, the
+flake's two outputs, on `linux-x64`, and its run job then pushes both to
+timber's store, where a publish takes them. Its `setup` is `nix` and then
+`proto`: `versions.json` reads the versions of ghostty, secretspec and
+rex from the flake, and no pin of `.prototools` gives them
+(`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`).
+`[place]` keeps every other check on the hosts, so deneb, whose
+`sessions` each branch's gate trusts beside `forge`, runs each on
+`macos-arm64`.
+boomdrive departs from `every-merge-and-each-deploy-runs-one-timber-workflow`
+in two workflows beside `timber.yml`, `cache` and `pages`: the family's
+cache is no installation that timber applies yet, since each needs a
+`nix` setup, which timber's action does not give, and to name its
+machine, which timber's policy does not read
+(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`),
+and the site moves to timber with a change of its own.
 
 Boomdrive's versions come from its Conventional Commits
 (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
-on each landing of `main`, the workflow `publish`,
-`.github/workflows/publish.yml`, runs timber's publish, which names and
+on each landing of `main`, the workflow `timber`,
+`.github/workflows/timber.yml`, publishes. `timber init actions` writes
+it, but for the line `registry`, and its one job is one step, timber's
+action, which on a push runs timber's publish. The publish names and
 tags each version of the set, `v<version>`, on the commit of `main` that
 landed (`a-versions-tag-names-the-commit-that-main-landed`), and renders
 its notes under `cliff.toml`, which names no output and holds no
 `[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
 `a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
-and then timber's follow of each version it named, by its component,
-though another component was refused, and then the job ends red
+and the action then follows each version it named
 (`mains-ci-job-runs-timber-follow-after-its-publish`;
-`every-merge-and-each-deploy-runs-one-timber-workflow@95969dc919b8`). The
-step's shell is `nix/publish.sh`, which `nix:test` runs on timber's own
-answers. The job runs a
-timber of its own, the flake's input `timber-publish`, the Linux file of
-a timber release that waits 30 seconds for the signing log, while hosts
-get the set's timber, and nothing that a host takes names that input.
+`every-merge-and-each-deploy-runs-one-timber-workflow`). The cloud's
+dispatch starts the same job for each deploy, the GitHub release among
+them.
 timber's policy, `.config/timber.toml`, declares one component, the
 flake, `flake`. Its paths are every path of the tree but the site's,
 `site/`, `site-address/` and `.github/workflows/pages.yml`, and the
@@ -260,16 +259,18 @@ released format to
 paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
-which timber's publish runs through the moon that `.prototools` pins,
+which every branch's gate requires in sluice's pool, so timber's publish
+takes both files from its store and builds none,
 and the GitHub release that follows `stable` attaches both
 (`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 Its `[version]` holds the bump, a breaking change bumping the minor
 version while the major is 0, and a version counts only with a provenance that
-`main`, the job `publish`'s workflow identity, signed
+`main`, the workflow identity of `timber.yml` on `main`, signed, and a
+verdict of each of the two tasks that `forge`, the pool's, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
 of the flake reaches the family's cache through the workflow `cache`,
-which `publish` calls with the release's tag once the flake's follow
-passed, whatever else the job answered. Every branch's gate runs
+which starts once the run of `timber.yml` that published and followed it
+passed. Every branch's gate runs
 `root:commits`, which holds every commit since the newest release tag
 to the convention, by git-cliff under `cliff.toml`'s
 `require_conventional`. No file of the tree names a version, and no
@@ -388,8 +389,10 @@ Every tool runs through the shell, one command at a time:
 `devenv shell -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
-`check-openspec`, for the projects a candidate affects, and
-`nix:set-lists` by its name, which evaluates the flake, writes each
+`check-openspec`, for the projects a candidate affects, and three tasks by
+their names: `root:release-install` and `nix:release-versions`, which
+make a version's two files in sluice's pool, and
+`nix:set-lists`, which evaluates the flake, writes each
 system's list of its store paths to `dist/set-<system>` and builds nothing
 (`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
 in the gate: the person, 2026-12-18: "Agents shouldn't be running by
@@ -406,12 +409,14 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
+| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
 `sluice exec main -- moon run <project>:<task>`, then submit. The merge
-queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec` and
-`nix:set-lists`, one time. Do not run
+queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec`,
+`nix:set-lists` and, in the pool, `root:release-install` and
+`nix:release-versions`, one time. Do not run
 `sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
@@ -419,7 +424,7 @@ queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec` and
 (`crates/boomdrive-versions`, the reader of a release's `versions.json`,
 which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
-`.github/workflows/publish.yml`), `policies` (`policies/`, the policy
+`.github/workflows/timber.yml`), `policies` (`policies/`, the policy
 library), `examples` (`examples/`, the family's example, one script from
 a claim to `main` that a person runs by hand, with its `format`, `lint`,
 `typecheck` and `test`), `site` (`site/`,

@@ -32,14 +32,35 @@ github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
 github = { workflow = ".github/workflows/sluice.yml", action = "75d2ebbfb17e05ddce3367d74c13dc93c9114bbe" } # v2.0.0
 signer = "forge"
 runners = { linux-x64 = "ubuntu-24.04" }
+# nix is here for versions.json: nix:release-versions reads the versions of
+# ghostty, secretspec and rex from the flake, and no pin of .prototools gives
+# them (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names).
+setup = ["nix", "proto"]
 
-# The pool's setup reads no devenv.nix, which pins check-openspec.
+# A key names a check as a branch requires it. The two files of each version are
+# built in the pool, whose job pushes them to timber's store, and no host does.
 [place]
+"#check-static" = ["hosts"]
+"#check-fast" = ["hosts"]
 "#check-openspec" = ["hosts"]
+"nix:set-lists" = ["hosts"]
+"root:release-install" = ["forge"]
+"nix:release-versions" = ["forge"]
 
-# Every check needs the devenv shell, which no pool has, so deneb runs each.
+# The pool runs root:release-install and nix:release-versions, which make
+# install.sh and versions.json with nix and proto's tools alone. Every other check
+# needs the devenv shell, which the pool does not set up, so deneb runs each. A
+# bolt requires what main does, so its versions carry the same files
+# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
 [branches."bolt/*"]
-require = ["#check-static", "#check-fast", "#check-openspec", "nix:set-lists"]
+require = [
+  "#check-static",
+  "#check-fast",
+  "#check-openspec",
+  "nix:set-lists",
+  "root:release-install",
+  "nix:release-versions",
+]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
 parallel = 2
@@ -49,7 +70,14 @@ timeout = "20m"
 remote = "origin"
 
 [branches.main]
-require = ["#check-static", "#check-fast", "#check-openspec", "nix:set-lists"]
+require = [
+  "#check-static",
+  "#check-fast",
+  "#check-openspec",
+  "nix:set-lists",
+  "root:release-install",
+  "nix:release-versions",
+]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
 parallel = 2
@@ -60,3 +88,12 @@ remote = "origin"
 
 [branches.main.pull_requests]
 reviews = 0
+
+# Only the pool has a runner for linux-x64.
+[branches."bolt/*".systems_for]
+"root:release-install" = ["linux-x64"]
+"nix:release-versions" = ["linux-x64"]
+
+[branches.main.systems_for]
+"root:release-install" = ["linux-x64"]
+"nix:release-versions" = ["linux-x64"]
