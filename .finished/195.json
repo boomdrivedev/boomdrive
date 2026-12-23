@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 195,
+  "branch": "bolt/boomdrive-publishes-through-timbers-own-action",
+  "head": "2ed6af2ec08144aed1cfb9d66dd086aaf9b7bcca",
+  "from": {
+    "agent": "chore/boomdrive-publishes-by-one-timber-workflow",
+    "worktree": "chore/boomdrive-publishes-by-one-timber-workflow",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--boomdrive-publishes-by-one-timber-workflow",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-23T01:01:04Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "af9bbc6662e8a14d59120a3306f1d07dc1fc8236",
+    "on": "ce7b943c8544fe7aadb41df1ec4111b29dded46d",
+    "submissions": [
+      195
+    ]
+  },
+  "result": "passed",
+  "landed_as": "06876d2aebcb7e4cda27cb7bc5f1ad0c3ccc0fc2",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 1436000,
+  "span": "00-a9aa2c94efe6b042d8fe0e94f43e5d69-bfeb35ae9dd69041-01"
+}

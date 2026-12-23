@@ -1,0 +1,18 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrive-publishes-through-timbers-own-action",
+  "log": "sluice/log@1",
+  "base": "06876d2aebcb7e4cda27cb7bc5f1ad0c3ccc0fc2",
+  "verified": false,
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "06876d2aebcb7e4cda27cb7bc5f1ad0c3ccc0fc2",
+  "made_from": "main",
+  "kept": "2026-12-23T01:25:15Z"
+}
