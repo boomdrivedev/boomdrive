@@ -76,9 +76,12 @@ tasks:
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   # In no layer: each branch's gate requires it by its name, in the pool, and
-  # timber's publish packs its file as the output install.sh.
+  # timber's publish packs its file as the output install.sh. TIMBER_FOLDER, which
+  # the script does not read, puts the store's folder in the key, so a file that
+  # was pushed to another folder is built and pushed again.
   release-install:
     script: 'mkdir -p dist && cp install.sh dist/install.sh'
+    env: {TIMBER_FOLDER: 'timber/boomdrive'}
     inputs: ['/install.sh']
     outputs: ['/dist/install.sh']
     toolchains: ['system']
