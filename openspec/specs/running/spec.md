@@ -5,20 +5,6 @@ How `boomdrive` runs on a host. It covers the version it prints, and `boomdrive 
 
 ## Requirements
 
-### Requirement: boomdrive prints its version
-
-`boomdrive --version` and `boomdrive -V` SHALL print `boomdrive <version>` on standard output, the crate's version, and exit 0. `boomdrive` with no command, or with one it does not know, SHALL print its usage on standard error and exit 2.
-
-#### Scenario: The version
-
-- **WHEN** `boomdrive --version` runs
-- **THEN** it prints `boomdrive <the crate's version>` and exits 0
-
-#### Scenario: No command
-
-- **WHEN** `boomdrive` runs with no arguments
-- **THEN** it prints its usage on standard error and exits 2
-
 ### Requirement: boomdrive run keeps the repositories until it is stopped
 
 `boomdrive run` SHALL make a pass over the configuration at once and then one every `fetch_interval`, timed from the start of the pass before. Between passes, and between two repositories of a pass, it SHALL act on each landing it is told of. It SHALL run until sent SIGTERM or SIGINT, then stop before the next repository it would keep, begin no part's pass, let each part end the pass in hand, and exit 0. A git call that fails SHALL be named and SHALL never stop it.
@@ -54,7 +40,7 @@ How `boomdrive` runs on a host. It covers the version it prints, and `boomdrive 
 
 ### Requirement: boomdrive run refuses to start rather than run blind
 
-`boomdrive run` SHALL exit 2 before it touches anything, naming the reason, when: its configuration cannot be read; `HOME` is unset; git cannot be run; or git is older than 2.48, the first release whose fetch keeps origin's HEAD current.
+`boomdrive run` SHALL exit 2, naming the reason, before it touches anything when its configuration cannot be read or `HOME` is unset. It SHALL exit 2, naming the reason, having made no more than its data directory, its lock and the folder of its children's records, when git cannot be run or git is older than 2.48, the first release whose fetch keeps origin's HEAD current.
 
 #### Scenario: An old git
 
@@ -65,6 +51,11 @@ How `boomdrive` runs on a host. It covers the version it prints, and `boomdrive 
 
 - **WHEN** `boomdrive run` starts with a configuration that names `flume` as a repository
 - **THEN** it exits 2 naming the file and the entry, and clones nothing
+
+#### Scenario: An old git leaves no repository and no record
+
+- **WHEN** `git --version` on the host says `git version 2.47.1`, and `boomdrive run` starts with no data directory
+- **THEN** it exits 2, its data directory holds no `repositories/` and no `control/`, and `children/` of its data directory holds no record
 
 ### Requirement: The runner says what it does, one line each
 
@@ -91,7 +82,7 @@ The runner SHALL open no listening socket of any kind. Every connection it makes
 
 ### Requirement: boomdrive run makes control passes on a timer of their own
 
-Where the configuration names a control plane, `boomdrive run` SHALL make each part's first control pass after its first keeping pass, and its next `poll_interval` after the start of the part's pass before. After a part's pass that reported, it SHALL make that part's next sooner, by the midpoint between that pass's end and the earliest expiry of a lease the part holds not yet lapsed. A lapsed lease, or a pass that did not report, SHALL hasten none (core.22).
+Where the configuration names a control plane, `boomdrive run` SHALL make each part's first control pass after its first keeping pass, and its next `poll_interval` after the start of the last that no change heard made due. After a part's pass that reported, it SHALL make that part's next sooner, by the midpoint between that pass's end and the earliest expiry of a lease the part holds not yet lapsed. A lapsed lease, or a pass that did not report, SHALL hasten none (core.22).
 
 #### Scenario: On the control timer
 
@@ -395,8 +386,8 @@ At each keeping pass, after it reads the registered layer, the runner SHALL give
 
 #### Scenario: A drive no attachment names is given too
 
-- **WHEN** the drive `willdan` keeps `WilldanGroup/atlas-kit` and says `cloud_id = "drv-c"`, and no attachment names `drv-c`
-- **THEN** the stub flume host is given `drv-c` with `WilldanGroup/atlas-kit`
+- **WHEN** the drive `example` keeps `ExampleGroup/atlas-kit` and says `cloud_id = "drv-c"`, and no attachment names `drv-c`
+- **THEN** the stub flume host is given `drv-c` with `ExampleGroup/atlas-kit`
 
 #### Scenario: A repository whose clone is not made
 
@@ -485,7 +476,7 @@ While a `host.toml` of the accounts folder does not read, or its `registered_rep
 
 ### Requirement: A change heard makes a part's pass due at its floor
 
-A change of Flume's status heard SHALL make a part's next control pass due once its implementation's `status_wake_floor` has passed since its last pass began, and at once where it has. A pass SHALL take every change heard before it began. The floor SHALL hold no pass that the part's timer, a lease or its implementation's wake makes due (sluice-host-alone-fetches-and-only-when-an-act-asks).
+A change of Flume's status heard SHALL make a part's next control pass due once its implementation's `status_wake_floor` has passed since its last pass began, and at once where it has. A pass SHALL take every change heard before it began. The floor SHALL hold no pass that a lease or its implementation's wake makes due, and the timer's only after a pass that a change made due (sluice-host-alone-fetches-and-only-when-an-act-asks).
 
 #### Scenario: A burst of changes heard
 
@@ -503,3 +494,70 @@ A change of Flume's status heard SHALL make a part's next control pass due once 
 - **WHEN** the runner carries `home`, whose floor is 15 seconds, and `work`, whose implementation names none, `poll_interval` is an hour
 - **AND** `home`'s implementation wakes it, then a change is heard
 - **THEN** `home` passes at once at its wake, and not at the change, and `work` passes at once at the change
+
+### Requirement: boomdrive names its revision and its build
+
+`boomdrive --version` and `boomdrive -V` SHALL print `boomdrive revision <revision>, built by <compiler> for <target>` on standard output and exit 0, and name no version (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`). The revision is the one its build was given, else its checkout's commit, else `unknown`. `boomdrive` with no command, or with one it does not know, SHALL print its usage on standard error and exit 2.
+
+#### Scenario: The revision and the build
+
+- **WHEN** `boomdrive --version` runs, and then `boomdrive -V`
+- **THEN** each prints `boomdrive revision <the revision it was built from>, built by <rustc -V> for <its target>`, holds no version, and exits 0
+
+#### Scenario: A build given its revision
+
+- **WHEN** the build is given the revision `0123456789abcdef0123456789abcdef01234567`
+- **THEN** `boomdrive --version` names that revision
+
+#### Scenario: A build in a checkout
+
+- **WHEN** the build is given no revision, in a checkout whose HEAD is a commit `C`
+- **THEN** `boomdrive --version` names `C`, and a commit or a checkout of another commit builds the line again
+
+#### Scenario: A build outside a checkout
+
+- **WHEN** the build is given no revision, outside any checkout
+- **THEN** `boomdrive --version` names the revision `unknown`
+
+#### Scenario: No command
+
+- **WHEN** `boomdrive` runs with no arguments
+- **THEN** it prints its usage on standard error and exits 2
+
+### Requirement: The runner names itself by its revision wherever it names itself
+
+The runner SHALL give the words of `boomdrive --version` as its hello's runner version and at the start of the line that `boomdrive run` starts with. Its hello to flume host SHALL be `boomdrive/<revision>`. It SHALL name no version in any of them.
+
+#### Scenario: The hello's runner version
+
+- **WHEN** the runner reads its hello for a control pass
+- **THEN** its runner version is the line `boomdrive --version` prints, without its line's end
+
+#### Scenario: The line the runner starts with
+
+- **WHEN** `boomdrive run` starts
+- **THEN** its first line opens with the line `boomdrive --version` prints, then `: keeping`
+
+#### Scenario: The hello to flume host
+
+- **WHEN** the runner asks flume host for its status
+- **THEN** its first line to flume host is `{"hello":"boomdrive/<revision>"}`, the revision `boomdrive --version` names
+
+### Requirement: A pass that a change heard makes leaves the part's timer as it stands
+
+A control pass that a change of Flume's status heard made due SHALL NOT move the part's timer. Where the timer comes due before the part's `status_wake_floor` has passed since such a pass began, the timer's pass SHALL wait until it has, so the two begin no closer than the floor.
+
+#### Scenario: Changes heard all through two minutes
+
+- **WHEN** the runner carries `home`, whose floor is 15 seconds, `poll_interval` is one minute, and a change is heard at each second of the clock over the two minutes from its first pass
+- **THEN** the timer makes a pass of `home` one minute after the first pass and another one minute after that, and no two passes begin within 15 seconds of each other
+
+#### Scenario: The timer comes due within the floor of a woken pass
+
+- **WHEN** `home`'s floor is 15 seconds, `poll_interval` is one minute, its first pass began at 10:00:00, and one change is heard at 10:00:50
+- **THEN** a pass that the change made due begins at 10:00:50, the timer's at 10:01:05, and the timer's next at 10:02:05
+
+#### Scenario: A part with no floor
+
+- **WHEN** `work`'s implementation names no floor, `poll_interval` is one minute, its first pass began at 10:00:00, and one change is heard at 10:00:50
+- **THEN** a pass begins at 10:00:50, and the timer's at 10:01:00

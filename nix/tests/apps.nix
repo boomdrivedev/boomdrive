@@ -3,7 +3,7 @@
 # the plugins it links, Ghostty and the
 # launcher, the set's own, and Flume's terminal and window. Each case
 # runs on nix-darwin and on NixOS, unless it names a platform. The cases
-# on worktrunk, timber, Rex and boom are here too, and those on the
+# on worktrunk, timber, Rex, Rollway and boom are here too, and those on the
 # switches of crew's companions and portless, which the modules no longer
 # hold.
 t:
@@ -383,6 +383,8 @@ let
     "worktrunk"
     "boom"
     "headwater"
+    "rollway"
+    "secretspec"
   ];
   # The set's packages of `everyTool` and the runner's.
   setsPackages = everyTool ++ [ "boomdrive" ];
@@ -464,6 +466,8 @@ let
                 "launcher"
                 "worktrunk"
                 "headwater"
+                "rollway"
+                "secretspec"
               ]
               (_: {
                 enable = true;
@@ -717,6 +721,76 @@ let
     lib.concatLists (
       lib.mapAttrsToList (
         name: text: t.expect (!lib.hasInfix rex text) "the ${platform} system's ${name} runs the set's rex"
+      ) (stepsOf platform (system { }))
+    );
+
+  # Rollway, installed with the set's switch by a switch of its own, which
+  # starts nothing (each-tool-of-the-set-has-a-switch-of-its-own;
+  # rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci).
+  rollwayWithRunner =
+    platform:
+    { system, set, ... }:
+    profileHolds platform "with the runner" set (system { }) [ "rollway" ] [ ];
+
+  # A Rollway of the host's own, laid out as a package with a bin.
+  ownRollway =
+    { pkgs, ... }:
+    {
+      services.boomdrive.rollway.package = pkgs.runCommand "own-rollway" { } "mkdir -p $out/bin";
+    };
+  hostsRollway =
+    platform:
+    { system, set, ... }:
+    let
+      evaluated = system ownRollway;
+      profile = profileOf evaluated;
+    in
+    t.expect (builtins.elem evaluated.config.services.boomdrive.rollway.package.outPath profile) "the ${platform} system profile holds no host's own rollway"
+    ++ t.expect (
+      !builtins.elem set.rollway.outPath profile
+    ) "the ${platform} system profile holds the set's rollway beside the host's own";
+
+  noRollway =
+    platform:
+    { system, set, ... }:
+    profileHolds platform "with no rollway" set (system {
+      services.boomdrive.rollway.package = null;
+    }) [ ] [ "rollway" ];
+
+  rollwayOff =
+    platform:
+    { system, set, ... }:
+    profileHolds platform "with Rollway turned off" set (system {
+      services.boomdrive.rollway.enable = false;
+    }) [ ] [ "rollway" ];
+
+  rollwayWithoutRunner =
+    platform:
+    { without, set, ... }:
+    t.expect (
+      !builtins.elem set.rollway.outPath (profileOf without)
+    ) "the ${platform} system profile without the runner holds the set's rollway";
+
+  # Rollway's switch alone, with no user for any tool: nix-darwin's
+  # primary user taken away, and no `services.boomdrive.user` on NixOS.
+  rollwayWithout =
+    platform:
+    { withoutOf, set, ... }:
+    profileHolds platform "with Rollway alone turned on without the runner" set (withoutOf {
+      services.boomdrive.rollway.enable = true;
+      system = lib.optionalAttrs (platform == "nix-darwin") { primaryUser = lib.mkForce null; };
+    }) [ "rollway" ] (lib.subtractLists [ "rollway" ] setsPackages);
+
+  noRollwayStep =
+    platform:
+    { system, set, ... }:
+    let
+      rollway = builtins.unsafeDiscardStringContext set.rollway.outPath;
+    in
+    lib.concatLists (
+      lib.mapAttrsToList (
+        name: text:
+        t.expect (!lib.hasInfix rollway text) "the ${platform} system's ${name} runs the set's rollway"
       ) (stepsOf platform (system { }))
     );
 
@@ -1485,6 +1559,13 @@ onEach "The way in with the runner" withRunner
 // onEach "No Rex without the runner" rexWithoutRunner
 // onEach "Rex without the runner" rexWithout
 // onEach "No Rex server of the modules'" noRexServer
+// onEach "Rollway with the set's switch" rollwayWithRunner
+// onEach "A host's own Rollway" hostsRollway
+// onEach "No Rollway of the set's" noRollway
+// onEach "Rollway's switch off with the set's" rollwayOff
+// onEach "No Rollway without the set's switch" rollwayWithoutRunner
+// onEach "Rollway without the set's switch" rollwayWithout
+// onEach "No step of Rollway's" noRollwayStep
 // onEach "timber with the runner" timberWithRunner
 // onEach "A host's own timber" hostsTimber
 // onEach "No timber of the set's" noTimber

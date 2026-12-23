@@ -25,7 +25,9 @@ pub use enrollment::{Enrolled, Refusal};
 pub use plane::{open, Hosted};
 
 use std::path::Path;
+use std::sync::Arc;
 use table::Table;
+use weir_resident::children::Run;
 
 /// The hosted control plane's forge tokens, from the hosted table,
 /// `table`, of the configuration file `file`, each partition's key read
@@ -33,31 +35,43 @@ use table::Table;
 /// store that cannot be opened is said by each ask, which then asks
 /// nothing (the-hosts-key-is-kept-only-in-the-hosts-credential-store;
 /// a-repositorys-forge-tokens-come-from-the-control-plane-of-its-account).
-/// It reads the table alone, and opens no store, socket or part.
+/// It reads the table alone, and opens no store, socket or part. The
+/// store's program runs through the runner's child call, `run`
+/// (the-runners-processes-go-through-weir-residents-child-call).
 pub fn forge_tokens(
     table: &toml::Table,
     file: &Path,
+    run: Arc<dyn Run>,
 ) -> Result<Box<dyn boomdrive_control::ForgeTokens>, String> {
     let table = Table::read(table, file)?;
     Ok(Box::new(forge_token::Tokens::new(
         table,
-        Box::new(key::store_for_host),
+        Box::new(move || key::store_for_host(run.clone())),
     )))
 }
 
 /// Enrolls the partition `label` of the hosted table, `table`, of the
 /// configuration file `file`, with the one-time token `token` gives once
 /// the partition and the store are found, keeping its key in the host's
-/// own credential store
-/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
+/// own credential store, whose program runs through the runner's child
+/// call, `run`
+/// (the-hosts-key-is-kept-only-in-the-hosts-credential-store;
+/// the-runners-processes-go-through-weir-residents-child-call).
 pub fn enroll(
     table: &toml::Table,
     file: &Path,
     label: &str,
     token: impl FnOnce() -> Result<String, String>,
+    run: Arc<dyn Run>,
 ) -> Result<Enrolled, Refusal> {
     let table = Table::read(table, file).map_err(Refusal::host)?;
-    enrollment::enroll(&table, label, token, key::store_for_host, &machine())
+    enrollment::enroll(
+        &table,
+        label,
+        token,
+        move || key::store_for_host(run),
+        &machine(),
+    )
 }
 
 /// The host's name, as its operating system gives it, which an

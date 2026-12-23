@@ -25,6 +25,9 @@ in
     "*.md"
     # Written by cargo and devenv in their own layouts.
     "*.lock"
+    # Claude Code's project files, as devenv writes them from devenv.nix.
+    ".mcp.json"
+    ".claude/settings.json"
     # Lists in gitignore syntax.
     ".gitignore"
     # Empty markers that keep OpenSpec's empty directories in the tree.
@@ -41,6 +44,10 @@ in
     # root:install compares each answer with its case's bytes, so no
     # formatter may change one.
     "install-cases/usage/**"
+    # The family's example's answers to its command line, as it gives
+    # them: examples:test compares each answer with its case's bytes, so
+    # no formatter may change one.
+    "examples/cases/**"
     # What boomdrive status answers from each status it reads, as it
     # gives it: status_cases compares each answer with its case's bytes,
     # so no formatter may change one.
@@ -49,6 +56,12 @@ in
     # site-address:test compares each refusal with its case's bytes, so no
     # formatter may change one.
     "site-address/apply-cases/**"
+    # boomdrive's two licenses, each license's text as its steward gives
+    # it, with MadSwan LLC's copyright line in LICENSE-MIT
+    # (each-tool-is-licensed-mit-or-apache-2-0;
+    # each-tools-copyright-line-names-madswan-llc).
+    "LICENSE-MIT"
+    "LICENSE-APACHE"
     # Drawn diagrams; no formatter keeps them stable.
     "*.svg"
     # The site's components: Biome formats only an .astro file's
@@ -62,6 +75,12 @@ in
     # The site's content, written by hand: yamlfmt would unwrap its folded
     # prose onto one line and respace its flow mappings.
     "site/src/content/**/*.yaml"
+    # The pool's two workflows, kept as `sluice init actions` writes them:
+    # yamlfmt moves the two comments that open and close the room for the
+    # repository's own steps to another indentation, and sluice then reads
+    # the workflow as one it does not write.
+    ".github/workflows/sluice.yml"
+    ".github/workflows/sluice-pr.yml"
     # Build outputs and caches.
     "target/**"
     ".devenv/**"
@@ -142,9 +161,7 @@ in
   programs.clang-format.enable = true;
   programs.clang-format.includes = [ "nix/packages/*.m" ];
 
-  # .versionrc, convco's, is YAML under a name with no extension.
   programs.yamlfmt.enable = true;
-  settings.formatter.yamlfmt.includes = [ ".versionrc" ];
   programs.yamlfmt.settings.formatter = {
     type = "basic";
     retain_line_breaks_single = true;

@@ -1,0 +1,31 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+language: 'rust'
+layer: 'tool'
+
+tasks:
+  format:
+    command: 'cargo fmt --check -p boomdrive-versions'
+    inputs: ['/crates/boomdrive-versions/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  lint:
+    command: 'cargo clippy -p boomdrive-versions --all-targets --all-features -- -D warnings'
+    inputs: ['/crates/boomdrive-versions/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  typecheck:
+    command: 'cargo check -p boomdrive-versions --all-targets --all-features'
+    inputs: ['/crates/boomdrive-versions/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  test:
+    script: 'cargo nextest run -p boomdrive-versions'
+    inputs: ['/crates/boomdrive-versions/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
+    tags: [check-fast]
+    options: {runFromWorkspaceRoot: true}
+  # Not a check. Runs the tests named after `--`:
+  # `moon run boomdrive-versions:test-files -- --test read`.
+  test-files:
+    command: 'cargo nextest run -p boomdrive-versions'
+    options: {runFromWorkspaceRoot: true, cache: false, runInCI: false}

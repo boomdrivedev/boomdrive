@@ -1,14 +1,15 @@
-//! One control pass end to end: crew's implementation over a state
+//! Control passes end to end: crew's implementation over a state
 //! repository on the scratch forge, a stub `flume` answering as Flume
 //! 0.4.1 answered, and the sibling's clones. crew's start of `a` and `b`,
 //! `b` after `a`, writes two launch requests of a kit's work naming no
-//! host or stream. The first pass claims both, launches `a` and holds
-//! `b`; once Flume's status says `a` landed, the next pass launches `b`.
+//! host or stream. The first pass claims both and launches neither; the
+//! second finds no other runner's claim, launches `a` and holds `b`; once
+//! Flume's status says `a` landed, the next pass launches `b`.
 //!
 //! Flume's own answers line up: `launch.json` launched `fix--parser`, and
 //! `status.json` lists `fix--parser`'s record once it landed and was
 //! tidied. Before the launch, Flume lists no such place, so the first
-//! pass's listing is `status.json` without it, and the status of the
+//! two passes' listing is `status.json` without it, and the status of the
 //! place just launched is its entry in `launch.json`'s answer.
 
 mod common;
@@ -22,7 +23,7 @@ use boomdrive::locks::Locks;
 use boomdrive::report::ReportFile;
 use boomdrive::run::Notices;
 use boomdrive::terminal::Relays;
-use boomdrive::{clone, config, facts, flume, report, sluice};
+use boomdrive::{clone, config, facts, flume, report};
 use boomdrive_control::ToolVersion;
 use boomdrive_crew::config::{Config, Partition, StateRepository};
 use boomdrive_crew::Crew;
@@ -49,6 +50,9 @@ static ENVIRONMENT: Once = Once::new();
 /// The host: the scratch forge with the kept repository and the state
 /// repository on it, the clone made, and the stub tools.
 struct Host {
+    /// The runner's children, which the terminals' relays run through,
+    /// dropped first.
+    children: fakes::owned::Owned,
     scratch: Scratch,
     config: config::Config,
     flume: Stub,
@@ -76,6 +80,7 @@ impl Host {
         let flume = Stub::absent();
         flume.write();
         let host = Host {
+            children: fakes::owned::Owned::new(&scratch.root.join("edge")),
             scratch,
             config,
             flume,
@@ -136,6 +141,7 @@ impl Host {
             &format!("file://{}/", self.scratch.forge.display()),
             &self.scratch.data(),
             Box::new(move |line| lines.lock().unwrap().push(line)),
+            self.scratch.run(),
         );
         (crew, said)
     }
@@ -149,12 +155,12 @@ impl Host {
             &self.config,
             clone::find(&git, &data).expect("the clones read"),
         );
-        let flume = flume::Cli::new(self.flume.program());
-        let sluice = sluice::Cli::new(self.sluice.program());
+        let flume = flume::Cli::new(self.flume.program(), self.children.run());
+        let sluice = self.sluice.cli();
         let (events, _told) = mpsc::channel();
         let notices = Notices::new(events);
         let control_dir = report::control_dir(&data);
-        let relays = Relays::new(flume::Cli::new(self.flume.program()), |_| {});
+        let relays = Relays::new(flume.clone(), self.children.on_edge(), |_| {});
         let reach = Reach::default();
         let least = Least::default();
         // The scratch host's attachments, none.
@@ -228,7 +234,7 @@ fn request(text: &str, n: u64) -> String {
 }
 
 #[test]
-fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands() {
+fn a_kits_two_launches_claimed_then_launched_or_held_then_launched_once_the_first_lands() {
     let host = Host::new();
     host.start_a_and_b();
     let (mut crew, crew_said) = host.crew();
@@ -251,9 +257,32 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
             "host": before["status"]["host"],
         }
     }));
+    // Once it has launched, Flume's listing holds the launched place.
+    let mut after = before.clone();
+    after["status"]["places"]
+        .as_array_mut()
+        .unwrap()
+        .push(launched["launched"]["place"].clone());
     host.flume.answers_text("status", &printed(&before), 0);
+    host.flume.answers_once_launched("status", &printed(&after));
     host.flume.answers("launch", "launch.json", 0);
-    host.flume.answers_text("status-of", &status_of_launched, 0);
+
+    let (passed, lines) = host.pass(&mut crew);
+
+    // The claim of both, in one write, and neither given.
+    assert!(
+        passed.reported,
+        "{lines:#?}\n{:#?}",
+        crew_said.lock().unwrap()
+    );
+    assert_eq!(host.launches(), [] as [Vec<String>; 0]);
+    assert_eq!(lines, [] as [String; 0]);
+    let claims = host.branch_file(BRANCH, "answers.rec");
+    for n in [1, 2] {
+        let claim = request(&claims, n);
+        assert!(claim.contains("Outcome: held"), "{claim}");
+        assert!(claim.contains(&format!("Words: {CLAIMED}")), "{claim}");
+    }
 
     let (passed, lines) = host.pass(&mut crew);
 
@@ -272,13 +301,6 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
             format!("home/2: held: waits on home/1 (launched at {place}, not landed)"),
         ]
     );
-    // The claim of both, in one write, before either was given.
-    let claims = host.branch_file(&format!("{BRANCH}~1"), "answers.rec");
-    for n in [1, 2] {
-        let claim = request(&claims, n);
-        assert!(claim.contains("Outcome: held"), "{claim}");
-        assert!(claim.contains(&format!("Words: {CLAIMED}")), "{claim}");
-    }
     let answers = host.branch_file(BRANCH, "answers.rec");
     let a = request(&answers, 1);
     assert!(a.contains("Outcome: launched"), "{a}");
@@ -289,7 +311,8 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     let places = host.branch_file(BRANCH, "places.rec");
     let a_place = request(&places, 1);
     assert!(a_place.contains(&format!("Place: {place}")), "{a_place}");
-    // The place's own status of Flume's answer, with no host part.
+    // The place's own status, cut from the listing once launched, with no
+    // host part.
     assert!(
         a_place.contains(&format!("Status: {}", own_status(&status_of_launched))),
         "{a_place}"
@@ -305,8 +328,6 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     // Flume's status then lists a's place landed, and tidied with an end
     // pending, as status.json holds it.
     host.flume.answers("status", "status.json", 0);
-    host.flume
-        .answers("status-of", "status-landed-kept.json", 0);
 
     let (passed, lines) = host.pass(&mut crew);
 
@@ -337,4 +358,10 @@ fn a_kits_two_launches_claimed_launched_held_then_launched_once_the_first_lands(
     let answers = host.branch_file(BRANCH, "answers.rec");
     let b = request(&answers, 2);
     assert!(b.contains("Outcome: launched"), "{b}");
+    // a's status is cut from status.json's record of its place.
+    let record = facts::own_status_in(&facts::raw_places(&fixture("status.json")), &place)
+        .expect("status.json keeps a record of the place");
+    let places = host.branch_file(BRANCH, "places.rec");
+    let a_place = request(&places, 1);
+    assert!(a_place.contains(&format!("Status: {record}")), "{a_place}");
 }

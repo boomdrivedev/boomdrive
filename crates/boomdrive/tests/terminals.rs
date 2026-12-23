@@ -11,8 +11,8 @@ use boomdrive::flume;
 use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, FarEnd, Sent};
 use boomdrive_control::shared;
-use boomdrive_control::{ControlPlane, Id, Input, Offer, Outcome, Want};
-use fakes::{offer, place_of, Bench};
+use boomdrive_control::{Cause, ControlPlane, Id, Input, Offer, Outcome, Want};
+use fakes::{offer, place_of, runs, Bench};
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -288,6 +288,41 @@ fn the_link_closed() {
     )));
 }
 
+/// A terminal that closes ends its relay's group: Flume's relay runs
+/// through the runner's children, in a process group of its own with its
+/// record, and a stand-in relay that starts a process of its own has that
+/// process ended once the terminal closes, the relay's input closed, the
+/// relay ended and its record gone
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[test]
+fn a_terminal_that_closes_ends_its_relays_group() {
+    let bench = Bench::new();
+    bench.flume_relay.linger();
+    bench.flume_relay.out(&json!({ "screen": "screen" }));
+    let mut plane = held(&bench);
+    let (far, _) = opened(&bench, &mut plane, "o1", 1);
+    assert_eq!(next(&far), Sent::Screen("screen".to_string()));
+    wait_until("the relay starts a process of its own", || {
+        bench.flume_relay.lingering(1).is_some()
+    });
+    let lingering = bench.flume_relay.lingering(1).expect("its pid");
+    let records: Vec<_> = fs::read_dir(bench.children.folder())
+        .expect("the runner's children")
+        .collect();
+    assert_eq!(records.len(), 1, "{records:?}");
+    far.input
+        .send(Input::Close)
+        .expect("the link takes its close");
+    assert_eq!(closed(&far), "its link closed");
+    ended(&bench);
+    assert!(bench.flume_relay.closed(1), "flume's input reached its end");
+    wait_until("the relay's own process ends", || !runs(lingering));
+    let records: Vec<_> = fs::read_dir(bench.children.folder())
+        .expect("the runner's children")
+        .collect();
+    assert!(records.is_empty(), "{records:?}");
+}
+
 /// The far end stops listening: the next screen Flume gives finds no one,
 /// so the runner closes Flume's input and the terminal.
 #[test]
@@ -352,13 +387,15 @@ fn the_runner_stopped() {
     let report = bench.report();
     let far = plane.open_terminal(Id::new("t1"), Id::new("o1"), 1);
     let pulled = plane
-        .pull(&shared::hello(&report), &report)
+        .pull(&shared::hello(&report), &report, Cause::Other)
         .expect("a pull");
     let said = Arc::new(Mutex::new(Vec::new()));
     let lines = Arc::clone(&said);
-    let relays = Relays::new(flume::Cli::new(bench.flume_relay.program()), move |line| {
-        lines.lock().expect("the lines").push(line)
-    });
+    let relays = Relays::new(
+        flume::Cli::new(bench.flume_relay.program(), bench.run()),
+        bench.children.on_edge(),
+        move |line| lines.lock().expect("the lines").push(line),
+    );
     for terminal in pulled.terminals {
         relays.open(terminal, &report);
     }

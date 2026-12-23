@@ -296,13 +296,13 @@ mod tests {
     #[test]
     fn a_drive_no_attachment_names_is_given_too() {
         let config = config(
-            "[accounts.willdan.drives.willdan]\n\
-             repositories = [\"WilldanGroup/atlas-kit\"]\n\
+            "[accounts.example.drives.example]\n\
+             repositories = [\"ExampleGroup/atlas-kit\"]\n\
              cloud_id = \"drv-c\"\n",
         );
         assert_eq!(
             drives(&config),
-            [drive("drv-c", &["WilldanGroup/atlas-kit"])]
+            [drive("drv-c", &["ExampleGroup/atlas-kit"])]
         );
     }
 

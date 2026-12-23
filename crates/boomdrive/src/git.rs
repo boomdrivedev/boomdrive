@@ -12,25 +12,31 @@
 //! process listing shows it; or no credential, every helper of the host's
 //! emptied.
 //!
-//! A call that reaches a remote, a clone's fetch, is bounded: it runs in a
-//! process group of its own and is stopped at the git's limit, thirty
-//! seconds, with everything it started, failing with words that name its
-//! command, its remote and the limit. It also ends at the runner's halt,
-//! which the runner's stop sets, as at its limit, failing with words that
-//! say it was stopped as its caller asked; one begun with the halt set
-//! runs no git. weir's crate `weir-bounded` holds the limit, the halt, the
-//! run and the words
+//! Each call runs through the runner's child call, weir-resident's, as
+//! the leader of a process group of its own with its record in the data
+//! directory's `children/`, under the runner's bound
+//! (the-runners-processes-go-through-weir-residents-child-call). A call
+//! that reaches a remote, a clone's fetch, is bounded: its child call's
+//! limit is the git's, thirty seconds, at which it is stopped with
+//! everything it started, failing with words that name its command, its
+//! remote and the limit. It runs through the runner's halting call, so it
+//! also ends at the runner's halt, which the runner's stop sets, as at its
+//! limit, failing with words that say it was stopped as its caller asked;
+//! one begun with the halt set runs no git. weir's crate `weir-bounded`
+//! holds the limit and the words
 //! (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Every
-//! other call reaches no remote and runs to its end, whatever the halt
-//! says.
+//! other call reaches no remote, takes no limit and runs to its end,
+//! whatever the halt says.
 
 use std::ffi::{OsStr, OsString};
 use std::fmt;
 use std::path::Path;
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, ExitStatus, Output, Stdio};
+use std::sync::Arc;
 use std::time::Duration;
 
-use weir_bounded::{Halt, Stopped, TRY_FOR};
+use weir_bounded::{Stopped, TRY_FOR};
+use weir_resident::children::{Call, Run};
 
 /// The least git the runner runs with: 2.48, the first whose fetch keeps
 /// origin's HEAD current (`remote.origin.followRemoteHEAD`).
@@ -116,38 +122,46 @@ impl fmt::Display for Words {
 
 /// git as the runner runs it: the host's, under the caller's environment
 /// overlay, which is empty on a host and holds the scratch git
-/// configuration in a test, its call to a remote stopped at its limit or
-/// at its halt, the runner's, whichever comes first.
-#[derive(Clone, Debug)]
+/// configuration in a test, each call through the runner's child call,
+/// its call to a remote stopped at its limit or at the runner's halt,
+/// whichever comes first.
+#[derive(Clone)]
 pub struct Git {
     overlay: Vec<(OsString, OsString)>,
     /// How long one try of a call to a remote may take: [`TRY_FOR`], or a
     /// test's.
     try_for: Duration,
-    /// The halt a call to a remote also ends at: the runner's, which its
-    /// stop sets, or one never set.
-    halt: Halt,
+    /// The child call each call that reaches no remote runs through.
+    run: Arc<dyn Run>,
+    /// The child call a call to a remote runs through: the runner's
+    /// halting call, which also ends it at the runner's halt, or `run`.
+    remote: Arc<dyn Run>,
 }
 
-impl Default for Git {
-    fn default() -> Git {
-        Git::new(Vec::new())
+impl fmt::Debug for Git {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Git")
+            .field("overlay", &self.overlay)
+            .field("try_for", &self.try_for)
+            .finish_non_exhaustive()
     }
 }
 
 impl Git {
-    /// git with `overlay` added to its environment, its call to a remote
-    /// stopped at [`TRY_FOR`], its halt never set.
-    pub fn new(overlay: Vec<(OsString, OsString)>) -> Git {
+    /// git with `overlay` added to its environment, each call through
+    /// `run`, its call to a remote stopped at [`TRY_FOR`] and never
+    /// halted.
+    pub fn new(run: Arc<dyn Run>, overlay: Vec<(OsString, OsString)>) -> Git {
         Git {
             overlay,
             try_for: TRY_FOR,
-            halt: Halt::default(),
+            remote: run.clone(),
+            run,
         }
     }
 
     /// This git, its call to a remote stopped at `limit`: a test's
-    /// shorter limit, which no host sets. It keeps this git's halt.
+    /// shorter limit, which no host sets. It keeps this git's calls.
     pub fn trying_for(self, limit: Duration) -> Git {
         Git {
             try_for: limit,
@@ -155,10 +169,14 @@ impl Git {
         }
     }
 
-    /// This git, its call to a remote also ended at `halt`: the runner's,
-    /// which its stop sets. It keeps this git's limit.
-    pub fn halted_by(self, halt: Halt) -> Git {
-        Git { halt, ..self }
+    /// This git, its call to a remote run through `halting`: the runner's
+    /// halting call, which also ends it at the runner's halt, which its
+    /// stop sets. It keeps this git's limit.
+    pub fn halted_by(self, halting: Arc<dyn Run>) -> Git {
+        Git {
+            remote: halting,
+            ..self
+        }
     }
 
     /// git's standard output from `args` at `at`, a call that reaches
@@ -191,7 +209,7 @@ impl Git {
             None => "git".to_string(),
         };
         let command = self.remote_command(at, &args, credential);
-        bounded(command, &call, remote, self.try_for, &self.halt)
+        bounded(&*self.remote, command, &call, remote, self.try_for)
     }
 
     /// The call to a remote `args` at `at`, given `credential`, would
@@ -229,7 +247,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        output(self.command(at, args))
+        output(&*self.run, self.command(at, args))
     }
 
     /// git's standard output from `args` at `at`, the bytes as git wrote
@@ -239,7 +257,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let output = spawn(self.command(at, args))?;
+        let output = spawn(&*self.run, self.command(at, args))?;
         if output.status.success() {
             return Ok(output.stdout);
         }
@@ -255,7 +273,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        answer(self.command(at, args))
+        answer(&*self.run, self.command(at, args))
     }
 
     /// Refused where git cannot be run or is older than the least the
@@ -263,7 +281,7 @@ impl Git {
     pub fn check_version(&self) -> Result<(), String> {
         let mut command = self.bare_command();
         command.arg("--version");
-        let said = output(command).map_err(|Words(words)| words)?;
+        let said = output(&*self.run, command).map_err(|Words(words)| words)?;
         starts_with(&said)
     }
 
@@ -296,19 +314,20 @@ impl Git {
     }
 }
 
-/// `command`'s standard output, or its words where it failed.
-fn output(command: Command) -> Result<String, Words> {
-    let output = spawn(command)?;
+/// `command`'s standard output through `run`, or its words where it
+/// failed.
+fn output(run: &dyn Run, command: Command) -> Result<String, Words> {
+    let output = spawn(run, command)?;
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
     Err(failure(&output))
 }
 
-/// `command`'s standard output where it exits 0, none where it exits 1,
-/// or its words where it failed otherwise.
-fn answer(command: Command) -> Result<Option<String>, Words> {
-    let output = spawn(command)?;
+/// `command`'s standard output through `run` where it exits 0, none where
+/// it exits 1, or its words where it failed otherwise.
+fn answer(run: &dyn Run, command: Command) -> Result<Option<String>, Words> {
+    let output = spawn(run, command)?;
     match output.status.code() {
         Some(0) => Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned())),
         Some(1) => Ok(None),
@@ -316,20 +335,22 @@ fn answer(command: Command) -> Result<Option<String>, Words> {
     }
 }
 
-/// `command`, the call `call` to `remote`, run to `limit` or `halt`,
+/// `command`, the call `call` to `remote`, run through `run` to `limit`,
+/// or to the runner's halt where `run` is the runner's halting call,
 /// whichever comes first: its standard output where it ended by itself and
 /// succeeded, its words otherwise, a call stopped at its limit naming
 /// `call`, `remote` and `limit`, and one ended at the halt, or begun with
-/// it set, `call` and `remote` as stopped as its caller asked, run by
-/// `weir-bounded`.
+/// it set, `call` and `remote` as stopped as its caller asked, in
+/// `weir-bounded`'s words.
 fn bounded(
-    mut command: Command,
+    run: &dyn Run,
+    command: Command,
     call: &str,
     remote: &str,
     limit: Duration,
-    halt: &Halt,
 ) -> Result<String, Words> {
-    let ended = weir_bounded::output(&mut command, limit, halt)
+    let ended = run
+        .output(Call::new("git", command).with_limit(limit))
         .map_err(|error| Words(format!("git could not run: {error}")))?;
     let stopped = match ended.stopped {
         Some(Stopped::AtLimit) => Some(weir_bounded::stopped(call, remote, limit)),
@@ -348,22 +369,32 @@ fn bounded(
             "git could not run: {call} with {remote} gave no exit"
         )));
     };
-    let output = Output {
-        status,
-        stdout: ended.stdout,
-        stderr: ended.stderr,
-    };
+    let output = output_of(status, ended.stdout, ended.stderr);
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
     Err(failure(&output))
 }
 
-/// `command` run to its end, or why it could not run.
-fn spawn(mut command: Command) -> Result<Output, Words> {
-    command
-        .output()
-        .map_err(|error| Words(format!("git could not run: {error}")))
+/// `command` run through `run` to its end, with no limit, or why it could
+/// not run.
+fn spawn(run: &dyn Run, command: Command) -> Result<Output, Words> {
+    let ended = run
+        .output(Call::new("git", command))
+        .map_err(|error| Words(format!("git could not run: {error}")))?;
+    let status = ended
+        .status
+        .ok_or_else(|| Words("git could not run: it gave no exit".to_string()))?;
+    Ok(output_of(status, ended.stdout, ended.stderr))
+}
+
+/// What a call printed and how it exited, as std's `Output` holds it.
+fn output_of(status: ExitStatus, stdout: Vec<u8>, stderr: Vec<u8>) -> Output {
+    Output {
+        status,
+        stdout,
+        stderr,
+    }
 }
 
 /// The words of a call that failed: its last line on standard error.
@@ -440,7 +471,40 @@ pub fn is_ssh(url: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::time::Instant;
+    use crate::children::{self, Halting, CHILDREN};
+    use std::sync::Mutex;
+    use weir_bounded::Halt;
+    use weir_resident::children::{Direct, Ended};
+    use weir_resident::kit::{self, Answer, Called, Scripted, Setup};
+
+    /// A child call that keeps each call's limit and grace, then answers
+    /// it as `scripted` does, starting no process.
+    #[derive(Default)]
+    struct Limits {
+        scripted: Scripted,
+        kept: Mutex<Vec<(Option<Duration>, Duration)>>,
+    }
+
+    impl Run for Limits {
+        fn output(&self, call: Call) -> std::io::Result<Ended> {
+            self.kept.lock().unwrap().push((call.limit(), call.grace()));
+            self.scripted.output(call)
+        }
+    }
+
+    /// git that starts no process, each call answered by the kit's
+    /// scripted child call.
+    fn scripted() -> Git {
+        Git::new(Arc::new(Scripted::default()), Vec::new())
+    }
+
+    /// The child call of a process with no runtime, on a scratch state
+    /// folder, as a test with no runtime gives a tool's `Cli`.
+    fn direct() -> (tempfile::TempDir, Direct) {
+        let dir = tempfile::tempdir().expect("a scratch folder");
+        let direct = Direct::new(dir.path()).expect("the child call");
+        (dir, direct)
+    }
 
     /// A built command's environment, by name: `None` where it is removed.
     fn environment(command: &Command) -> Vec<(String, Option<String>)> {
@@ -464,11 +528,14 @@ mod tests {
 
     #[test]
     fn git_asks_no_one() {
-        let git = Git::new(vec![
-            ("GIT_CONFIG_GLOBAL".into(), "/s/gitconfig".into()),
-            ("GIT_ASKPASS".into(), "/bin/ask".into()),
-            ("GIT_TERMINAL_PROMPT".into(), "1".into()),
-        ]);
+        let git = Git::new(
+            Arc::new(Scripted::default()),
+            vec![
+                ("GIT_CONFIG_GLOBAL".into(), "/s/gitconfig".into()),
+                ("GIT_ASKPASS".into(), "/bin/ask".into()),
+                ("GIT_TERMINAL_PROMPT".into(), "1".into()),
+            ],
+        );
         let command = git.command(At::GitDir(Path::new("/d/r.git")), ["fetch", "--prune"]);
         assert_eq!(set(&command, "GIT_TERMINAL_PROMPT"), Some(Some("0".into())));
         assert_eq!(set(&command, "GIT_ASKPASS"), Some(None));
@@ -510,11 +577,14 @@ mod tests {
              \thelper = \"!f() { cat >/dev/null; echo username=host; echo password=host; }; f\"\n",
         )
         .expect("the scratch git configuration");
-        let git = Git::new(vec![
-            ("GIT_CONFIG_GLOBAL".into(), gitconfig.into()),
-            ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
-            ("HOME".into(), dir.path().into()),
-        ]);
+        let git = Git::new(
+            Arc::new(Scripted::default()),
+            vec![
+                ("GIT_CONFIG_GLOBAL".into(), gitconfig.into()),
+                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+                ("HOME".into(), dir.path().into()),
+            ],
+        );
         (dir, git)
     }
 
@@ -588,7 +658,7 @@ mod tests {
 
     #[test]
     fn a_call_runs_where_it_names() {
-        let git = Git::default();
+        let git = scripted();
         let bare = git.command(At::GitDir(Path::new("/d/r.git")), ["fetch"]);
         assert_eq!(
             bare.get_args().collect::<Vec<_>>(),
@@ -617,12 +687,16 @@ mod tests {
 
     #[test]
     fn a_failure_is_named_by_gits_last_line() {
+        let (_dir, direct) = direct();
         assert_eq!(
-            output(saying("hint: one\\nfatal: the last\\n\\n", 128)),
+            output(&direct, saying("hint: one\\nfatal: the last\\n\\n", 128)),
             Err(Words("fatal: the last".into()))
         );
-        assert_eq!(output(saying("warning: kept\\n", 0)), Ok("out\n".into()));
-        let silent = output(saying("", 1)).unwrap_err();
+        assert_eq!(
+            output(&direct, saying("warning: kept\\n", 0)),
+            Ok("out\n".into())
+        );
+        let silent = output(&direct, saying("", 1)).unwrap_err();
         assert!(silent.0.ends_with("and said nothing"), "{silent}");
     }
 
@@ -630,10 +704,215 @@ mod tests {
     /// family's limit, and a test's for its own.
     #[test]
     fn a_git_tries_for_the_familys_limit() {
-        assert_eq!(Git::default().try_for, TRY_FOR);
-        assert_eq!(Git::new(Vec::new()).try_for, TRY_FOR);
+        assert_eq!(scripted().try_for, TRY_FOR);
         let short = Duration::from_millis(300);
-        assert_eq!(Git::default().trying_for(short).try_for, short);
+        assert_eq!(scripted().trying_for(short).try_for, short);
+    }
+
+    /// A local call goes through the child call: each of `run`, `bytes`,
+    /// `ask` and `check_version` runs `git` as the child call's child
+    /// `git`, with its arguments, and with no limit.
+    #[test]
+    fn a_local_call_goes_through_the_child_call() {
+        let limits = Arc::new(Limits::default());
+        let scripted = limits.scripted.clone();
+        let dir = Path::new("/d/r.git");
+        let at = |verb: &str| -> Vec<String> {
+            vec!["--git-dir".into(), dir.display().to_string(), verb.into()]
+        };
+        scripted.script(
+            "git",
+            &["--git-dir", "/d/r.git", "status"],
+            Answer::code(0).stdout("clean\n"),
+        );
+        scripted.script(
+            "git",
+            &["--git-dir", "/d/r.git", "cat-file"],
+            Answer::code(0).stdout("bytes"),
+        );
+        scripted.script("git", &["--git-dir", "/d/r.git", "config"], Answer::code(1));
+        scripted.script(
+            "git",
+            &["--version"],
+            Answer::code(0).stdout("git version 2.50.1\n"),
+        );
+        let git = Git::new(limits.clone(), Vec::new());
+        assert_eq!(git.run(At::GitDir(dir), ["status"]), Ok("clean\n".into()));
+        assert_eq!(
+            git.bytes(At::GitDir(dir), ["cat-file"]),
+            Ok(b"bytes".to_vec())
+        );
+        assert_eq!(git.ask(At::GitDir(dir), ["config"]), Ok(None));
+        assert_eq!(git.check_version(), Ok(()));
+        let called = |arguments: Vec<String>| Called {
+            what: "git".to_string(),
+            program: "git".to_string(),
+            arguments,
+            input: None,
+        };
+        assert_eq!(
+            scripted.calls(),
+            [
+                called(at("status")),
+                called(at("cat-file")),
+                called(at("config")),
+                called(vec!["--version".into()]),
+            ]
+        );
+        let kept = limits.kept.lock().unwrap().clone();
+        assert_eq!(kept.len(), 4);
+        assert!(kept.iter().all(|(limit, _)| limit.is_none()), "{kept:?}");
+    }
+
+    /// The limit is thirty seconds: a call to a remote runs through the
+    /// halting call that `halted_by` gives, its child call's limit thirty
+    /// seconds and its grace two, or the limit `trying_for` gives; a call
+    /// that reaches no remote runs through the plain call with no limit.
+    #[test]
+    fn a_call_to_a_remote_takes_the_familys_limit() {
+        let (local, remote) = (Arc::new(Limits::default()), Arc::new(Limits::default()));
+        for limits in [&local, &remote] {
+            limits.scripted.script(
+                "git",
+                &["--git-dir", "/d/r.git", "fetch", "--prune"],
+                Answer::code(0),
+            );
+        }
+        let git = Git::new(local.clone(), Vec::new()).halted_by(remote.clone());
+        let at = At::GitDir(Path::new("/d/r.git"));
+        let fetch = ["fetch", "--prune"];
+        assert_eq!(
+            git.call_remote(at, "origin", fetch, &Credential::Host),
+            Ok(String::new())
+        );
+        assert_eq!(git.run(at, fetch), Ok(String::new()));
+        let short = Duration::from_millis(300);
+        let trying = git.trying_for(short);
+        assert_eq!(
+            trying.call_remote(at, "origin", fetch, &Credential::Host),
+            Ok(String::new())
+        );
+        assert_eq!(
+            *remote.kept.lock().unwrap(),
+            [
+                (Some(Duration::from_secs(30)), Duration::from_secs(2)),
+                (Some(short), Duration::from_secs(2)),
+            ]
+        );
+        assert_eq!(
+            *local.kept.lock().unwrap(),
+            [(None, Duration::from_secs(2))]
+        );
+    }
+
+    /// The call `git -C <dir> -c alias.hold=<script> hold`, through `git`,
+    /// whose alias runs `script` in `sh`.
+    fn alias(git: &Git, dir: &Path, script: &str) -> Result<String, Words> {
+        git.run(
+            At::Dir(dir),
+            [
+                "-c".to_string(),
+                format!("alias.hold=!{script}"),
+                "hold".to_string(),
+            ],
+        )
+    }
+
+    /// git under a scratch home, reading no configuration of the host's,
+    /// each call through `run`.
+    fn scratch_git(run: Arc<dyn Run>, home: &Path) -> Git {
+        Git::new(
+            run,
+            vec![
+                ("HOME".into(), home.into()),
+                ("GIT_CONFIG_GLOBAL".into(), "/dev/null".into()),
+                ("GIT_CONFIG_NOSYSTEM".into(), "1".into()),
+            ],
+        )
+    }
+
+    /// Pauses between two looks, on the blocking pool, so that the kit's
+    /// runtime runs on.
+    async fn pause() {
+        tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(10)))
+            .await
+            .expect("the pause");
+    }
+
+    /// A git call runs in a group of its own with its record: a call
+    /// through the runner's children, whose program holds until the test
+    /// lets it go, is the leader of a process group of its own, its record
+    /// `children/<pid>` names the runner's pid and the word `git`, and once
+    /// the call has ended the record is gone.
+    #[test]
+    fn a_git_call_runs_in_a_group_of_its_own_with_its_record() {
+        kit::run(Setup::default(), |kit| async move {
+            let children = children::own(kit.state(), kit.tasks(), CHILDREN)
+                .await
+                .expect("the runner's children");
+            let (held, go) = (kit.state().join("held"), kit.state().join("go"));
+            let git = scratch_git(Arc::new(children.clone()), kit.state());
+            let script = format!(
+                "touch '{}'; while [ ! -e '{}' ]; do sleep 0.02; done",
+                held.display(),
+                go.display()
+            );
+            let (dir, tasks) = (kit.state().to_path_buf(), kit.tasks().clone());
+            let calling =
+                tokio::spawn(async move { tasks.core(move || alias(&git, &dir, &script)).await });
+            while !held.exists() {
+                pause().await;
+            }
+            let records: Vec<_> = std::fs::read_dir(children.folder())
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .collect();
+            let [record] = &records[..] else {
+                panic!("the records: {records:?}");
+            };
+            let pid: libc::pid_t = record
+                .file_name()
+                .and_then(|name| name.to_str())
+                .and_then(|name| name.parse().ok())
+                .expect("a record named by its pid");
+            // SAFETY: getpgid(2) and getpgrp(2) take plain integers and read
+            // nothing of ours.
+            let (group, own) = unsafe { (libc::getpgid(pid), libc::getpgrp()) };
+            assert_eq!(group, pid, "git leads no group of its own");
+            assert_ne!(group, own, "git is in the runner's own group");
+            let read = weir_resident::children::record::read(record).expect("the record reads");
+            assert_eq!(read.what, "git");
+            assert_eq!(read.owner.pid, std::process::id());
+            std::fs::write(&go, "").unwrap();
+            assert_eq!(calling.await.unwrap(), Ok(String::new()));
+            assert!(!record.exists(), "the record is left");
+        });
+    }
+
+    /// A child whose record cannot be written: with `children/` that cannot
+    /// be written, a git call runs no git, and fails with words that name
+    /// the folder.
+    #[test]
+    fn a_git_call_whose_record_cannot_be_written_runs_no_git() {
+        use std::os::unix::fs::PermissionsExt;
+        kit::run(Setup::default(), |kit| async move {
+            let children = children::own(kit.state(), kit.tasks(), CHILDREN)
+                .await
+                .expect("the runner's children");
+            let folder = children.folder().to_path_buf();
+            let ran = kit.state().join("ran");
+            let git = scratch_git(Arc::new(children), kit.state());
+            let script = format!("touch '{}'", ran.display());
+            std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o500)).unwrap();
+            let (dir, tasks) = (kit.state().to_path_buf(), kit.tasks().clone());
+            let called = tasks.core(move || alias(&git, &dir, &script)).await;
+            std::fs::set_permissions(&folder, std::fs::Permissions::from_mode(0o700)).unwrap();
+            let Err(Words(words)) = called else {
+                panic!("git ran with no record: {called:?}");
+            };
+            assert!(words.contains(&folder.display().to_string()), "{words}");
+            assert!(!ran.exists(), "git ran");
+        });
     }
 
     /// A command that writes `stderr` and then never ends, standing in
@@ -648,125 +927,155 @@ mod tests {
 
     /// A call to a remote stopped at its limit fails naming its command,
     /// its remote and the limit, after git's last line where git wrote one;
-    /// one that ends by itself is read as `run`'s is.
+    /// one that ends by itself is read as `run`'s is. Each runs in the
+    /// kit, through the child call of a process with no runtime, whose
+    /// limit is on the system's clock.
     #[test]
     fn a_call_to_a_remote_stopped_at_its_limit() {
-        let limit = Duration::from_millis(300);
-        let ample = Duration::from_secs(10);
-        let never = Halt::default();
-        let stopped = "git fetch with origin was still going after 300ms, the most a try may \
-                       take, and was stopped";
-        assert_eq!(
-            bounded(
-                hanging("fatal: half\\n"),
-                "git fetch",
-                "origin",
-                limit,
-                &never
-            ),
-            Err(Words(format!("fatal: half; {stopped}")))
-        );
-        assert_eq!(
-            bounded(hanging(""), "git fetch", "origin", limit, &never),
-            Err(Words(stopped.to_string()))
-        );
-        assert_eq!(
-            bounded(
-                saying("warning: kept\\n", 0),
-                "git fetch",
-                "origin",
-                ample,
-                &never
-            ),
-            Ok("out\n".into())
-        );
-        assert_eq!(
-            bounded(
-                saying("fatal: refused\\n", 128),
-                "git fetch",
-                "origin",
-                ample,
-                &never
-            ),
-            Err(Words("fatal: refused".into()))
-        );
+        kit::run(Setup::default(), |kit| async move {
+            let state = kit.state().to_path_buf();
+            kit.tasks()
+                .core(move || {
+                    let direct = Direct::new(&state).expect("the child call");
+                    let limit = Duration::from_millis(300);
+                    let ample = Duration::from_secs(10);
+                    let stopped = "git fetch with origin was still going after 300ms, the most \
+                                   a try may take, and was stopped";
+                    assert_eq!(
+                        bounded(
+                            &direct,
+                            hanging("fatal: half\\n"),
+                            "git fetch",
+                            "origin",
+                            limit
+                        ),
+                        Err(Words(format!("fatal: half; {stopped}")))
+                    );
+                    assert_eq!(
+                        bounded(&direct, hanging(""), "git fetch", "origin", limit),
+                        Err(Words(stopped.to_string()))
+                    );
+                    assert_eq!(
+                        bounded(
+                            &direct,
+                            saying("warning: kept\\n", 0),
+                            "git fetch",
+                            "origin",
+                            ample
+                        ),
+                        Ok("out\n".into())
+                    );
+                    assert_eq!(
+                        bounded(
+                            &direct,
+                            saying("fatal: refused\\n", 128),
+                            "git fetch",
+                            "origin",
+                            ample
+                        ),
+                        Err(Words("fatal: refused".into()))
+                    );
+                })
+                .await;
+        });
     }
 
     /// A fetch in flight at the stop, and a halted fetch's words: a call to
-    /// a remote whose halt is set while it runs ends well before its limit,
-    /// failing with the halted words after git's last line.
+    /// a remote through the runner's halting call, whose halt is set while
+    /// it runs, ends well before its limit, failing with the halted words
+    /// after git's last line.
     #[test]
     fn a_call_to_a_remote_halted() {
-        let halt = Halt::default();
-        let setter = halt.clone();
-        let setting = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(200));
-            setter.halt();
+        kit::run(Setup::default(), |kit| async move {
+            let children = children::own(kit.state(), kit.tasks(), CHILDREN)
+                .await
+                .expect("the runner's children");
+            let halt = Halt::default();
+            let halting = Halting::new(
+                children.clone(),
+                kit.tasks().clone(),
+                tokio::runtime::Handle::current(),
+                halt.clone(),
+            );
+            let tasks = kit.tasks().clone();
+            let calling = tokio::spawn(async move {
+                tasks
+                    .core(move || {
+                        bounded(
+                            &halting,
+                            hanging("fatal: half\\n"),
+                            "git fetch",
+                            "origin",
+                            Duration::from_secs(60),
+                        )
+                    })
+                    .await
+            });
+            while std::fs::read_dir(children.folder())
+                .unwrap()
+                .next()
+                .is_none()
+            {
+                pause().await;
+            }
+            tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(200)))
+                .await
+                .unwrap();
+            halt.halt();
+            assert_eq!(
+                calling.await.unwrap(),
+                Err(Words(
+                    "fatal: half; git fetch with origin was stopped as its caller asked".into()
+                ))
+            );
         });
-        let began = Instant::now();
-        let ended = bounded(
-            hanging("fatal: half\\n"),
-            "git fetch",
-            "origin",
-            Duration::from_secs(60),
-            &halt,
-        );
-        let took = began.elapsed();
-        setting.join().unwrap();
-        assert_eq!(
-            ended,
-            Err(Words(
-                "fatal: half; git fetch with origin was stopped as its caller asked".into()
-            ))
-        );
-        assert!(took < Duration::from_secs(5), "took {took:?}");
     }
 
-    /// A fetch begun after the stop says so alone: a call begun with its
-    /// halt set runs no git and fails at once with the halted words alone.
+    /// A fetch begun after the stop says so alone: a call begun with the
+    /// runner's halt set runs no git and fails at once with the halted
+    /// words alone.
     #[test]
     fn a_call_to_a_remote_begun_after_its_halt() {
-        let halt = Halt::default();
-        halt.halt();
-        let began = Instant::now();
-        let ended = bounded(
-            hanging("fatal: half\\n"),
-            "git fetch",
-            "origin",
-            Duration::from_secs(60),
-            &halt,
-        );
-        let took = began.elapsed();
-        assert_eq!(
-            ended,
-            Err(Words(
-                "git fetch with origin was stopped as its caller asked".into()
-            ))
-        );
-        assert!(took < Duration::from_secs(1), "took {took:?}");
-    }
-
-    /// The runner's git carries one halt: a git's halt is never set until
-    /// it is given one, which `trying_for` keeps.
-    #[test]
-    fn a_git_carries_the_halt_it_is_given() {
-        assert!(!Git::default().halt.halted());
-        let halt = Halt::default();
-        let git = Git::default().halted_by(halt.clone());
-        assert_eq!(git.halt, halt);
-        let git = git.trying_for(Duration::from_millis(300));
-        assert_eq!(git.halt, halt);
-        assert!(!git.halt.halted());
-        halt.halt();
-        assert!(git.halt.halted());
+        kit::run(Setup::default(), |kit| async move {
+            let children = children::own(kit.state(), kit.tasks(), CHILDREN)
+                .await
+                .expect("the runner's children");
+            let halt = Halt::default();
+            halt.halt();
+            let halting = Halting::new(
+                children,
+                kit.tasks().clone(),
+                tokio::runtime::Handle::current(),
+                halt,
+            );
+            let ended = kit
+                .tasks()
+                .core(move || {
+                    bounded(
+                        &halting,
+                        hanging("fatal: half\\n"),
+                        "git fetch",
+                        "origin",
+                        Duration::from_secs(60),
+                    )
+                })
+                .await;
+            assert_eq!(
+                ended,
+                Err(Words(
+                    "git fetch with origin was stopped as its caller asked".into()
+                ))
+            );
+        });
     }
 
     #[test]
     fn an_answer_is_yes_no_or_a_failure() {
-        assert_eq!(answer(saying("", 0)), Ok(Some("out\n".into())));
-        assert_eq!(answer(saying("", 1)), Ok(None));
+        let (_dir, direct) = direct();
+        assert_eq!(answer(&direct, saying("", 0)), Ok(Some("out\n".into())));
+        assert_eq!(answer(&direct, saying("", 1)), Ok(None));
         assert_eq!(
-            answer(saying("fatal: not a git repository\\n", 128)),
+            answer(&direct, saying("fatal: not a git repository\\n", 128)),
             Err(Words("fatal: not a git repository".into()))
         );
     }

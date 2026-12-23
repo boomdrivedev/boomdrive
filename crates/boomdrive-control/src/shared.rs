@@ -9,7 +9,7 @@
 
 use crate::report::{Acted, Answer, At, Carried, Launched, Outcome, Report};
 use crate::want::{Act, ActSort, Id, Launch, Lease, Offer, Want};
-use crate::{Capacity, ControlPlane, Hello, HostPart, ToolVersion, INTERFACE_VERSION};
+use crate::{Capacity, Cause, ControlPlane, Hello, HostPart, ToolVersion, INTERFACE_VERSION};
 use std::collections::BTreeMap;
 use std::fmt::Debug;
 
@@ -43,7 +43,9 @@ pub fn wants_in_order<H: Harness>(harness: &mut H) {
     ];
     let mut plane = harness.plane(&wants);
     let report = Report::default();
-    let pulled = plane.pull(&hello(&report), &report).expect("a pull");
+    let pulled = plane
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("a pull");
     assert_eq!(pulled.wants, wants);
     assert!(pulled.terminals.is_empty());
     assert_eq!(pulled.report.unwrap_or_default(), Report::default());
@@ -56,10 +58,14 @@ pub fn a_report_comes_back<H: Harness>(harness: &mut H) {
     let wants = vec![offer(harness, 1, "a", &[])];
     let mut plane = harness.plane(&wants);
     let none = Report::default();
-    plane.pull(&hello(&none), &none).expect("a pull");
+    plane
+        .pull(&hello(&none), &none, Cause::Other)
+        .expect("a pull");
     let report = launched(harness.id(1));
     plane.report(&report).expect("a report");
-    let pulled = plane.pull(&hello(&none), &none).expect("a pull");
+    let pulled = plane
+        .pull(&hello(&none), &none, Cause::Other)
+        .expect("a pull");
     let back = pulled.report.expect("the report the control plane holds");
     let (sent, got) = (
         &report.launches[&harness.id(1)],
@@ -77,15 +83,23 @@ pub fn a_report_twice<H: Harness>(harness: &mut H) {
     let wants = vec![offer(harness, 1, "a", &[])];
     let mut plane = harness.plane(&wants);
     let none = Report::default();
-    plane.pull(&hello(&none), &none).expect("a pull");
+    plane
+        .pull(&hello(&none), &none, Cause::Other)
+        .expect("a pull");
     let report = launched(harness.id(1));
     let first = plane.report(&report).expect("a report");
     let seen = harness.seen(&plane);
-    let given = plane.pull(&hello(&report), &report).expect("a pull").report;
+    let given = plane
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("a pull")
+        .report;
     let second = plane.report(&report).expect("a report");
     assert_eq!(second, first);
     assert_eq!(harness.seen(&plane), seen);
-    let again = plane.pull(&hello(&report), &report).expect("a pull").report;
+    let again = plane
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("a pull")
+        .report;
     assert_eq!(again, given);
 }
 
@@ -98,7 +112,9 @@ pub fn a_settled_want_is_given<H: Harness>(harness: &mut H) {
     ];
     let mut plane = harness.plane(&wants);
     let none = Report::default();
-    plane.pull(&hello(&none), &none).expect("a pull");
+    plane
+        .pull(&hello(&none), &none, Cause::Other)
+        .expect("a pull");
     let mut report = launched(harness.id(1));
     report.acts.insert(
         harness.id(2),
@@ -111,7 +127,9 @@ pub fn a_settled_want_is_given<H: Harness>(harness: &mut H) {
         },
     );
     plane.report(&report).expect("a report");
-    let pulled = plane.pull(&hello(&report), &report).expect("a pull");
+    let pulled = plane
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("a pull");
     assert_eq!(pulled.wants, wants);
 }
 
@@ -125,7 +143,9 @@ pub fn each_id_given_is_owned<H: Harness>(harness: &mut H) {
     ];
     let mut plane = harness.plane(&wants);
     let report = Report::default();
-    let pulled = plane.pull(&hello(&report), &report).expect("a pull");
+    let pulled = plane
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("a pull");
     assert_eq!(pulled.wants.len(), wants.len());
     for want in &pulled.wants {
         assert!(plane.owns(want.id()), "{} is not owned", want.id());

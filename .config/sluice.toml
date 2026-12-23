@@ -1,64 +1,101 @@
-# sluice gates every merge onto main and into a bolt: the checks moon
-# tags, in boomdrive's devenv shell, main on GitHub as the sluice app lands
-# it. A bolt is made on GitHub with `sluice branch create` and lands into
-# main by sluice, through main's gate. The tags are .moon/workspace.yml's.
 [tests]
 runner = "moon"
 toolchain = ["devenv", "print-dev-env"]
-# Stops the site a preview served in a place (`sluice exec <branch> --
-# site-serve`, the content kind's preview); where nothing was served, as
-# after every candidate's checks, it does nothing and succeeds.
-release = "site-stop"
+# Stops the site that a preview served in a place, and does nothing where none was.
+# site-stop is the devenv shell's, which the pool's job does not have, so it runs
+# only where site-serve left its port file.
+release = 'if [ -f "${DEVENV_STATE:-}/site-port" ]; then site-stop; fi'
 
-# SLUICE_PORT_WEB, held for each checkout and worktree: the port
-# site-serve serves the place's own site on, so no two places share one.
 [checkout]
+# SLUICE_PORT_WEB, which site-serve serves on.
 ports = ["web"]
 
 [executor]
 kind = "sandbox"
-# No check reaches past the host but what it starts there. The network
-# stays open to the checks until a gate run proves each passes with it
-# closed.
+# Open until a gate run proves that each check passes with it closed.
 network = true
 
-# The one signer whose runs the gates count: deneb, where the sessions run
-# and submit, signing as sessions with its own key, as sluice's own policy
-# names it. A branch that takes pull requests names its signers.
 [signers.sessions]
 ssh = "deneb ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHGx/Ip3yodP/Rg3DdMAjJXoYuBmMxTLpPrka3ei69M/ sluice deneb"
+systems = ["macos-arm64"]
 
-# Every branch requires the tasks tagged check-static alone, each
-# project's format, lint and typecheck, for the projects a candidate
-# affects: no test, and no cargo, nix or site build, runs in any gate of a
-# boomdrive kit; nix:typecheck evaluates the flake read-only and builds
-# nothing. The user, 2026-12-03: "We still want Crew, Flume, and Sluice
-# running but we do not want the slow tests running anywhere." Every task
-# keeps its layer's tag, check-fast, for agents and people to run by
-# hand.
-#
-# A bolt is held to main's bar: its replay counts only when a run deneb
-# signed recorded a pass for its key, since the cache also holds what open
-# shells ran.
+[systems]
+macos-arm64 = { os = "macos", arch = "aarch64" }
+linux-x64 = { os = "linux", arch = "x86_64" }
+
+[signers.forge]
+github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
+
+# `action` is the commit that each step of sluice's action names, the run's and
+# the signature's, in both workflows, which `sluice init actions --force` writes
+# from it. sluice reads a workflow line by line against what it writes, so the
+# version stands here, beside the hash, and not at each step.
+[pools.forge]
+github = { workflow = ".github/workflows/sluice.yml", action = "75d2ebbfb17e05ddce3367d74c13dc93c9114bbe" } # v2.0.0
+signer = "forge"
+runners = { linux-x64 = "ubuntu-24.04" }
+# nix is here for versions.json: nix:release-versions reads the versions of
+# ghostty, secretspec and rex from the flake, and no pin of .prototools gives
+# them (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names).
+setup = ["nix", "proto"]
+
+# A key names a check as a branch requires it. The two files of each version are
+# built in the pool, whose job pushes them to timber's store, and no host does.
+[place]
+"#check-static" = ["hosts"]
+"#check-fast" = ["hosts"]
+"#check-openspec" = ["hosts"]
+"nix:set-lists" = ["hosts"]
+"root:release-install" = ["forge"]
+"nix:release-versions" = ["forge"]
+
+# The pool runs root:release-install and nix:release-versions, which make
+# install.sh and versions.json with nix and proto's tools alone. Every other check
+# needs the devenv shell, which the pool does not set up, so deneb runs each. A
+# bolt requires what main does, so its versions carry the same files
+# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
 [branches."bolt/*"]
-required = ["#check-static"]
-trust = ["sessions"]
+require = [
+  "#check-static",
+  "#check-fast",
+  "#check-openspec",
+  "nix:set-lists",
+  "root:release-install",
+  "nix:release-versions",
+]
+systems = ["macos-arm64"]
+trust = ["sessions", "forge"]
 parallel = 2
 batch = false
 flaky = "fail"
-timeout = "10m"
+timeout = "20m"
 remote = "origin"
 
-# A replay counts on main only when a run deneb signed recorded a pass for
-# its key: the cache also holds what open shells ran.
 [branches.main]
-required = ["#check-static"]
-trust = ["sessions"]
+require = [
+  "#check-static",
+  "#check-fast",
+  "#check-openspec",
+  "nix:set-lists",
+  "root:release-install",
+  "nix:release-versions",
+]
+systems = ["macos-arm64"]
+trust = ["sessions", "forge"]
 parallel = 2
 batch = false
 flaky = "fail"
-timeout = "10m"
+timeout = "20m"
 remote = "origin"
 
 [branches.main.pull_requests]
 reviews = 0
+
+# Only the pool has a runner for linux-x64.
+[branches."bolt/*".systems_for]
+"root:release-install" = ["linux-x64"]
+"nix:release-versions" = ["linux-x64"]
+
+[branches.main.systems_for]
+"root:release-install" = ["linux-x64"]
+"nix:release-versions" = ["linux-x64"]

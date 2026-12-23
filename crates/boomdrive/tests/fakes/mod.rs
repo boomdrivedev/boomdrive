@@ -11,11 +11,13 @@
 
 #![allow(dead_code)]
 
+pub mod owned;
+
 use boomdrive::attached::{Attachments, Unattached};
 use boomdrive::carry::{
     Carrier, Clones, ConfiguredDrive, Elsewhere, Keeping, Least, Passed, Reach,
 };
-use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
+use boomdrive::flume::{self, Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
 use boomdrive::locks::Locks;
@@ -101,8 +103,8 @@ pub enum Call {
     Launch(LaunchArgs),
     Act(String, Act),
     Status,
-    /// `status <place>`, in the clone's container where one was named.
-    StatusOf(Option<PathBuf>, String),
+    /// `status <place>`, by the place's location alone.
+    StatusOf(String),
     /// `confirm --recipient=<recipient> -- <key>…`: the recipient, then
     /// the keys in the order given.
     Confirm(String, Vec<String>),
@@ -152,6 +154,10 @@ struct State {
     calls: Vec<Call>,
     /// What Flume does on its own while the next launch or act runs.
     meanwhile: Option<Meanwhile>,
+    /// What flume host names of its version in its answer to the runner's
+    /// hello, at each status read: Flume 1.0.0, as the fake tools print,
+    /// but where a test names another.
+    host_version: Option<HostVersion>,
     /// A launch, by its name, or an act, by its place, held until its
     /// condition reads the calls made so far as met, or [`HELD`] has
     /// passed.
@@ -189,6 +195,12 @@ impl FakeFlume {
         let flume = FakeFlume::default();
         flume.state().host = unbounded();
         flume
+    }
+
+    /// flume host names `version` of its version in its answer to the
+    /// runner's hello at each status read from now on, or none answers.
+    pub fn host_names(&self, version: HostVersion) {
+        self.state().host_version = Some(version);
     }
 
     /// Stands a place whose entry is `entry`.
@@ -656,6 +668,13 @@ impl Flume for FakeFlume {
         Ok(Reply::Given(printed(&self.listing_now(repositories))))
     }
 
+    fn host_version(&self) -> HostVersion {
+        self.state()
+            .host_version
+            .clone()
+            .unwrap_or_else(|| HostVersion::Named("1.0.0".to_string()))
+    }
+
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
         let call = Call::Confirm(recipient.to_string(), keys.to_vec());
         if let Some(unrun) = self.call(call) {
@@ -730,8 +749,8 @@ impl Flume for FakeFlume {
         Ok(Reply::Given(printed(&json!({ "confirmed": confirmed }))))
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        let call = Call::StatusOf(container_dir.map(Path::to_path_buf), place.to_string());
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        let call = Call::StatusOf(place.to_string());
         if let Some(unrun) = self.call(call) {
             return Err(unrun);
         }
@@ -1053,6 +1072,9 @@ pub struct Bench {
     pub pauses: Arc<Pauses>,
     /// The runner's pause the bench's carriers take, over `pauses`.
     pause: Box<dyn Fn(Duration) -> bool + Send + Sync>,
+    /// The runner's children, which the terminals' relays and the stub
+    /// programs run through, dropped last.
+    pub children: owned::Owned,
 }
 
 /// The runner's pause as a bench gives it: each wait recorded and none
@@ -1088,13 +1110,18 @@ impl Pauses {
 impl Bench {
     pub fn new() -> Bench {
         let dir = tempfile::tempdir().expect("a temporary directory");
+        let children = owned::Owned::new(&dir.path().join("runner"));
         let (events, received) = mpsc::channel();
         let flume_relay = RelayStub::new();
         let relay_lines = Arc::new(Mutex::new(Vec::new()));
         let said = Arc::clone(&relay_lines);
-        let relays = Relays::new(flume::Cli::new(flume_relay.program()), move |line| {
-            said.lock().expect("the relay's lines").push(line);
-        });
+        let relays = Relays::new(
+            flume::Cli::new(flume_relay.program(), children.run()),
+            children.on_edge(),
+            move |line| {
+                said.lock().expect("the relay's lines").push(line);
+            },
+        );
         let report_file = ReportFile::new(&report::control_dir(&dir.path().join("data")));
         let pauses = Arc::new(Pauses::default());
         let paused = Arc::clone(&pauses);
@@ -1106,7 +1133,7 @@ impl Bench {
             dir,
             flume: FakeFlume::new(),
             sluice: FakeSluice::new(),
-            git: Git::default(),
+            git: Git::new(children.run(), Vec::new()),
             clones: FakeClones::default(),
             tools: FakeTools::default(),
             locks: Arc::new(Locks::new()),
@@ -1120,6 +1147,7 @@ impl Bench {
             events: received,
             pauses,
             pause: Box::new(move |wait| paused.pause(wait)),
+            children,
         };
         let container = bench.container(KEPT);
         fs::create_dir_all(&container).expect("the clone's container");
@@ -1130,6 +1158,12 @@ impl Bench {
     /// The data directory.
     pub fn data(&self) -> PathBuf {
         self.dir.path().join("data")
+    }
+
+    /// The runner's child call, which a tool's command line the bench
+    /// runs is given.
+    pub fn run(&self) -> Arc<dyn weir_resident::children::Run> {
+        self.children.run()
     }
 
     /// The control directory, `<data>/control`.
@@ -1367,9 +1401,11 @@ pub fn preview(id: &str, branch: &str, revision: &str, done: bool) -> Want {
 /// runner runs never reads one half written. It writes whether
 /// `FLUME_RECIPIENT` was set to `recipient-<n>`, and the brief its
 /// `--brief-file` names to `brief-<n>`. It then prints the
-/// fixture `<what>.stdout` names and exits with `<what>.exit`'s status,
-/// each where the test wrote one, `<what>` being its command, or
-/// `status-of` for `status` with a place.
+/// fixture `<what>.stdout` names, or, once it has run a `launch`, the
+/// one `<what>.launched` names where the test wrote one, and exits with
+/// `<what>.exit`'s status, each where the test wrote one, `<what>` being
+/// its command, or `status-of` for `status` with a place. A `launch` it
+/// runs leaves the file `launched`.
 const STUB: &str = r#"#!/bin/sh
 dir=$(dirname "$0")
 n=1
@@ -1384,12 +1420,17 @@ for arg in "$@"; do
 done
 what=$2
 if [ "$what" = status ] && [ $# -gt 2 ]; then what=status-of; fi
-if [ -e "$dir/$what.stdout" ]; then cat "$(cat "$dir/$what.stdout")"; fi
+answer="$dir/$what.stdout"
+if [ -e "$dir/launched" ] && [ -e "$dir/$what.launched" ]; then answer="$dir/$what.launched"; fi
+if [ -e "$answer" ]; then cat "$(cat "$answer")"; fi
+if [ "$what" = launch ]; then : > "$dir/launched"; fi
 if [ -e "$dir/$what.exit" ]; then exit "$(cat "$dir/$what.exit")"; fi
 exit 0
 "#;
 
-/// A stub `flume` in a temporary directory of its own.
+/// A stub `flume` in a temporary directory of its own, answering each
+/// command as the test wrote it, or, once it has run a `launch`, as the
+/// test wrote it for then.
 pub struct Stub {
     pub dir: TempDir,
 }
@@ -1431,9 +1472,10 @@ impl Stub {
     }
 
     /// `what`, a command or `status-of`, answered with the file `answer`
-    /// and the exit `exit`.
+    /// and the exit `exit`, from now on, whether a `launch` has run or not.
     fn answers_from(&self, what: &str, answer: &Path, exit: i32) {
         let dir = self.dir.path();
+        self.answers_as_before_a_launch(what);
         fs::write(
             dir.join(format!("{what}.stdout")),
             answer.to_string_lossy().as_bytes(),
@@ -1456,9 +1498,10 @@ impl Stub {
     }
 
     /// `what`, a command or `status-of`, answered with `text` and the exit
-    /// `exit`.
+    /// `exit`, from now on, whether a `launch` has run or not.
     pub fn answers_text(&self, what: &str, text: &str, exit: i32) {
         let dir = self.dir.path();
+        self.answers_as_before_a_launch(what);
         let file = dir.join(format!("{what}.answer"));
         fs::write(&file, text).expect("the stub's answer");
         fs::write(
@@ -1467,6 +1510,26 @@ impl Stub {
         )
         .expect("the stub's answer");
         fs::write(dir.join(format!("{what}.exit")), exit.to_string()).expect("the stub's exit");
+    }
+
+    /// `what`, a command or `status-of`, answered with `text` once the stub
+    /// has run a `launch`, and as before until then; a later `answers` or
+    /// `answers_text` of `what` replaces it.
+    pub fn answers_once_launched(&self, what: &str, text: &str) {
+        let dir = self.dir.path();
+        let file = dir.join(format!("{what}.launched-answer"));
+        fs::write(&file, text).expect("the stub's answer");
+        fs::write(
+            dir.join(format!("{what}.launched")),
+            file.to_string_lossy().as_bytes(),
+        )
+        .expect("the stub's answer");
+    }
+
+    /// `what` answered alike before and after a `launch`: no answer for
+    /// once launched stands.
+    fn answers_as_before_a_launch(&self, what: &str) {
+        let _ = fs::remove_file(self.dir.path().join(format!("{what}.launched")));
     }
 
     /// The number of the first call whose command, after `--json`, is
@@ -1706,6 +1769,8 @@ exit 0
 /// and third arguments is answered as its command on that branch where
 /// the test scripted one, else as its command.
 pub struct SluiceStub {
+    /// The runner's children, which the stub runs through, dropped first.
+    children: owned::Owned,
     pub dir: TempDir,
 }
 
@@ -1720,13 +1785,21 @@ impl SluiceStub {
 
     /// A stub not written: its program is not there.
     pub fn absent() -> SluiceStub {
+        let dir = tempfile::tempdir().expect("a temporary directory");
         SluiceStub {
-            dir: tempfile::tempdir().expect("a temporary directory"),
+            children: owned::Owned::new(&dir.path().join("runner")),
+            dir,
         }
     }
 
     pub fn program(&self) -> PathBuf {
         self.dir.path().join("sluice")
+    }
+
+    /// sluice's command line by the stub, run through the runner's
+    /// children.
+    pub fn cli(&self) -> sluice::Cli {
+        sluice::Cli::new(self.program(), self.children.run(), self.children.on_edge())
     }
 
     /// `what`, a command, answered with sluice's fixture `name` and the
@@ -1818,6 +1891,10 @@ fi
 if [ -e "$dir/usage" ]; then cat "$dir/usage" >&2; exit 2; fi
 place=
 for arg in "$@"; do place=$arg; done
+if [ -e "$dir/linger" ]; then
+  sleep 600 </dev/null >/dev/null 2>&1 &
+  echo $! > "$dir/lingering-$n"
+fi
 exec 3<&0
 {
   while IFS= read -r line; do printf '%s\n' "$line" >> "$dir/input-$n"; done
@@ -1878,6 +1955,21 @@ impl RelayStub {
         read.lines()
             .map(|line| serde_json::from_str(line).expect("a line of JSON"))
             .collect()
+    }
+
+    /// Each run from now starts a process of its own that never ends, its
+    /// pid in `lingering-<n>`.
+    pub fn linger(&self) {
+        fs::write(self.dir.path().join("linger"), "").expect("the stub's linger");
+    }
+
+    /// The pid of the process the `n`th run started, where it started one.
+    pub fn lingering(&self, n: usize) -> Option<u32> {
+        fs::read_to_string(self.dir.path().join(format!("lingering-{n}")))
+            .ok()?
+            .trim()
+            .parse()
+            .ok()
     }
 
     /// Whether the `n`th run's standard input has closed.
@@ -2216,6 +2308,45 @@ impl Drop for StubHost {
     }
 }
 
+/// Whether the process `pid` runs: it is there, and no zombie. It asks the
+/// system itself and runs no `ps`, which is setuid root on macOS and which
+/// a sandbox does not let a check run. A process the system will not tell
+/// of is there, as weir counts a group that may not be signalled.
+#[cfg(target_os = "macos")]
+pub fn runs(pid: u32) -> bool {
+    // SAFETY: proc_bsdinfo is plain integers and bytes, all zero valid.
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
+    // SAFETY: proc_pidinfo writes at most `size` bytes into `info`; its
+    // argument of 1 finds a zombie too, whose status says so.
+    let read = unsafe {
+        libc::proc_pidinfo(
+            pid as libc::c_int,
+            libc::PROC_PIDTBSDINFO,
+            1,
+            (&mut info as *mut libc::proc_bsdinfo).cast(),
+            size,
+        )
+    };
+    if read == size {
+        return info.pbi_status != libc::SZOMB;
+    }
+    std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
+}
+
+/// Whether the process `pid` runs: it is there, and no zombie, as its
+/// state in `/proc` says.
+#[cfg(not(target_os = "macos"))]
+pub fn runs(pid: u32) -> bool {
+    fs::read_to_string(format!("/proc/{pid}/stat"))
+        .ok()
+        .and_then(|stat| {
+            let (_, after) = stat.rsplit_once(')')?;
+            after.split_whitespace().next().map(str::to_string)
+        })
+        .is_some_and(|state| state != "Z" && state != "X")
+}
+
 /// The stub `flume`'s status answer in `answers`, as a document on one
 /// line: its answer where it exits 0, else Flume's refusal.
 fn document(answers: &Path) -> String {
@@ -2268,8 +2399,10 @@ fn serve(
     if reader.read_line(&mut line).is_err() || line.is_empty() {
         return;
     }
+    // Flume 1.0.0, as the fake tools print, at or above the least Flume
+    // the runner launches with, which it reads from this answer.
     let hello = format!(
-        r#"{{"version":"0.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
+        r#"{{"version":"1.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
         boomdrive::flume_host::PROTOCOL
     );
     if writeln!(writer, "{hello}").is_err() {
@@ -2381,6 +2514,7 @@ pub fn attach_with(
             .map(|(id, name)| weir_attach::Drive {
                 id: (*id).to_string(),
                 name: name.map(str::to_string),
+                stores: Vec::new(),
             })
             .collect(),
         tools,

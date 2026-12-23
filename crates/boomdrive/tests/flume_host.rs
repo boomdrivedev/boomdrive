@@ -9,7 +9,7 @@ mod fakes;
 
 use boomdrive::config::Address;
 use boomdrive::flume::{Reply, Unrun};
-use boomdrive::flume_host::{give, status, Subscription, Where, PROTOCOL};
+use boomdrive::flume_host::{give, status, Answered, Subscription, Where, PROTOCOL};
 use boomdrive::given::GivenDrive;
 use boomdrive::run::Edge;
 use fakes::StubHost;
@@ -53,6 +53,15 @@ fn hello() -> String {
     format!(r#"{{"version":"0.46.0","protocol":{PROTOCOL},"pid":1,"since":"x"}}"#)
 }
 
+/// The document `document`, as flume host gave it after a hello naming
+/// `version`.
+fn answered(document: &str, version: Option<&str>) -> Answered {
+    Answered {
+        reply: Reply::Given(document.to_string()),
+        version: version.map(str::to_string),
+    }
+}
+
 /// As [`host_until`], closing once its lines are written.
 fn host(socket: &Path, lines: Vec<String>) -> std::thread::JoinHandle<Vec<String>> {
     let (close, closed) = std::sync::mpsc::channel();
@@ -69,15 +78,44 @@ fn a_status_ask() {
         &socket,
         vec![hello(), format!(r#"{{"document":{document}}}"#)],
     );
-    assert_eq!(status(&socket, &[]), Ok(Reply::Given(document.to_string())));
+    assert_eq!(
+        status(&socket, &[]),
+        Ok(answered(document, Some("0.46.0"))),
+        "the version the stand-in host names is read"
+    );
     let asked = served.join().unwrap();
     assert_eq!(
         asked,
         [
-            format!(r#"{{"hello":"boomdrive/{}"}}"#, env!("CARGO_PKG_VERSION")),
+            format!(
+                r#"{{"hello":"boomdrive/{}"}}"#,
+                boomdrive::version::REVISION
+            ),
             r#"{"ask":"status"}"#.to_string()
         ]
     );
+}
+
+/// A hello that names no version: flume host's answer with an empty
+/// `version`, as a flume host whose package wrote no `flume.version`
+/// gives, is read as naming none, and its document read as any other
+/// (a-tool-reads-its-version-from-the-package-that-installed-it).
+#[test]
+fn a_hello_that_names_no_version() {
+    let dir = tempfile::tempdir().unwrap();
+    let socket = dir.path().join("host.sock");
+    let document = r#"{"status":{"places":[],"host":{}}}"#;
+    let served = host(
+        &socket,
+        vec![
+            format!(
+                r#"{{"version":"","revision":"1a2b3c4","build":"rustc 1.92.0","protocol":{PROTOCOL},"pid":1,"since":"x"}}"#
+            ),
+            format!(r#"{{"document":{document}}}"#),
+        ],
+    );
+    assert_eq!(status(&socket, &[]), Ok(answered(document, None)));
+    served.join().unwrap();
 }
 
 /// Another protocol: flume host 0.38.3's hello, naming protocol 1, is
@@ -134,7 +172,7 @@ fn the_least_flumes_protocol() {
     );
     assert_eq!(
         status(&socket, &["/r".to_string()]),
-        Ok(Reply::Given(document.to_string()))
+        Ok(answered(document, Some("0.46.0")))
     );
     assert_eq!(
         served.join().unwrap()[1],
@@ -211,7 +249,7 @@ fn a_subscription() {
         let deadline = Instant::now() + Duration::from_secs(10);
         let mut seen = false;
         while Instant::now() < deadline && !seen {
-            seen = subscription.latest(&[]) == Ok(Reply::Given(two.to_string()));
+            seen = subscription.latest(&[]) == Ok(answered(two, Some("0.46.0")));
             std::thread::sleep(Duration::from_millis(10));
         }
         close.send(()).unwrap();
@@ -229,7 +267,10 @@ fn a_subscription() {
     assert_eq!(
         served.join().unwrap(),
         [
-            format!(r#"{{"hello":"boomdrive/{}"}}"#, env!("CARGO_PKG_VERSION")),
+            format!(
+                r#"{{"hello":"boomdrive/{}"}}"#,
+                boomdrive::version::REVISION
+            ),
             r#"{"ask":"subscribe"}"#.to_string()
         ]
     );
@@ -264,7 +305,7 @@ fn the_asks_name_the_folders_read() {
     );
     assert_eq!(
         status(&socket, &["/r".to_string(), "/s".to_string()]),
-        Ok(Reply::Given(document.to_string()))
+        Ok(answered(document, Some("0.46.0")))
     );
     assert_eq!(
         served.join().unwrap()[1],
@@ -330,14 +371,16 @@ fn the_asks_name_the_folders_read() {
     });
     assert_eq!(
         first,
-        Ok(Reply::Given(
-            r#"{"status":{"places":[],"host":{},"named":["/r"]}}"#.to_string()
+        Ok(answered(
+            r#"{"status":{"places":[],"host":{},"named":["/r"]}}"#,
+            Some("0.46.0")
         ))
     );
     assert_eq!(
         second,
-        Ok(Reply::Given(
-            r#"{"status":{"places":[],"host":{},"named":["/r","/s"]}}"#.to_string()
+        Ok(answered(
+            r#"{"status":{"places":[],"host":{},"named":["/r","/s"]}}"#,
+            Some("0.46.0")
         ))
     );
     assert_eq!(

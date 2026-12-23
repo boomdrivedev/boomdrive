@@ -1,0 +1,7 @@
+{
+  "enabledMcpjsonServers": [
+    "astro-docs",
+    "mcp.devenv.sh"
+  ],
+  "hooks": {}
+}

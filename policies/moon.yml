@@ -1,0 +1,32 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+language: 'toml'
+layer: 'configuration'
+
+tasks:
+  format:
+    command: 'taplo fmt --check --no-auto-config'
+    inputs: ['**/*.toml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # Reads tags, which are no inputs, so it never replays.
+  lint:
+    command: 'sh policies/check-formats.sh'
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true, cache: false}
+  typecheck:
+    command: 'sh policies/check-policies.sh'
+    inputs: ['*.toml', 'format/**/*', 'check-policies.sh', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  test:
+    command: 'sh policies/test-policies.sh'
+    inputs: ['**/*', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast]
+    options: {runFromWorkspaceRoot: true}
+  # Not a check: the output recommended.toml that timber's publish packs.
+  release-recommended:
+    script: 'mkdir -p dist && cp policies/recommended.toml dist/recommended.toml'
+    inputs: ['/policies/recommended.toml']
+    outputs: ['/dist/recommended.toml']
+    toolchains: ['system']
+    options: {runFromWorkspaceRoot: true}

@@ -52,12 +52,18 @@ let
       ++ given;
     };
 
+  # The set's release tag that the cases' systems of the set's modules
+  # give in services.boomdrive.version, as the flake that pins the set
+  # fills it with lib.pinnedTag
+  # (the-set-gives-flume-its-versions-in-host-set).
+  setsTag = "v0.56.0";
+
   # The set's versions in Flume's `set` on `system`, as set-versions.nix
-  # gives them: the tree's workspace version, and each tool of lib.versions
-  # with a version
+  # gives them: the set's tag without its `v`, and each tool of
+  # lib.versions with a version
   # (flume-reads-the-sets-versions-from-its-managed-layers-set-table).
   setVersionsOf = system: {
-    inherit ((builtins.fromTOML (builtins.readFile ../../Cargo.toml)).workspace.package) version;
+    version = lib.removePrefix "v" setsTag;
     tools = lib.filterAttrs (_: version: version != null) (
       builtins.mapAttrs (_: given: given.version) outputs.lib.versions.${system}
     );
@@ -66,9 +72,10 @@ let
   # Flume's, sluice's and timber's own modules alone, each from its own
   # flake, turned on with the set's packages of `system`, Flume's terminal
   # and window as the Boomdrive module gives them (apps.nix), the set's
-  # versions as set-versions.nix gives them, Flume's source
-  # `headwater` as headwater.nix gives it with the set's switch, the set's
-  # headwater plugin's kinds folder, sluice's caches as caches.nix gives
+  # versions as set-versions.nix gives them, Flume's sources
+  # `headwater` and `rollway` as headwater.nix and rollway.nix give them
+  # with the set's switch, the kinds folders of the set's headwater and
+  # Rollway plugins, sluice's caches as caches.nix gives
   # them with the set's switch, under alice's home, and on NixOS the user
   # alice.
   caches = import ../modules/caches.nix { inherit lib; };
@@ -109,7 +116,10 @@ let
               };
               set = setVersionsOf system;
             };
-            sources.headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
+            sources = {
+              headwater.kinds_dir = "${set.headwater-boomdrive-plugin}/kinds";
+              rollway.kinds_dir = "${set.rollway-boomdrive-plugin}/kinds";
+            };
           };
           # sluice's daemon on, as the set's switch turns it on
           # (the-service-manager-starts-each-resident).
@@ -147,6 +157,7 @@ in
   inherit
     darwinOf
     flake
+    setsTag
     setVersionsOf
     inputs
     lib
@@ -175,17 +186,24 @@ in
   # A failure where `holds` is false, as a list of what fails.
   expect = holds: what: if holds then [ ] else [ what ];
 
-  # A system of darwinOf's with the flake's module enabled for alice, and
+  # A system of darwinOf's with the flake's module enabled for alice, the
+  # set's tag `setsTag` given as a flake that pins the set gives it, and
   # the module `given`.
   darwinSystem =
     given:
     darwinOf [
       outputs.darwinModules.default
-      { services.boomdrive.enable = true; }
+      {
+        services.boomdrive = {
+          enable = true;
+          version = setsTag;
+        };
+      }
       given
     ];
 
-  # A system of nixosOf's with the flake's module enabled for alice, and
+  # A system of nixosOf's with the flake's module enabled for alice, the
+  # set's tag `setsTag` given as a flake that pins the set gives it, and
   # the module `given`.
   nixosSystem =
     given:
@@ -195,6 +213,7 @@ in
         services.boomdrive = {
           enable = true;
           user = "alice";
+          version = setsTag;
         };
       }
       given

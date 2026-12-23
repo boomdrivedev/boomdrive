@@ -53,7 +53,7 @@ impl Running {
         let runtime = tokio::runtime::Runtime::new().expect("the edge's runtime");
         let edge = boomdrive::run::Edge::of(runtime.handle());
         let mut runner =
-            Runner::start(None, var, scratch.runner_git(), edge).expect("the runner starts");
+            Runner::start(None, var, scratch.overlay(), edge).expect("the runner starts");
         let flume = Stub::new();
         let millpond = Stub::new();
         let host = StubHost::new(flume.dir.path());

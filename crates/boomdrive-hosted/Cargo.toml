@@ -1,7 +1,7 @@
 [package]
 name = "boomdrive-hosted"
-version.workspace = true
 edition.workspace = true
+license.workspace = true
 description = "The hosted control plane's implementation of the control-plane interface, and the one crate that holds the runner's protocol with it: one JSON Schema per version, and the runner's types for its messages."
 publish = false
 
@@ -34,6 +34,9 @@ gethostname.workspace = true
 tokio.workspace = true
 tokio-tungstenite.workspace = true
 futures-util.workspace = true
+# The child call, through which the key's stores run `security` and
+# `systemd-creds` (the-runners-processes-go-through-weir-residents-child-call).
+weir-resident.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

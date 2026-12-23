@@ -1,90 +1,47 @@
 # releases Specification
 
 ## Purpose
-Boomdrive's versions, tags and release notes, made by git-cliff from the Conventional Commits since the newest release tag. It covers how the next version is found, what its notes hold, the workflow `release` that tags a release commit, cut from the commit of `main` that was pushed, which writes the version into the tree, and publishes its notes, building nothing, and the gate's checks that `main`'s tree names `0.0.0` and that every commit since the newest release is conventional (core.48; record 0024).
+Boomdrive's notes and the tree's checks of its version. timber's publish names and tags each version of the set from the Conventional Commits since the newest tag, and the tree names none. It covers the notes that git-cliff makes under `cliff.toml`, `release-preview`, the check that every commit since the newest tag is conventional, and that no file of the tree names a version and no workflow makes a release (core.48; record 0024).
 
 ## Requirements
 
-### Requirement: The version is git-cliff's, from the commits since the newest release
-
-`release.sh next` SHALL print the tag `v<version>` of the version git-cliff makes under `cliff.toml` from the commits since the newest tag `v<major>.<minor>.<patch>` by version, in the history or on a release commit off it, `v0.1.0` where there is none. Before `1.0.0`, a feature or a breaking change SHALL bump the minor version, and any other commit the notes keep the patch. Where that version is tagged already, it SHALL print nothing and say so on standard error, and SHALL write nothing.
-
-#### Scenario: The first release
-
-- **WHEN** a history with no release tag holds a `feat:` and a `fix:` commit
-- **THEN** `release.sh next` prints `v0.1.0`
-
-#### Scenario: A feature
-
-- **WHEN** the newest release tag is `v0.1.0` and a `feat:` commit follows it
-- **THEN** `release.sh next` prints `v0.2.0`
-
-#### Scenario: A fix
-
-- **WHEN** the newest release tag is `v0.1.0` and a `fix:` commit follows it
-- **THEN** `release.sh next` prints `v0.1.1`
-
-#### Scenario: A breaking change before 1.0.0
-
-- **WHEN** the newest release tag is `v0.1.0` and a `fix!:` commit follows it
-- **THEN** `release.sh next` prints `v0.2.0`
-
-#### Scenario: Nothing to release
-
-- **WHEN** the newest release tag is `v0.1.0` and only `chore:` and `test:` commits follow it
-- **THEN** `release.sh next` prints nothing
-
-#### Scenario: A fix after a release commit
-
-- **WHEN** `v0.1.0` names a release commit cut from `main`, off its history, and a `fix:` commit follows on `main`
-- **THEN** `release.sh next` prints `v0.1.1`
-
-#### Scenario: Nothing to release after a release commit
-
-- **WHEN** `v0.1.0` names a release commit cut from `main`, and only a `chore:` commit follows on `main`
-- **THEN** `release.sh next` prints nothing, and says `v0.1.0` is released already
-
 ### Requirement: The notes are git-cliff's, for the same commits
 
-`release.sh notes <tag> <versions>` SHALL print git-cliff's notes, under `cliff.toml`, of the commits since the newest release tag, headed by the tag: breaking changes, features, fixes, performance, refactors and documentation, each a group of its own in that order, each commit a line of its scope, its subject and a link to it. A chore, a test, a build, CI, a style change or a commit git-cliff cannot read SHALL be in no group, and no line SHALL hold a `Co-Authored-By` trailer.
+`git cliff --unreleased --tag <tag>`, under `cliff.toml`, SHALL print the notes of the commits since the newest release tag, headed by the tag: breaking changes, features, fixes, performance, refactors and documentation, each a group of its own in that order, each commit a line of its scope, its subject and a link to it. A chore, a test, a build, CI, a style change or a commit git-cliff cannot read SHALL be in no group, and no line SHALL hold a `Co-Authored-By` trailer.
 
 #### Scenario: A release's notes
 
-- **WHEN** the newest release tag is `v0.1.0`, followed by `feat(boomdrive): a feature`, `fix(nix): a fix`, `docs(adr, architecture): a record` and `chore: a chore`, the feature carrying a `Co-Authored-By` trailer, and `release.sh notes v0.2.0` runs with a versions file
+- **WHEN** the newest release tag is `v0.1.0`, followed by `feat(boomdrive): a feature`, `fix(nix): a fix`, `docs(adr, architecture): a record` and `chore: a chore`, the feature carrying a `Co-Authored-By` trailer, and `git cliff --unreleased --tag v0.2.0` runs under `cliff.toml`
 - **THEN** the notes are headed `v0.2.0`, hold `**boomdrive**: A feature` under Features, `**nix**: A fix` under Fixes and `**adr, architecture**: A record` under Documentation, in that order, and hold nothing of the chore or the trailer
 
 #### Scenario: The notes after a release commit
 
-- **WHEN** `v0.1.0` names a release commit cut from a commit of `main` that follows `feat: a start`, `fix(nix): a fix` follows on `main`, and `release.sh notes v0.1.1` runs with a versions file
+- **WHEN** `v0.1.0` names a release commit cut from a commit of `main` that follows `feat: a start`, `fix(nix): a fix` follows on `main`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
 - **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the start
 
-### Requirement: Each push to main that git-cliff finds a new version in is released
+#### Scenario: The notes after a tag on main
 
-The workflow `release` SHALL run on a push to `main` alone, one run at a time. Given a tag by `release.sh next`, it SHALL make the notes with `release.sh notes` and the flake's `lib.versions`, and the release commit with `release.sh commit`. It SHALL push the tag alone with no force. It SHALL publish the tag's GitHub release with the notes and the release commit's `install.sh` as its one file, then run `cache` at the tag. It SHALL build nothing, make no commit of its own and push no branch.
-
-#### Scenario: The workflow's trigger
-
-- **WHEN** the workflow `release` is read
-- **THEN** it runs on a push to `main` alone, one run at a time, none cancelled
-
-#### Scenario: A release
-
-- **WHEN** the workflow `release` is read
-- **THEN** it takes the tag from `release.sh next`. It writes `lib.versions.x86_64-linux` with `nix eval --json` to a file, then writes `release.sh notes`'s notes of the tag and that file, with git-cliff and jq from the flake's nixpkgs, before it runs `release.sh commit`. It takes `install.sh` from the tag with `git cat-file`, and pushes `refs/tags/$TAG` alone. It publishes the tag with `gh release create` with the notes and `install.sh`, and runs `cache` at the tag with `gh workflow run`
-
-#### Scenario: Nothing built, committed or pushed but the tag
-
-- **WHEN** the workflow `release` is read
-- **THEN** it holds no `nix build`, `cargo`, `upload-artifact`, `git commit` or `git tag`, and its one `git push` pushes the tag with no force
+- **WHEN** `v0.1.0` names a commit of `main` that follows `feat: a start`, `fix(nix): a fix` follows it, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the start
 
 ### Requirement: Every commit since the newest release is conventional
 
-`root:commits` SHALL fail where a commit since the newest release tag `v<major>.<minor>.<patch>` by version, every commit where there is none, is not a Conventional Commit under `.versionrc`, naming it, and SHALL pass otherwise. A merge commit, and a commit whose subject opens `Revert "`, SHALL not be checked. A scope SHALL be allowed to name several parts of the tree, separated by commas.
+`root:commits` SHALL fail, naming the commit, where git-cliff under `cliff.toml`'s `require_conventional` reads a commit since the newest release tag `v<major>.<minor>.<patch>`, or any commit where there is none, as no Conventional Commit. It SHALL check the site's commits too. It SHALL not check a merge commit, one whose subject opens `Revert "`, or sluice's own `sluice candidate`. A scope MAY name several parts of the tree, separated by commas.
 
 #### Scenario: A commit that is not conventional
 
 - **WHEN** the newest release tag is followed by a commit `Add a feature`
 - **THEN** the check fails, naming that commit
+
+#### Scenario: A commit to the site that is not conventional
+
+- **WHEN** the newest release tag is followed by a commit `Add a page`, which changes only a file under `site/`
+- **THEN** the check fails, naming that commit
+
+#### Scenario: sluice's candidate
+
+- **WHEN** the newest release tag is followed by conventional commits and a commit `sluice candidate`
+- **THEN** the check passes
 
 #### Scenario: Merges, reverts and several scopes
 
@@ -106,157 +63,263 @@ The workflow `release` SHALL run on a push to `main` alone, one run at a time. G
 - **WHEN** `v0.1.0` names a release commit cut from `main`, and a commit `Add a feature` follows on `main`
 - **THEN** the check fails, naming that commit
 
-### Requirement: A commit that changes only the site releases nothing
+#### Scenario: After a tag on main
 
-A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, SHALL bump no version that `release.sh next` prints, and SHALL be in no group of `release.sh notes`, whatever its type (core.48; record 0038). A commit that changes the site's paths and any other path SHALL bump the version and be in the notes as any commit is.
-
-#### Scenario: A change to the site alone
-
-- **WHEN** the newest release tag is `v0.1.0` and only a `feat(site): a page` commit follows it, changing a file under `site/` and nothing else
-- **THEN** `release.sh next` prints nothing
-
-#### Scenario: A change to the site's address alone
-
-- **WHEN** the newest release tag is `v0.1.0` and only a `feat(site-address): a record` commit follows it, changing a file under `site-address/` and nothing else
-- **THEN** `release.sh next` prints nothing
-
-#### Scenario: A change to the site and the runner
-
-- **WHEN** the newest release tag is `v0.1.0` and a `fix: both` commit follows it, changing a file under `site/` and a file outside it
-- **THEN** `release.sh next` prints `v0.1.1`
-
-#### Scenario: The site's commit in no notes
-
-- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(site): a page`, which changes only a file under `site/`, and `release.sh notes v0.1.1` runs with a versions file
-- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the page
-
-### Requirement: A release's tag names its release commit, which writes its version into the tree
-
-`release.sh commit <tag>` SHALL make a commit from HEAD's committed files, and tag it `<tag>`. Its one parent SHALL be HEAD, and its subject `chore(release): <tag>`. Its tree SHALL be HEAD's but for the version that `set-version.sh` writes. It SHALL change no working file, index entry or branch. It SHALL refuse a tag that exists, with exit 1, and one that is not `v<major>.<minor>.<patch>`, with exit 2, making nothing.
-
-#### Scenario: The release commit
-
-- **WHEN** `main` holds the tree's `Cargo.toml`, `Cargo.lock` and crates' manifests, and `release.sh commit v0.2.0` runs on it
-- **THEN** the tag `v0.2.0` names a commit whose one parent is `main`'s tip, and whose subject is `chore(release): v0.2.0`. The commit changes `Cargo.toml`, `Cargo.lock` and `install.sh` alone, and each gives `0.2.0` where Boomdrive's version is
-
-#### Scenario: main is left as it was
-
-- **WHEN** `release.sh commit v0.2.0` has run on `main`
-- **THEN** `main`'s tip, the branch checked out, the working tree and `git status` are as they were before it ran
-
-#### Scenario: A tag that exists
-
-- **WHEN** `v0.2.0` is a tag, and `release.sh commit v0.2.0` runs
-- **THEN** it exits 1, naming `v0.2.0`, and makes no commit
-
-#### Scenario: What is not a tag
-
-- **WHEN** `release.sh commit 0.2.0` runs
-- **THEN** it exits 2, and makes no commit and no tag
-
-### Requirement: main's tree names 0.0.0
-
-`root:versions` SHALL fail where `Cargo.toml`'s `[workspace.package]` gives a version other than `0.0.0`, or none, where a workspace crate does not take the workspace's version, or where a crate's entry in `Cargo.lock` gives another, naming the file or the crate and both versions, and SHALL pass otherwise.
-
-#### Scenario: main's tree
-
-- **WHEN** `root:versions` runs on the tree
-- **THEN** it passes
-
-#### Scenario: A version where main's should be
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree's manifests that `set-version.sh 0.8.0` wrote
-- **THEN** it fails, naming `Cargo.toml` and `0.8.0`
-
-#### Scenario: A crate's entry that differs
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree's manifests whose `Cargo.lock` alone gives the crate `boomdrive-control` `0.8.0`
-- **THEN** it fails, naming `boomdrive-control` and `0.8.0`
-
-### Requirement: set-version.sh writes a release's version and nothing else
-
-`set-version.sh <version> [<root>]` SHALL write the version into each place `root:versions` reads in `Cargo.toml` and `Cargo.lock`, and change no other line. It SHALL refuse a version that is not `<major>.<minor>.<patch>`, with exit 2, and a file with no place to write it, with exit 1, naming that file and leaving it as it was.
-
-#### Scenario: A release's version and nothing else
-
-- **WHEN** `set-version.sh 98.76.54` runs on a copy of the tree's `Cargo.toml` and `Cargo.lock`
-- **THEN** each place `root:versions` reads gives `98.76.54`, and every line it changed, in either file, gives `"98.76.54"`, as many added as removed
-
-#### Scenario: What is not a version
-
-- **WHEN** `set-version.sh 1.2` runs on a copy of the tree's `Cargo.toml` and `Cargo.lock`
-- **THEN** it exits 2, and both files are as they were
-
-#### Scenario: Nowhere to write it
-
-- **WHEN** `set-version.sh 98.76.54` runs on a copy whose `Cargo.toml` gives no version under `[workspace.package]`
-- **THEN** it exits 1, naming `Cargo.toml`, and that file is as it was
-
-### Requirement: install.sh carries Boomdrive's version
-
-`install.sh`'s `version=` SHALL carry Boomdrive's version. `set-version.sh` SHALL write it and change no other line of the file. `root:versions` SHALL fail where it gives a version other than `0.0.0`, or none, naming `install.sh` and both versions (the install spec).
-
-#### Scenario: The install's version written
-
-- **WHEN** `set-version.sh 98.76.54` runs on a copy of the tree's manifests and `install.sh`
-- **THEN** `install.sh` gives `version=98.76.54`, and no other line of it changed
-
-#### Scenario: An install of another version
-
-- **WHEN** `check-versions.sh` runs on a copy of the tree whose `install.sh` gives `version=0.8.0`
-- **THEN** it fails, naming `install.sh` and `0.8.0`
+- **WHEN** `v0.1.0` names a commit of `main`, and a commit `Add a feature` follows it on `main`
+- **THEN** the check fails, naming that commit
 
 ### Requirement: The notes name each step a host takes by hand
 
-After git-cliff's groups, `release.sh notes` SHALL print a section `Moving a host`. It holds one line for each footer `Host-move` of a commit in the release, whatever the case of the footer's name, in the commits' order. Each line gives the footer's words and a link to its commit. Where no commit of the release has the footer, the section SHALL hold one line that says a host takes no step by hand.
+After git-cliff's groups, the notes that `git cliff` makes under `cliff.toml` for a version of the flake, whose tag opens `v`, SHALL hold a section `Moving a host`. It holds one line for each footer `Host-move` of a commit in the release, whatever the case of the footer's name, in the commits' order. Each line gives the footer's words and a link to its commit. Where no commit of the release has the footer, the section SHALL hold one line that says a host takes no step by hand.
 
 #### Scenario: Two steps
 
-- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): the set takes Flume v0.39.0` with the footer `Host-move: Run flume host attach again.` and by `feat: a feature` with the footer `host-move: Remove the old socket.`, and `release.sh notes v0.2.0` runs with a versions file
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): the set takes Flume v0.39.0` with the footer `Host-move: Run flume host attach again.` and by `feat: a feature` with the footer `host-move: Remove the old socket.`, and `git cliff --unreleased --tag v0.2.0` runs under `cliff.toml`
 - **THEN** the section `Moving a host` follows the groups, and holds `Run flume host attach again.` and then `Remove the old socket.`, each with a link to its commit
 
 #### Scenario: No step
 
-- **WHEN** the newest release tag is `v0.1.0`, followed only by `fix(nix): a fix` with no `Host-move` footer, and `release.sh notes v0.1.1` runs with a versions file
+- **WHEN** the newest release tag is `v0.1.0`, followed only by `fix(nix): a fix` with no `Host-move` footer, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
 - **THEN** the section `Moving a host` holds one line, which says that a host takes no step by hand
 
-### Requirement: A commit that names a host's step is released whatever its type
+### Requirement: No file of the tree names Boomdrive's version
 
-A commit with a `Host-move` footer SHALL be in the release that `release.sh next` finds, whatever its type, so that its step is in the notes. A commit of a type that the notes skip SHALL stay in no group of the notes when it has the footer.
+`Cargo.toml`'s `[workspace.package]` SHALL give no `version`, no crate that `[workspace]` lists SHALL give a `version` or `version.workspace = true` in its `[package]`, and `install.sh` SHALL have no line `version=` (`no-file-of-a-tree-carries-a-version`). `Cargo.lock`'s `0.0.0` for each crate is cargo's record of a crate that names no version.
+
+#### Scenario: The tree
+
+- **WHEN** `Cargo.toml`, the manifest of each crate it lists and `install.sh` are read
+- **THEN** none of them gives a version of Boomdrive
+
+### Requirement: Boomdrive makes no version, tag or release of its own
+
+No workflow line of the tree SHALL run `git commit`, `git tag`, `git push` or `gh release`. Only timber's publish, which the workflow `timber` runs, SHALL name and tag a version of the set (`a-version-is-timbers-name-for-a-landing-and-beta-and-stable-share-it`).
+
+#### Scenario: The tree's workflows
+
+- **WHEN** the workflows under `.github/workflows/` are read
+- **THEN** none makes a commit, a tag or a release, or pushes, and the tree holds no `release.sh` and no `set-version.sh`
+
+### Requirement: cliff.toml names no output and no bump
+
+`cliff.toml` SHALL name no `output` under `[changelog]`, so Boomdrive takes no release commit and keeps no changelog file (`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`). It SHALL hold no `[bump]`, since timber's version rule gives the bump.
+
+#### Scenario: The tree's cliff.toml
+
+- **WHEN** `cliff.toml` is read
+- **THEN** it names no `output` and holds no `[bump]`
+
+### Requirement: A commit that changes only the site or the policy library is in no notes
+
+A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, or the policy library's, `policies/`, SHALL be in no group of the notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes one of those paths and any other path SHALL be in the notes as any commit is (core.48; record 0038).
+
+#### Scenario: A change to the site alone
+
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(site): a page`, which changes only a file under `site/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the page
+
+#### Scenario: A change to the site's address alone
+
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(site-address): a record`, which changes only a file under `site-address/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the record
+
+#### Scenario: A change to the policy library alone
+
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(policies): a gate`, which changes only a file under `policies/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the gate
+
+#### Scenario: A change to the site and the runner
+
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix: both`, which changes a file under `site/` and a file outside it, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `Both` under Fixes
+
+### Requirement: A commit that names a host's step is in the notes whatever its type
+
+A commit with a `Host-move` footer SHALL be among the commits of the notes that `git cliff` makes under `cliff.toml`, whatever its type, so that its step is under `Moving a host`. A commit of a type that the notes skip SHALL stay in no group of the notes when it has the footer.
 
 #### Scenario: A chore that names a step
 
-- **WHEN** the newest release tag is `v0.1.0`, and only `chore(nix): a chore` follows it, with the footer `Host-move: Restart the host.`
-- **THEN** `release.sh next` prints `v0.1.1`, and `release.sh notes v0.1.1` with a versions file holds `Restart the host.` under `Moving a host` and the chore's subject in no group
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `chore(nix): a chore` with the footer `Host-move: Restart the host.`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `Restart the host.` under `Moving a host`, and the chore's subject in no group
 
-### Requirement: The notes name each tool of the set, its version and its least version
+### Requirement: The notes name versions.json
 
-After the section `Moving a host`, `release.sh notes` SHALL print a section `Tools`. It is a table with the columns Tool, Version and Least version, and one row for each tool that the versions file names, in the order of the tools' names. The versions file is a JSON object, as `nix eval --json` prints the flake's `lib.versions.<system>`. Each key is a tool, and each value gives the tool's `version` and its `least` version.
+After the section `Moving a host`, the notes of a version of the flake SHALL hold a section `Tools` of one line, which says that each tool of the set, its version in the set and the SemVer range of its versions that the set runs with are in `versions.json`, beside `install.sh` (`each-release-names-each-tools-version-range@d6e9b494e965`). The notes SHALL hold no table of the tools.
 
 #### Scenario: The tools of a release
 
-- **WHEN** the versions file is `{"flume": {"version": "0.38.3", "least": "0.38.3"}, "crew": {"version": "0.68.1", "least": "0.68.0"}}`, and `release.sh notes v0.2.0` runs with it
-- **THEN** the section `Tools` follows `Moving a host`, and its table has the row of crew, `0.68.1` and `0.68.0`, then the row of flume, `0.38.3` and `0.38.3`, and no other row
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the section `Tools` follows `Moving a host`, holds one line that names `versions.json` and `install.sh`, and holds no table
 
-### Requirement: release.sh notes refuses a versions file it cannot read
+### Requirement: release-preview shows the notes since the newest tag
 
-`release.sh notes` SHALL exit 2 with its usage where it is not given a tag and a versions file. It SHALL exit 1 where the versions file is missing, is not a JSON object, names no tool, or has a tool whose `version` or `least` is not a string. It SHALL name the file, and SHALL print no notes.
+`release-preview`, the devenv shell's script, SHALL print the notes that `git cliff --unreleased` makes under `cliff.toml`, of the commits since the newest release tag, headed `Unreleased` and naming no version, since timber's publish names the version. It SHALL write nothing.
 
-#### Scenario: No versions file
+#### Scenario: The preview
 
-- **WHEN** `release.sh notes v0.2.0` runs with no second argument
-- **THEN** it exits 2, prints its usage on standard error, and prints no notes
+- **WHEN** the newest release tag is `v0.1.0`, a `feat: a feature` commit follows it, and `release-preview` runs in the devenv shell
+- **THEN** it prints notes headed `Unreleased` that hold `A feature` under Features, name no version, and `git status` is as it was before it ran
 
-#### Scenario: What is not a versions file
+### Requirement: The flake is one component of timber's policy
 
-- **WHEN** `release.sh notes v0.2.0` runs with a file that holds `[]`, then with a file that holds `{}`, then with a file that holds `{"crew": {"version": "0.68.1"}}`
-- **THEN** each run exits 1, names the file on standard error, and prints no notes
+`.config/timber.toml` SHALL declare the `[[component]]` `flake`, with the outputs `install.sh` and `versions.json` and the tag `prefix` `v`, and no other component. timber's publish SHALL name each version of the flake from this component, from the commits since its newest release tag that touch its paths (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
 
-### Requirement: release-preview shows the next release's notes
+#### Scenario: The component
 
-`release-preview`, the devenv shell's script, SHALL print the notes that `release.sh notes` makes for the tag that git-cliff bumps to. It SHALL give `release.sh notes` the versions that the shell evaluates from the flake's `lib.versions` for the shell's own system. It SHALL write nothing.
+- **WHEN** the nix project's test reads `.config/timber.toml` as TOML
+- **THEN** it holds the `[[component]]` named `flake`, whose `outputs` are `install.sh` and `versions.json` and whose `prefix` is `v`, and no other `[[component]]`
 
-#### Scenario: The preview of a release
+#### Scenario: A second component
 
-- **WHEN** the newest release tag is `v0.1.0`, a `feat:` commit follows it, and `release-preview` runs in the devenv shell
-- **THEN** it prints the notes that `release.sh notes v0.2.0` prints with the shell's versions file, its heading `## v0.2.0` but for its date, and `git status` is as it was before it ran
+- **WHEN** a copy of the policy also declares a `[[component]]` named `runner`, beside `flake`
+- **THEN** the nix project's publish case names `runner`
+
+#### Scenario: A component with no versions.json
+
+- **WHEN** a copy of the policy gives the component `flake` the outputs `["install.sh"]`
+- **THEN** the nix project's publish case names `outputs` and `versions.json`
+
+### Requirement: The component's paths are every path but the site's and the policy library's
+
+The flake's paths SHALL hold every tracked file but the site's, under `site/` and `site-address/` and `.github/workflows/pages.yml`, and the policy library's, under `policies/` (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`), which `cliff.toml`'s `exclude_paths` SHALL hold. Exactly one of the two SHALL hold each tracked file, and `root:component` SHALL fail naming each file that neither or both hold.
+
+#### Scenario: The tree
+
+- **WHEN** `root:component` runs on the tree
+- **THEN** it passes
+
+#### Scenario: A file outside the component
+
+- **WHEN** `check-component.sh` runs on a copy of the tree that tracks a new file `notes.txt` at its root, which no path of the component holds
+- **THEN** it fails, naming `notes.txt`
+
+#### Scenario: The site in the component
+
+- **WHEN** `check-component.sh` runs on a copy of the tree whose component's paths also hold `site/**`
+- **THEN** it fails, naming a file under `site/`
+
+#### Scenario: A workflow of the runner's
+
+- **WHEN** `check-component.sh` runs on a copy of the tree that tracks a new workflow `.github/workflows/audit.yml`, which no path of the component holds
+- **THEN** it fails, naming `.github/workflows/audit.yml`
+
+#### Scenario: The library in the flake
+
+- **WHEN** `check-component.sh` runs on a copy of the tree whose component `flake`'s paths also hold `policies/**`
+- **THEN** it fails, naming a file under `policies/`
+
+#### Scenario: The library in neither
+
+- **WHEN** `check-component.sh` runs on a copy of the tree whose `cliff.toml`'s `exclude_paths` do not hold `policies/**`
+- **THEN** it fails, naming a file under `policies/`
+
+### Requirement: timber's policy keeps the flake's bump
+
+The policy's `[version]` SHALL set `features_always_bump_minor` to true and `breaking_always_bump_major` to false, the bump that `cliff.toml`'s `[bump]` gave before timber's publish named the versions. So a feature bumps the minor version, and while the major version is 0, a breaking change bumps the minor version too. `cliff.toml` SHALL hold no `[bump]`.
+
+#### Scenario: The bump
+
+- **WHEN** the nix project's test reads `.config/timber.toml` as TOML
+- **THEN** its `[version]` gives `features_always_bump_minor` true and `breaking_always_bump_major` false
+
+#### Scenario: A breaking change that makes 1.0.0
+
+- **WHEN** a copy of the policy gives `breaking_always_bump_major` true
+- **THEN** the nix project's publish case names `breaking_always_bump_major`
+
+### Requirement: A version of the flake counts on main's provenance and the pool's verdicts
+
+The policy SHALL name the signer `main`, `timber.yml`'s identity on `refs/heads/main`, for `provenance` and `promotion` alone, and the signer `forge`, `sluice.yml`'s, for the `verdict` of `root:release-install` and of `nix:release-versions` alone. Its `[acceptance]` SHALL require a provenance that `main` signed and both verdicts from `forge`, and nothing else (`timber-signs-in-a-ci-job-by-its-workflow-identity`).
+
+#### Scenario: The signer and the acceptance
+
+- **WHEN** the nix project's test reads `.config/timber.toml` as TOML
+- **THEN** `[signers.main]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main` and the kinds `provenance` and `promotion`, `[signers.forge]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main`, the kind `verdict` and the two checks, and `[acceptance]` requires the kind `provenance` signed by `main` alone and the kind `verdict` of each check signed by `forge` alone
+
+#### Scenario: A signer of another workflow
+
+- **WHEN** a copy of the policy gives `[signers.main]` the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/cache.yml@refs/heads/main`
+- **THEN** the nix project's publish case names `signers.main`
+
+#### Scenario: A version with no verdict of its files
+
+- **WHEN** a copy of the policy's `[acceptance]` requires main's provenance alone
+- **THEN** the nix project's publish case names `acceptance`
+
+### Requirement: One timber workflow publishes and follows each landing
+
+`.github/workflows/timber.yml` SHALL be as `timber init actions` writes it, with the line `registry`, which timber's action requires. It SHALL run on each push of `main`, which the action publishes and follows, and on each dispatch of the cloud. Its one job SHALL hold one step, `boomdrivedev/timber-action@v1`, and cancel no run in progress (`every-merge-and-each-deploy-runs-one-timber-workflow`; `mains-ci-job-runs-timber-follow-after-its-publish`).
+
+#### Scenario: The timber workflow
+
+- **WHEN** the nix project's test reads `.github/workflows/timber.yml`
+- **THEN** it runs on a push to `main` alone and on `workflow_dispatch`, grants its jobs nothing by default, and its one job `timber` is granted `contents: write`, `deployments: write`, `id-token: write` and `packages: write` alone, is in a concurrency group with `cancel-in-progress: false`, and has as its one step timber's action with the registry and the drive of the repository's variables and the two lines of credentials
+
+#### Scenario: A step beside timber's
+
+- **WHEN** a copy of the job `timber` holds a second step, which runs a script
+- **THEN** the nix project's publish case names the job's steps
+
+### Requirement: The pool pushes a version's files to timber's store
+
+The run job of `.github/workflows/sluice.yml` SHALL push what `root:release-install` and `nix:release-versions` built to timber's store, by timber's push action, `boomdrivedev/timber-action/push@v1`. A publish takes both files from there, since `timber.yml`'s job has no Nix (merge-gate).
+
+#### Scenario: The pool pushes the files
+
+- **WHEN** the nix project's test reads `.github/workflows/sluice.yml`
+- **THEN** its run job, granted `packages: write`, pushes from the checkout that the checks ran in, to the registry of the repository's variable
+
+### Requirement: Each published release is cached
+
+The workflow `cache` SHALL start at the end of each run of the workflow `timber` on `main`. Where a push started that run and the run passed, so that each version the publish named was followed, its job `release` SHALL give the tag `v<version>` at the run's head, and the cache SHALL be built from it. For a prerelease, no version, or a run that failed or was cancelled, it SHALL build nothing (`the-set-reaches-a-host-from-the-familys-cache`).
+
+#### Scenario: The start
+
+- **WHEN** the nix project's test reads `.github/workflows/cache.yml`
+- **THEN** it starts at each completed run of `timber` on `main`, its job `release` runs by hand or where a push started that run and it passed, and gives the newest tag `v<x.y.z>` at the run's head, and each other job needs `release` and runs only where it gives one
+
+### Requirement: Each output of the flake is a file that its moon task makes
+
+The component `flake` SHALL pack each of its outputs with timber's `file` projection, as its own bytes. `.config/timber.toml` SHALL name the moon task that makes each output: `root:release-install` for `install.sh` and `nix:release-versions` for `versions.json`, and no other task (`each-release-names-each-tools-version-range@d6e9b494e965`).
+
+#### Scenario: The outputs' projections and tasks
+
+- **WHEN** the nix project's test reads `.config/timber.toml` as TOML
+- **THEN** the component `flake`'s `projections` give `file` for `install.sh` and for `versions.json`, `[build.outputs."install.sh"]` gives the task `root:release-install`, and `[build.outputs."versions.json"]` gives the task `nix:release-versions`
+
+#### Scenario: An output with no task
+
+- **WHEN** a copy of the policy names no `[build.outputs."versions.json"]`
+- **THEN** the nix project's publish case names `versions.json` and `nix:release-versions`
+
+#### Scenario: An output of another projection
+
+- **WHEN** a copy of the policy gives `install.sh` the projection `npm`
+- **THEN** the nix project's publish case names `install.sh` and `npm`
+
+### Requirement: The release's install.sh is the tree's
+
+`root:release-install` SHALL copy the tree's `install.sh`, unchanged, to `dist/install.sh`, its one declared output, and read only `install.sh`. So the `install.sh` that a release attaches holds the bytes that `root:install` tested, and names no version.
+
+#### Scenario: The task
+
+- **WHEN** the nix project's test reads `moon.yml`
+- **THEN** the task `release-install` copies `install.sh` to `dist/install.sh`, declares `dist/install.sh` as its one output and `install.sh` as its one input, and carries no layer's tag
+
+### Requirement: The release's versions.json is the flake's
+
+`nix:release-versions` SHALL write the text of the flake's `lib.versionsJson`, unchanged, to `dist/versions.json`, its one declared output. So each release's `versions.json` lists each tool of the set, its version and its range, as the flake that the release tags gives them (`each-release-names-each-tools-version-range@d6e9b494e965`).
+
+#### Scenario: The task
+
+- **WHEN** the nix project's test reads `nix/moon.yml`
+- **THEN** the task `release-versions` writes `lib.versionsJson` of the workspace's flake to `dist/versions.json`, declares `dist/versions.json` as its one output, reads the flake's files, and carries no layer's tag
+
+### Requirement: git ignores what the output tasks write
+
+`.gitignore` SHALL ignore `/dist`, where the output tasks write, and `root:format`'s inputs SHALL leave it out, so no commit holds a file that a task made and no check hashes one.
+
+#### Scenario: The ignored folder
+
+- **WHEN** the nix project's test reads `.gitignore` and `moon.yml`
+- **THEN** `.gitignore` holds the line `/dist`, and the task `format` gives `!/dist/**/*` among its inputs

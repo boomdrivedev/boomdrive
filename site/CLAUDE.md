@@ -8,8 +8,11 @@ and plans; read `docs/site-design.md` first. The paths here are read from
 
 The site's rules are claims in Boom, as the rest of the repository's are.
 `boom query --path boomdrive:site/<file>` gives the claims that bind a file,
-and a new rule is proposed to Boom as a claim, never written as a file. The
-claims that bind the site's work:
+and a new rule that guides other work in its scope (the whole system, a
+context or this repository) is proposed to Boom as a claim, never written as
+a file; what one change builds stays in its OpenSpec change
+(`boom-holds-an-invariant-or-a-decision-only-where-it-guides-other-work`).
+The claims that bind the site's work:
 
 - Nothing commercial goes here: revenue and product plans live in the private
   strategy repository, and Boomdrive's plans and their prices in the app. A
@@ -62,10 +65,13 @@ strip) is content work: it reads `docs/content-brief.md` whole and a one-line
 task naming the pages or diagrams, and runs as the `content` kind in the
 repository's `.config/flume.toml`. It is not written up as an OpenSpec change.
 
-**Specs.** The site's specs are the repository's, under `openspec/specs/`, and
-change only through an OpenSpec change: a proposal, a delta spec, and tasks,
-validated with `openspec validate --strict` and archived with
+**Specs.** The site's specs are the repository's, under `openspec/specs/`. A
+fix or a chore that changes what a spec states edits that spec's text in the
+same commit as the fix. It writes no OpenSpec change: no proposal, no design,
+no tasks and no archive. An OpenSpec change stays the way a change, new
+behaviour designed as one, alters the specs: a proposal, a delta spec, and
+tasks, validated with `openspec validate --strict` and archived with
 `openspec archive`, so the spec reconciles, under the site's rules in
-`openspec/config.yaml`. This holds for a fix or a chore too. Where the work
-changes a requirement, it carries that change in the same branch. Never edit a
-spec file directly.
+`openspec/config.yaml`, in the same branch as the work. The person,
+2026-12-18: "It just seems ridiculous to write an OpenSpec change for what
+amounts to one tiny config version fix".

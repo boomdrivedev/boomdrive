@@ -6,6 +6,7 @@
 
 pub mod attached;
 pub mod carry;
+pub mod children;
 pub mod clone;
 pub mod code_workspace;
 pub mod config;
@@ -33,4 +34,5 @@ pub mod setup;
 pub mod sluice;
 pub mod status;
 pub mod terminal;
+pub mod version;
 pub mod view;

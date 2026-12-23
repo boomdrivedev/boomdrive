@@ -98,7 +98,7 @@ fn a_launch_flume_refuses_goes_up_refused() {
     let refusal = json!({ "refused": { "refusal": { "reason": WORDS } } });
     stub.answers_text("launch", &refusal.to_string(), 1);
 
-    let (passed, lines) = bench.pass_of(PART, &Cli::new(stub.program()), &mut plane);
+    let (passed, lines) = bench.pass_of(PART, &Cli::new(stub.program(), bench.run()), &mut plane);
 
     assert!(passed.reported, "{lines:?}");
     assert_eq!(lines, [format!("{PART}/l-1: refused by Flume: {WORDS}")]);

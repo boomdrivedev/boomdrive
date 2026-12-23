@@ -3,8 +3,15 @@
 # through; boomdrive-crew, crew's implementation of it; and
 # boomdrive-hosted, the hosted control plane's, which holds the runner's
 # protocol
-# (keep-the-runner-protocols-schema-in-the-runners-public-repository-which-the-cloud-pins).
-# Each is a moon project of its own (each-part-is-a-moon-project).
+# (keep-the-runner-protocols-schema-in-the-runners-public-repository-which-the-cloud-pins);
+# and boomdrive-versions, the reader of a release's versions.json, which
+# no package of the flake builds
+# (each-release-names-each-tools-version-range).
+# Each is a moon project of its own (each-part-is-a-moon-project). No
+# file of the tree carries Boomdrive's version: the workspace and each
+# crate name none, cargo writes 0.0.0 in Cargo.lock for a crate that
+# names none, and timber's publish names each version of the set from
+# its Conventional Commits (no-file-of-a-tree-carries-a-version).
 [workspace]
 resolver = "2"
 members = [
@@ -12,11 +19,14 @@ members = [
   "crates/boomdrive-control",
   "crates/boomdrive-crew",
   "crates/boomdrive-hosted",
+  "crates/boomdrive-versions",
 ]
 
 [workspace.package]
-version = "0.0.0"
 edition = "2021"
+# Each user takes boomdrive under one of the two licenses, LICENSE-MIT or
+# LICENSE-APACHE (each-tool-is-licensed-mit-or-apache-2-0).
+license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 # The command line.
@@ -30,7 +40,7 @@ time = { version = "0.3", features = ["formatting", "parsing", "macros"] }
 # host part's fields sliced as Flume printed them.
 serde_json = { version = "1", features = ["raw_value"] }
 # The inbox's layout and records, read by weir's crate at one revision of
-# weir's main, the five moved together by a chore when weir changes.
+# weir's main, the six moved together by a chore when weir changes.
 # weir-capture's capture is what a test takes into an inbox by weir's own
 # write, and crew's records are read and written by its recutils reader
 # and writer. weir-branch reads crew's state repository at one tip and
@@ -42,17 +52,26 @@ serde_json = { version = "1", features = ["raw_value"] }
 # (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). weir-attach
 # reads the drives each account's host.toml names, the one reader of the
 # file each tool of the host reads it through
-# (a-hosts-attachment-lies-in-flumes-configuration-folder). The revision
-# is e1109212, the one Flume v0.48.0, the runner's least Flume, takes.
-# v0.52.0, the set's Flume, takes 47487cc3, whose weir-attach reads and
-# writes host.toml as e1109212's does, so the runner reads host.toml, its
-# drives and each drive's registered repositories, in the form that Flume
-# writes.
-weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
-weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "e11092127c0bb0e299916b708240f92cf3fd63b6" }
+# (a-hosts-attachment-lies-in-flumes-configuration-folder). weir-resident
+# holds the child call, through which each process that the runner starts
+# runs in a process group of its own, with its record in the data
+# directory's `children/`, under the runner's bound, and ends with its
+# owner (the-runners-processes-go-through-weir-residents-child-call). The
+# revision is d9d6029e, weir v0.2.2, the one Flume v0.62.1, sluice, boom,
+# headwater and Rollway take. Its weir-attach reads the stores that each
+# drive of host.toml lists, and none for a drive that lists none, so the
+# runner reads host.toml, its drives and each drive's registered
+# repositories, in the form that Flume writes.
+weir-signals = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-capture = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-branch = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-bounded = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-attach = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+weir-resident = { git = "https://github.com/boomdrivedev/weir", rev = "d9d6029e01f858e326396da167ea8517b31f0780" }
+# Each tool's version and range in a release's versions.json, read by the
+# library Cargo uses, so no code of the tree parses a range by hand
+# (each-release-names-each-tools-version-range).
+semver = "1"
 # The digest an inbox item's brief is carried by.
 sha2 = "0.10"
 sha1 = "0.11"

@@ -11,11 +11,11 @@
 mod fakes;
 
 use boomdrive::config::Address;
-use boomdrive::flume::{Cli, Reply};
+use boomdrive::flume::{Cli, HostVersion, Reply};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
-    AgentSetting, Answer, At, Capacity, Command, CommandSort, Id, Inbox, KeptRepository, Launched,
-    Lease, Offer, Outcome, Report, RepositoryStatus, ToolVersion, Want,
+    AgentSetting, Answer, At, Capacity, Cause, Command, CommandSort, Id, Inbox, KeptRepository,
+    Launched, Lease, Offer, Outcome, Report, RepositoryStatus, ToolVersion, Want,
 };
 use fakes::{fixture, offer, place_of, Bench, Call, Stub, KEPT};
 use serde_json::json;
@@ -50,6 +50,16 @@ fn repositories_kept() {
     let mut plane = Fake::new();
     bench.pass(&mut plane);
     assert_eq!(plane.hellos()[0].repositories, [KEPT]);
+}
+
+/// One pass, as `run --once` makes it, tells its pull of no change of
+/// Flume's status.
+#[test]
+fn one_pass_is_told_of_no_change() {
+    let bench = Bench::new();
+    let mut plane = Fake::new();
+    bench.pass(&mut plane);
+    assert_eq!(plane.causes(), [Cause::Other]);
 }
 
 /// Each drive's repositories with their folders, with carry.rs's
@@ -272,7 +282,7 @@ fn a_units_launch() {
     unit.launch.recipients = vec!["home/planner".into()];
     unit.launch.brief = Some("Parse the input.".into());
     let mut plane = Fake::holding(vec![Want::Offer(unit)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let brief_file = bench.control_dir().join("briefs/boomdrive%3Ahome%2F12.md");
     let launches: Vec<_> = stub
         .calls()
@@ -327,7 +337,7 @@ fn a_launch_naming_no_stream_priority_or_intent() {
     let mut fix = offer("home/13", "b");
     fix.launch.kind = "fix".into();
     let mut plane = Fake::holding(vec![Want::Offer(fix)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let n = stub.call_of("launch").expect("a launch");
     let call = &stub.calls()[n - 1];
     for flag in ["--stream", "--priority", "--intent"] {
@@ -383,7 +393,9 @@ fn a_drive_whose_cloud_drive_is_attached() {
     let stub = Stub::new();
     stub.answers("launch", "launch.json", 0);
     let mut plane = Fake::holding(vec![Want::Offer(offer("home/12", "a"))]);
-    let lines = bench.pass_over(&Cli::new(stub.program()), &mut plane).1;
+    let lines = bench
+        .pass_over(&Cli::new(stub.program(), bench.run()), &mut plane)
+        .1;
     let n = stub.call_of("launch").expect("a launch");
     let call = &stub.calls()[n - 1];
     assert_eq!(
@@ -775,7 +787,7 @@ fn the_runner_is_one_more_recipient() {
     named.launch.recipients = vec!["home/planner".into()];
     let none = offer("home/13", "b");
     let mut plane = Fake::holding(vec![Want::Offer(named), Want::Offer(none)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     // The launches run side by side, so the stub's calls are read by the
     // launch each names.
     let mut recipients: Vec<(String, Vec<String>)> = stub
@@ -802,29 +814,46 @@ fn the_runner_is_one_more_recipient() {
     );
 }
 
-/// The words said, once, of a Flume that says `flume 0.38.3` for
-/// `--version`, naming the least, `flume::LEAST`.
+/// The words said, once, of a flume host that names the version `0.38.3`
+/// in its answer to the runner's hello, naming the least, `flume::LEAST`.
 fn below_the_least() -> String {
     let (major, minor, patch) = boomdrive::flume::LEAST;
     format!(
-        "boomdrive: home: flume --version says \"flume 0.38.3\": \
+        "boomdrive: home: flume host names the version \"0.38.3\": \
          boomdrive launches with Flume {major}.{minor}.{patch} or later, \
          the first that numbers each end in the host's feed"
     )
 }
 
-/// What `flume --version` prints of the least, `flume::LEAST`.
-fn the_least() -> String {
+/// The words said, once, of a flume host that names no version, naming
+/// the least, `flume::LEAST`.
+fn none_named() -> String {
     let (major, minor, patch) = boomdrive::flume::LEAST;
-    format!("flume {major}.{minor}.{patch}")
+    format!(
+        "boomdrive: home: flume host names no version: \
+         boomdrive launches with Flume {major}.{minor}.{patch} or later, \
+         the first that numbers each end in the host's feed"
+    )
 }
 
-/// A Flume older than the least: an offer pulled with room for it is not
+/// The version flume host names of the least, `flume::LEAST`.
+fn the_least() -> HostVersion {
+    let (major, minor, patch) = boomdrive::flume::LEAST;
+    HostVersion::Named(format!("{major}.{minor}.{patch}"))
+}
+
+/// `version`, as flume host names it in its answer to the runner's hello.
+fn named(version: &str) -> HostVersion {
+    HostVersion::Named(version.to_string())
+}
+
+/// A Flume older than the least: an offer pulled with room for it, while
+/// flume host names `0.38.3` in its answer to the runner's hello, is not
 /// launched, and has no answer in the report.
 #[test]
 fn a_flume_older_than_the_least() {
     let bench = Bench::new();
-    bench.tools.prints("flume", "flume 0.38.3");
+    bench.flume.host_names(named("0.38.3"));
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     let (passed, lines) = bench.pass(&mut plane);
     assert!(passed.reported);
@@ -833,16 +862,16 @@ fn a_flume_older_than_the_least() {
     assert_eq!(lines, [below_the_least()]);
 }
 
-/// A Flume at the least: the same offer, pulled again once
-/// `flume --version` prints the least, is launched.
+/// A Flume at the least: the same offer, pulled again once flume host
+/// names the least, is launched.
 #[test]
 fn a_flume_at_the_least() {
     let bench = Bench::new();
-    bench.tools.prints("flume", "flume 0.38.3");
+    bench.flume.host_names(named("0.38.3"));
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), None);
-    bench.tools.prints("flume", &the_least());
+    bench.flume.host_names(the_least());
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(outcome(&bench, "a"), Some(Outcome::Launched));
     let names: Vec<_> = bench.flume.launches().into_iter().map(|a| a.name).collect();
@@ -850,15 +879,87 @@ fn a_flume_at_the_least() {
     assert_eq!(lines, [format!("a: launched at {}", place_of("a"))]);
 }
 
-/// Said once while it lasts: two passes in turn read `flume 0.38.3`, an
-/// offer pulled at each, and only the first says so.
+/// A Flume whose `--version` names no version, as Flume's does from
+/// 0.56.0, its revision and its build in place of one, while flume host
+/// names `0.57.1`: the offer is launched, since the least is judged by
+/// flume host's version alone, and the hello names the line as Flume
+/// printed it.
+#[test]
+fn a_flume_whose_version_line_names_no_version() {
+    let bench = Bench::new();
+    let line = "flume revision 1a2b3c4, built by rustc 1.92.0";
+    bench.tools.prints("flume", line);
+    bench.flume.host_names(named("0.57.1"));
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(outcome(&bench, "a"), Some(Outcome::Launched));
+    assert_eq!(lines, [format!("a: launched at {}", place_of("a"))]);
+    assert_eq!(
+        plane.hellos()[0].tool_versions["flume"],
+        ToolVersion::Printed(line.into())
+    );
+}
+
+/// A flume host that names no version, as one whose package wrote no
+/// `flume.version` does: an offer pulled with room for it is not
+/// launched, and has no answer in the report
+/// (a-tool-reads-its-version-from-the-package-that-installed-it).
+#[test]
+fn a_flume_host_that_names_no_version() {
+    let bench = Bench::new();
+    bench.flume.host_names(HostVersion::Unnamed);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    let (passed, lines) = bench.pass(&mut plane);
+    assert!(passed.reported);
+    assert_eq!(bench.flume.launches(), []);
+    assert_eq!(outcome(&bench, "a"), None);
+    assert_eq!(lines, [none_named()]);
+}
+
+/// No flume host: where none answers the pass's status read, nothing is
+/// judged, and a launch of the offer is tried, as for a missing Flume,
+/// whatever `flume --version` printed.
+#[test]
+fn no_flume_host_tries_the_launch() {
+    let bench = Bench::new();
+    bench.tools.prints("flume", "flume 0.38.3");
+    bench.flume.host_names(HostVersion::Unanswered);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    let (_, lines) = bench.pass(&mut plane);
+    let names: Vec<_> = bench.flume.launches().into_iter().map(|a| a.name).collect();
+    assert_eq!(names, ["a"]);
+    assert_eq!(outcome(&bench, "a"), Some(Outcome::Launched));
+    assert_eq!(lines, [format!("a: launched at {}", place_of("a"))]);
+}
+
+/// Said once while it lasts: two passes in turn read flume host naming
+/// `0.38.3`, an offer pulled at each, and only the first says so.
 #[test]
 fn said_once_while_it_lasts() {
     let bench = Bench::new();
-    bench.tools.prints("flume", "flume 0.38.3");
+    bench.flume.host_names(named("0.38.3"));
     let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
     let (_, lines) = bench.pass(&mut plane);
     assert_eq!(lines, [below_the_least()]);
+    plane.set_wants(vec![
+        Want::Offer(offer("a", "a")),
+        Want::Offer(offer("b", "b")),
+    ]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(lines, [] as [String; 0]);
+    assert_eq!(bench.flume.launches(), []);
+}
+
+/// A flume host that names none, said once: two passes in turn read
+/// flume host naming no version, an offer pulled at each, and only the
+/// first says so, naming the least.
+#[test]
+fn a_flume_host_that_names_none_is_said_once() {
+    let bench = Bench::new();
+    bench.flume.host_names(HostVersion::Unnamed);
+    let mut plane = Fake::holding(vec![Want::Offer(offer("a", "a"))]);
+    let (_, lines) = bench.pass(&mut plane);
+    assert_eq!(lines, [none_named()]);
     plane.set_wants(vec![
         Want::Offer(offer("a", "a")),
         Want::Offer(offer("b", "b")),
@@ -885,7 +986,7 @@ fn a_kind_named_by_its_identity() {
         value: "opus".into(),
     }];
     let mut plane = Fake::holding(vec![Want::Offer(planner)]);
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let n = stub.call_of("launch").expect("a launch");
     let call = &stub.calls()[n - 1];
     let pairs: Vec<_> = call.windows(2).map(|w| (&*w[0], &*w[1])).collect();
@@ -906,7 +1007,7 @@ fn a_launchs_environment_and_brief() {
     briefed.launch.brief = Some("Read the words.\n\nAll of them.".into());
     let mut plane = Fake::holding(vec![Want::Offer(briefed)]);
     std::env::set_var("FLUME_RECIPIENT", "someone/else");
-    bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     std::env::remove_var("FLUME_RECIPIENT");
     let n = stub.call_of("launch").expect("a launch");
     for m in 1..=stub.calls().len() {
@@ -937,7 +1038,7 @@ fn flume_refuses() {
     let mut nowhere = offer("home/15", "nowhere");
     nowhere.launch.stream = Some("nosuch".into());
     let mut plane = Fake::holding(vec![Want::Offer(nowhere)]);
-    let (_, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (_, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let reason =
         "the stream nosuch the launch names is not declared by the host's configuration (143)";
     let answer = &bench.report().launches[&id("home/15")].answer;
@@ -957,7 +1058,7 @@ fn flume_is_not_there() {
     let bench = Bench::new();
     let stub = Stub::absent();
     let mut plane = Fake::holding(vec![Want::Offer(offer("home/16", "d"))]);
-    let flume = Cli::new(stub.program());
+    let flume = Cli::new(stub.program(), bench.run());
     let (passed, lines) = bench.pass_over(&flume, &mut plane);
     assert!(passed.reported);
     assert_eq!(outcome(&bench, "home/16"), None);
@@ -1141,7 +1242,7 @@ fn two_parts_launch_into_one_clone_at_once() {
         &wake,
         pause,
         |underway| {
-            carrier.carry_pass(&mut home_plane, underway, &mut |_| {});
+            carrier.carry_pass(&mut home_plane, underway, Cause::Other, &mut |_| {});
             // home's `flume launch` is running, and holds the clone's lock.
             while !home.flume.launches().iter().any(|args| args.name == "a") {
                 thread::sleep(Duration::from_millis(5));

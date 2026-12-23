@@ -5,15 +5,19 @@
 //! is its control plane's land, carried out as any land, by Flume's own
 //! retry naming the submission, whose answer is Flume's
 //! (a-land-is-flumes-retry-of-the-places-submission). The runner reads no
-//! kind and asks no tool for a branch. It runs over the fake Flume and the
-//! stub `flume` and `sluice`, with the neutral kind `bolt`.
+//! kind and asks no tool for a branch. A sourced kind, as a plugin gives
+//! it, goes to Flume whole, its source and version with it, and a launch
+//! on the branch Flume names for its place waits for it as a unit waits
+//! for its bolt. It runs over the fake Flume and the stub `flume` and
+//! `sluice`, with the neutral kinds `bolt` and `change`.
 
 mod fakes;
 
 use boomdrive::flume::Cli;
+use boomdrive::hands;
 use boomdrive_control::fake::Fake;
-use boomdrive_control::{ActSort, Id, Offer, Outcome, Want};
-use fakes::{act, offer, printed, Bench, Stub};
+use boomdrive_control::{ActSort, Cause, Id, Offer, Outcome, Want};
+use fakes::{act, offer, printed, Bench, Stub, PART};
 use serde_json::{json, Value};
 use std::fs;
 
@@ -106,7 +110,7 @@ fn a_bolt_and_its_unit() {
     let stub = stub(json!([]), 2);
     stub.answers("launch", "launch.json", 0);
     let mut plane = Fake::holding(vec![bolt(), unit()]);
-    let (passed, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (passed, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     assert!(passed.reported, "{lines:?}");
     let container = bench.container(CREW).display().to_string();
     let launches: Vec<Vec<String>> = stub
@@ -162,6 +166,122 @@ fn a_bolt_and_its_unit() {
         "{:?}",
         bench.sluice.calls()
     );
+}
+
+/// A sourced kind's launch, `boomdrive-alpha/change@1`, named `a`.
+const SOURCED: &str = "home/15";
+
+/// The branch Flume names for the place of [`SOURCED`]'s launch,
+/// `<the kind's branch prefix>/<the launch's name>`: boomdrivedev/flume,
+/// main at d0d0b718, crates/flume-core/src/launch.rs:1079. The prefix is
+/// the `branch` the kind's declaration gives, else the kind's own name with
+/// no source and no version (boomdrivedev/weir at d9d6029,
+/// crates/weir-kinds/src/kinds.rs:446, `read_branch`). boomdrive-alpha's
+/// change kind is change@11's statechart
+/// (boomdrive-alphas-change-kind-is-change-11s-statechart-with-plugin-openspecs-change-reader),
+/// whose declaration gives `branch = "change"`: flume's
+/// crates/flume/src/profiles/kinds/weir/own/change@11/kind.toml:43.
+const SOURCED_BRANCH: &str = "change/a";
+
+/// A sourced kind goes to Flume whole, and the branch the runner reads for
+/// its place is the one Flume names: a launch based on that branch, of the
+/// neutral kind `change`, is not started while the sourced kind's launch is
+/// in flight, though the stream has room for both, and is started at the
+/// next pass, once the launch is made and Flume lists its place on that
+/// branch.
+#[test]
+fn a_sourced_kind_and_the_launch_on_its_branch() {
+    let bench = keeping_crew();
+    let stub = stub(json!([]), 2);
+    let place = json!({
+        "place": "/places/change--a",
+        "kind": "change",
+        "version": 1,
+        "declared": "host",
+        "identity": "boomdrive-alpha/change@1",
+        "name": "a",
+        "branch": SOURCED_BRANCH,
+        "base": "main",
+        "mark": "boomdrive:home/15",
+        "lands": true,
+        "phase": "live",
+        "stages": [],
+        "stream": { "name": "home", "from": "launch" }
+    });
+    let launched = json!({ "launched": { "place": place } });
+    stub.answers_text("launch", &printed(&launched), 0);
+    let listing = json!({ "status": { "places": [place], "host": host(2) } });
+    stub.answers_once_launched("status", &printed(&listing));
+    let mut plane = Fake::holding(vec![
+        Want::Offer(launch(SOURCED, "boomdrive-alpha/change@1", "a", "main")),
+        Want::Offer(launch("home/16", "change", "b", SOURCED_BRANCH)),
+    ]);
+
+    let flume = Cli::new(stub.program(), bench.run());
+    let control_dir = bench.control_dir();
+    let carrier = bench.carrier(PART, &flume, &bench.sluice, &control_dir);
+    let mut lines = Vec::new();
+    // The launches in flight after each of two passes that wait on none.
+    // An answer is taken only as a pass begins or by `finish`, so a launch
+    // the pass started is in flight at its end.
+    let mut flying: Vec<Vec<String>> = Vec::new();
+    hands::carried(
+        &flume,
+        &bench.sluice,
+        &bench.locks,
+        &|| {},
+        bench.pause(),
+        |underway| {
+            for _ in 0..2 {
+                carrier.carry_pass(&mut plane, underway, Cause::Other, &mut |line| {
+                    lines.push(line)
+                });
+                let marks = underway.launches().into_iter().map(|(_, mark)| mark);
+                flying.push(marks.collect());
+                carrier.finish(&mut plane, underway, &mut |line| lines.push(line));
+            }
+        },
+    );
+    assert_eq!(
+        flying,
+        [["boomdrive:home/15"], ["boomdrive:home/16"]],
+        "{lines:?}"
+    );
+
+    let container = bench.container(CREW).display().to_string();
+    let launches: Vec<Vec<String>> = stub
+        .calls()
+        .into_iter()
+        .filter(|call| call[1] == "launch")
+        .collect();
+    let given = |kind: &str, name: &str, base: &str, mark: &str| {
+        argv(&[
+            "--json",
+            "launch",
+            "--repository",
+            &container,
+            "--kind",
+            kind,
+            "--name",
+            name,
+            "--drive",
+            "local",
+            "--base",
+            base,
+            "--stream",
+            "home",
+            "--mark",
+            mark,
+        ])
+    };
+    assert_eq!(
+        launches,
+        [
+            given("boomdrive-alpha/change@1", "a", "main", "boomdrive:home/15"),
+            given("change", "b", SOURCED_BRANCH, "boomdrive:home/16"),
+        ]
+    );
+    assert_eq!(outcome(&bench, SOURCED), Some(Outcome::Launched));
 }
 
 /// A bolt counts against its stream's room within its pass: the next
@@ -220,7 +340,7 @@ fn bolt_at_p() -> Value {
 fn sending(stub: &Stub) -> (Bench, Outcome, Option<String>, Vec<String>) {
     let bench = keeping_crew();
     let mut plane = Fake::holding(vec![bolt(), send()]);
-    let (_, lines) = bench.pass_over(&Cli::new(stub.program()), &mut plane);
+    let (_, lines) = bench.pass_over(&Cli::new(stub.program(), bench.run()), &mut plane);
     let acted = bench.report().acts[&Id::new(format!("{BOLT}/send"))].clone();
     (bench, acted.outcome, acted.words, lines)
 }

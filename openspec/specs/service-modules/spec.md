@@ -82,7 +82,7 @@ The modules' own activation SHALL link millpond's host configuration, link `serv
 
 ### Requirement: The modules hold no option that installs a tool its own module installs
 
-The modules SHALL hold no option of their own that installs a tool whose own module installs it: setting `services.boomdrive.tools` SHALL fail evaluation, naming `services.flume.package` and `services.sluice.package`. Their own options SHALL install herdr, Rex, Ghostty, worktrunk, millpond, headwater and the launcher. The README's install with nix SHALL name each option that installs a tool of the set, and the shell, and no `services.boomdrive.tools`.
+The modules SHALL hold no option of their own that installs a tool whose own module installs it: setting `services.boomdrive.tools` SHALL fail evaluation, naming `services.flume.package` and `services.sluice.package`. Their own options SHALL install herdr, Rex, Ghostty, worktrunk, millpond, headwater, SecretSpec and the launcher. The README's install with nix SHALL name each option that installs a tool of the set, and the shell, and no `services.boomdrive.tools`.
 
 #### Scenario: The tools option is gone
 
@@ -92,7 +92,7 @@ The modules SHALL hold no option of their own that installs a tool whose own mod
 #### Scenario: The README's words
 
 - **WHEN** the README's install with nix is read
-- **THEN** it names `services.flume.package`, `services.sluice.package`, `services.boomdrive.herdr.package`, `services.boomdrive.herdr.plugins`, `services.boomdrive.rex.package`, `services.boomdrive.ghostty.package`, `services.boomdrive.worktrunk.package`, `services.boomdrive.headwater.package`, `services.boomdrive.headwater.plugin`, `services.boomdrive.launcher.package` and `nix develop github:boomdrivedev/boomdrive`, and no `services.boomdrive.tools`, `services.crew.package` or `services.boomdrive.portless.package`
+- **THEN** it names `services.flume.package`, `services.sluice.package`, `services.boomdrive.herdr.package`, `services.boomdrive.herdr.plugins`, `services.boomdrive.rex.package`, `services.boomdrive.ghostty.package`, `services.boomdrive.worktrunk.package`, `services.boomdrive.headwater.package`, `services.boomdrive.headwater.plugin`, `services.boomdrive.secretspec.package`, `services.boomdrive.launcher.package` and `nix develop github:boomdrivedev/boomdrive`, and no `services.boomdrive.tools`, `services.crew.package` or `services.boomdrive.portless.package`
 
 ### Requirement: The modules install herdr, Ghostty and the launcher, each replaceable or dropped
 
@@ -436,11 +436,11 @@ Wherever Flume's module declares its agent `flume-host`, each activation SHALL, 
 #### Scenario: A new build
 
 - **WHEN** the step runs for a program other than the one `flume.source` names
-- **THEN** it copies the program, signs the copy by the identity's SHA-1 with `--identifier flume`, `--timestamp=none` and the keychain, removes `flume.source`, puts the copy at `flume` by a rename, then writes the program's path to `flume.source`, and says one line naming the program
+- **THEN** it copies the program, signs the copy by the identity's SHA-1 with `--identifier flume`, `--timestamp=none` and the keychain, removes `flume.source`, puts the copy at `flume` by a rename, puts `flume.version` in place as the package's, then writes the program's path to `flume.source`, and says one line naming the program
 
 #### Scenario: The same build
 
-- **WHEN** the step runs for the program `flume.source` names, and the copy is signed with the identity
+- **WHEN** the step runs for the program `flume.source` names, the copy is signed with the identity, and `flume.version` beside it is the same bytes as the package's, or neither is there
 - **THEN** it signs nothing, changes no file and says nothing
 
 #### Scenario: A copy signed with another identity
@@ -679,7 +679,7 @@ A system that imports the platform's module and leaves `services.boomdrive` off 
 #### Scenario: Every tool turned on without the runner
 
 - **WHEN** a system leaves `services.boomdrive` off and turns on Flume's, sluice's, timber's and boom's modules and every switch of the Boomdrive module's, naming no package, with `services.boomdrive.user = "alice"` on NixOS
-- **THEN** its system profile holds the set's `flume`, `sluice`, `timber`, `boom`, `herdr`, `rex`, `ghostty`, `boomdrive-launcher`, `worktrunk` and `headwater`, each by the store path the set gives, and no `boomdrive`, on nix-darwin and on NixOS
+- **THEN** its system profile holds the set's `flume`, `sluice`, `timber`, `boom`, `herdr`, `rex`, `ghostty`, `boomdrive-launcher`, `worktrunk`, `headwater`, `rollway` and `secretspec`, each by the store path the set gives, and no `boomdrive`, on nix-darwin and on NixOS
 
 ### Requirement: herdr's plugins by default are those of the tools the set installs
 
@@ -1028,7 +1028,7 @@ With the caches on, the modules SHALL run a second sccache server the same way, 
 
 ### Requirement: Every run of sluice writes the host's check caches
 
-With the caches on, `services.sluice.settings.caches` SHALL hold the set's compiler cache entry and its moon cache entry beside each entry the host gives, so every run of sluice, a candidate's or a session's, reads and writes both caches.
+With the caches on, `services.sluice.settings.caches` SHALL hold the set's compiler cache entry, its moon cache entry and its Nix entry beside each entry the host gives, so every run of sluice, a candidate's or a session's, reads and writes the three caches, and a run's nix reaches the nix daemon.
 
 #### Scenario: The compiler cache's entry
 
@@ -1040,14 +1040,19 @@ With the caches on, `services.sluice.settings.caches` SHALL hold the set's compi
 - **WHEN** a system turns the caches on, the set's user's home `/home/alice`
 - **THEN** sluice's caches hold an entry whose `dir` is `/home/alice/.moon/cache/shared`, with no `socket`, and whose `env` is `MOON_CACHE_SHARED_WORKTREE_CACHE`, `true`, and `MOON_CACHE`, `read-write`, and no other key
 
+#### Scenario: Nix's cache's entry
+
+- **WHEN** a system turns the caches on, the set's user's home `/home/alice` on NixOS and `/Users/alice` on nix-darwin
+- **THEN** sluice's caches hold an entry whose `dir` is `<home>/.cache/nix`, whose `socket` is the nix daemon's, `/nix/var/nix/daemon-socket/socket`, and which has no `env`, on nix-darwin and on NixOS
+
 #### Scenario: A host's other caches beside the set's
 
 - **WHEN** a system turns the caches on and gives sluice's caches an entry whose `dir` is `/home/alice/.cargo` and whose `env` is empty
-- **THEN** sluice's caches hold that entry and both of the set's, on nix-darwin and on NixOS
+- **THEN** sluice's caches hold that entry and the set's three, on nix-darwin and on NixOS
 
 ### Requirement: A host's own entry for the set's caches fails evaluation
 
-With the caches on, an entry of `services.sluice.settings.caches` other than the set's two whose `env` names `RUSTC_WRAPPER`, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS`, `SCCACHE_LOCAL_RW_MODE`, `MOON_CACHE` or `MOON_CACHE_SHARED_WORKTREE_CACHE` SHALL fail evaluation, naming the variable and `services.boomdrive.caches.enable`.
+With the caches on, an entry of `services.sluice.settings.caches` other than the set's whose `env` names `RUSTC_WRAPPER`, `SCCACHE_DIR`, `SCCACHE_SERVER_UDS`, `SCCACHE_LOCAL_RW_MODE`, `MOON_CACHE` or `MOON_CACHE_SHARED_WORKTREE_CACHE` SHALL fail evaluation, naming the variable and `services.boomdrive.caches.enable`.
 
 #### Scenario: A host's own compiler cache
 
@@ -1104,7 +1109,7 @@ The README's **Installing with nix** SHALL show the caches' options by its own c
 #### Scenario: The example evaluates
 
 - **WHEN** a system imports `nix/tests/examples/caches.nix` beside the set's modules, on nix-darwin and on NixOS
-- **THEN** it evaluates with the caches on, the queue's server's `SCCACHE_CACHE_SIZE` the example's size, the places' server's twice it, and sluice's caches holding the example's own entry and both of the set's
+- **THEN** it evaluates with the caches on, the queue's server's `SCCACHE_CACHE_SIZE` the example's size, the places' server's twice it, and sluice's caches holding the example's own entry and the set's three
 
 ### Requirement: The places' server starts again when no compile runs through it
 
@@ -1527,35 +1532,17 @@ Each tick that millpond refuses, or that gives no answer, SHALL be said in one l
 
 ### Requirement: Wherever the set installs Flume, the modules give Flume's configuration the set's versions
 
-Where `services.flume.enable` is on, with the set's switch or without, the modules SHALL set `services.flume.settings.set`, which Flume's own module writes as `[set]` for flume host to tell the cloud, to two keys: `version`, the set's version, and `tools`, one key for each tool the set carries, each that tool's version. They SHALL give the set's versions in no other key of Flume's settings.
+Where `services.flume.enable` is on, with the set's switch or without, and `services.boomdrive.version` holds a release tag, the modules SHALL set `services.flume.settings.set`, which Flume's own module writes as `[set]` for flume host to tell the cloud, to two keys: `version`, the set's version, and `tools`, each tool the set carries with its version. They SHALL give the set's versions in no other key of Flume's settings.
 
 #### Scenario: The set's versions with the set's switch
 
-- **WHEN** a system turns on `services.boomdrive` and sets no key of Flume's `set`
-- **THEN** Flume's `settings.set` is `{ version = <the set's version>; tools = <each tool's version>; }`, and the system fails no assertion, on nix-darwin and on NixOS
+- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.version = "v0.56.0"` and sets no key of Flume's `set`
+- **THEN** Flume's `settings.set` is `{ version = "0.56.0"; tools = <each tool's version>; }`, and the system fails no assertion, on nix-darwin and on NixOS
 
 #### Scenario: The set's versions without the set's switch
 
-- **WHEN** a system leaves `services.boomdrive` off, turns on `services.flume`, and sets no key of Flume's `set`
-- **THEN** Flume's `settings.set` is `{ version = <the set's version>; tools = <each tool's version>; }`, and the system fails no assertion, on nix-darwin and on NixOS
-
-### Requirement: The set's version is its release's, computed from the tree
-
-The `version` that the modules give SHALL be the workspace version of the tree's `Cargo.toml`, with no `v`, the version that `set-version.sh` writes into each release commit. A host on a release's tag, such as `v0.55.9`, gives that release's version, `0.55.9`. A host on `main` gives `0.0.0`. No one types it by hand.
-
-#### Scenario: The set's version is the tree's
-
-- **WHEN** a system turns on `services.boomdrive`
-- **THEN** Flume's `settings.set.version` is `[workspace.package] version` of the tree's `Cargo.toml`, `0.0.0` on `main`, on nix-darwin and on NixOS
-
-### Requirement: Each tool's version is the version of the set's package of it
-
-The `tools` that the modules give SHALL name each tool of the flake's `lib.versions` for the host's system whose `version` is not `null`, and no other. Each value SHALL be that tool's `version`, the version of the set's package of that tool for the host's system, such as `boom = "0.39.0"`. The modules and `lib.versions` SHALL read the versions from one expression, so the two never differ.
-
-#### Scenario: Each tool's version is the set's
-
-- **WHEN** a system turns on `services.boomdrive`
-- **THEN** Flume's `settings.set.tools` names each tool of `lib.versions.<system>` whose `version` is not `null`, and no other, each with that `version`, on nix-darwin and on NixOS
+- **WHEN** a system leaves `services.boomdrive` off, turns on `services.flume`, sets `services.boomdrive.version = "v0.56.0"` and sets no key of Flume's `set`
+- **THEN** Flume's `settings.set` is `{ version = "0.56.0"; tools = <each tool's version>; }`, and the system fails no assertion, on nix-darwin and on NixOS
 
 ### Requirement: The set's versions take Flume's forms
 
@@ -1563,7 +1550,7 @@ Each version that the modules give SHALL be 1 to 64 characters, a digit first, t
 
 #### Scenario: The set's versions in Flume's forms
 
-- **WHEN** a system turns on `services.boomdrive`
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.version = "v0.56.0"`
 - **THEN** Flume's `settings.set.version` and each version of its `tools` take Flume's form of a version, each tool's name takes Flume's form of a name, and its `tools` name at most 63 tools other than `flume`, on nix-darwin and on NixOS
 
 ### Requirement: Without Flume, the modules give no set's versions
@@ -1581,19 +1568,265 @@ The modules SHALL give `set` at the modules' normal priority. A host's own `serv
 
 #### Scenario: A host's own set version
 
-- **WHEN** a system turns on `services.boomdrive` and sets `services.flume.settings.set.version = "9.9.9"`
+- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.version = "v0.56.0"` and sets `services.flume.settings.set.version = "9.9.9"`
 - **THEN** the system does not evaluate, on nix-darwin and on NixOS
 
 #### Scenario: A host's forced set version
 
-- **WHEN** a system turns on `services.boomdrive` and sets `services.flume.settings.set.version = lib.mkForce "9.9.9"`
+- **WHEN** a system turns on `services.boomdrive`, sets `services.boomdrive.version = "v0.56.0"` and sets `services.flume.settings.set.version = lib.mkForce "9.9.9"`
 - **THEN** Flume's `settings.set.version` is `9.9.9`, and its `tools` are the set's, on nix-darwin and on NixOS
 
 ### Requirement: The README names the set's versions
 
-The README's install with nix SHALL say that wherever the set installs Flume, the set gives Flume's configuration `[set]`: the set's version and each tool's version that the set carries, which flume host tells the cloud. It SHALL say that a host does not give them, and that a Mac set up by the install alone gives none, so its flume host tells Flume's version alone.
+The README's install with nix SHALL say that wherever the set installs Flume, the set gives Flume's configuration `[set]`: the set's version and each tool's version that the set carries, which flume host tells the cloud. It SHALL say that the flake that pins the set fills `services.boomdrive.version` with `lib.pinnedTag` of its own lock, that without it no `[set]` is given, and that a Mac set up by the install alone gives none.
 
 #### Scenario: The README's set's versions
 
 - **WHEN** the README's install with nix is read
-- **THEN** its words name `services.flume.settings.set` and `[set]`, say that it holds the set's version and each tool's version, say that flume host tells them to the cloud, and say that a Mac set up by the install alone gives none
+- **THEN** its words name `services.flume.settings.set`, `[set]`, `services.boomdrive.version` and `lib.pinnedTag`, say that it holds the set's version and each tool's version, say that flume host tells them to the cloud, and say that a flake that gives no tag, and a Mac set up by the install alone, give none
+
+### Requirement: services.boomdrive.version takes the set's release tag
+
+The modules SHALL declare `services.boomdrive.version`: the set's version tag, `v<major>.<minor>.<patch>`, or a beta's with its prerelease, `v<major>.<minor>.<patch>-<pre>`, or `null`, its default. The flake that pins the set SHALL fill it with `lib.pinnedTag` of its own lock, and no one types it (`the-set-gives-flume-its-versions-in-host-set@2411e4e21d19`). A value that is not such a tag SHALL fail evaluation, naming the option.
+
+#### Scenario: The option's default
+
+- **WHEN** a system turns on `services.boomdrive` and sets no `services.boomdrive.version`
+- **THEN** `services.boomdrive.version` is `null`, on nix-darwin and on NixOS
+
+#### Scenario: A value that is no release tag
+
+- **WHEN** a system sets `services.boomdrive.version = "0.56.0"`, then `"main"`
+- **THEN** the system does not evaluate, naming `services.boomdrive.version`, on nix-darwin and on NixOS
+
+#### Scenario: The tag of a pinning flake's lock
+
+- **WHEN** a system sets `services.boomdrive.version` to `lib.pinnedTag` of a lock that pins the set at `v0.56.0`
+- **THEN** `services.boomdrive.version` is `v0.56.0`, on nix-darwin and on NixOS
+
+#### Scenario: The tag of a beta's pinning flake's lock
+
+- **WHEN** a system sets `services.boomdrive.version` to `lib.pinnedTag` of a lock that pins the set at `v0.65.3-pre.5`
+- **THEN** `services.boomdrive.version` is `v0.65.3-pre.5`, on nix-darwin and on NixOS
+
+### Requirement: The set's version is the tag that the flake pinning the set gives
+
+The `version` that the modules give Flume's `set` SHALL be `services.boomdrive.version` without the `v`, since Flume's `[set]` takes a version that starts with a digit. A host on the tag `v0.56.0` gives `0.56.0`. No file of the tree gives it.
+
+#### Scenario: The set's version is its pin's
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.version = "v0.56.0"`
+- **THEN** Flume's `settings.set.version` is `0.56.0`, on nix-darwin and on NixOS
+
+### Requirement: Without the set's tag, the modules give no set's versions
+
+Where `services.boomdrive.version` is `null`, such as for a set that a flake pins by a revision, the modules SHALL give no `services.flume.settings.set`, with the set's switch or without, and flume host tells Flume's version alone (`the-set-gives-flume-its-versions-in-host-set@2411e4e21d19`).
+
+#### Scenario: No tag, no set's versions
+
+- **WHEN** a system turns on `services.boomdrive`, sets no `services.boomdrive.version` and sets no key of Flume's `set`
+- **THEN** Flume's `settings` hold no `set`, and the system fails no assertion, on nix-darwin and on NixOS
+
+### Requirement: Each tool's version is its version in lib.versions
+
+The `tools` that the modules give SHALL name each tool of the flake's `lib.versions` for the host's system whose `version` is not `null`, and no other. Each value SHALL be that tool's `version` there, the tag that the set's lock pins the tool at, such as `boom = "0.45.2"`. The modules and `lib.versions` SHALL read the versions from one expression, so the two never differ.
+
+#### Scenario: Each tool's version is the set's
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.version = "v0.56.0"`
+- **THEN** Flume's `settings.set.tools` names each tool of `lib.versions.<system>` whose `version` is not `null`, and no other, each with that `version`, on nix-darwin and on NixOS
+
+### Requirement: The modules install Rollway by its own switch, replaceable or dropped
+
+`services.boomdrive.rollway.enable` SHALL be `services.boomdrive.enable` by default, a host's own value winning. Where it is on, with the set's switch or without, the modules SHALL put `services.boomdrive.rollway.package` in the system profile: the set's `rollway` for the host's system by default, a host's own replacing it, and none for `null`. Where it is off, they SHALL install no Rollway (each-tool-of-the-set-has-a-switch-of-its-own).
+
+#### Scenario: Rollway with the set's switch
+
+- **WHEN** a system turns on `services.boomdrive` and names no Rollway
+- **THEN** it evaluates, failing no assertion, and the system profile holds the set's `rollway`, on nix-darwin and on NixOS
+
+#### Scenario: A host's own Rollway
+
+- **WHEN** a system turns on `services.boomdrive`, and `services.boomdrive.rollway.package` is a package of the host's own
+- **THEN** the system profile holds it and not the set's `rollway`, on nix-darwin and on NixOS
+
+#### Scenario: No Rollway of the set's
+
+- **WHEN** a system turns on `services.boomdrive`, and `services.boomdrive.rollway.package` is `null`
+- **THEN** the system evaluates and its profile holds no `rollway` of the set's, on nix-darwin and on NixOS
+
+#### Scenario: Rollway's switch off with the set's
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.rollway.enable = false`
+- **THEN** its system profile holds no `rollway` of the set's, on nix-darwin and on NixOS
+
+#### Scenario: No Rollway without the set's switch
+
+- **WHEN** a system imports the platform's module, leaves `services.boomdrive` off and does not turn Rollway on
+- **THEN** its system profile holds no `rollway` of the set's, on nix-darwin and on NixOS
+
+#### Scenario: Rollway without the set's switch
+
+- **WHEN** a system leaves `services.boomdrive` off and turns on `services.boomdrive.rollway.enable` alone, with no primary user on nix-darwin and no `services.boomdrive.user` on NixOS
+- **THEN** it evaluates, failing no assertion, and its system profile holds the set's `rollway` and no other package of the set's, on nix-darwin and on NixOS
+
+### Requirement: The modules run nothing of Rollway's
+
+The modules SHALL start no service of Rollway's and run no step of Rollway's: no launchd daemon or agent, no systemd unit and no activation step SHALL name the set's `rollway`. They SHALL write no file of Rollway's, and give no tool a setting of Rollway's but Flume's source `rollway`.
+
+#### Scenario: No step of Rollway's
+
+- **WHEN** a system turns on `services.boomdrive` and names no Rollway
+- **THEN** no launchd daemon or agent, no systemd unit and no activation step of the system names the set's `rollway`, on nix-darwin and on NixOS
+
+#### Scenario: Flume's source alone
+
+- **WHEN** a system turns on `services.boomdrive` and names no Rollway
+- **THEN** `services.flume.sources.rollway` names the set's plugin's kinds folder, and none of `services.flume.settings`, `services.sluice.settings` and `services.boomdrive.millpond.settings` names the set's `rollway` or `rollway-boomdrive-plugin`, on nix-darwin and on NixOS
+
+### Requirement: Rollway's plugin is the set's only beside the set's Rollway
+
+`services.boomdrive.rollway.plugin` SHALL be the set's `rollway-boomdrive-plugin` by default where `services.boomdrive.rollway.package` is the set's Rollway, and none where it is not. A host's own plugin SHALL replace the default, and `null` SHALL give none (each-tool-of-the-set-has-a-switch-of-its-own; plugins-come-from-the-tools-flake).
+
+#### Scenario: The set's plugin beside the set's Rollway
+
+- **WHEN** a system turns on `services.boomdrive` and names no Rollway and no plugin
+- **THEN** `services.boomdrive.rollway.plugin` is the set's `rollway-boomdrive-plugin`, on nix-darwin and on NixOS
+
+#### Scenario: A host's own Rollway with no plugin
+
+- **WHEN** a system turns on `services.boomdrive` and names a Rollway of its own and no plugin
+- **THEN** its system profile holds that Rollway and not the set's, `services.boomdrive.rollway.plugin` is none, and Flume's sources name no `rollway`, on nix-darwin and on NixOS
+
+#### Scenario: A host's own Rollway plugin
+
+- **WHEN** a system turns on `services.boomdrive`, names a Rollway of its own and a plugin of its own
+- **THEN** Flume's source `rollway` names the host's plugin's kinds folder, on nix-darwin and on NixOS
+
+### Requirement: Flume reads Rollway's kinds from the plugin
+
+Where Rollway's switch is on with a package and a plugin, the modules SHALL give Flume's module the source `rollway`, its `kinds_dir` the plugin's kinds folder and no roles file, a host's own value of each key winning, so Flume resolves `rollway/plan@<version>` from the plugin. With Rollway's switch off, no package or no plugin, they SHALL give no source `rollway` (the-module-gives-each-tool-the-settings-the-set-knows).
+
+#### Scenario: The set's source of Rollway's kinds
+
+- **WHEN** a system turns on `services.boomdrive`
+- **THEN** `services.flume.sources.rollway.kinds_dir` is the set's plugin's kinds folder, which holds the kind `plan`, and the source names no roles file, on nix-darwin and on NixOS
+
+#### Scenario: A host's own kinds folder for Rollway
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.flume.sources.rollway.kinds_dir = "/srv/kinds/rollway"`
+- **THEN** the source `rollway` names `/srv/kinds/rollway`, failing no assertion, on nix-darwin and on NixOS
+
+#### Scenario: Rollway's switch off gives no source
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.rollway.enable = false`
+- **THEN** Flume's sources name no `rollway`, on nix-darwin and on NixOS
+
+#### Scenario: No Rollway gives no source
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.rollway.package = null`
+- **THEN** no `rollway` is installed and Flume's sources name no `rollway`, on nix-darwin and on NixOS
+
+#### Scenario: No plugin gives no source
+
+- **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.rollway.plugin = null`
+- **THEN** the system profile holds the set's `rollway`, and Flume's sources name no `rollway`, on nix-darwin and on NixOS
+
+### Requirement: The set locks no kind of Rollway's
+
+The modules SHALL write no lock of Flume's and run no `flume kinds lock` for a kind of Rollway's. A host takes a launch of `rollway/plan` only once a person records the kind in the host's lock, or a repository's lock records it, as the act of trust (nothing-from-outside-runs-unlocked; a-launch-is-offered-only-to-hosts-that-can-take-it).
+
+#### Scenario: No lock of Rollway's kind at activation
+
+- **WHEN** a system turns on `services.boomdrive`
+- **THEN** no activation step of the system names `flume kinds lock`, `flume.lock` or `rollway/plan`, on nix-darwin and on NixOS
+
+### Requirement: The plan kind's commands find the set's Rollway
+
+Where Flume's module and Rollway's switch are on with the set's Rollway, `flume host`'s service SHALL run with the system profile's programs on its `PATH`, and the system profile SHALL hold the set's `rollway`, so each command stage of `rollway/plan` that names `rollway` runs the set's (rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci).
+
+#### Scenario: flume host's PATH on nix-darwin
+
+- **WHEN** a nix-darwin system turns on `services.boomdrive` and names no Rollway
+- **THEN** the launchd user agent `flume-host` sets a `PATH` that holds `/run/current-system/sw/bin`, and the system profile holds the set's `rollway`
+
+#### Scenario: flume host's PATH on NixOS
+
+- **WHEN** a NixOS system turns on `services.boomdrive` with `services.boomdrive.user = "alice"` and names no Rollway
+- **THEN** the systemd user service `flume-host` sets a `PATH` that holds `/run/current-system/sw/bin`, and the system profile holds the set's `rollway`
+
+### Requirement: Where the modules tick a drive's millpond, Flume's configuration names the inbox and those drives
+
+Where `services.flume.enable` is on, with the set's switch or without, and the modules write millpond's host configuration, they SHALL give `services.flume.settings.host.inbox = "millpond"` and `services.flume.settings.host.sources`, the drives `services.boomdrive.millpond.drives` names, in order, for Flume's module to write, so flume host records each standing follow of those drives as a source of the drive's settings (`a-drive-follows-releases-by-one-choice-and-one-yes@46f567924b04`).
+
+#### Scenario: The inbox and sources with the set's switch
+
+- **WHEN** a system turns on `services.boomdrive` and names the drives `home` and `work`
+- **THEN** Flume's `settings.host.inbox` is `millpond` and its `settings.host.sources` is `[ "home" "work" ]`, and the system fails no assertion, on nix-darwin and on NixOS
+
+#### Scenario: The inbox and sources without the set's switch
+
+- **WHEN** a system leaves `services.boomdrive` off, turns on `services.flume` and `services.boomdrive.millpond`, and names the drive `home`
+- **THEN** Flume's `settings.host.inbox` is `millpond` and its `settings.host.sources` is `[ "home" ]`, and the system fails no assertion, on nix-darwin and on NixOS
+
+#### Scenario: flume host finds the set's millpond
+
+- **WHEN** a system turns on `services.boomdrive` and names the drive `home`
+- **THEN** the system profile holds the set's `millpond`, and the `PATH` of flume host's service names `/run/current-system/sw/bin`: the `EnvironmentVariables` of the launchd agent `flume-host` on nix-darwin, and the environment of the systemd user service `flume-host` on NixOS
+
+### Requirement: A host that ticks no drive's millpond gets neither key
+
+Where the modules write no host configuration of millpond's, with no drive named, millpond's switch off or its package `null`, or where Flume is off, they SHALL give neither `services.flume.settings.host.inbox` nor `services.flume.settings.host.sources`.
+
+#### Scenario: No drive, no inbox
+
+- **WHEN** a system turns on `services.boomdrive` and names no drive
+- **THEN** Flume's `settings.host` holds neither `inbox` nor `sources`, on nix-darwin and on NixOS
+
+#### Scenario: No millpond, no inbox
+
+- **WHEN** a system turns on `services.boomdrive`, names the drive `home` and sets `services.boomdrive.millpond.enable = false`, and again with `services.boomdrive.millpond.package = null`
+- **THEN** Flume's `settings.host` holds neither `inbox` nor `sources`, on nix-darwin and on NixOS
+
+#### Scenario: No Flume, no inbox
+
+- **WHEN** a system turns on `services.boomdrive`, names the drive `home` and sets `services.flume.enable = false`
+- **THEN** Flume's `settings.host` holds neither `inbox` nor `sources`, on nix-darwin and on NixOS
+
+### Requirement: A host's own inbox or sources wins whole
+
+The modules SHALL give `inbox` and `sources` each as a default, so a host's own `services.flume.settings.host.inbox` or `services.flume.settings.host.sources` wins whole. A host that ticks a drive whose sources another host of the drive runs names its own `sources` without that drive.
+
+#### Scenario: A host's own sources
+
+- **WHEN** a system turns on `services.boomdrive`, names the drives `home` and `work`, and sets `services.flume.settings.host.sources = [ "work" ]`
+- **THEN** Flume's `settings.host.sources` is `[ "work" ]` and its `settings.host.inbox` is `millpond`, and the system fails no assertion, on nix-darwin and on NixOS
+
+#### Scenario: A host that runs no drive's sources
+
+- **WHEN** a system turns on `services.boomdrive`, names the drive `home`, and sets `services.flume.settings.host.sources = [ ]`
+- **THEN** Flume's `settings.host.sources` is `[ ]`, and the system fails no assertion, on nix-darwin and on NixOS
+
+### Requirement: The signed copy gives the version its package installed
+
+Each activation that keeps the signed copy SHALL keep `flume.version` beside it, the same bytes as `<package>/bin/flume.version`, put in place before `flume.source` is written, so the copy that flume host's agent runs gives the version its package installed (`a-tool-reads-its-version-from-the-package-that-installed-it@d44b4debc5ef`). Where the package holds no `bin/flume.version`, the step SHALL leave no `flume.version` in the folder.
+
+#### Scenario: A new build with its version
+
+- **WHEN** the step runs for a program other than the one `flume.source` names, and `bin/flume.version` beside the program says `0.62.1`
+- **THEN** `flume.version` beside the copy says `0.62.1`, and it is in place before `flume.source` is written
+
+#### Scenario: The same build with another version beside it
+
+- **WHEN** the step runs for the program `flume.source` names, the copy is signed with the identity, and `flume.version` beside it is missing or says `0.55.0` while the package's says `0.62.1`
+- **THEN** it signs nothing, writes `flume.version` as the package's, `0.62.1`, changes no other file, and says one line naming it
+
+#### Scenario: A package that names no version
+
+- **WHEN** the step runs for a program with no `flume.version` beside it, and `flume.version` from an earlier build is beside the copy
+- **THEN** no `flume.version` is in the folder once the step ends
+
+#### Scenario: A version not put in place
+
+- **WHEN** the step runs for a new build and `flume.version` cannot be put in place
+- **THEN** `flume.source` is not written, no other file is left in the folder, and the step says one line with the words of what failed and exits 1, so the agent runs the package's own flume

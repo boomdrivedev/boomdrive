@@ -10,7 +10,8 @@
 # refuses the plugin `refuse` names, saying `manifest not found`. herdr's
 # configuration's cases write the set's file, the modules' own, copied to
 # the case's store, into the case's home, or under an XDG_CONFIG_HOME of
-# the case's. The managed document's cases write in a scratch folder standing for Claude
+# the case's, and SecretSpec's file's cases write the set's file the same
+# way, beside SecretSpec's earlier path in the case's home. The managed document's cases write in a scratch folder standing for Claude
 # Code's managed-settings.d, as the case's own user. The signing's cases
 # add stubs of security, codesign and openssl, described at freshSign, and
 # a keychain that is a word they take, never a keychain. Each case runs
@@ -360,6 +361,127 @@ expect "$named" "herdr with no file wrote $herdrsFile" missing "$herdrsFile"
 run herdr "$setsFile" "$setsFile"
 expect "$named" "herdr with two files exits $status, not 2" [ "$status" -eq 2 ]
 expect "$named" "herdr with two files wrote $herdrsFile" missing "$herdrsFile"
+
+# A case of SecretSpec's file
+# (the-set-writes-secretspecs-provider-only-where-a-user-has-none): the
+# set's file in the case's store, as secretspec.nix renders it, and
+# SecretSpec's user-global file in the case's home, where SecretSpec reads
+# it with no XDG_CONFIG_HOME, beside its earlier path on macOS.
+freshSecretspec() {
+  fresh
+  setsFile=$dir/store/secretspec-config.toml
+  printf '%s\n' '# Written by the boomdrive flake' '' '[defaults]' 'provider = "onepassword+token://drive-keys"' >"$setsFile"
+  secretspecs=$home/.config/secretspec
+  secretspecsFile=$secretspecs/config.toml
+  earlier="$home/Library/Application Support/secretspec/config.toml"
+}
+
+named="A home with no file"
+freshSecretspec
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$secretspecsFile is not the set's file, byte for byte" same "$secretspecsFile" "$setsFile"
+expect "$named" "$secretspecsFile does not have the mode 0644" moded "$secretspecsFile" 0644
+expect "$named" "$secretspecs holds $(entries "$secretspecs"), not config.toml alone" \
+  alone "$secretspecs"
+expect "$named" "secretspec says \"$out\", not that it wrote $secretspecsFile" \
+  [ "$out" = "boomdrive: wrote $secretspecsFile" ]
+expect "$named" "secretspec says \"$err\"" [ -z "$err" ]
+expect "$named" "secretspec wrote at SecretSpec's earlier path" missing "$earlier"
+quiet "$named"
+
+named="A home's own file"
+freshSecretspec
+mkdir -p "$secretspecs"
+printf '%s\n' '[defaults]' 'provider = "keyring"' >"$secretspecsFile"
+chmod 0600 "$secretspecsFile"
+cp -p "$secretspecsFile" "$dir/own.toml"
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "secretspec changed $secretspecsFile, the home's own" same "$secretspecsFile" "$dir/own.toml"
+expect "$named" "secretspec changed the mode of $secretspecsFile" moded "$secretspecsFile" 0600
+expect "$named" "$secretspecs holds $(entries "$secretspecs"), not config.toml alone" \
+  alone "$secretspecs"
+expect "$named" "secretspec says \"$out$err\"" [ -z "$out$err" ]
+quiet "$named"
+
+freshSecretspec
+mkdir -p "$secretspecs"
+printf '%s\n' '[defaults]' 'provider = "keyring"' >"$dir/store/own-secretspec.toml"
+ln -s "$dir/store/own-secretspec.toml" "$secretspecsFile"
+run secretspec "$setsFile"
+expect "$named" "secretspec of a link exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$secretspecsFile is no longer the home's link" \
+  [ "$(readlink "$secretspecsFile")" = "$dir/store/own-secretspec.toml" ]
+expect "$named" "secretspec changed the file the home's link names" \
+  holds "$dir/store/own-secretspec.toml" '[defaults]
+provider = "keyring"'
+expect "$named" "secretspec of a link says \"$out$err\"" [ -z "$out$err" ]
+
+freshSecretspec
+mkdir -p "$secretspecs"
+ln -s "$dir/store/gone.toml" "$secretspecsFile"
+run secretspec "$setsFile"
+expect "$named" "secretspec of a link to nothing exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$secretspecsFile is no longer the home's link to nothing" \
+  [ "$(readlink "$secretspecsFile")" = "$dir/store/gone.toml" ]
+expect "$named" "secretspec wrote through the home's link to nothing" missing "$dir/store/gone.toml"
+expect "$named" "secretspec of a link to nothing says \"$out$err\"" [ -z "$out$err" ]
+
+freshSecretspec
+mkdir -p "$secretspecsFile"
+run secretspec "$setsFile"
+expect "$named" "secretspec of a folder exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "secretspec changed the folder $secretspecsFile" [ -z "$(entries "$secretspecsFile")" ]
+expect "$named" "secretspec of a folder says \"$out$err\"" [ -z "$out$err" ]
+
+named="A home's own file at SecretSpec's earlier path"
+freshSecretspec
+mkdir -p "$(dirname "$earlier")"
+printf '%s\n' '[defaults]' 'provider = "keyring"' >"$earlier"
+cp -p "$earlier" "$dir/own.toml"
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "secretspec wrote $secretspecsFile beside the home's file at $earlier" \
+  missing "$secretspecsFile"
+expect "$named" "secretspec changed $earlier, the home's own" same "$earlier" "$dir/own.toml"
+expect "$named" "secretspec says \"$out$err\"" [ -z "$out$err" ]
+quiet "$named"
+
+named="XDG_CONFIG_HOME set"
+freshSecretspec
+xdg=$dir/xdg
+xdgFile=$xdg/secretspec/config.toml
+mkdir -p "$xdg"
+runXdg secretspec "$setsFile"
+expect "$named" "secretspec exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "$xdgFile is not the set's file, byte for byte" same "$xdgFile" "$setsFile"
+expect "$named" "secretspec wrote under $home/.config, outside XDG_CONFIG_HOME" \
+  missing "$home/.config"
+expect "$named" "secretspec says \"$out\", not that it wrote $xdgFile" \
+  [ "$out" = "boomdrive: wrote $xdgFile" ]
+quiet "$named"
+
+named="A write that fails"
+freshSecretspec
+: >"$home/.config"
+run secretspec "$setsFile"
+expect "$named" "secretspec exits $status, not 0" [ "$status" -eq 0 ]
+expect "$named" "secretspec's refusal \"$err\" does not name $secretspecsFile" \
+  names "$err" "boomdrive: did not write $secretspecsFile: " ""
+expect "$named" "secretspec's refusal \"$err\" does not say why" \
+  [ -n "${err#"boomdrive: did not write $secretspecsFile: "}" ]
+expect "$named" "secretspec says \"$err\", not one line" [ "$(printf '%s\n' "$err" | wc -l | tr -d ' ')" -eq 1 ]
+expect "$named" "secretspec says \"$out\"" [ -z "$out" ]
+
+named="secretspec's usage"
+freshSecretspec
+run secretspec
+expect "$named" "secretspec with no file exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "secretspec with no file wrote $secretspecsFile" missing "$secretspecsFile"
+run secretspec "$setsFile" "$setsFile"
+expect "$named" "secretspec with two files exits $status, not 2" [ "$status" -eq 2 ]
+expect "$named" "secretspec with two files wrote $secretspecsFile" missing "$secretspecsFile"
 
 # A case of the install into Claude Code's homes
 # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands):
@@ -764,7 +886,9 @@ other=9A8B7C6D5E4F30211203F4E5D6C7B8A99A8B7C6D
 
 # A case of the signing: the keychain, a word the stubs take; the folder,
 # with a space in its path as on macOS, and not made yet; the program, a
-# build of the runner in the case's store; and stubs of security, codesign
+# build of flume in the case's store, with `flume.version` beside it saying
+# 0.62.1, as Flume's package by `withVersion` has it; and stubs of
+# security, codesign
 # and openssl, which record their calls. security's find-identity lists the
 # lines of `identities` in its own form. Its import refuses with the words
 # of `refuse-import` where that is there, and adds the identity $made to
@@ -783,10 +907,14 @@ freshSign() {
   keychain=$dir/keychain
   folder="$dir/Application Support/Boomdrive"
   program=$dir/store/flume/bin/flume
+  given=$dir/store/flume/bin/flume.version
   copy=$folder/flume
   source=$folder/flume.source
+  version=$folder/flume.version
   mkdir -p "$(dirname "$folder")" "$(dirname "$program")"
   echo "the flume" >"$program"
+  echo 0.62.1 >"$given"
+  chmod 0444 "$given"
   : >"$dir/identities"
   echo "$made" >"$dir/made"
   command -v mv >"$dir/system-mv"
@@ -1019,38 +1147,47 @@ run sign "$keychain" "$folder" "$program"
 expect "$named" "sign exits $status: $err" [ "$status" -eq 0 ]
 expect "$named" "sign signed by $(calledOf 'codesign --force'), not the identity's SHA-1 with the identifier flume, no timestamp and the keychain, on flume.new" \
   [ "$(calledOf 'codesign --force')" = "codesign --force --sign $held --keychain $keychain --identifier flume --timestamp=none $copy.new" ]
-expect "$named" "sign moved by $(calledOf mv), not the copy onto flume, then its source onto flume.source, each by mv -f" \
+expect "$named" "sign moved by $(calledOf mv), not the copy onto flume, then its version onto flume.version, then its source onto flume.source, each by mv -f" \
   [ "$(calledOf mv)" = "mv -f $copy.new $copy
+mv -f $version.new $version
 mv -f $source.new $source" ]
 expect "$named" "the copy is not the program signed with $held" signedBy "$held"
 expect "$named" "flume.source holds $(cat "$source"), not $program" holds "$source" "$program"
-expect "$named" "the folder holds $(inFolder), not flume and flume.source alone" \
-  only flume flume.source
+expect "$named" "flume.version is not the bytes of the program's" cmp -s "$given" "$version"
+expect "$named" "the folder holds $(inFolder), not flume, flume.source and flume.version alone" \
+  only flume flume.source flume.version
 expect "$named" "sign says \"$out\", not one line naming the program" \
   [ "$out" = "boomdrive: signed $copy, made from $program, with Boomdrive runner, $held" ]
 expect "$named" "sign says \"$err\" on standard error" [ -z "$err" ]
 expect "$named" "sign ran $(calledOf openssl)$(calledOf 'security import')" \
   [ -z "$(calledOf openssl)$(calledOf 'security import')" ]
 
+# The same build, its flume.version the same bytes as the package's, and
+# again with neither there.
 named="The same build"
-freshSign
-identity 1 "$held" "Boomdrive runner"
-run sign "$keychain" "$folder" "$program"
-before=$(
-  ls -lai "$folder"
-  cat "$copy" "$source"
-)
-rm -f "$calls"
-run sign "$keychain" "$folder" "$program"
-expect "$named" "sign exits $status: $err" [ "$status" -eq 0 ]
-expect "$named" "sign signed again by $(calledOf 'codesign --force')" [ -z "$(calledOf 'codesign --force')" ]
-expect "$named" "sign did not verify the copy's signature: $(called)" \
-  [ "$(calledOf 'codesign --verify')" = "codesign --verify -R =certificate leaf = H\"$held\" $copy" ]
-expect "$named" "sign changed a file of the folder" [ "$(
-  ls -lai "$folder"
-  cat "$copy" "$source"
-)" = "$before" ]
-expect "$named" "sign says \"$out$err\" again" [ -z "$out$err" ]
+for kept in version none; do
+  freshSign
+  [ "$kept" = version ] || rm -f "$given"
+  identity 1 "$held" "Boomdrive runner"
+  run sign "$keychain" "$folder" "$program"
+  before=$(
+    ls -lai "$folder"
+    cat "$copy" "$source"
+    cat "$version" 2>/dev/null || true
+  )
+  rm -f "$calls"
+  run sign "$keychain" "$folder" "$program"
+  expect "$named" "sign with $kept exits $status: $err" [ "$status" -eq 0 ]
+  expect "$named" "sign with $kept signed again by $(calledOf 'codesign --force')" [ -z "$(calledOf 'codesign --force')" ]
+  expect "$named" "sign with $kept did not verify the copy's signature: $(called)" \
+    [ "$(calledOf 'codesign --verify')" = "codesign --verify -R =certificate leaf = H\"$held\" $copy" ]
+  expect "$named" "sign with $kept changed a file of the folder" [ "$(
+    ls -lai "$folder"
+    cat "$copy" "$source"
+    cat "$version" 2>/dev/null || true
+  )" = "$before" ]
+  expect "$named" "sign with $kept says \"$out$err\" again" [ -z "$out$err" ]
+done
 
 named="A copy signed with another identity"
 freshSign
@@ -1098,3 +1235,101 @@ expect "$named" "sign changed flume" holds "$copy" "the older flume
 signed $held"
 expect "$named" "sign left flume.source, holding $(cat "$source" 2>/dev/null)" missing "$source"
 expect "$named" "the folder holds $(inFolder), not flume alone" only flume
+
+# The cases of the version file beside the copy, which flume reads beside
+# the executable it runs, so the copy gives the version its package
+# installed (a-tool-reads-its-version-from-the-package-that-installed-it;
+# design Decision 3 of the change
+# the-set-writes-flumes-inbox-and-sources-for-each-drive).
+named="A new build with its version"
+freshSign
+signedBefore "$held"
+run sign "$keychain" "$folder" "$program"
+expect "$named" "sign exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "flume.version holds $(cat "$version" 2>/dev/null), not 0.62.1" holds "$version" 0.62.1
+expect "$named" "flume.version is not the bytes of the program's" cmp -s "$given" "$version"
+expect "$named" "sign put flume.version in place by $(calledOf mv), not by a rename after the copy's and before the source's" \
+  [ "$(calledOf mv)" = "mv -f $copy.new $copy
+mv -f $version.new $version
+mv -f $source.new $source" ]
+
+named="The same build with another version beside it"
+for beside in missing 0.55.0; do
+  freshSign
+  identity 1 "$held" "Boomdrive runner"
+  run sign "$keychain" "$folder" "$program"
+  if [ "$beside" = missing ]; then
+    rm -f "$version"
+  else
+    echo "$beside" >"$version"
+  fi
+  before=$(
+    ls -li "$copy" "$source"
+    cat "$copy" "$source"
+  )
+  rm -f "$calls"
+  run sign "$keychain" "$folder" "$program"
+  expect "$named" "sign with flume.version $beside exits $status: $err" [ "$status" -eq 0 ]
+  expect "$named" "sign with flume.version $beside signed again by $(calledOf 'codesign --force')" \
+    [ -z "$(calledOf 'codesign --force')" ]
+  expect "$named" "sign with flume.version $beside left it holding $(cat "$version" 2>/dev/null), not 0.62.1" \
+    holds "$version" 0.62.1
+  expect "$named" "sign with flume.version $beside changed flume or flume.source" [ "$(
+    ls -li "$copy" "$source"
+    cat "$copy" "$source"
+  )" = "$before" ]
+  expect "$named" "the folder holds $(inFolder), not flume, flume.source and flume.version alone" \
+    only flume flume.source flume.version
+  expect "$named" "sign with flume.version $beside says \"$out\", not one line naming it" \
+    [ "$out" = "boomdrive: wrote $version, from $given" ]
+  expect "$named" "sign with flume.version $beside says \"$err\" on standard error" [ -z "$err" ]
+done
+
+# A program with no flume.version beside it, from a new build and from the
+# same build, each with one from an earlier build beside the copy.
+named="A package that names no version"
+freshSign
+signedBefore "$held"
+echo 0.55.0 >"$version"
+rm -f "$given"
+run sign "$keychain" "$folder" "$program"
+expect "$named" "sign of a new build exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "sign of a new build left flume.version, holding $(cat "$version" 2>/dev/null)" missing "$version"
+expect "$named" "the folder holds $(inFolder), not flume and flume.source alone" only flume flume.source
+freshSign
+rm -f "$given"
+identity 1 "$held" "Boomdrive runner"
+run sign "$keychain" "$folder" "$program"
+echo 0.55.0 >"$version"
+run sign "$keychain" "$folder" "$program"
+expect "$named" "sign of the same build exits $status: $err" [ "$status" -eq 0 ]
+expect "$named" "sign of the same build left flume.version, holding $(cat "$version" 2>/dev/null)" missing "$version"
+expect "$named" "sign of the same build says \"$out\", not one line naming flume.version" \
+  [ "$out" = "boomdrive: removed $version, since $program has no version beside it" ]
+expect "$named" "the folder holds $(inFolder), not flume and flume.source alone" only flume flume.source
+
+# A version file the step cannot put in place, for a new build, and again
+# for the same build, which removes the source so the agent runs the
+# package's own flume.
+named="A version not put in place"
+freshSign
+signedBefore "$held"
+printf '%s\n%s\n' "$version" "mv: rename $version.new to $version: Operation not permitted" >"$dir/refuse-move"
+run sign "$keychain" "$folder" "$program"
+expect "$named" "sign exits $status, not 1" [ "$status" -eq 1 ]
+expect "$named" "sign says \"$err\", not one line with the rename's words" \
+  [ "$err" = "boomdrive: could not sign $program into $folder: mv: rename $version.new to $version: Operation not permitted" ]
+expect "$named" "sign says \"$out\"" [ -z "$out" ]
+expect "$named" "sign left flume.source, holding $(cat "$source" 2>/dev/null)" missing "$source"
+expect "$named" "the folder holds $(inFolder), not flume alone" only flume
+freshSign
+identity 1 "$held" "Boomdrive runner"
+run sign "$keychain" "$folder" "$program"
+echo 0.55.0 >"$version"
+printf '%s\n%s\n' "$version" "mv: rename $version.new to $version: Operation not permitted" >"$dir/refuse-move"
+run sign "$keychain" "$folder" "$program"
+expect "$named" "sign of the same build exits $status, not 1" [ "$status" -eq 1 ]
+expect "$named" "sign of the same build says \"$err\", not one line with the rename's words" \
+  [ "$err" = "boomdrive: could not keep the version of $program beside $copy: mv: rename $version.new to $version: Operation not permitted" ]
+expect "$named" "sign of the same build left flume.source, holding $(cat "$source" 2>/dev/null)" missing "$source"
+expect "$named" "the folder holds $(inFolder), not flume and flume.version alone" only flume flume.version

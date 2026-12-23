@@ -20,7 +20,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::PathBuf;
-use weir_capture::{CameIn, Capture, Facts, Key, RawFile, Taken};
+use weir_capture::{CameIn, Capture, Facts, Key, RawFile, Soaks, Taken};
 use weir_signals::{InboxAt, ReadSignal, Write};
 
 /// The repository whose branch holds the inbox.
@@ -68,11 +68,14 @@ fn weirs_inbox() -> InboxAt {
         taken_at: "2026-10-17T04:30:05Z".into(),
         unread: true,
         facts: Facts::default(),
+        wait: None,
+        soaks: Soaks::default(),
     };
     let taken = Taken {
         capture,
         own_signal: None,
         rule_move: None,
+        rule_wait: None,
     };
     let inbox = after(&inbox, inbox.take(&taken));
     let line = "The shim times out after ten seconds.";
@@ -176,7 +179,7 @@ impl<'s> Host<'s> {
         let mut overlay = self.scratch.overlay();
         let path = std::env::var("PATH").unwrap_or_default();
         overlay.push(("PATH".into(), format!("{}:{path}", dir.display()).into()));
-        (Git::new(overlay), log)
+        (Git::new(self.scratch.run(), overlay), log)
     }
 }
 
@@ -342,7 +345,7 @@ fn a_repository_not_kept() {
     let mut bench = Bench::new();
     let nowhere = bench.dir.path().join("no-git");
     fs::create_dir_all(&nowhere).unwrap();
-    bench.git = Git::new(vec![("PATH".into(), nowhere.into())]);
+    bench.git = Git::new(bench.run(), vec![("PATH".into(), nowhere.into())]);
     let here = bench.dir.path();
     assert!(
         bench.git.run(At::Dir(here), ["--version"]).is_err(),

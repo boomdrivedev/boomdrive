@@ -9,9 +9,8 @@
 
 use crate::fakes::{offer, Call, FakeFlume, KEPT};
 use boomdrive::config::{Address, Config};
-use boomdrive::flume::{Act, Flume, LaunchArgs, Reply, Unrun};
+use boomdrive::flume::{Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive::flume_host::Source;
-use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{self, Between, Keeper};
 use boomdrive::run::{Changes, Edge, Notices, Runner, Stopper, Toolset};
@@ -20,7 +19,7 @@ use boomdrive::terminal::Relays;
 use boomdrive::{flume, hello, millpond, report};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
-    Answer, At, ControlPlane, Hello, Id, Lease, Outcome, Part, Pulled, Report, Reported,
+    Answer, At, Cause, ControlPlane, Hello, Id, Lease, Outcome, Part, Pulled, Report, Reported,
     ToolVersion, Unread, Unsent, Wake, Want,
 };
 use std::collections::BTreeMap;
@@ -173,6 +172,9 @@ pub struct Held {
     flume: Arc<FakeFlume>,
     ticks: Arc<Mutex<Vec<String>>>,
     refused: Arc<Mutex<Vec<String>>>,
+    /// The runner's children on its edge, which a relay would start
+    /// through: no test here opens a terminal.
+    edge: boomdrive::children::OnEdge,
 }
 
 /// Flume as a part's pass reads it: the fake, whatever flume host says.
@@ -191,8 +193,12 @@ impl Flume for Reading<'_> {
         self.0.status(repositories)
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        self.0.status_of(container_dir, place)
+    fn host_version(&self) -> HostVersion {
+        self.0.host_version()
+    }
+
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.0.status_of(place)
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
@@ -270,14 +276,23 @@ impl Toolset for Held {
     }
 
     fn relays(&self) -> Relays {
-        Relays::new(flume::Cli::new("flume"), |_| {})
+        Relays::new(
+            flume::Cli::new(
+                "flume",
+                std::sync::Arc::new(weir_resident::kit::Scripted::default()),
+            ),
+            self.edge.clone(),
+            |_| {},
+        )
     }
 }
 
 /// What a test hears of a part's control plane: each pull and each
-/// report it took, at the edge's time.
+/// report it took, at the edge's time, and what each pull was told made
+/// its pass due.
 pub struct Heard {
     pub pulls: Receiver<Instant>,
+    pub causes: Receiver<Cause>,
     pub reports: Receiver<Instant>,
 }
 
@@ -298,59 +313,73 @@ impl Heard {
     }
 }
 
-/// `fake`, telling the test of each pull and each report it takes, its
+/// `plane`, telling the test of each pull and each report it takes, its
 /// first `unread` pulls refused with `no network`.
 pub struct Told {
-    fake: Fake,
+    plane: Box<dyn ControlPlane + Send>,
     unread: usize,
     edge: Edge,
     pulls: Sender<Instant>,
+    causes: Sender<Cause>,
     reports: Sender<Instant>,
 }
 
 impl ControlPlane for Told {
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread> {
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread> {
+        let _ = self.causes.send(cause);
         let _ = self.pulls.send(self.edge.now());
         if self.unread > 0 {
             self.unread -= 1;
             return Err(Unread("no network".to_string()));
         }
-        self.fake.pull(hello, report)
+        self.plane.pull(hello, report, cause)
     }
 
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent> {
-        let reported = self.fake.report(report)?;
+        let reported = self.plane.report(report)?;
         let _ = self.reports.send(self.edge.now());
         Ok(reported)
     }
 
     fn owns(&self, id: &Id) -> bool {
-        self.fake.owns(id)
+        self.plane.owns(id)
     }
 
     fn read_through_the_runner(&self) -> bool {
-        self.fake.read_through_the_runner()
+        self.plane.read_through_the_runner()
     }
 
     fn status_wake_floor(&self) -> Duration {
-        self.fake.status_wake_floor()
+        self.plane.status_wake_floor()
     }
 }
 
 /// `fake`, its pulls refused with `no network` the first `unread` times,
 /// and what the test hears of it.
 pub fn told(clock: &Clock, fake: Fake, unread: usize) -> (Box<dyn ControlPlane + Send>, Heard) {
+    told_over(clock, Box::new(fake), unread)
+}
+
+/// `plane`, as [`told`] tells of a fake.
+pub fn told_over(
+    clock: &Clock,
+    plane: Box<dyn ControlPlane + Send>,
+    unread: usize,
+) -> (Box<dyn ControlPlane + Send>, Heard) {
     let (pulls, pulled) = mpsc::channel();
+    let (causes, caused) = mpsc::channel();
     let (reports, reported) = mpsc::channel();
     let plane = Told {
-        fake,
+        plane,
         unread,
         edge: clock.edge.clone(),
         pulls,
+        causes,
         reports,
     };
     let heard = Heard {
         pulls: pulled,
+        causes: caused,
         reports: reported,
     };
     (Box::new(plane), heard)
@@ -362,15 +391,17 @@ pub struct Slow {
     fake: Fake,
     edge: Edge,
     pulling: Sender<Instant>,
+    causes: Sender<Cause>,
     go: Receiver<()>,
     reports: Sender<Instant>,
 }
 
 impl ControlPlane for Slow {
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread> {
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread> {
+        let _ = self.causes.send(cause);
         let _ = self.pulling.send(self.edge.now());
         let _ = self.go.recv();
-        self.fake.pull(hello, report)
+        self.fake.pull(hello, report, cause)
     }
 
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent> {
@@ -396,17 +427,20 @@ impl ControlPlane for Slow {
 /// lets its pull go.
 pub fn slow(clock: &Clock, fake: Fake) -> (Box<dyn ControlPlane + Send>, Heard, Sender<()>) {
     let (pulling, pulled) = mpsc::channel();
+    let (causes, caused) = mpsc::channel();
     let (reports, reported) = mpsc::channel();
     let (go, gone) = mpsc::channel();
     let plane = Slow {
         fake,
         edge: clock.edge.clone(),
         pulling,
+        causes,
         go: gone,
         reports,
     };
     let heard = Heard {
         pulls: pulled,
+        causes: caused,
         reports: reported,
     };
     (Box::new(plane), heard, go)
@@ -536,28 +570,24 @@ impl Running {
         let notes = Arc::new(Notes::default());
         let gate = Arc::new(Gate::default());
         let (noted, edge, held) = (Arc::clone(&notes), clock.edge.clone(), Arc::clone(&gate));
-        let mut runner = Runner::start_with(
-            None,
-            var,
-            Git::default(),
-            clock.edge.clone(),
-            move |_, _, _, _| {
-                Box::new(Keeps {
-                    container,
-                    edge,
-                    notes: noted,
-                    gate: held,
-                })
-            },
-        )
+        let mut runner = Runner::start_with(None, var, Vec::new(), clock.edge.clone(), move |_| {
+            Box::new(Keeps {
+                container,
+                edge,
+                notes: noted,
+                gate: held,
+            })
+        })
         .expect("the runner starts");
         let ticks = Arc::new(Mutex::new(Vec::new()));
         let refused = Arc::new(Mutex::new(Vec::new()));
         let flume = Arc::new(flume);
+        let on_edge = runner.on_edge().clone();
         runner.toolset(Box::new(Held {
             flume: Arc::clone(&flume),
             ticks: Arc::clone(&ticks),
             refused: Arc::clone(&refused),
+            edge: on_edge,
         }));
         let mut wakes = BTreeMap::new();
         if !parts.is_empty() {

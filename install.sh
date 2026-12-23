@@ -1,26 +1,39 @@
 #!/bin/sh
 # Boomdrive's install
-# (the-one-install-is-a-script-that-adds-the-set-from-the-flake). The
-# workflow release attaches this file to each release, its version
-# written in by the release commit (set-version.sh), and GitHub serves it
-# at
+# (the-one-install-is-a-script-that-adds-the-set-from-the-flake). Each
+# release of the set has this file beside it, with no version in its
+# bytes, since no file of the tree carries one
+# (no-file-of-a-tree-carries-a-version), and GitHub serves it at
 #
 #   https://github.com/boomdrivedev/boomdrive/releases/latest/download/install.sh
 #   https://github.com/boomdrivedev/boomdrive/releases/download/v<version>/install.sh
 #
-# It adds the set at the release's tag, flume, sluice, herdr with its
-# plugins and git, from Boomdrive's flake through the family's cache, to
-# the person's Nix profile, and installs Nix first where the host has none
+# It finds the tag that it adds before it reads the profile: the tag that
+# --version names, else the tag of the release that GitHub marks latest,
+# which it asks GitHub for once, by the address that
+# https://github.com/boomdrivedev/boomdrive/releases/latest redirects to,
+# so either address above adds the latest release unless given --version.
+# A failed ask, or an address that names no tag, stops it before it
+# installs anything. The uninstall asks nothing.
+#
+# It adds the set at that tag, flume, sluice, herdr with its
+# plugins, Rollway and git, from Boomdrive's flake through the family's
+# cache, to the person's Nix profile, since Rollway runs on each host
+# (the-one-install-is-a-script-that-adds-the-set-from-the-flake;
+# rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci), and installs
+# Nix first where the host has none
 # (the-set-reaches-a-host-from-the-familys-cache). It adds no runner and
 # no crew (a-host-has-no-runner): a host that runs crew takes crew's
-# flake, github:boomdrivedev/crew
-# (a-host-that-runs-crew-takes-the-boomdrive-crew-flake). It finds the set
-# already installed by the profile's elements, and a host whose Nix sets
-# up the set by flume's file linked into the store. Then it runs the
-# attach command of its flags, flume host attach, with the profile's own
-# flume, or names flume host attach and crew's flake:
+# flake, github:boomdrivedev/crew, at crew's stable, the tag of GitHub's
+# latest release of crew
+# (a-host-that-runs-crew-takes-the-boomdrive-crew-flake;
+# the-persons-machines-take-beta-and-other-peoples-take-stable). It finds
+# the set already installed by the profile's elements, and a host whose
+# Nix sets up the set by flume's file linked into the store. Then it runs
+# the attach command of its flags, flume host attach, with the profile's
+# own flume, or names flume host attach and crew's flake at crew's stable:
 #
-#   sh -c "$(curl -fsSL <url>)" install [--yes] [--cloud <address> --code <code>]
+#   sh -c "$(curl -fsSL <url>)" install [--yes] [--version <tag>] [--cloud <address> --code <code>]
 #   sh -c "$(curl -fsSL <url>)" install --uninstall [--yes]
 #
 # It asks before it installs Nix or sets Nix to trust the cache, and
@@ -37,9 +50,6 @@
 # one Mac the flake gives.
 set -eu
 
-# The release's version, which set-version.sh writes; main gives 0.0.0.
-version=0.0.0
-
 # Nix's own installer, at the release this file pins and its digest,
 # which Nix publishes beside it as install.sha256.
 nix_version=2.36.0
@@ -50,7 +60,9 @@ nix_installer_sha256=8388dfd4d3c3a0c2dc79f764d453eafcc244255f47c93c1958f4775af22
 cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
 
-flake=github:boomdrivedev/boomdrive/v$version
+# The address whose redirect names the tag of the release that GitHub
+# marks latest.
+latest=https://github.com/boomdrivedev/boomdrive/releases/latest
 
 say() {
   printf 'install: %s\n' "$*" >&2
@@ -71,13 +83,30 @@ stop() {
 
 usage() {
   say "$1"
-  echo "usage: install.sh [--yes] [--cloud <address> --code <code>]" >&2
+  echo "usage: install.sh [--yes] [--version <tag>] [--cloud <address> --code <code>]" >&2
   echo "       install.sh --uninstall [--yes]" >&2
   exit 2
 }
 
 have() {
   command -v "$1" >/dev/null 2>&1
+}
+
+# Whether $1 is a release tag, v<major>.<minor>.<patch>, each part of
+# digits.
+is_tag() {
+  numbers=${1#v}
+  case $numbers in
+  "$1" | *.*.*.*) return 1 ;;
+  *.*.*) ;;
+  *) return 1 ;;
+  esac
+  minor=${numbers#*.}
+  for part in "${numbers%%.*}" "${minor%%.*}" "${numbers##*.}"; do
+    case $part in
+    '' | *[!0-9]*) return 1 ;;
+    esac
+  done
 }
 
 nixx() {
@@ -149,7 +178,8 @@ of_the_set() {
   case $1 in
   packages.aarch64-darwin.boomdrive | packages.aarch64-darwin.crew | \
     packages.aarch64-darwin.flume | packages.aarch64-darwin.sluice | \
-    packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins)
+    packages.aarch64-darwin.herdr | packages.aarch64-darwin.herdr-plugins | \
+    packages.aarch64-darwin.rollway)
     return 0
     ;;
   esac
@@ -292,6 +322,7 @@ It keeps Nix, the cache's lines in Nix's configuration, each tool's data and set
 yes=no
 uninstalling=no
 attaching=no
+tag=
 cloud=
 code=
 while [ $# -gt 0 ]; do
@@ -306,14 +337,18 @@ while [ $# -gt 0 ]; do
     [ "$uninstalling" = no ] || usage "--uninstall is given twice"
     uninstalling=yes
     ;;
-  --cloud | --code)
+  --version | --cloud | --code)
     [ $# -gt 0 ] || usage "$flag takes a value"
     value=$1
     shift
     case $value in
     '' | -*) usage "$flag takes a value" ;;
     esac
-    if [ "$flag" = --cloud ]; then
+    if [ "$flag" = --version ]; then
+      [ -z "$tag" ] || usage "--version is given twice"
+      is_tag "$value" || usage "--version takes a release tag, v<major>.<minor>.<patch>, and $value is none"
+      tag=$value
+    elif [ "$flag" = --cloud ]; then
       [ -z "$cloud" ] || usage "--cloud is given twice"
       cloud=$value
     else
@@ -326,6 +361,9 @@ while [ $# -gt 0 ]; do
 done
 if [ "$uninstalling" = yes ] && { [ -n "$cloud" ] || [ -n "$code" ]; }; then
   usage "--uninstall takes out the set, and takes no attach command, --cloud or --code"
+fi
+if [ "$uninstalling" = yes ] && [ -n "$tag" ]; then
+  usage "--uninstall takes out the set of every release, and takes no --version"
 fi
 if [ -n "$cloud" ] || [ -n "$code" ]; then
   [ -n "$cloud" ] && [ -n "$code" ] ||
@@ -365,6 +403,19 @@ if [ -L "$file" ]; then
   esac
 fi
 
+# The tag that the install adds: --version's, else the one that GitHub's
+# address for the latest release redirects to, asked once.
+if [ -z "$tag" ]; then
+  address=$(curl -fsS -o /dev/null -w '%{redirect_url}' "$latest" </dev/null) ||
+    stop 1 "GitHub did not answer at $latest, so the install cannot tell which release to add, and installs nothing. Give the release's tag with --version <tag>."
+  case $address in
+  */tag/*) tag=${address##*/tag/} ;;
+  esac
+  is_tag "$tag" ||
+    stop 1 "GitHub's address for its latest release, $latest, names no release tag, so the install cannot tell which release to add, and installs nothing. Give the release's tag with --version <tag>."
+fi
+flake=github:boomdrivedev/boomdrive/$tag
+
 # The set in the person's Nix profile, read by its elements where Nix is
 # on the PATH: an element of this release's set means the set is there,
 # and one of another release's stops the install, since its programs
@@ -381,7 +432,7 @@ if have nix; then
     if [ "$original" = "$flake" ]; then
       installed=yes
     else
-      stop 2 "Your Nix profile holds $name of $original, the set at ${original#github:boomdrivedev/boomdrive/v}, and this install is of $version. install.sh --uninstall takes that set out; then run the same command again."
+      stop 2 "Your Nix profile holds $name of $original, the set at ${original#github:boomdrivedev/boomdrive/v}, and this install is of ${tag#v}. install.sh --uninstall takes that set out; then run the same command again."
     fi
   done <<EOF
 $lines
@@ -389,9 +440,9 @@ EOF
 fi
 
 if [ "$installed" = yes ]; then
-  say "Your Nix profile holds the set at v$version already."
+  say "Your Nix profile holds the set at $tag already."
 else
-  say "The install adds the set at v$version to your Nix profile, from Boomdrive's cache: flume, sluice, herdr with its plugins, and git."
+  say "The install adds the set at $tag to your Nix profile, from Boomdrive's cache: flume, sluice, herdr with its plugins, Rollway, and git."
 fi
 
 if [ "$installed" = no ] && ! have nix; then
@@ -455,21 +506,21 @@ $lines" ||
 fi
 
 if [ "$installed" = no ]; then
-  say "Adding the set at v$version to your Nix profile."
+  say "Adding the set at $tag to your Nix profile."
   nixx profile add --inputs-from "$flake" "$flake#flume" "$flake#sluice" "$flake#herdr" \
-    "$flake#herdr-plugins" nixpkgs#git </dev/null ||
+    "$flake#herdr-plugins" "$flake#rollway" nixpkgs#git </dev/null ||
     stop 1 "nix profile add failed."
   [ -n "$(profile_flume)" ] || stop 1 "nix profile add ended, and no flume is in your Nix profile."
 fi
 
 if [ "$attaching" = yes ]; then
   # The profile's own flume, of the set the install added or found at its
-  # version, never another flume earlier on the PATH. Its exit is the
+  # tag, never another flume earlier on the PATH. Its exit is the
   # install's.
   flume=$(profile_flume)
   [ -n "$flume" ] ||
-    stop 1 "Your Nix profile holds the set at v$version and no flume, so the host cannot be attached from the set."
+    stop 1 "Your Nix profile holds the set at $tag and no flume, so the host cannot be attached from the set."
   say "Attaching the host to $cloud with flume host attach."
   exec "$flume" host attach --cloud "$cloud" "$code"
 fi
-say "The set at v$version is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows. A host that runs crew takes crew's flake, github:boomdrivedev/crew, which carries crew and the runner."
+say "The set at $tag is installed. Attach the host to the cloud with flume host attach --cloud <address> <code>, the command the cloud's page shows. A host that runs crew takes crew's flake, github:boomdrivedev/crew, at crew's stable, the tag of GitHub's latest release of crew, which carries crew and the runner."

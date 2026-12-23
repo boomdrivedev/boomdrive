@@ -20,20 +20,28 @@
 //! summarises none, and reads of a refusal only whether it names the agent
 //! not quiet, [`not_quiet`].
 
+use crate::children::OnEdge;
 use serde::de::IgnoredAny;
 use serde::Deserialize;
 use std::ffi::OsString;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Output, Stdio};
+use std::process::{Command, ExitStatus, Stdio};
+use std::sync::Arc;
+use weir_resident::children::{Call, Child, Run};
 
 /// The least Flume the runner launches and confirms with: 0.46.0, the
 /// first that keeps each recipient's position in the host's feed, so a
 /// confirm of a key delivers each earlier end owed to the recipient, and
 /// whose status gives each end's delivery its number in that feed, by
 /// which the runner confirms in the feed's order
-/// (each-release-names-each-tools-least-version). Its flume host takes the
+/// (each-release-names-each-tools-version-range). The runner reads Flume's
+/// version as flume host names it in its answer to the runner's hello,
+/// [`HostVersion`], since flume reads its own from the package that
+/// installed it and `flume --version` names no version from Flume 0.56.0
+/// (a-tool-reads-its-version-from-the-package-that-installed-it;
+/// a-rule-two-tools-apply-has-one-owner). Its flume host takes the
 /// drives' repositories, `{"ask":"repositories"}`, on its socket, which
 /// speaks protocol [`crate::flume_host::PROTOCOL`], 4, as every Flume's
 /// since 0.45.0; its launch takes a drive, `flume launch --drive <id>`, as
@@ -65,15 +73,41 @@ pub fn recipients(given: &[String], read_through_the_runner: bool) -> Vec<String
     named
 }
 
-/// The version `said`, the first line of `flume --version`, names:
-/// `flume <major>.<minor>.<patch>`, a suffix after the patch ignored, as
+/// What flume host named of its version in its answer to the runner's
+/// hello at the pass's status read, which [`runs_with`] judges against
+/// [`LEAST`] (design Decision 7 of the change
+/// the-set-writes-flumes-inbox-and-sources-for-each-drive).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum HostVersion {
+    /// flume host named this version.
+    Named(String),
+    /// flume host answered, naming no version, as one whose package wrote
+    /// no `flume.version` does, and counts older than every version
+    /// (a-tool-reads-its-version-from-the-package-that-installed-it).
+    Unnamed,
+    /// No flume host answered, so nothing is judged.
+    Unanswered,
+}
+
+impl HostVersion {
+    /// What flume host's answer to a hello gave: the version it named, or
+    /// none where it named an empty one.
+    pub fn named(version: Option<String>) -> HostVersion {
+        match version {
+            Some(version) => HostVersion::Named(version),
+            None => HostVersion::Unnamed,
+        }
+    }
+}
+
+/// The version `named` names, as flume host names one in its answer to the
+/// hello: `<major>.<minor>.<patch>`, a suffix after the patch ignored, as
 /// [`crate::git::version`] reads git's.
-pub fn version(said: &str) -> Option<(u32, u32, u32)> {
-    let number = said
-        .trim()
-        .strip_prefix("flume ")?
-        .split_whitespace()
-        .next()?;
+pub fn version(named: &str) -> Option<(u32, u32, u32)> {
+    let number = named.trim();
+    if number.is_empty() || number.contains(char::is_whitespace) {
+        return None;
+    }
     let mut parts = number.split('.').map(|part| {
         let digits = part
             .find(|c: char| !c.is_ascii_digit())
@@ -86,21 +120,27 @@ pub fn version(said: &str) -> Option<(u32, u32, u32)> {
     Some((major, minor, patch))
 }
 
-/// Refused, naming what Flume said and the least the runner launches
-/// with, where `said`, the first line of `flume --version`, is no version
-/// or one older than [`LEAST`].
-pub fn runs_with(said: &str) -> Result<(), String> {
+/// Refused, naming what flume host named and the least the runner
+/// launches with, where `named`, the version flume host named in its
+/// answer to the runner's hello, is empty, no version, or one older than
+/// [`LEAST`].
+pub fn runs_with(named: &str) -> Result<(), String> {
     let (major, minor, patch) = LEAST;
     let least = format!(
         "boomdrive launches with Flume {major}.{minor}.{patch} or later, \
          the first that numbers each end in the host's feed"
     );
-    let said = said.trim();
-    match version(said) {
+    let named = named.trim();
+    if named.is_empty() {
+        return Err(format!("flume host names no version: {least}"));
+    }
+    match version(named) {
         None => Err(format!(
-            "flume --version says {said:?}, which names no version: {least}"
+            "flume host names the version {named:?}, which is no version: {least}"
         )),
-        Some(found) if found < LEAST => Err(format!("flume --version says {said:?}: {least}")),
+        Some(found) if found < LEAST => {
+            Err(format!("flume host names the version {named:?}: {least}"))
+        }
         Some(_) => Ok(()),
     }
 }
@@ -219,9 +259,14 @@ pub trait Flume: Sync {
     /// binding names lands its default branch, and each kind Flume would
     /// run there with whether it lands. The command line names none.
     fn status(&self, repositories: &[String]) -> Result<Reply, Unrun>;
-    /// The place at `place`, in the repository at `container_dir` where
-    /// the runner keeps its clone, else by its location alone.
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun>;
+    /// What flume host named of its version in its answer to the runner's
+    /// hello at the last [`Flume::status`], or that none answered it, which
+    /// the pass reads at its status read for the least Flume
+    /// ([`HostVersion`]).
+    fn host_version(&self) -> HostVersion;
+    /// The place at `place`, by its location alone:
+    /// `flume --json status <place>`, naming no repository.
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun>;
     /// Each end under `keys`, its delivery keys in the order given,
     /// confirmed as `recipient`: `flume confirm --recipient=<recipient> --
     /// <key>…`, by the arguments a confirm act runs, naming no repository.
@@ -235,46 +280,69 @@ pub trait Flume: Sync {
 }
 
 /// Flume's command line, by the program at `program`: `flume` on the
-/// host's `PATH` in the binary, a stub in a test.
-#[derive(Clone, Debug)]
+/// host's `PATH` in the binary, a stub in a test. Each command runs
+/// through the runner's child call, `run`
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Cli {
     program: PathBuf,
+    run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for Cli {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Cli")
+            .field("program", &self.program)
+            .finish_non_exhaustive()
+    }
 }
 
 impl Cli {
-    pub fn new(program: impl Into<PathBuf>) -> Cli {
+    /// Flume by the program at `program`, each command run through `run`.
+    pub fn new(program: impl Into<PathBuf>, run: Arc<dyn Run>) -> Cli {
         Cli {
             program: program.into(),
+            run,
         }
     }
 
-    /// Flume's answer to `args`, after `--json`.
-    fn run(&self, args: Vec<OsString>) -> Result<Reply, Unrun> {
-        let output = Command::new(&self.program)
+    /// The command of `args`, after `--json`, with `FLUME_RECIPIENT` taken
+    /// from its environment.
+    fn command(&self, args: Vec<OsString>) -> Command {
+        let mut command = Command::new(&self.program);
+        command
             .arg("--json")
             .args(args)
-            .env_remove("FLUME_RECIPIENT")
-            .stdin(Stdio::null())
-            .output()
+            .env_remove("FLUME_RECIPIENT");
+        command
+    }
+
+    /// Flume's answer to `args`, after `--json`, its standard input
+    /// closed.
+    fn run(&self, args: Vec<OsString>) -> Result<Reply, Unrun> {
+        let ended = self
+            .run
+            .output(Call::new("flume", self.command(args)))
             .map_err(|error| Unrun(format!("flume could not run: {error}")))?;
-        read(&output)
+        let Some(status) = ended.status else {
+            return Err(Unrun("flume could not run: it gave no exit".to_string()));
+        };
+        read(status, &ended.stdout, &ended.stderr)
     }
 
     /// Flume's relay of the place at `place`, `flume --json relay
-    /// <place>`, spawned and given back running, its standard input,
-    /// output and error piped to the runner. It is held while its terminal
-    /// is open, ended by closing its input, Flume's caller's word to end,
-    /// and awaited once. It is `Cli`'s own and on no trait: only the
-    /// terminals run it.
-    pub fn relay(&self, place: &str) -> std::io::Result<Child> {
-        Command::new(&self.program)
-            .arg("--json")
-            .args(relay_args(place))
-            .env_remove("FLUME_RECIPIENT")
+    /// <place>`, started through the runner's children on its edge, `edge`,
+    /// and given back running, its standard input, output and error piped
+    /// to the runner. It is held while its terminal is open, ended by
+    /// closing its input, Flume's caller's word to end, and awaited once.
+    /// It is `Cli`'s own and on no trait: only the terminals run it.
+    pub fn relay(&self, place: &str, edge: &OnEdge) -> std::io::Result<Child> {
+        let mut command = self.command(relay_args(place));
+        command
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
+            .stderr(Stdio::piped());
+        edge.start(Call::new("flume", command))
     }
 }
 
@@ -307,13 +375,14 @@ impl Flume for Cli {
         self.run(vec!["status".into()])
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        let mut args: Vec<OsString> = vec!["status".into()];
-        if let Some(container_dir) = container_dir {
-            args.extend(["--repository".into(), container_dir.into()]);
-        }
-        args.push(place.into());
-        self.run(args)
+    /// The command line's status is no answer of flume host's, so no
+    /// flume host answered it.
+    fn host_version(&self) -> HostVersion {
+        HostVersion::Unanswered
+    }
+
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.run(vec!["status".into(), place.into()])
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
@@ -460,12 +529,12 @@ struct Reason {
 }
 
 /// Flume's answer, read by its exit, or none where a signal ended it.
-fn read(output: &Output) -> Result<Reply, Unrun> {
-    let Some(code) = output.status.code() else {
-        return Err(Unrun(format!("flume was ended: {}", output.status)));
+fn read(status: ExitStatus, stdout: &[u8], stderr: &[u8]) -> Result<Reply, Unrun> {
+    let Some(code) = status.code() else {
+        return Err(Unrun(format!("flume was ended: {status}")));
     };
-    let printed = std::str::from_utf8(&output.stdout).ok();
-    let stderr = || String::from_utf8_lossy(&output.stderr).into_owned();
+    let printed = std::str::from_utf8(stdout).ok();
+    let stderr = || String::from_utf8_lossy(stderr).into_owned();
     Ok(match (code, printed) {
         (0, Some(text)) if serde_json::from_str::<IgnoredAny>(text).is_ok() => {
             Reply::Given(text.to_string())
@@ -494,6 +563,53 @@ fn escaped(mark: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// Flume's commands go through the child call: each runs as the child
+    /// `flume`, `--json` first, with `FLUME_RECIPIENT` taken from its
+    /// environment and no input, and its answer is read from what the
+    /// child call gives.
+    #[test]
+    fn flumes_commands_go_through_the_child_call() {
+        let scripted = Scripted::default();
+        let given = Answer::code(0).stdout("{}");
+        scripted.script("/bin/flume", &["--json", "status"], given.clone());
+        scripted.script(
+            "/bin/flume",
+            &["--json", "confirm", "--recipient=boomdrive", "--", "k1"],
+            given,
+        );
+        scripted.script(
+            "/bin/flume",
+            &["--json", "done", "/places/P"],
+            Answer::code(1).stdout(r#"{"refused":{"refusal":{"reason":"not done"}}}"#),
+        );
+        let cli = Cli::new("/bin/flume", Arc::new(scripted.clone()));
+        assert_eq!(cli.status(&[]), Ok(Reply::Given("{}".into())));
+        assert_eq!(
+            cli.confirm(RECIPIENT, &["k1".to_string()]),
+            Ok(Reply::Given("{}".into()))
+        );
+        assert_eq!(
+            cli.act("/places/P", &Act::Done),
+            Ok(Reply::Refused("not done".into()))
+        );
+        let calls = scripted.calls();
+        assert_eq!(calls.len(), 3);
+        for call in &calls {
+            assert_eq!(call.what, "flume");
+            assert_eq!(call.program, "/bin/flume");
+            assert_eq!(call.arguments[0], "--json");
+            assert_eq!(call.input, None);
+        }
+        let command = cli.command(vec!["status".into()]);
+        assert!(
+            command
+                .get_envs()
+                .any(|(name, value)| name == "FLUME_RECIPIENT" && value.is_none()),
+            "FLUME_RECIPIENT is not removed"
+        );
+    }
 
     fn named(recipients: &[&str]) -> Vec<String> {
         recipients.iter().map(|named| named.to_string()).collect()
@@ -528,19 +644,14 @@ mod tests {
         );
     }
 
+    /// Versions as flume host names them in its answer to the hello.
     #[test]
     fn versions_taken() {
-        for said in [
-            "flume 0.46.0",
-            "flume 0.46.0\n",
-            "flume 0.46.1 (77d5b93)",
-            "flume 0.47.0-dev",
-            "flume 0.46",
-            "flume 1.0.0",
-        ] {
-            assert_eq!(runs_with(said), Ok(()), "{said:?}");
+        for named in ["0.46.0", "0.46.1", "0.47.0-dev", "0.46", "0.57.1", "1.0.0"] {
+            assert_eq!(runs_with(named), Ok(()), "{named:?}");
         }
-        assert_eq!(version("flume 0.46.1 (77d5b93)"), Some((0, 46, 1)));
+        assert_eq!(version("0.57.1"), Some((0, 57, 1)));
+        assert_eq!(version("0.47.0-dev"), Some((0, 47, 0)));
     }
 
     #[test]
@@ -548,23 +659,38 @@ mod tests {
         let least = "boomdrive launches with Flume 0.46.0 or later, \
                      the first that numbers each end in the host's feed";
         assert_eq!(
-            runs_with("flume 0.38.3\n"),
-            Err(format!("flume --version says \"flume 0.38.3\": {least}"))
+            runs_with("0.38.3"),
+            Err(format!("flume host names the version \"0.38.3\": {least}"))
         );
         assert_eq!(
-            runs_with("flume 0.45.2"),
-            Err(format!("flume --version says \"flume 0.45.2\": {least}"))
+            runs_with("0.45.2"),
+            Err(format!("flume host names the version \"0.45.2\": {least}"))
         );
-        for said in ["flume", "", "sluice 0.20.0", "flume x.y.z", "flume 0"] {
+        assert_eq!(
+            runs_with(""),
+            Err(format!("flume host names no version: {least}")),
+            "an empty version names none"
+        );
+        for named in ["x.y.z", "0", "flume 0.57.1", "flume revision 1a2b3c4"] {
             assert_eq!(
-                runs_with(said),
+                runs_with(named),
                 Err(format!(
-                    "flume --version says {:?}, which names no version: {least}",
-                    said.trim()
+                    "flume host names the version {named:?}, which is no version: {least}"
                 )),
-                "{said:?}"
+                "{named:?}"
             );
         }
+    }
+
+    /// What a hello's version gives: the version it named, or none where
+    /// it named an empty one.
+    #[test]
+    fn a_hellos_version() {
+        assert_eq!(
+            HostVersion::named(Some("0.57.1".to_string())),
+            HostVersion::Named("0.57.1".to_string())
+        );
+        assert_eq!(HostVersion::named(None), HostVersion::Unnamed);
     }
 
     #[test]

@@ -12,11 +12,12 @@ use base64::Engine;
 use ed25519_dalek::{Signer, SigningKey, VerifyingKey};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::io::Write;
+use std::fmt;
 use std::os::unix::fs::DirBuilderExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Command, ExitStatus};
 use std::sync::{Arc, Mutex};
+use weir_resident::children::{Call, Run};
 use zeroize::Zeroizing;
 
 /// The bytes of a key's secret half, and of its public half.
@@ -80,28 +81,30 @@ impl<S: Store + ?Sized> Store for Arc<S> {
     }
 }
 
-/// The host's own store, on macOS the user's login keychain. Nothing
-/// falls back to a file
+/// The host's own store, on macOS the user's login keychain, its
+/// `security` run through the runner's child call, `run`. Nothing falls
+/// back to a file
 /// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 #[cfg(target_os = "macos")]
-pub fn store_for_host() -> Result<Box<dyn Store>, String> {
-    Ok(Box::new(Keychain::login()))
+pub fn store_for_host(run: Arc<dyn Run>) -> Result<Box<dyn Store>, String> {
+    Ok(Box::new(Keychain::login(run)))
 }
 
 /// The host's own store, on Linux the user's `systemd-creds` store, 256
-/// or later; or what the host lacks, which is the host's to fix. Nothing
+/// or later, its `systemd-creds` run through the runner's child call,
+/// `run`; or what the host lacks, which is the host's to fix. Nothing
 /// falls back to a file
 /// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 #[cfg(target_os = "linux")]
-pub fn store_for_host() -> Result<Box<dyn Store>, String> {
-    Ok(Box::new(SystemdCreds::for_user()?))
+pub fn store_for_host(run: Arc<dyn Run>) -> Result<Box<dyn Store>, String> {
+    Ok(Box::new(SystemdCreds::for_user(run)?))
 }
 
 /// A host with neither store, which is the host's to fix: nothing falls
 /// back to a file
 /// (the-hosts-key-is-kept-only-in-the-hosts-credential-store).
 #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-pub fn store_for_host() -> Result<Box<dyn Store>, String> {
+pub fn store_for_host(_run: Arc<dyn Run>) -> Result<Box<dyn Store>, String> {
     Err(
         "this host has neither the macOS keychain nor `systemd-creds`, the stores a \
          partition's key is kept in, and its key is kept in no file"
@@ -121,10 +124,52 @@ pub fn store_for_host() -> Result<Box<dyn Store>, String> {
 /// it read, is read with no ask
 /// (the-hosts-key-is-read-through-macos-own-security). The key's bytes
 /// reach it on standard input and come back on its standard output, never
-/// in an argument.
-#[derive(Clone, Debug)]
+/// in an argument. Each `security` runs through the runner's child call
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct Keychain {
     program: PathBuf,
+    run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for Keychain {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Keychain")
+            .field("program", &self.program)
+            .finish_non_exhaustive()
+    }
+}
+
+/// What a store's program printed and how it exited, or the words of a
+/// call that ran no program; its output zeroized on drop, as it may hold a
+/// key's bytes.
+struct Ran {
+    status: ExitStatus,
+    stdout: Zeroizing<Vec<u8>>,
+    stderr: Vec<u8>,
+}
+
+/// `command`, the child `what`, run through `run` to its end, with `input`
+/// on its standard input where it has one, else none: what it printed and
+/// how it exited, or why it could not be run.
+fn ran(run: &dyn Run, what: &str, command: Command, input: Option<&[u8]>) -> Result<Ran, String> {
+    let program = command.get_program().to_string_lossy().into_owned();
+    let mut call = Call::new(what, command);
+    if let Some(input) = input {
+        call = call.with_input(input);
+    }
+    let ended = run
+        .output(call)
+        .map_err(|e| format!("`{program}` could not be run: {e}"))?;
+    let stdout = Zeroizing::new(ended.stdout);
+    let status = ended
+        .status
+        .ok_or_else(|| format!("`{program}` could not be run: it gave no exit"))?;
+    Ok(Ran {
+        status,
+        stdout,
+        stderr: ended.stderr,
+    })
 }
 
 impl Keychain {
@@ -139,38 +184,33 @@ impl Keychain {
     /// matches: the low byte of `errSecItemNotFound`.
     const NOT_FOUND: i32 = 44;
 
-    /// The user's keychain, through macOS's own `security`.
-    pub fn login() -> Keychain {
-        Keychain::open(PathBuf::from(Keychain::PROGRAM))
+    /// The user's keychain, through macOS's own `security`, run through
+    /// `run`.
+    pub fn login(run: Arc<dyn Run>) -> Keychain {
+        Keychain::open(PathBuf::from(Keychain::PROGRAM), run)
     }
 
     /// The user's keychain, through `program`, which speaks `security`'s
-    /// command line.
-    pub fn open(program: PathBuf) -> Keychain {
-        Keychain { program }
+    /// command line, run through `run`.
+    pub fn open(program: PathBuf, run: Arc<dyn Run>) -> Keychain {
+        Keychain { program, run }
     }
 }
 
 impl Store for Keychain {
     fn read(&self, name: &KeyName) -> Result<Option<SigningKey>, String> {
-        let output = Command::new(&self.program)
-            .args([
-                "find-generic-password",
-                "-s",
-                Keychain::SERVICE,
-                "-a",
-                &name.account(),
-                "-w",
-            ])
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|e| {
-                keychains(
-                    name,
-                    &format!("`{}` could not be run: {e}", self.program.display()),
-                )
-            })?;
-        let stdout = Zeroizing::new(output.stdout);
+        let mut command = Command::new(&self.program);
+        command.args([
+            "find-generic-password",
+            "-s",
+            Keychain::SERVICE,
+            "-a",
+            &name.account(),
+            "-w",
+        ]);
+        let output =
+            ran(&*self.run, "security", command, None).map_err(|words| keychains(name, &words))?;
+        let stdout = output.stdout;
         if output.status.code() == Some(Keychain::NOT_FOUND) {
             return Ok(None);
         }
@@ -184,18 +224,6 @@ impl Store for Keychain {
     }
 
     fn write(&self, name: &KeyName, key: &SigningKey) -> Result<(), String> {
-        let mut child = Command::new(&self.program)
-            .arg("-i")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::null())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| {
-                keychains(
-                    name,
-                    &format!("`{}` could not be run: {e}", self.program.display()),
-                )
-            })?;
         let hex: Zeroizing<String> = Zeroizing::new(
             key.as_bytes()
                 .iter()
@@ -208,23 +236,16 @@ impl Store for Keychain {
             quoted(&name.account()),
             hex.as_str()
         ));
-        let written = child
-            .stdin
-            .take()
-            .map(|mut stdin| stdin.write_all(line.as_bytes()))
-            .unwrap_or(Ok(()));
-        let output = child.wait_with_output().map_err(|e| {
-            keychains(
-                name,
-                &format!("`{}` could not be run: {e}", self.program.display()),
-            )
-        })?;
+        let mut command = Command::new(&self.program);
+        command.arg("-i");
+        let output = ran(&*self.run, "security", command, Some(line.as_bytes()))
+            .map_err(|words| keychains(name, &words))?;
         // In `-i`, `security` says a command that failed as
         // `<command>: returned <status>` on standard error.
         if !output.status.success() || !output.stderr.is_empty() {
             return Err(keychains(name, &failed(&output.stderr)));
         }
-        written.map_err(|e| keychains(name, &format!("`security` took no key: {e}")))
+        Ok(())
     }
 }
 
@@ -295,11 +316,22 @@ fn item_bytes(printed: &[u8]) -> Result<Zeroizing<Vec<u8>>, String> {
 /// has one (the-hosts-key-is-kept-only-in-the-hosts-credential-store). The
 /// key's bytes reach the program on standard input and come back on its
 /// standard output, never in an argument, and the program writes the
-/// credential itself.
-#[derive(Clone, Debug)]
+/// credential itself. Each `systemd-creds` runs through the runner's child
+/// call (the-runners-processes-go-through-weir-residents-child-call).
+#[derive(Clone)]
 pub struct SystemdCreds {
     program: PathBuf,
     credstore_dir: PathBuf,
+    run: Arc<dyn Run>,
+}
+
+impl fmt::Debug for SystemdCreds {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("SystemdCreds")
+            .field("program", &self.program)
+            .field("credstore_dir", &self.credstore_dir)
+            .finish_non_exhaustive()
+    }
 }
 
 impl SystemdCreds {
@@ -309,8 +341,8 @@ impl SystemdCreds {
     /// The user's: `systemd-creds` from `PATH`, keeping each credential in
     /// the user's encrypted credential store,
     /// `$XDG_CONFIG_HOME/credstore.encrypted`, which the user's service
-    /// manager searches.
-    pub fn for_user() -> Result<SystemdCreds, String> {
+    /// manager searches. Each runs through `run`.
+    pub fn for_user(run: Arc<dyn Run>) -> Result<SystemdCreds, String> {
         let config_dir = match (
             std::env::var_os("XDG_CONFIG_HOME"),
             std::env::var_os("HOME"),
@@ -328,25 +360,33 @@ impl SystemdCreds {
         SystemdCreds::open(
             PathBuf::from("systemd-creds"),
             config_dir.join("credstore.encrypted"),
+            run,
         )
     }
 
     /// `program`, keeping each credential under `credstore_dir`, once its
     /// own `--version` says it is systemd [`SystemdCreds::LEAST`] or
-    /// later; or what the host lacks.
-    pub fn open(program: PathBuf, credstore_dir: PathBuf) -> Result<SystemdCreds, String> {
-        let output = Command::new(&program)
-            .arg("--version")
-            .stdin(Stdio::null())
-            .output()
-            .map_err(|e| {
-                format!(
-                    "`{}` could not be run ({e}): this host keeps each partition's key with \
-                     `systemd-creds` of systemd {} or later, or in the macOS keychain",
-                    program.display(),
-                    SystemdCreds::LEAST
-                )
-            })?;
+    /// later; or what the host lacks. Each runs through `run`.
+    pub fn open(
+        program: PathBuf,
+        credstore_dir: PathBuf,
+        run: Arc<dyn Run>,
+    ) -> Result<SystemdCreds, String> {
+        let mut command = Command::new(&program);
+        command.arg("--version");
+        let unrun = |e: &dyn fmt::Display| {
+            format!(
+                "`{}` could not be run ({e}): this host keeps each partition's key with \
+                 `systemd-creds` of systemd {} or later, or in the macOS keychain",
+                program.display(),
+                SystemdCreds::LEAST
+            )
+        };
+        let output = match run.output(Call::new("systemd-creds", command)) {
+            Ok(ended) if ended.status.is_some() => ended,
+            Ok(_) => return Err(unrun(&"it gave no exit")),
+            Err(e) => return Err(unrun(&e)),
+        };
         let text = String::from_utf8_lossy(&output.stdout);
         let version = text
             .lines()
@@ -358,6 +398,7 @@ impl SystemdCreds {
             Some(version) if version >= SystemdCreds::LEAST => Ok(SystemdCreds {
                 program,
                 credstore_dir,
+                run,
             }),
             Some(version) => Err(format!(
                 "`systemd-creds` is systemd {version}'s: a partition's key is kept as a user's \
@@ -381,22 +422,9 @@ impl SystemdCreds {
     /// `systemd-creds` run on `arguments`, handed `input` on standard
     /// input, its standard output, or its words where it failed.
     fn run(&self, arguments: &[&str], input: &[u8]) -> Result<Zeroizing<Vec<u8>>, String> {
-        let mut child = Command::new(&self.program)
-            .args(arguments)
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::piped())
-            .spawn()
-            .map_err(|e| format!("`{}` could not be run: {e}", self.program.display()))?;
-        let written = child
-            .stdin
-            .take()
-            .map(|mut stdin| stdin.write_all(input))
-            .unwrap_or(Ok(()));
-        let output = child
-            .wait_with_output()
-            .map_err(|e| format!("`{}` could not be run: {e}", self.program.display()))?;
-        let stdout = Zeroizing::new(output.stdout);
+        let mut command = Command::new(&self.program);
+        command.args(arguments);
+        let output = ran(&*self.run, "systemd-creds", command, Some(input))?;
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
             return Err(format!(
@@ -405,8 +433,7 @@ impl SystemdCreds {
                 stderr.trim()
             ));
         }
-        written.map_err(|e| format!("`systemd-creds {}` took no key: {e}", arguments[0]))?;
-        Ok(stdout)
+        Ok(output.stdout)
     }
 }
 

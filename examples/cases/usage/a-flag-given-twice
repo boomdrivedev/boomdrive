@@ -1,0 +1,5 @@
+--keep --agent --keep
+exit 2
+claim-to-main: --keep is given twice
+usage: claim-to-main.sh [--key <path>] [--agent] [--keep]
+       claim-to-main.sh --help

@@ -1,0 +1,7 @@
+# refused: adds
+format = 2
+plugin = "acme-accessibility"
+adds = ["acme-contrast/contrast@0.3.0"]
+
+[tier.critical.stable]
+require = ["#check-accessibility"]

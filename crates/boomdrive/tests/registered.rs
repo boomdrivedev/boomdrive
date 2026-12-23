@@ -100,16 +100,14 @@ fn runner(
     };
     let runtime = tokio::runtime::Runtime::new().expect("the edge's runtime");
     let edge = boomdrive::run::Edge::of(runtime.handle());
-    let git = scratch.runner_git();
-    let keeping = git.clone();
     let passes = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&passes);
-    let mut runner = Runner::start_with(None, var, git, edge, move |config, file, data, halt| {
+    let mut runner = Runner::start_with(None, var, scratch.overlay(), edge, move |making| {
         Box::new(Counted {
             keeping: Keeping {
-                git: keeping.halted_by(halt.clone()),
-                forge: Forge::for_runner(config, file),
-                data: data.to_path_buf(),
+                git: making.git.clone(),
+                forge: Forge::for_runner(making.config, making.file, &making.calls.run),
+                data: making.data.to_path_buf(),
             },
             passes: counted,
         })

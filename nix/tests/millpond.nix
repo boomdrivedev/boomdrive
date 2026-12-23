@@ -9,7 +9,13 @@
 # turned on by a switch of its own, services.boomdrive.millpond.enable, on
 # by default with the set's switch, so a host without the set's switch
 # takes it by that switch and a host with the set's switch leaves it off
-# by it (each-tool-of-the-set-has-a-switch-of-its-own).
+# by it (each-tool-of-the-set-has-a-switch-of-its-own). Where it ticks a
+# drive and Flume is on, the module gives Flume's `[host] inbox` and
+# `[host] sources`, each a default a host's own wins, and neither where it
+# ticks none or Flume is off, each case on nix-darwin and on NixOS, NixOS's
+# with the set's user alice
+# (a-drive-follows-releases-by-one-choice-and-one-yes; design Decision 8
+# of the change the-set-writes-flumes-inbox-and-sources-for-each-drive).
 t:
 let
   inherit (t) inputs lib outputs;
@@ -106,6 +112,46 @@ let
   ticking =
     system:
     builtins.unsafeDiscardStringContext "exec /bin/sh ${../modules/millpond-tick.sh} ${lib.getExe' (cfgOf system).millpond.package "millpond"} home work";
+  # Each platform: its system with the set's switch, its system without
+  # it, its packages, and flume host's service's PATH, which Flume's
+  # module owns.
+  platforms = {
+    "nix-darwin" = {
+      system = t.darwinSystem;
+      without = darwinWithout;
+      set = outputs.packages.aarch64-darwin;
+      flumePath =
+        system:
+        system.config.launchd.user.agents.flume-host.serviceConfig.EnvironmentVariables.PATH or null;
+    };
+    NixOS = {
+      system = t.nixosSystem;
+      without = nixosWithout;
+      set = outputs.packages.x86_64-linux;
+      flumePath = system: system.config.systemd.user.services.flume-host.environment.PATH or null;
+    };
+  };
+  onEach =
+    scenario: check:
+    lib.mapAttrs' (platform: host: {
+      name = "${scenario} on ${platform}";
+      value = check platform host;
+    }) platforms;
+
+  # Flume's `[host]` settings of a system, and the failures of one whose
+  # inbox and sources are not `inbox` and `sources`.
+  hostOf = system: system.config.services.flume.settings.host;
+  gives =
+    what: system: inbox: sources:
+    let
+      host = hostOf system;
+    in
+    t.expect (host.inbox == inbox && host.sources == sources)
+      "${what} gives Flume's [host] inbox ${builtins.toJSON host.inbox} and sources ${builtins.toJSON host.sources}, not ${builtins.toJSON inbox} and ${builtins.toJSON sources}";
+  givesNeither = what: system: gives what system null null;
+  failsNothing =
+    what: system: t.expect (t.failures system == [ ]) "${what} fails: ${toString (t.failures system)}";
+
   noTick =
     what: system:
     t.expect (agentOf system == null) "${what} declares the launchd user agent ${tick}"
@@ -116,21 +162,27 @@ in
 {
   # millpond's own flake's package, its git crates fetched by the hashes
   # nix/packages/millpond-git-crates.nix holds, each at the revision
-  # millpond's Cargo.lock names at the set's tag.
+  # millpond's Cargo.lock names at the set's tag. The package names no
+  # version, as headwater's and Rollway's name none, so the set's version
+  # of millpond is its pin's tag, which versions.nix's case "A tool's
+  # package names no version but its pin's" holds
+  # (the-set-gives-flume-its-versions-in-host-set).
   "millpond through its own flake" =
     each (
       system: packages:
       let
         inherit (packages) millpond;
         own = inputs.millpond.packages.${system}.millpond;
-        version = t.lockedVersion "millpond";
+        name = "packages.${system}.millpond";
+        program = millpond.meta.mainProgram or "none";
       in
       t.expect (
-        millpond.pname == own.pname && toString millpond.src == toString own.src
-      ) "packages.${system}.millpond is not built from millpond's flake's package"
-      ++ t.expect (
-        millpond.version == version
-      ) "packages.${system}.millpond says ${millpond.version}, not its tag's ${version}"
+        millpond.name == own.name && toString millpond.src == toString own.src
+      ) "${name} is not built from millpond's flake's package"
+      ++
+        t.expect (!(millpond ? version))
+          "${name} says ${toString (millpond.version or null)}, and millpond's package names no version"
+      ++ t.expect (program == "millpond") "${name}'s program is ${program}, not millpond"
     )
     ++ (
       let
@@ -361,3 +413,123 @@ in
     t.expect (first == "/run/current-system/sw/bin")
       "${tick}'s PATH starts with ${first}, not /run/current-system/sw/bin: ${builtins.unsafeDiscardStringContext given}";
 }
+// onEach "The inbox and sources with the set's switch" (
+  platform:
+  { system, ... }:
+  let
+    evaluated = system { services.boomdrive = { inherit millpond; }; };
+    what = "a ${platform} system with the set's switch naming home and work";
+  in
+  gives what evaluated "millpond" drives ++ failsNothing what evaluated
+)
+// onEach "The inbox and sources without the set's switch" (
+  platform:
+  { without, ... }:
+  let
+    evaluated = without {
+      services = {
+        flume.enable = true;
+        boomdrive.millpond = millpond // {
+          enable = true;
+          drives = [ "home" ];
+        };
+      };
+    };
+    what = "a ${platform} system without the set's switch, Flume and millpond on, naming home";
+  in
+  gives what evaluated "millpond" [ "home" ] ++ failsNothing what evaluated
+)
+# The system profile holds the set's millpond, and flume host's service
+# runs with the system profile's programs on its PATH, which Flume's
+# module owns and the set adds nothing to, so flume host's inbox runs
+# the set's `millpond settings`
+# (flume-hosts-service-path-ends-with-the-users-local-bin).
+// onEach "flume host finds the set's millpond" (
+  platform:
+  {
+    system,
+    set,
+    flumePath,
+    ...
+  }:
+  let
+    evaluated = system {
+      services.boomdrive.millpond = millpond // {
+        drives = [ "home" ];
+      };
+    };
+    path = flumePath evaluated;
+    profile = "/run/current-system/sw/bin";
+  in
+  t.expect (installs evaluated set.millpond) "the ${platform} system profile holds no set's millpond"
+  ++
+    t.expect
+      (
+        path != null
+        && builtins.elem profile (lib.splitString ":" (builtins.unsafeDiscardStringContext path))
+      )
+      "flume host's service on ${platform} has the PATH ${builtins.toJSON path}, which holds no ${profile}"
+)
+// onEach "No drive, no inbox" (
+  platform:
+  { system, ... }:
+  givesNeither "a ${platform} system with the set's switch naming no drive" (system { })
+)
+// onEach "No millpond, no inbox" (
+  platform:
+  { system, ... }:
+  givesNeither "a ${platform} system with millpond's switch off" (system {
+    services.boomdrive.millpond = millpond // {
+      drives = [ "home" ];
+      enable = false;
+    };
+  })
+  ++ givesNeither "a ${platform} system with no millpond" (system {
+    services.boomdrive.millpond = millpond // {
+      drives = [ "home" ];
+      package = null;
+    };
+  })
+)
+// onEach "No Flume, no inbox" (
+  platform:
+  { system, ... }:
+  givesNeither "a ${platform} system with Flume off" (system {
+    services = {
+      flume.enable = false;
+      boomdrive.millpond = millpond // {
+        drives = [ "home" ];
+      };
+    };
+  })
+)
+// onEach "A host's own sources" (
+  platform:
+  { system, ... }:
+  let
+    evaluated = system {
+      services = {
+        boomdrive = { inherit millpond; };
+        flume.settings.host.sources = [ "work" ];
+      };
+    };
+    what = "a ${platform} system naming home and work, its own sources work";
+  in
+  gives what evaluated "millpond" [ "work" ] ++ failsNothing what evaluated
+)
+// onEach "A host that runs no drive's sources" (
+  platform:
+  { system, ... }:
+  let
+    evaluated = system {
+      services = {
+        boomdrive.millpond = millpond // {
+          drives = [ "home" ];
+        };
+        flume.settings.host.sources = [ ];
+      };
+    };
+    what = "a ${platform} system naming home, its own sources none";
+  in
+  gives what evaluated "millpond" [ ] ++ failsNothing what evaluated
+)

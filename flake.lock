@@ -13,27 +13,27 @@
         ]
       },
       "locked": {
-        "lastModified": 1796766465,
-        "narHash": "sha256-RrxHa1Vt64wWq3F7sSUwX3IH1KxwjCmhuZ7/hFFvJYY=",
+        "lastModified": 1797948600,
+        "narHash": "sha256-B375JTqn+U2XwWoWR6PWwBqF7aEZZgWdZGv4T+uYrUc=",
         "owner": "boomdrivedev",
         "repo": "boom",
-        "rev": "abbdb262b1eef732a1787ee2d28b1fd426eb7f5e",
+        "rev": "b9cb698bf7a1246f1ae3b7c3e26aae537157714f",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.39.0",
+        "ref": "v0.47.0",
         "repo": "boom",
         "type": "github"
       }
     },
     "crane": {
       "locked": {
-        "lastModified": 1780099841,
-        "narHash": "sha256-EVZd2RsbpreRUDSi9rBwPY+ZxoyMaiEBbZxxhljbaS4=",
+        "lastModified": 1796168165,
+        "narHash": "sha256-YWX0RjFUUEPLpV0YAtHc9YNWkcR8Y7RDJ97E5Dmo5gE=",
         "owner": "ipetkov",
         "repo": "crane",
-        "rev": "0532eb17955225173906d671fb36306bdeb1e2dc",
+        "rev": "5b11710bb76ad7a97764dc630775a89d34d8c019",
         "type": "github"
       },
       "original": {
@@ -47,11 +47,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1731533236,
-        "narHash": "sha256-l0KFg5HjrsfsO/JpG+r7fRrqm12kzFHyUHqHCVpMMbI=",
+        "lastModified": 1794427683,
+        "narHash": "sha256-o7ey9gEilsxaifqJWnBDlYSKbNWYQYtKwDyXeZU2kaU=",
         "owner": "numtide",
         "repo": "flake-utils",
-        "rev": "11707dc2f618dd54ca8739b309ec4fc024de578b",
+        "rev": "cd489559845d81f673a12885576016c65cbe9363",
         "type": "github"
       },
       "original": {
@@ -73,16 +73,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797052756,
-        "narHash": "sha256-QkGWG4K40terX2Pl7Owwekx7jXOiuyVzK1A21mhgbdg=",
+        "lastModified": 1797917249,
+        "narHash": "sha256-eWQo1q6mgmccc7/hQeVaztQy1oNEax7lv87jsGw7ENE=",
         "owner": "boomdrivedev",
         "repo": "flume",
-        "rev": "ddd49f472d86998b0ffb3f8c708fc99f8f83a9e3",
+        "rev": "c1926d4bd72edbd6b104c16ef1cbee88d710bcdf",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.52.0",
+        "ref": "v0.62.1",
         "repo": "flume",
         "type": "github"
       }
@@ -97,16 +97,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796755019,
-        "narHash": "sha256-nj+RTh9O+dhL6rkWd7qays/swr0bq0jqVuKSX4B81ak=",
+        "lastModified": 1797947130,
+        "narHash": "sha256-gfm/VQMEDFokJw1gtB7jWfrnVUY3+El61IuuldHAWZ8=",
         "owner": "boomdrivedev",
         "repo": "headwater",
-        "rev": "f18add3a059c34e3f61e8ffd87658ce753b8531d",
+        "rev": "33a74a4e1c2391ff6e0c027bcdf81b8e07d953ac",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.4.0",
+        "ref": "v0.6.1",
         "repo": "headwater",
         "type": "github"
       }
@@ -145,16 +145,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796922039,
-        "narHash": "sha256-bSRgWhniu0p8qNEEljjffnQ0EJ68qTWW0tW3UQFW+90=",
+        "lastModified": 1797952576,
+        "narHash": "sha256-kZZMbKM8rz2K6PHsuNNeJ/HNIncD3JmnEJr8FuZ/XYU=",
         "owner": "boomdrivedev",
         "repo": "millpond",
-        "rev": "67388e053e37dfcfcedad1083120c08b63ddaa55",
+        "rev": "aa6e0b8db2905c0aad0a414aa75ceb8465abb0cf",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.2.0",
+        "ref": "v0.3.1",
         "repo": "millpond",
         "type": "github"
       }
@@ -202,14 +202,38 @@
         ]
       },
       "locked": {
-        "lastModified": 1794258041,
-        "narHash": "sha256-pmoFf2Wu9vB88SVgmOp+dN7e1frgEURcCBS1KYkNZ1E=",
+        "lastModified": 1796314905,
+        "narHash": "sha256-XsMHbwTwIsvGv53ffvOh1uXjt6u3FiDJWQxrCCQEXO0=",
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz"
       },
       "original": {
         "type": "tarball",
-        "url": "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz"
+        "url": "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz"
+      }
+    },
+    "rollway": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ],
+        "rust-overlay": [
+          "rust-overlay"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797922336,
+        "narHash": "sha256-56AHEgXLof7Go06VHEsKe12OBOTMjE/SLrx1xh0II/U=",
+        "owner": "boomdrivedev",
+        "repo": "rollway",
+        "rev": "789d4552c33dc8515e3472d86f8907da84522957",
+        "type": "github"
+      },
+      "original": {
+        "owner": "boomdrivedev",
+        "ref": "v0.3.2",
+        "repo": "rollway",
+        "type": "github"
       }
     },
     "root": {
@@ -222,6 +246,7 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
         "rex": "rex",
+        "rollway": "rollway",
         "rust-overlay": "rust-overlay",
         "sluice": "sluice",
         "timber": "timber",
@@ -261,27 +286,27 @@
         ]
       },
       "locked": {
-        "lastModified": 1797053075,
-        "narHash": "sha256-25E7z48bz+I7MlvGjiwwJYfqNnM0e1/y4fY0AHY6Vi4=",
+        "lastModified": 1797954913,
+        "narHash": "sha256-yyO6NNavqyOtHo4fsh6QRkiIBDjbqgYxCNAhZ/cmwFI=",
         "owner": "boomdrivedev",
         "repo": "sluice",
-        "rev": "92f0b748dc952e23c6b8b55696bee124c5231373",
+        "rev": "b45b4b83decebd5105d76044342ad48549221e5e",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.126.0",
+        "ref": "v0.141.2",
         "repo": "sluice",
         "type": "github"
       }
     },
     "systems": {
       "locked": {
-        "lastModified": 1681028828,
-        "narHash": "sha256-Vy1rq5AaRuLzOxct8nz4T6wlgyUR7zLU309k9mBC768=",
+        "lastModified": 1791244623,
+        "narHash": "sha256-uuanbkFk8a313Zfrxdcz8Us/yQtaxNnKJtX8v0ZPpd8=",
         "owner": "nix-systems",
         "repo": "default",
-        "rev": "da67096a3b9bf56a91d16901293e51ba5b49a27e",
+        "rev": "d36eeed142f88b5a636f2e3856a53c61654cf29b",
         "type": "github"
       },
       "original": {
@@ -306,16 +331,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1796991528,
-        "narHash": "sha256-3T3sOVK8iw4/StYuxjRCIlsO33m//5jj1xm7aGiAhiY=",
+        "lastModified": 1797952846,
+        "narHash": "sha256-t8OFGSZKAqHOvb3zidN1XebO/V1SdTnHedxBd4hLcT8=",
         "owner": "boomdrivedev",
         "repo": "timber",
-        "rev": "794b6b389d282d83ff7abd2b6db9f459d28a6c4b",
+        "rev": "1b17818bdf4ecb64155191ac42466bc828c9b4a2",
         "type": "github"
       },
       "original": {
         "owner": "boomdrivedev",
-        "ref": "v0.16.0",
+        "ref": "v0.24.4",
         "repo": "timber",
         "type": "github"
       }
@@ -332,16 +357,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1794684427,
-        "narHash": "sha256-Zrgjcw9n3UIbw5hMl/2XSwD3YdOhE7sY1OqlJstS/mk=",
+        "lastModified": 1797201624,
+        "narHash": "sha256-O/UZ4wruEl4mifOHiBjv6YAzk0sHa5wEL+vrlYe/VXs=",
         "owner": "max-sixty",
         "repo": "worktrunk",
-        "rev": "66f0bf981ec2fad1feef8a1d816f20710d2bdb0d",
+        "rev": "d275e5624e9d987f75f9f070cbc7e4ecda4bf561",
         "type": "github"
       },
       "original": {
         "owner": "max-sixty",
-        "ref": "v0.82.0",
+        "ref": "v0.85.1",
         "repo": "worktrunk",
         "type": "github"
       }

@@ -11,8 +11,11 @@
 # nix/tests/caches.sh, the places' compiler cache server's refresh's,
 # nix/tests/caches-refresh.sh, millpond's tick's,
 # nix/tests/millpond-tick.sh, and the bound's of each interval job,
-# nix/tests/interval-bound.sh, by sh in scratch folders. Each failure is
-# one line, nix: <case>: <what>.
+# nix/tests/interval-bound.sh, by sh in scratch folders, and gives the
+# text of the tree's versions.json to boomdrive-versions, which reads each
+# tool's range with the semver crate
+# (each-release-names-each-tools-version-range). Each failure is one line,
+# nix: <case>: <what>.
 set -eu
 
 case ${1:-} in
@@ -41,10 +44,37 @@ XDG_STATE_HOME="$scratch/state"
 export NIX_CONF_DIR NIX_USER_CONF_FILES XDG_CACHE_HOME XDG_CONFIG_HOME \
   XDG_DATA_HOME XDG_STATE_HOME
 
-failures=$(nix eval --raw --offline --read-only --impure \
-  --store 'dummy://?store=/boomdrive-check/store' \
-  --extra-experimental-features nix-command \
-  --file nix/tests "$check")
+# One attribute of nix/tests, as raw text.
+evaluate() {
+  nix eval --raw --offline --read-only --impure \
+    --store 'dummy://?store=/boomdrive-check/store' \
+    --extra-experimental-features nix-command \
+    --file nix/tests "$1"
+}
+
+# Each finding of boomdrive-versions over the tree's versions.json, a line
+# of the case it names. An empty text is lib.versionsJson's failure, which
+# versions.nix's cases name. It exits 1 for a finding; any other status is
+# its build's or its read's failure, named as one.
+ranges() {
+  name='The semver crate reads each tool'"'"'s range'
+  text=$(evaluate versionsJson) || {
+    echo "nix: $name: the tree's versionsJson does not evaluate"
+    return 0
+  }
+  [ -n "$text" ] || return 0
+  set +e
+  found=$(printf '%s' "$text" | cargo run --quiet --locked -p boomdrive-versions)
+  status=$?
+  set -e
+  case $status in
+  0) ;;
+  1) printf '%s\n' "$found" | sed "s/^/nix: $name: /" ;;
+  *) echo "nix: $name: boomdrive-versions exited $status" ;;
+  esac
+}
+
+failures=$(evaluate "$check")
 if [ "$check" = test ]; then
   activation=$(sh nix/tests/activate.sh)
   wayIn=$(sh nix/tests/way-in.sh)
@@ -52,7 +82,8 @@ if [ "$check" = test ]; then
   refresh=$(sh nix/tests/caches-refresh.sh)
   tick=$(sh nix/tests/millpond-tick.sh)
   bound=$(sh nix/tests/interval-bound.sh)
-  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" | sed '/^$/d')
+  semver=$(ranges)
+  failures=$(printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$failures" "$activation" "$wayIn" "$caches" "$refresh" "$tick" "$bound" "$semver" | sed '/^$/d')
 fi
 
 if [ -n "$failures" ]; then

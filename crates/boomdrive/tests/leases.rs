@@ -76,7 +76,7 @@ fn naming(calls: &[Call], place: &str) -> Vec<Call> {
     calls
         .iter()
         .filter(|call| match call {
-            Call::Act(at, _) | Call::StatusOf(_, at) => at == place,
+            Call::Act(at, _) | Call::StatusOf(at) => at == place,
             Call::Confirm(_, keys) => keys.iter().any(|key| key.starts_with(&of_place)),
             Call::Launch(_) | Call::Status => false,
         })
@@ -145,7 +145,7 @@ fn renewed_before_it_lapses() {
     let (passed, _) = bench.pass(&mut plane);
     let ended = Instant::now();
     assert!(passed.reported);
-    assert!(passed.next_due(began, ended, MINUTE) <= ended + Duration::from_secs(20));
+    assert!(passed.next_due(began + MINUTE, ended) <= ended + Duration::from_secs(20));
 }
 
 /// A lapsed lease: the runner holds a lease that lapsed before the pass,
@@ -164,7 +164,7 @@ fn a_lapsed_lease() {
     assert_eq!(bench.report().launches[&Id::new("a")].lease.number, 2);
     assert!(passed.reported);
     assert_eq!(passed.expires, None);
-    assert_eq!(passed.next_due(began, ended, MINUTE), began + MINUTE);
+    assert_eq!(passed.next_due(began + MINUTE, ended), began + MINUTE);
 
     plane.refuse_pulls("no network");
     let began = Instant::now();
@@ -172,7 +172,7 @@ fn a_lapsed_lease() {
     let ended = Instant::now();
     assert!(!passed.reported);
     assert_eq!(passed.expires, None);
-    assert_eq!(passed.next_due(began, ended, MINUTE), began + MINUTE);
+    assert_eq!(passed.next_due(began + MINUTE, ended), began + MINUTE);
 }
 
 /// A pass that did not report: the runner holds a lease expiring 40
@@ -188,7 +188,7 @@ fn a_pass_that_did_not_report() {
     let ended = Instant::now();
     assert!(!passed.reported);
     assert!(passed.expires.is_some());
-    assert_eq!(passed.next_due(began, ended, MINUTE), began + MINUTE);
+    assert_eq!(passed.next_due(began + MINUTE, ended), began + MINUTE);
 }
 
 /// An offer whose lease lapsed: offers under a lease that expired a

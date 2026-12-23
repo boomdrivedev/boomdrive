@@ -61,7 +61,7 @@
 
 use crate::attached::{self, Attachments, CloudDrive, Named, Target, Unattached};
 use crate::config::{Address, Config, Drive};
-use crate::flume::{self, Flume, LaunchArgs, Reply, Unrun};
+use crate::flume::{self, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use crate::git::Git;
 use crate::hands::{self, ActRan, Done, Flight, Job, Ran, Underway};
 use crate::hello::{self, Tools};
@@ -72,10 +72,9 @@ use crate::sluice::{self, Asked, Sluice};
 use crate::terminal::Relays;
 use crate::{clone, facts, inbox};
 use boomdrive_control::{
-    Act, ActSort, Acted, Answer, At, Carried, Carrying, Command, CommandSort, Commanded,
+    Act, ActSort, Acted, Answer, At, Carried, Carrying, Cause, Command, CommandSort, Commanded,
     ControlPlane, EntryRefused, Id, Inbox, InboxCarried, InboxFile, KeptRepository, Launched,
-    Lease, Offer, Outcome, Preview, Previewed, Report, Reported, ToolVersion, Unleased, Unread,
-    Unsent, Want,
+    Lease, Offer, Outcome, Preview, Previewed, Report, Reported, Unleased, Unread, Unsent, Want,
 };
 use serde_json::Value;
 use std::cell::{Cell, RefCell};
@@ -399,27 +398,32 @@ impl Reach {
 /// What the runner last said of Flume's version, kept across control
 /// passes beside its reach, so a Flume older than the least the runner
 /// launches with is said once while it lasts: at the first pass that reads
-/// it so, and again only once what Flume says changes.
+/// it so, and again only once what flume host names changes.
 #[derive(Debug, Default)]
 pub struct Least {
     said: RefCell<Option<String>>,
 }
 
 impl Least {
-    /// Takes Flume's `version` as the part `label`'s hello read it, and
-    /// gives why no launch is made, where Flume printed a version older
-    /// than [`flume::LEAST`] or none; else none, where it runs with the
-    /// least, or is missing, whose launch is tried and named as it fails.
+    /// Takes the `version` flume host named in its answer to the runner's
+    /// hello at the part `label`'s status read, and gives why no launch is
+    /// made, where it named a version older than [`flume::LEAST`] or none;
+    /// else none, where it runs with the least, or where no flume host
+    /// answered, whose launch is tried and named as it fails (design
+    /// Decision 7 of the change
+    /// the-set-writes-flumes-inbox-and-sources-for-each-drive).
     fn read(
         &self,
         label: &str,
-        version: Option<&ToolVersion>,
+        version: &HostVersion,
         say: &mut dyn FnMut(String),
     ) -> Option<String> {
-        let Some(ToolVersion::Printed(printed)) = version else {
-            return None;
+        let named = match version {
+            HostVersion::Named(named) => named.as_str(),
+            HostVersion::Unnamed => "",
+            HostVersion::Unanswered => return None,
         };
-        let Err(words) = flume::runs_with(printed) else {
+        let Err(words) = flume::runs_with(named) else {
             self.said.replace(None);
             return None;
         };
@@ -444,13 +448,13 @@ pub struct Passed {
 }
 
 impl Passed {
-    /// When the control pass after this one, which began at `began` and
-    /// ended at `ended`, is due, each `poll_interval`, by the clock as it
-    /// reads now: [`next_due`], with the time left of the earliest lease
-    /// not yet lapsed.
-    pub fn next_due(&self, began: Instant, ended: Instant, poll_interval: Duration) -> Instant {
+    /// When the control pass after this one, which ended at `ended`, is
+    /// due, the part's timer due at `timer`, by the clock as it reads now:
+    /// [`next_due`], with the time left of the earliest lease not yet
+    /// lapsed.
+    pub fn next_due(&self, timer: Instant, ended: Instant) -> Instant {
         let left = self.expires.and_then(|expires| left(expires, At::now()));
-        next_due(began, ended, poll_interval, left, self.reported)
+        next_due(timer, ended, left, self.reported)
     }
 }
 
@@ -463,7 +467,8 @@ impl Carrier<'_> {
     /// One control pass of the part whose control plane is `plane`, each
     /// line said to `say` as it is said, which waits for every command it
     /// started before it carries the statuses and sends, as `run --once`'s
-    /// pass does. Its report is the part's share of the report file, where
+    /// pass does, its pull told that no change of Flume's status made it
+    /// due. Its report is the part's share of the report file, where
     /// the file holds it, else what the pull gives back.
     pub fn pass(&self, plane: &mut dyn ControlPlane, say: &mut dyn FnMut(String)) -> Passed {
         hands::carried(
@@ -472,7 +477,7 @@ impl Carrier<'_> {
             self.locks,
             &|| {},
             self.pause,
-            |carrying| self.carry(plane, carrying, true, say),
+            |carrying| self.carry(plane, carrying, Cause::Other, true, say),
         )
     }
 
@@ -480,14 +485,16 @@ impl Carrier<'_> {
     /// passes on `carrying`: the pass starts each want's command and waits
     /// on none, so the part's next pull, listing, report and settle keep
     /// their own pace. Each answer that came back since the part last took
-    /// one is taken first.
+    /// one is taken first. The pull is told `cause`, what made the pass
+    /// due.
     pub fn carry_pass(
         &self,
         plane: &mut dyn ControlPlane,
         carrying: &Underway,
+        cause: Cause,
         say: &mut dyn FnMut(String),
     ) -> Passed {
-        self.carry(plane, carrying, false, say)
+        self.carry(plane, carrying, cause, false, say)
     }
 
     /// Takes each answer that came back on `carrying` since the part last
@@ -556,6 +563,7 @@ impl Carrier<'_> {
             report: kept,
             room: Room::read(None),
             listing,
+            listing_text: None,
             below_least: None,
             ran: false,
             now: At::now(),
@@ -572,12 +580,13 @@ impl Carrier<'_> {
         }
     }
 
-    /// One control pass on `carrying`, waiting for every command it
-    /// started where `wait`.
+    /// One control pass on `carrying`, its pull told `cause`, waiting for
+    /// every command it started where `wait`.
     fn carry(
         &self,
         plane: &mut dyn ControlPlane,
         carrying: &Underway,
+        cause: Cause,
         wait: bool,
         say: &mut dyn FnMut(String),
     ) -> Passed {
@@ -598,6 +607,9 @@ impl Carrier<'_> {
         let drives = self.clones.drives();
         let folders = hello::folders(&drives);
         let mut status = self.flume.status(&folders);
+        // The version flume host named at this status read, which the least
+        // Flume is judged by.
+        let host_version = self.flume.host_version();
         let listing = listing_of(&status, self.label, say);
         let mut hello = hello::hello(
             self.tools,
@@ -622,7 +634,7 @@ impl Carrier<'_> {
                 (drive.name.clone(), target.id().to_string())
             })
             .collect();
-        let pulled = match plane.pull(&hello, &saved) {
+        let pulled = match plane.pull(&hello, &saved, cause) {
             Ok(pulled) => pulled,
             Err(Unread(words)) => {
                 self.reach.unread(self.label, &words, say);
@@ -633,9 +645,7 @@ impl Carrier<'_> {
             }
         };
         self.reach.read(self.label, say);
-        let below_least = self
-            .least
-            .read(self.label, hello.tool_versions.get("flume"), say);
+        let below_least = self.least.read(self.label, &host_version, say);
         // A share the report file does not hold, the file lost with the
         // data directory among it, is taken from the control plane, which
         // holds every answer the runner reported.
@@ -661,6 +671,7 @@ impl Carrier<'_> {
             report,
             room,
             listing,
+            listing_text: given(&status),
             below_least,
             ran: false,
             now,
@@ -690,9 +701,10 @@ impl Carrier<'_> {
         if work.ran {
             status = self.flume.status(&folders);
             work.listing = listing_of(&status, self.label, say);
+            work.listing_text = given(&status);
         }
         carrying.keep(work.wants, work.listing.as_ref());
-        work.carry_statuses(say);
+        work.carry_statuses();
         work.carry_entries(say);
         work.carry_previews(say);
         // Every place in a kept repository the part did not launch goes
@@ -748,6 +760,9 @@ struct Work<'p> {
     /// statuses are carried where the pass took the answer of a launch or
     /// an act of Flume's.
     listing: Option<Value>,
+    /// The text of the status reply the pass read last, where Flume gave
+    /// one, from which each place's entry is sliced as Flume printed it.
+    listing_text: Option<String>,
     room: Room,
     /// Why no offer is launched this pass, where Flume is older than the
     /// least the runner launches with.
@@ -1719,30 +1734,37 @@ impl Work<'_> {
         true
     }
 
-    /// Carries Flume's status of each launch's place: the place's own
-    /// status of `flume --json status --repository <container> <place>`'s
-    /// answer, on one line, `{"status":{"places":<places>}}`, `<places>`
-    /// its `status.places` as Flume printed them and no part of the host's,
-    /// or the line Flume printed where it holds no `status.places`
-    /// (the-runners-report-holds-each-places-own-status). A place is
-    /// followed only through its repository's clone, named or dropped,
-    /// which the keeper drains while the place has not ended; where no
-    /// clone stands, Flume is asked nothing, and the status last carried
-    /// stands. No old name of a repository is matched to a new one. Flume's
-    /// listing as it stands once the wants are answered decides when it is
-    /// read again: only where the place's entry there, the place standing
-    /// or else its tidied record `<location>@<at>`, differs, as JSON, from
-    /// its entry in the answer carried. A place the listing no longer holds
-    /// is asked for once a pass, and where Flume refuses, the last status
-    /// carried stands, not listed. The first status carried that reads the
-    /// place landed tells the keeper, where the configuration names the
+    /// Carries Flume's status of each launch's place, cut from the
+    /// statuses' listing as it stands once the wants are answered, whose
+    /// entries the pass reads once: `{"status":{"places":[<entry>,…]}}`,
+    /// each `<entry>` as Flume printed it in the listing, the place
+    /// standing at its location, else each record Flume keeps of it
+    /// tidied, `<location>@<at>`, and no part of the host's
+    /// (the-runners-pass-carries-each-places-status-from-its-one-listing,
+    /// the-runners-report-holds-each-places-own-status). The cut is carried,
+    /// listed, with the pass's time, only where its entries differ, as
+    /// JSON, from those of the status carried; else the status carried is
+    /// relisted, its time kept. A place the listing no longer holds keeps
+    /// its last status, not listed. No place's status is asked of Flume,
+    /// and none is said. A place is followed only through its repository's
+    /// clone, named or dropped, which the keeper drains while the place has
+    /// not ended; where no clone stands, nothing new is carried of it, and
+    /// the status last carried stands. No old name of a repository is
+    /// matched to a new one. The first status carried that reads the place
+    /// landed tells the keeper, where the configuration names the
     /// repository, so it is fetched at once; a dropped repository is
-    /// fetched no more. Only the places the report holds are read, and
-    /// only for launches the pull gives, whose repositories it names.
-    fn carry_statuses(&mut self, say: &mut dyn FnMut(String)) {
-        let Some(listing) = self.listing.take() else {
+    /// fetched no more. Only the places the report holds are carried, and
+    /// only for launches the pull gives, whose repositories it names. A
+    /// listing that is unread carries nothing.
+    fn carry_statuses(&mut self) {
+        if self.listing.is_none() {
             return;
-        };
+        }
+        let entries = self
+            .listing_text
+            .as_deref()
+            .map(facts::raw_places)
+            .unwrap_or_default();
         for offer in offers(self.wants) {
             let id = &offer.id;
             let Some(launched) = self.report.launches.get(id) else {
@@ -1753,34 +1775,22 @@ impl Work<'_> {
             else {
                 continue;
             };
-            let (container, named) = match self.carrier.clones.keeping(&offer.launch.repository) {
-                Keeping::Ready(container) => (container, true),
-                Keeping::Dropped(container) => (container, false),
+            let named = match self.carrier.clones.keeping(&offer.launch.repository) {
+                Keeping::Ready(_) => true,
+                Keeping::Dropped(_) => false,
                 Keeping::NotYet | Keeping::NotNamed => continue,
             };
-            let was = carried_entry(launched, &place);
-            let listed = facts::entry(&listing, &place);
-            if listed.is_some() && listed == was.as_ref() {
+            let Some(cut) = facts::own_status_in(&entries, &place) else {
+                self.relist(id, Carrying::Status, false);
+                continue;
+            };
+            if same_places(&cut, launched.status.as_ref()) {
                 self.relist(id, Carrying::Status, true);
                 continue;
             }
-            match self.carrier.flume.status_of(Some(&container), &place) {
-                Ok(Reply::Given(text)) => {
-                    let line = text.strip_suffix('\n').unwrap_or(&text);
-                    let own = facts::own_status(line);
-                    let carried = own.as_deref().unwrap_or(line);
-                    self.report
-                        .carry(id, Carrying::Status, carried, listed.is_some(), At::now());
-                }
-                Ok(Reply::Refused(_)) => {
-                    self.relist(id, Carrying::Status, listed.is_some());
-                }
-                Err(Unrun(words)) => {
-                    say(format!(
-                        "{id}: Flume's status of {place} could not be read: {words}"
-                    ));
-                }
-            }
+            let was = carried_entry(launched, &place);
+            self.report
+                .carry(id, Carrying::Status, &cut, true, At::now());
             let now = carried_entry(&self.report.launches[id], &place);
             if named && !reads_landed(was.as_ref()) && reads_landed(now.as_ref()) {
                 if let Ok(address) = Address::parse(&offer.launch.repository) {
@@ -1788,7 +1798,6 @@ impl Work<'_> {
                 }
             }
         }
-        self.listing = Some(listing);
     }
 
     /// Carries sluice's entry of each launch's submission: of
@@ -2362,6 +2371,15 @@ fn listing_of(
     }
 }
 
+/// The text of Flume's answer to `flume --json status`, where it gave
+/// one.
+fn given(status: &Result<Reply, Unrun>) -> Option<String> {
+    match status {
+        Ok(Reply::Given(text)) => Some(text.clone()),
+        _ => None,
+    }
+}
+
 /// The offers among `wants`, in the control plane's order.
 fn offers(wants: &[Want]) -> impl Iterator<Item = &Offer> {
     wants.iter().filter_map(|want| match want {
@@ -2404,6 +2422,18 @@ fn carried_entry(launched: &Launched, place: &str) -> Option<Value> {
     let text = &launched.status.as_ref()?.text;
     let answer = serde_json::from_str::<Value>(text).ok()?;
     facts::entry(&answer, place).cloned()
+}
+
+/// Whether the places of the status `cut` are, read as JSON, the places
+/// of the status `carried`: a status held by an earlier release, printed
+/// by `flume status <place>`, can give an entry's members in another
+/// order than the listing, and is the same status still.
+fn same_places(cut: &str, carried: Option<&Carried>) -> bool {
+    let read = |text: &str| serde_json::from_str::<Value>(text).ok();
+    let (Some(cut), Some(held)) = (read(cut), carried.and_then(|held| read(&held.text))) else {
+        return false;
+    };
+    facts::places(&cut) == facts::places(&held)
 }
 
 /// Why a drop Flume refused as its agent not quiet was not asked again
@@ -2646,24 +2676,17 @@ fn launch_args(
     }
 }
 
-/// When the control pass after one that began at `began` and ended at
-/// `ended` is due: `poll_interval` after `began`, or, after a pass that
+/// When the control pass after one that ended at `ended` is due: at
+/// `timer`, when the part's timer is due, or, after a pass that
 /// `reported`, sooner, by the midpoint between `ended` and the earliest
 /// expiry of a lease the runner holds not yet lapsed, `left` after `ended`,
 /// so the lease is renewed before it lapses; and never before `ended`. A
 /// lapsed lease, or a pass that did not report, hastens none: while the
 /// control plane cannot be reached, a pass sooner renews nothing.
-pub fn next_due(
-    began: Instant,
-    ended: Instant,
-    poll_interval: Duration,
-    left: Option<Duration>,
-    reported: bool,
-) -> Instant {
-    let polled = began + poll_interval;
+pub fn next_due(timer: Instant, ended: Instant, left: Option<Duration>, reported: bool) -> Instant {
     let due = match left {
-        Some(left) if reported => polled.min(ended + left / 2),
-        _ => polled,
+        Some(left) if reported => timer.min(ended + left / 2),
+        _ => timer,
     };
     due.max(ended)
 }
@@ -2714,13 +2737,13 @@ mod tests {
         let began = Instant::now();
         let ended = began + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
-        let due = next_due(began, ended, minute, Some(Duration::from_secs(40)), true);
+        let due = next_due(began + minute, ended, Some(Duration::from_secs(40)), true);
         assert_eq!(due, ended + Duration::from_secs(20));
-        assert_eq!(next_due(began, ended, minute, None, true), began + minute);
+        assert_eq!(next_due(began + minute, ended, None, true), began + minute);
         let far = Some(Duration::from_secs(600));
-        assert_eq!(next_due(began, ended, minute, far, true), began + minute);
+        assert_eq!(next_due(began + minute, ended, far, true), began + minute);
         let slow = began + Duration::from_secs(90);
-        assert_eq!(next_due(began, slow, minute, None, true), slow);
+        assert_eq!(next_due(began + minute, slow, None, true), slow);
     }
 
     /// A lapsed lease: with `poll_interval` one minute, a lease that lapsed
@@ -2738,10 +2761,13 @@ mod tests {
         let ended = began + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
         assert_eq!(
-            next_due(began, ended, minute, lapsed, false),
+            next_due(began + minute, ended, lapsed, false),
             began + minute
         );
-        assert_eq!(next_due(began, ended, minute, lapsed, true), began + minute);
+        assert_eq!(
+            next_due(began + minute, ended, lapsed, true),
+            began + minute
+        );
     }
 
     /// A pass that did not report: with `poll_interval` one minute, a lease
@@ -2755,7 +2781,7 @@ mod tests {
         let began = Instant::now();
         let ended = began + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
-        assert_eq!(next_due(began, ended, minute, left, false), began + minute);
+        assert_eq!(next_due(began + minute, ended, left, false), began + minute);
     }
 
     /// A lease has lapsed once the clock reads its expiry, and a lease

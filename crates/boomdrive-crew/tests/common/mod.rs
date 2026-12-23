@@ -6,11 +6,16 @@
 
 #![allow(dead_code)]
 
+pub mod calls;
+pub mod runner;
+
 use boomdrive_control::{
-    Capacity, Hello, HostPart, KeptRepository, Part, Pulled, Report, Want, INTERFACE_VERSION,
+    Capacity, Cause, Hello, HostPart, KeptRepository, Part, Pulled, Report, Want, INTERFACE_VERSION,
 };
 use boomdrive_crew::config::{Config, Partition, StateRepository};
+use boomdrive_crew::read::Store;
 use boomdrive_crew::Crew;
+use runner::Runner;
 use std::collections::BTreeMap;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -317,8 +322,11 @@ pub fn plan(units: &[&str], bolts: &[&str]) -> String {
 }
 
 /// The scratch state repository `example/home-state`, removed
-/// when dropped.
+/// when dropped, and the runner's children, whose records are in
+/// `runner/children/` under its root.
 pub struct State {
+    /// The runner's children, which end before the folders go.
+    pub runner: Runner,
     _dir: TempDir,
     pub root: PathBuf,
     /// The forge, `<owner>/<name>.git` for each repository on it.
@@ -343,7 +351,9 @@ impl State {
             .expect("a scratch directory");
         let root = dir.path().canonicalize().expect("its path");
         let forge = root.join("forge");
+        std::fs::create_dir(root.join("runner")).expect("the runner's state folder");
         let state = State {
+            runner: Runner::new(&root.join("runner")),
             _dir: dir,
             root,
             forge,
@@ -372,8 +382,21 @@ impl State {
 
     /// crew's implementation on `host`, serving `partitions` (label and
     /// state repository), its data under the scratch directory, and the
-    /// lines it says.
+    /// lines it says. Its halt is never set.
     pub fn crew_serving(&self, host: &str, partitions: &[(&str, &str)]) -> (Crew, Said) {
+        self.crew_serving_halted_by(host, partitions, &Halt::default())
+    }
+
+    /// crew's implementation on `host`, serving `partitions`, as
+    /// [`State::crew_serving`] makes it, given `halt`, at which crew's
+    /// command, through the runner's halting call, and weir-branch's calls
+    /// end, as the runner gives its own.
+    pub fn crew_serving_halted_by(
+        &self,
+        host: &str,
+        partitions: &[(&str, &str)],
+        halt: &Halt,
+    ) -> (Crew, Said) {
         let said = Said::default();
         let lines = said.0.clone();
         let config = Config {
@@ -391,7 +414,9 @@ impl State {
             &self.url(),
             &self.root.join(format!("data-{host}")),
             Box::new(move |line| lines.lock().unwrap().push(line)),
-        );
+            self.runner.halting(halt),
+        )
+        .halted_by(halt.clone());
         (crew, said)
     }
 
@@ -432,7 +457,7 @@ impl State {
                 let lines = saids.of(label).0;
                 Box::new(move |line| lines.lock().unwrap().push(line))
             },
-            halt,
+            (halt, &self.runner.halting(halt)),
             None,
         );
         (parts, saids)
@@ -441,6 +466,19 @@ impl State {
     /// crew's implementation on `host`, serving `home`.
     pub fn crew(&self, host: &str) -> (Crew, Said) {
         self.crew_serving(host, &[("home", "example/home-state")])
+    }
+
+    /// crew's implementation on `host`, serving `home`, given `halt`.
+    pub fn crew_halted_by(&self, host: &str, halt: &Halt) -> (Crew, Said) {
+        self.crew_serving_halted_by(host, &[("home", "example/home-state")], halt)
+    }
+
+    /// The state repository at `url` through the bare cache `cache`, each
+    /// of weir-branch's calls ended at `halt`.
+    pub fn store(&self, cache: PathBuf, url: String, halt: &Halt) -> Store {
+        let mut store = Store::new(cache, url);
+        store.halt = halt.clone();
+        store
     }
 
     /// Commits `files` onto `branch` of the state repository as one
@@ -674,7 +712,25 @@ pub fn want<'a>(pulled: &'a Pulled, id: &str) -> &'a Want {
 /// A pull of `crew` with `hello` and an empty report.
 pub fn pull(crew: &mut Crew, hello: &Hello) -> Pulled {
     use boomdrive_control::ControlPlane;
-    crew.pull(hello, &Report::default()).expect("a pull")
+    crew.pull(hello, &Report::default(), Cause::Other)
+        .expect("a pull")
+}
+
+/// Two pulls of `crew` as its timer makes them, for launches naming no
+/// host: the first claims them and gives nothing, and what the second
+/// gives, its fetch having checked the claims.
+pub fn pull_checked(crew: &mut Crew, hello: &Hello) -> Pulled {
+    let claiming = pull(crew, hello);
+    assert!(claiming.wants.is_empty(), "{:?}", ids(&claiming));
+    pull(crew, hello)
+}
+
+/// A pull of `crew` with `hello` and an empty report, at a pass that a
+/// change of Flume's status made.
+pub fn pull_woken(crew: &mut Crew, hello: &Hello) -> Pulled {
+    use boomdrive_control::ControlPlane;
+    crew.pull(hello, &Report::default(), Cause::Change)
+        .expect("a pull")
 }
 
 /// Flume's own answer to `flume --json status <place>` of a change in

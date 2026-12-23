@@ -3,7 +3,8 @@
 # a-places-checks-share-the-hosts-caches-with-the-merge-queue): the switch,
 # `services.boomdrive.caches.enable`, the caches' folder, the two compiler
 # cache servers' jobs, the places' server's refresh, sluice's `[[caches]]`
-# entries and the refusal of a host's own entry for them and the login
+# entries, the compiler cache's, moon's and Nix's, and the refusal of a
+# host's own entry for them and the login
 # lines with rustc's wrapper, read from each platform's system, none of
 # them with the switch off, and README's example of them,
 # examples/caches.nix. Each case runs on nix-darwin and on NixOS, unless it
@@ -382,7 +383,7 @@ let
   # it, or the string "unread".
   cachesOf = readOf (config: config.services.sluice.settings.caches);
 
-  # The set's two entries, as sluice's module merges them.
+  # The set's three entries, as sluice's module merges them.
   compilerOf = evaluated: dir: {
     dir = "${dir}/sccache";
     socket = "${dir}/sccache-queue.sock";
@@ -400,6 +401,12 @@ let
       MOON_CACHE_SHARED_WORKTREE_CACHE = "true";
       MOON_CACHE = "read-write";
     };
+  };
+  # Nix's cache folder and the nix daemon's socket, with no variable.
+  nixOf = home: {
+    dir = "${home}/.cache/nix";
+    socket = "/nix/var/nix/daemon-socket/socket";
+    env = null;
   };
 
   # sluice's caches in `evaluated` hold `entry`.
@@ -425,7 +432,12 @@ let
     { system, home, ... }:
     holds "the ${platform} system" (system { }) (moonOf home);
 
-  # A host's own cache, beside the set's two.
+  nixEntry =
+    platform:
+    { system, home, ... }:
+    holds "the ${platform} system" (system { }) (nixOf home);
+
+  # A host's own cache, beside the set's three.
   cargo = {
     dir = "/home/alice/.cargo";
     socket = null;
@@ -449,10 +461,11 @@ let
       cargo
       (compilerOf evaluated dir)
       (moonOf home)
+      (nixOf home)
     ]
     ++ t.expect (
-      builtins.isList read && builtins.length read == 3
-    ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
+      builtins.isList read && builtins.length read == 4
+    ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's three";
 
   # A host's own entry whose `env` sets `variable`, refused with the caches
   # on.
@@ -524,10 +537,11 @@ let
       }
       (compilerOf evaluated dir)
       (moonOf home)
+      (nixOf home)
     ]
     ++ t.expect (
-      builtins.isList read && builtins.length read == 3
-    ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's two";
+      builtins.isList read && builtins.length read == 4
+    ) "${what}'s sluice caches are ${builtins.toJSON read}, not its own and the set's three";
 
   # The login lines in `evaluated`'s `environment.extraInit`: the four
   # variables caches.sh reads, then its text. rustc's wrapper that they
@@ -608,6 +622,7 @@ let
         builtins.isList read
         && !builtins.elem (compilerOf evaluated dir) read
         && !builtins.elem (moonOf home) read
+        && !builtins.elem (nixOf home) read
     ) "${what} has sluice caches ${builtins.toJSON read}, holding an entry of the set's"
     ++
       lib.concatMap
@@ -630,6 +645,7 @@ onEach "The caches kept with the runner" kept
 // onEach "The places' server's refresh" refresh
 // onEach "The compiler cache's entry" compilerEntry
 // onEach "moon's cache's entry" moonEntry
+// onEach "Nix's cache's entry" nixEntry
 // onEach "A host's other caches beside the set's" beside
 // onEach "A host's own compiler cache" (refuses "RUSTC_WRAPPER")
 // onEach "A host's own moon cache" (refuses "MOON_CACHE_SHARED_WORKTREE_CACHE")

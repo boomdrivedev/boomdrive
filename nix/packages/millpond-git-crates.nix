@@ -8,8 +8,8 @@
 # is not millpond's Cargo.lock's.
 let
   weir = {
-    rev = "7660469906bc7b549767a5588cadc6bc7f32cb34";
-    hash = "sha256-mxHJp0C4cH50L5azUilvexiFvMaAuynJijXNmzO9BNw=";
+    rev = "d9d6029e01f858e326396da167ea8517b31f0780";
+    hash = "sha256-lD6OcRLrqcoSSeFq+cg3h/TFBjoGx/T6wSWpLh1uGmA=";
   };
   livestore = {
     rev = "fc59ceea48433714d97ba23bd27273d40aac11a2";
@@ -26,9 +26,11 @@ in
   "livestore-sync-cf-0.0.0" = livestore;
   "weir-attach-0.0.0" = weir;
   "weir-bounded-0.0.0" = weir;
+  "weir-branch-0.0.0" = weir;
   "weir-cadence-0.0.0" = weir;
   "weir-capture-0.0.0" = weir;
   "weir-delivery-0.0.0" = weir;
+  "weir-drive-id-0.0.0" = weir;
   "weir-engine-0.0.0" = weir;
   "weir-instance-0.0.0" = weir;
   "weir-kinds-0.0.0" = weir;
@@ -36,5 +38,6 @@ in
   "weir-policy-0.0.0" = weir;
   "weir-resident-0.0.0" = weir;
   "weir-schema-0.0.0" = weir;
+  "weir-sign-0.0.0" = weir;
   "weir-signals-0.0.0" = weir;
 }

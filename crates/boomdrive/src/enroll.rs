@@ -10,9 +10,15 @@
 //! changed in nothing, its keys to add named. Every refusal of the host
 //! comes before the token is read, so a refused host leaves the token
 //! good. It reaches the implementation's enrollment through
-//! [`planes::enrolling_entry`] alone, takes no lock, and writes nothing in
-//! the data directory.
+//! [`planes::enrolling_entry`] alone, and takes no lock. Each process it
+//! starts, the credential store's program and `launchctl`, goes through
+//! the child call on the data directory, which it makes where it does not
+//! stand as the first process starts: it writes nothing in the data
+//! directory but each process's record in its `children/`, removed once
+//! the process's group has ended
+//! (the-runners-processes-go-through-weir-residents-child-call).
 
+use crate::children::Deferred;
 use crate::config::{self, Account, Address, Config, Drive, Env};
 use crate::planes::{self, Enrolled, Enrolling, Entry, Refusal, Token};
 use crate::setup;
@@ -20,6 +26,8 @@ use serde_json::{json, Value};
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::Path;
 use std::process::ExitCode;
+use std::sync::Arc;
+use weir_resident::children::Run;
 
 /// What the command asks: the control plane's address, the drive, and
 /// each repository the drive keeps.
@@ -92,6 +100,7 @@ pub fn main(file: Option<&Path>, json: bool, asked: &Asked) -> ExitCode {
                     config: file,
                 };
                 let launchctl = setup::finder(std::env::var_os("PATH"))("launchctl");
+                let run: Arc<dyn Run> = Arc::new(Deferred::on(&config::data_dir(&env)));
                 enroll(
                     asked,
                     &host_of,
@@ -99,14 +108,14 @@ pub fn main(file: Option<&Path>, json: bool, asked: &Asked) -> ExitCode {
                         let (_, enrolling) = planes::enrolling_entry().ok_or_else(|| {
                             host("this binary carries no control plane that enrolls".to_string())
                         })?;
-                        (enrolling.enroll)(table, file, label, token)
+                        (enrolling.enroll)(table, file, label, token, run.clone())
                     },
                     |home, managed, restart| {
                         let launchctl = launchctl.clone().ok_or_else(|| {
                         host("`launchctl` (macOS's own, `/bin/launchctl`) is not on enroll's PATH"
                             .to_string())
                     })?;
-                        setup::load_agent(home, managed, &launchctl, restart)
+                        setup::load_agent(home, managed, &launchctl, restart, &*run)
                     },
                     || read_token(&asked.drive),
                 )

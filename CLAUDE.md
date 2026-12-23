@@ -31,8 +31,8 @@ same way.
 The flake at the root, `flake.nix` and `flake.lock`, with everything
 else of it under `nix/`, gives Flume, sluice, timber and boom, with
 boom's Claude Code plugin, pinned together, with herdr, its plugins,
-Rex, Ghostty, worktrunk, millpond and headwater, with headwater's
-Boomdrive plugin, and the set's marketplace of every
+Rex, Ghostty, worktrunk, millpond, headwater, with headwater's
+Boomdrive plugin, Rollway and SecretSpec, and the set's marketplace of every
 Claude Code plugin its tools ship, each tool's own module re-exported
 beside the set's module, `services.boomdrive`, as nix-darwin and NixOS
 modules. The set runs no runner (`a-host-has-no-runner`) and holds
@@ -62,12 +62,15 @@ list, and where a host turns it on the modules give Flume's agents
 each agent Flume starts reads and writes boom's records of its place's
 drive, a host's own list winning whole
 (`flumes-agents-take-booms-drive-variable-where-boom-is-on`). Wherever
-the modules install Flume, with the set's switch or without, they give
-Flume's configuration the set's version, from the tree's `Cargo.toml`,
-and each tool's version, from `nix/versions.nix`, which `lib.versions`
-reads too, in `[set]`, by `services.flume.settings.set`, for flume host
-to tell the cloud
-(`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
+the modules install Flume, with the set's switch or without, and
+`services.boomdrive.version` holds the set's tag, which the flake that
+pins the set fills with `lib.pinnedTag`, they give Flume's configuration
+the set's version, that tag without its `v`, and each tool's version,
+the tag the set's lock pins it at, from `nix/versions.nix`, which
+`lib.versions` reads too, in `[set]`, by `services.flume.settings.set`,
+for flume host to tell the cloud
+(`the-set-gives-flume-its-versions-in-host-set`;
+`flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
 that sets an option of the runner's, `accounts` or `settings` among
 them, fails evaluation, since the set declares none.
 With the set's switch and sluice, the modules keep the host's check caches,
@@ -76,8 +79,9 @@ compiler cache servers over one sccache folder under the set's user's
 home, each a job of the service manager, the merge queue's, which reads
 and writes it, and the places', which only reads it, and which a third
 job starts again every five minutes once no compile runs through it, so
-it lists the folder again; sluice's two
-`[[caches]]` entries, the compiler cache's and moon's, which every run
+it lists the folder again; sluice's three
+`[[caches]]` entries, the compiler cache's, moon's and Nix's, Nix's
+folder `~/.cache/nix` with the nix daemon's socket, which every run
 of sluice writes; and the login lines in `environment.extraInit`, which
 give every login of the set's user both caches to read and neither to
 write, rustc's wrapper holding the places' lock for each compile
@@ -93,11 +97,28 @@ worktrunk, timber, millpond, whose host configuration they write from
 `services.boomdrive.millpond.drives` names the service manager runs
 once a minute in the job `boomdrive-millpond-tick`, the system
 profile's programs first on its `PATH`
-(`the-service-manager-ticks-millpond`), headwater, by
+(`the-service-manager-ticks-millpond`), and where Flume is on give
+Flume's managed configuration `[host] inbox = "millpond"` and
+`[host] sources`, those drives, each a default a host's own wins, so
+flume host records each standing follow of each as the drive's source
+`headwater-follows`
+(`a-drive-follows-releases-by-one-choice-and-one-yes`), headwater, by
 `services.boomdrive.headwater.enable`, whose plugin's adapter they name
 in millpond's declarations and whose plugin's kinds they give Flume as
 the source `headwater`, locking no kind
-(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`), and
+(`the-set-gives-headwaters-plugin-to-millpond-and-flume-and-locks-no-kind`),
+Rollway, by `services.boomdrive.rollway.enable`, which starts no
+service and runs nothing at activation
+(`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`), and whose
+plugin's plan kind they give Flume as the source `rollway`, locking no
+kind (`the-set-gives-rollways-plan-kind-to-flume-and-locks-no-kind`),
+SecretSpec, by `services.boomdrive.secretspec.enable`, whose user-global
+file, `~/.config/secretspec/config.toml` holding `[defaults]` with the
+provider `services.boomdrive.secretspec.provider` names alone, they
+write for the set's user and each agent user only where that user has
+none, a provider holding a secret failing evaluation
+(`secretspec-reads-each-key-a-host-holds-for-a-reader-or-an-mcp-server`;
+`the-set-writes-secretspecs-provider-only-where-a-user-has-none`), and
 the set's own Boomdrive launcher, a menu-bar app on macOS and a desktop
 entry on Linux, with the one entry `Default stream`, that runs
 `flume open`, a host making its own entries by the launcher's override,
@@ -128,50 +149,153 @@ into every Claude Code home of Flume's
 accounts and the default home, by Claude Code's own `claude plugin`
 commands alone, changing nothing else there
 (`the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands`).
+The agents' two users are a setting,
+`services.boomdrive.agentUsers.enable`, off by default with the set's
+switch or without, so a person's own computer with no cloud runs its
+agents as the person, which the cloud's setup turns on for a host that
+nobody sits at
+(`a-persons-own-mac-with-no-cloud-runs-agents-as-the-person`): with it
+on, the modules make two system users,
+`services.boomdrive.agentUsers.operation.name`, `boomdrive-operation`
+by default, the operation phase's, and
+`services.boomdrive.agentUsers.construction.name`,
+`boomdrive-construction` by default, the inception and construction
+phases' (`agents-run-as-two-users-of-their-own`), each in a group of its
+own alone with a login shell and a home that only it reads, on
+nix-darwin of the fixed ids 470 and 471 that a host may change, and one
+sudo rule lets the set's user alone run any program as either, with no
+password; they give Flume, sluice and timber nothing of the users
+(`the-set-makes-the-agents-two-users-and-lets-only-the-sets-user-run-as-them`).
 On macOS, wherever Flume's module declares its agent `flume-host`, the
 module runs `flume host` from a copy at
 `/Library/Application Support/Boomdrive/flume` that each activation
 signs, before the agents load, with the host's own code-signing
 identity, `Boomdrive runner` in its System keychain, so a grant of
 macOS privacy access holds for every later build
-(`on-macos-flume-hosts-service-runs-a-signed-copy`). The
+(`on-macos-flume-hosts-service-runs-a-signed-copy`), and keeps
+`flume.version` beside it, the bytes of the one beside the package's
+flume, so the copy gives the version its package installed
+(`a-tool-reads-its-version-from-the-package-that-installed-it`). The
 flake gives a shell, `devShells.<system>.default`, that starts herdr.
 The
 workflow `.github/workflows/cache.yml` builds every package of every
 system the flake gives and pushes it to the family's cache, `boomdrive`
-on Cachix, once for each release, at its tag `v*`, which `release`
-runs it at, and at no push of a branch
+on Cachix, once for each release: it starts itself at the end of each run
+of `timber.yml` that a push of `main` started and that passed, and builds
+the release's tag at that head, or nothing where the publish named no
+release, since a tag that a job's own token pushes starts no workflow. It
+also runs by hand, and at no push
 (`the-set-reaches-a-host-from-the-familys-cache`). It also boots a NixOS system with the module
 on `aarch64-linux`, its guest emulated on GitHub's arm runner, the job
-`boot (aarch64-linux)`, whose check is the one a box's pin reads. The
+`boot (aarch64-linux)`, whose check no machine's deployer reads
+(`the-persons-machines-take-beta-and-other-peoples-take-stable`). The
 boot also starts one place with the set's Flume, its agent Flume's
 stand-in for Claude Code under an account that names it as a host's
 account names Claude Code, under zsh and NixOS's own startup files, and
 passes only once its one stage ends delivered at its first start
 (`the-boot-starts-a-place-before-a-set-reaches-a-box`).
 
-Boomdrive's versions are git-cliff's, from its Conventional Commits
-(`cliff.toml`;
-`boomdrives-version-is-git-cliffs-from-its-conventional-commits`). At each push to `main`, the
-workflow `.github/workflows/release.yml` asks `release.sh` for the next
-version since the newest tag `v*` by version, and where it is new tags
-its release commit, cut from the commit of `main` that was pushed,
-which writes the version into the tree (`set-version.sh`), so a build
-from the tag reports it. It pushes that tag alone and publishes its
-GitHub release with git-cliff's notes and the release commit's
-`install.sh`, building nothing, then runs `cache` at the tag. A
-release's notes name, after git-cliff's groups, each step that a host
-takes by hand to move to it, from the commits' footer
-`Host-move: <the step>`, which keeps a commit in the release whatever
-its type, a change that moves sluice or Flume to a breaking release
-naming the reset that release asks
-(`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder of
-that state by name as the README gives them, and each tool of the set, its version and its least version,
-from the flake's `lib.versions` and `nix/least-versions.nix`
-(`each-release-names-each-tools-least-version`). The
-install, `install.sh` at the root, adds the set at its release's tag,
-flume, sluice, herdr with its plugins and git, with no runner and no
-crew, to a Mac's Nix profile, installing Nix at the person's asking,
+sluice's Actions pool, `forge` in `.config/sluice.toml`, runs in
+`.github/workflows/sluice.yml`, and a pull request's head in
+`.github/workflows/sluice-pr.yml`. `sluice init actions --force` writes
+both from `.config/sluice.toml`, and each job runs sluice only as one step
+of its own action, at the commit that `[pools.forge]`'s `action` gives,
+v2.0.0's, so a new version of the action moves that key and the command
+writes the steps
+(`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action@4eca4291451e`;
+`sluice-runs-in-a-workflow-by-its-own-action@ac4acdec6758`).
+`sluice.yml`'s one sign job signs a dispatched run and a pull request's
+head alike, holds no secret and records nothing: the host that leads the
+branch reads the signed result from the workflow run and records it
+(`the-leading-host-records-a-pools-signed-result@493f8781b50e`).
+The pool runs two checks, `root:release-install` and
+`nix:release-versions`, which make `install.sh` and `versions.json`, the
+flake's two outputs, on `linux-x64`, and its run job then pushes both to
+timber's store, where a publish takes them. Its `setup` is `nix` and then
+`proto`: `versions.json` reads the versions of ghostty, secretspec and
+rex from the flake, and no pin of `.prototools` gives them
+(`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`).
+`[place]` keeps every other check on the hosts, so deneb, whose
+`sessions` each branch's gate trusts beside `forge`, runs each on
+`macos-arm64`.
+boomdrive departs from `every-merge-and-each-deploy-runs-one-timber-workflow`
+in two workflows beside `timber.yml`, `cache` and `pages`: the family's
+cache is no installation that timber applies yet, since each needs a
+`nix` setup, which timber's action does not give, and to name its
+machine, which timber's policy does not read
+(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`),
+and the site moves to timber with a change of its own.
+
+Boomdrive's versions come from its Conventional Commits
+(`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
+on each landing of `main`, the workflow `timber`,
+`.github/workflows/timber.yml`, publishes. `timber init actions` writes
+it, but for the line `registry`, and its one job is one step, timber's
+action, which on a push runs timber's publish. The publish names and
+tags each version of the set, `v<version>`, on the commit of `main` that
+landed (`a-versions-tag-names-the-commit-that-main-landed`), and renders
+its notes under `cliff.toml`, which names no output and holds no
+`[bump]` (`a-versions-notes-are-rendered-by-the-version-rules-tool`;
+`a-release-commit-is-an-option-that-writes-only-git-cliffs-outputs`),
+and the action then follows each version it named
+(`mains-ci-job-runs-timber-follow-after-its-publish`;
+`every-merge-and-each-deploy-runs-one-timber-workflow`). The cloud's
+dispatch starts the same job for each deploy, the GitHub release among
+them.
+timber's policy, `.config/timber.toml`, declares one component, the
+flake, `flake`. Its paths are every path of the tree but the site's,
+`site/`, `site-address/` and `.github/workflows/pages.yml`, and the
+policy library's, `policies/`, the ones `cliff.toml`'s `exclude_paths`
+leaves out, so a landing that changes only those makes no version and is
+in no notes. The library, `policies/`, holds the recommended policy,
+`policies/recommended.toml`, and the policy format, one JSON Schema for
+each version under `policies/format/`, documented in
+`policies/README.md`. boomdrive publishes no version of it
+(`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`),
+and the tags `policies-v*` stay, whose newest `policies:lint` holds each
+released format to
+(`a-policy-names-its-format-and-every-released-format-stays-readable`).
+`root:component` holds each tracked file to exactly one of the flake's
+paths and `exclude_paths`. The flake has
+the two outputs `install.sh` and `versions.json`, each a file that its
+moon task makes, `root:release-install` and `nix:release-versions`,
+which every branch's gate requires in sluice's pool, so timber's publish
+takes both files from its store and builds none,
+and the GitHub release that follows `stable` attaches both
+(`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
+Its `[version]` holds the bump, a breaking change bumping the minor
+version while the major is 0, and a version counts only with a provenance that
+`main`, the workflow identity of `timber.yml` on `main`, signed, and a
+verdict of each of the two tasks that `forge`, the pool's, signed
+(`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
+of the flake reaches the family's cache through the workflow `cache`,
+which starts once the run of `timber.yml` that published and followed it
+passed. Every branch's gate runs
+`root:commits`, which holds every commit since the newest release tag
+to the convention, by git-cliff under `cliff.toml`'s
+`require_conventional`. No file of the tree names a version, and no
+workflow line makes a commit, a tag or a release
+(`no-file-of-a-tree-carries-a-version`). The runner names its revision
+and its build, never a version
+(`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+A flake that pins the set fills `services.boomdrive.version` with
+`lib.pinnedTag` of its own lock, and the modules give Flume's `[set]`
+that tag's version and each tool's, the tag the set's lock pins it at,
+or no `[set]` without it
+(`the-set-gives-flume-its-versions-in-host-set`). A version's notes
+name, after git-cliff's groups, each step that a host takes by hand to
+move to it, from the commits' footer `Host-move: <the step>`, which
+keeps a commit in the notes whatever its type, a change that moves
+sluice or Flume to a breaking release naming the reset that release
+asks (`an-upgrade-of-flume-or-sluice-starts-with-no-state`), each folder
+of that state by name as the README gives them, and end with one line
+that names `versions.json`, beside `install.sh`, which holds each tool
+of the set, its version and the SemVer range of its versions that the
+set runs with (`each-release-names-each-tools-version-range`). The
+install, `install.sh` at the root, adds the set at the tag of the
+release that GitHub marks latest, or at the tag `--version` names,
+flume, sluice, herdr with its plugins, Rollway and git, with no runner
+and no crew, to a Mac's Nix profile, installing Nix at the person's asking,
 then runs `flume host attach --cloud <address> <code>` with the
 profile's own flume from its flags `--cloud` and `--code`, or, given
 neither, names `flume host attach` and crew's flake,
@@ -186,9 +310,9 @@ Nix, the cache's lines, each tool's data and settings, and the
 repositories
 (`the-one-install-is-a-script-that-adds-the-set-from-the-flake`).
 `root:install` tests its choices, the command line's refusals as one
-table of cases in `install-cases/usage/`. `main`'s tree names `0.0.0`, which `root:versions`
-holds it to. `devenv shell -- release-preview` shows what it would
-release.
+table of cases in `install-cases/usage/`.
+`devenv shell -- release-preview` shows the notes since the newest tag,
+headed `Unreleased`, since timber's publish names the version.
 
 Boomdrive's site is `site/`: the Method, its field notes and the
 fleet's measurements, an Astro site on bun, the moon project `site`,
@@ -202,7 +326,18 @@ records in Cloudflare and the Pages site's custom domain on GitHub
 Its apply, `devenv shell -- moon run site-address:apply`, is the user's
 alone, from their Mac, signed in by their own logins: no agent, gate or
 workflow runs it. A commit that changes only the site or its address is
-in no release's notes and bumps no version.
+in no version's notes.
+
+Boomdrive is licensed MIT OR Apache-2.0, of which each user takes one,
+`LICENSE-MIT` and `LICENSE-APACHE`, and its copyright line names MadSwan
+LLC; a contribution comes in under the same licenses with a Developer
+Certificate of Origin sign-off on each commit, as `CONTRIBUTING.md`
+says (`each-tool-is-licensed-mit-or-apache-2-0`,
+`each-tools-copyright-line-names-madswan-llc`,
+`a-contribution-comes-in-with-a-dco-sign-off`). `root:licenses` reads
+the license of each crate the workspace's build resolves with cargo-deny
+against `deny.toml`, and fails a crate with none or with one off its
+list (`a-tools-dependencies-leave-its-license-free`).
 
 ## The family
 
@@ -217,12 +352,15 @@ place is. Where two tools do one thing, reconcile them into one design
 with one owner the others call or cite, and say so in the design. Never
 fix one tool alone when the cause is that the tools differ.
 
-**Specs.** `openspec/specs/` changes only through an OpenSpec change: a
-proposal, a delta spec, and tasks, validated with `openspec validate
---strict` and archived with `openspec archive`, so the spec reconciles.
-This holds for a fix or a chore too. Where the work changes a
-requirement, it carries that change in the same branch. Never edit a
-spec file directly.
+**Specs.** A fix or a chore that changes what a spec under
+`openspec/specs/` states edits that spec's text in the same commit as
+the fix. It writes no OpenSpec change: no proposal, no design, no tasks
+and no archive. An OpenSpec change stays the way a change, new
+behaviour designed as one, alters the specs: a proposal, a delta spec,
+and tasks, validated with `openspec validate --strict` and archived
+with `openspec archive`, so the spec reconciles, in the same branch as
+the work. The person, 2026-12-18: "It just seems ridiculous to write an
+OpenSpec change for what amounts to one tiny config version fix".
 
 ## Rules and decisions
 
@@ -235,44 +373,80 @@ accepted version binds work. A design or a commit that relies on a claim
 names it. One that departs from a claim names it and says why. Where a
 claim and any other document disagree, the claim wins.
 
-A new rule or decision is proposed to Boom as a claim, with
-`boom propose` and its provenance. A change to one is a new version of
-the claim that covers it. A claim cites another claim by its name, never
-by a number. The claim stays proposed until the person accepts it in
-Boom. No one writes a rule or a decision as a file.
+A new rule or decision that guides other work in its scope (the whole
+system, a context or this repository) is proposed to Boom as a claim,
+with `boom propose` and its provenance; what one change builds stays in
+its OpenSpec change
+(`boom-holds-an-invariant-or-a-decision-only-where-it-guides-other-work`).
+A change to one is a new version of the claim that covers it. A claim
+cites another claim by its name, never by a number. The claim stays
+proposed until the person accepts it in Boom. No one writes a rule or a
+decision as a file.
 
 ## Checks
 
 Every tool runs through the shell, one command at a time:
-`devenv shell -- <command>`. moon runs the checks, tagged by layer
-(`.moon/workspace.yml`); `.config/sluice.toml` says which layers each
-branch requires. No test, and no cargo, nix or site build, runs in any
-gate (the user, 2026-12-03): every branch requires `check-static` alone,
-for the projects a candidate affects, and `check-fast` is for agents and
-people to run by hand.
+`devenv shell -- <command>`, but a build, a check or a test, which runs as
+`sluice exec main -- <command>`. moon runs the checks, tagged by layer
+(`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
+branch requires. Every branch requires `check-static`, `check-fast` and
+`check-openspec`, for the projects a candidate affects, and three tasks by
+their names: `root:release-install` and `nix:release-versions`, which
+make a version's two files in sluice's pool, and
+`nix:set-lists`, which evaluates the flake, writes each
+system's list of its store paths to `dist/set-<system>` and builds nothing
+(`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
+in the gate: the person, 2026-12-18: "Agents shouldn't be running by
+hand. They need to be part of the merge sluice gate and then they could
+run by hand using `sluice exec`". No slow tier runs in any gate (the
+user, 2026-12-03). `boomdrive:count`, the count of a crew part's passes
+on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
+`check-static` alone, so each landing runs it
+(`a-host-fetches-only-for-an-act-even-under-load`).
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt) and its workflow's lint (actionlint); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), toolchain, specs, open changes, the commits since the newest release (convco), the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | none: run by hand |
+| `check-static` | each crate's format (rustfmt), lint (clippy -D warnings) and type check (cargo check); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), type check and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
+| `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
+| none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
+| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. Run only the tasks of each project you changed, with
 `sluice exec main -- moon run <project>:<task>`, then submit. The merge
-queue runs the gate, `#check-static`, one time. Do not run
+queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec`,
+`nix:set-lists` and, in the pool, `root:release-install` and
+`nix:release-versions`, one time. Do not run
 `sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
-`boomdrive-hosted` (`crates/boomdrive-hosted`), `nix` (`nix/`, which
-owns the flake and `.github/workflows/cache.yml`), `site` (`site/`,
+`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-versions`
+(`crates/boomdrive-versions`, the reader of a release's `versions.json`,
+which `nix:test` runs), `nix` (`nix/`, which
+owns the flake, `.github/workflows/cache.yml` and
+`.github/workflows/timber.yml`), `policies` (`policies/`, the policy
+library), `examples` (`examples/`, the family's example, one script from
+a claim to `main` that a person runs by hand, with its `format`, `lint`,
+`typecheck` and `test`), `site` (`site/`,
 which owns `.github/workflows/pages.yml`), `site-address`
-(`site-address/`) and `root`. A quick, narrow call,
-`cargo check` or one unit test, is fine to run directly. A project's
+(`site-address/`) and `root`, which owns sluice's pool's two workflows,
+`.github/workflows/sluice.yml` and `.github/workflows/sluice-pr.yml`.
+
+Every build, check or test you run, a quick, narrow one such as
+`cargo check`, a `cargo test` of one crate or one unit test among them,
+runs as `sluice exec main -- <command>`, so sluice counts it in the
+host's one count of cores and memory, and it waits for room
+(`every-build-and-test-of-an-agent-counts-in-its-hosts-room`). When
+`sluice exec` misbehaves, find the cause and fix it or report it; don't
+route around it. A project's
 `test` always runs its whole suite and takes no argument after `--`; a
 run narrowed to some tests is its project's `test-files`, which is never
-cached, as `moon run boomdrive:test-files -- --test rules`.
-`devenv shell -- moon run :#check-static` runs the gate's layer, and
-`devenv shell -- moon run :#check-fast` the fast layer.
+cached, as
+`sluice exec main -- moon run boomdrive:test-files -- --test rules`.
+`sluice exec main -- moon run :#check-static` runs the gate's layer, and
+`sluice exec main -- moon run :#check-fast` the fast layer.
+`sluice exec main -- check-openspec` checks the specs and each open change.
 
 ## Commits
 

@@ -4,6 +4,7 @@
 #   activate.sh millpond <file>
 #   activate.sh plugins <herdr> <plugin>...
 #   activate.sh herdr <source>
+#   activate.sh secretspec <source>
 #   activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]
 #   activate.sh managed <path> [<source>]
 #   activate.sh sign <keychain> <folder> <program>
@@ -32,6 +33,21 @@
 # temporary file beside the path, of mode 0644, and links it there, which
 # fails where anything came there meanwhile, so it never writes over a
 # file it did not make. It reads and sets no HERDR_CONFIG_PATH. It says
+# one line naming the path where it wrote the file, and nothing where
+# something stood there; a write that fails is said in one line naming
+# the path and why. It exits 0.
+#
+# secretspec writes <source>, the set's SecretSpec file, which names the
+# provider the host names alone, to SecretSpec's user-global file,
+# ~/.config/secretspec/config.toml, under XDG_CONFIG_HOME where it is set,
+# and only where nothing stands at that path nor at
+# ~/Library/Application Support/secretspec/config.toml, the earlier path
+# whose file SecretSpec moves to the first on its first run on macOS: a
+# file, a link, even one to nothing, or a folder at either is the home's
+# own, holding the person's own providers and aliases, and it changes
+# none of them (the-set-writes-secretspecs-provider-only-where-a-user-has-none).
+# It writes as herdr does, a temporary file beside the path, of mode 0644,
+# linked there, so it never writes over a file it did not make. It says
 # one line naming the path where it wrote the file, and nothing where
 # something stood there; a write that fails is said in one line naming
 # the path and why. It exits 0.
@@ -90,21 +106,34 @@
 # identifier after <program>'s base name, flume for Flume's `bin/flume`:
 # it keeps <folder>/<name> a copy of <program> signed with the identity
 # under the identifier <name>, and <folder>/<name>.source naming
-# <program>. Where the copy is not there, the source names another
-# program, or the copy is not signed with the identity, it copies
-# <program> to <name>.new, signs that with no timestamp, removes
-# <name>.source, renames the copy over <name>, then writes the source by a
-# rename, so the source never names a program the copy was not made from;
-# otherwise it changes nothing and says nothing. A copy it cannot make,
-# sign or put in place leaves <name> as it was and no other file, and
-# fails. Each line of what it made goes to standard
-# output, and a refusal to standard error.
+# <program>. Beside the copy it keeps <folder>/<name>.version the same
+# bytes as <name>.version beside <program>, the version file of the
+# package that installed it, which flume reads beside the executable it
+# runs, so the copy gives the version its package installed; where
+# <program> has none beside it, the folder keeps none
+# (a-tool-reads-its-version-from-the-package-that-installed-it). Where
+# the copy is not there, the source names another program, or the copy is
+# not signed with the identity, it copies <program> to <name>.new, signs
+# that with no timestamp, removes <name>.source, renames the copy over
+# <name>, puts the version file in place by a rename from
+# <name>.version.new, or removes the folder's, then writes the source by a
+# rename, so the source never names a program the copy was not made from,
+# nor one whose version file is not beside it. Otherwise, on the same
+# build, it signs nothing, and writes the version file alone where it is
+# missing or differs, or removes it where <program> has none, saying one
+# line naming it; where nothing differs, it changes nothing and says
+# nothing. A copy it cannot make, sign or put in place leaves <name> as it
+# was and no other file, and fails; a version file it cannot put in place
+# or remove leaves <name>.source unwritten and no other file, so the agent
+# runs the package's own flume, and fails. Each line of what it made goes
+# to standard output, and a refusal to standard error.
 set -eu
 
 usage() {
   echo "usage: activate.sh millpond <file>" >&2
   echo "       activate.sh plugins <herdr> <plugin>..." >&2
   echo "       activate.sh herdr <source>" >&2
+  echo "       activate.sh secretspec <source>" >&2
   echo "       activate.sh claude <flume> <jq> <marketplace> <plugin>... [-- <plugin>...]" >&2
   echo "       activate.sh managed <path> [<source>]" >&2
   echo "       activate.sh sign <keychain> <folder> <program>" >&2
@@ -173,19 +202,35 @@ plugins() {
   done
 }
 
-# herdr's own file, written from `$1` only where nothing stands there.
-herdrConfig() {
+# `$1` written to `$2`/config.toml only where nothing stands there nor at
+# any path after them, as herdr and secretspec say.
+once() {
   source=$1
-  folder=${XDG_CONFIG_HOME:-$HOME/.config}/herdr
+  folder=$2
+  shift 2
   path=$folder/config.toml
-  if [ -e "$path" ] || [ -L "$path" ]; then
-    return
-  fi
+  for stands in "$path" "$@"; do
+    if [ -e "$stands" ] || [ -L "$stands" ]; then
+      return
+    fi
+  done
   if ! words=$(fresh "$source" "$folder" "$path" 2>&1); then
     echo "boomdrive: did not write $path: $(oneline "$words")" >&2
     return
   fi
   echo "boomdrive: wrote $path"
+}
+
+# herdr's own file, written from `$1` only where nothing stands there.
+herdrConfig() {
+  once "$1" "${XDG_CONFIG_HOME:-$HOME/.config}/herdr"
+}
+
+# SecretSpec's user-global file, written from `$1` only where nothing
+# stands there nor at its earlier path on macOS.
+secretspecConfig() {
+  once "$1" "${XDG_CONFIG_HOME:-$HOME/.config}/secretspec" \
+    "$HOME/Library/Application Support/secretspec/config.toml"
 }
 
 # <source> made the file <path> in <folder>, 0644: written beside it and
@@ -434,6 +479,20 @@ CONFIG
   fi
 )
 
+# The copy's version file, `$version`, made the bytes of the program's,
+# `$given`, by a rename from `$version.new`, or removed where the program
+# has none, saying nothing; its status is the step's that failed.
+versioned() {
+  if [ -e "$given" ]; then
+    rm -f "$version.new" &&
+      cp "$given" "$version.new" &&
+      chmod 0644 "$version.new" &&
+      mv -f "$version.new" "$version"
+  else
+    rm -f "$version"
+  fi
+}
+
 sign() {
   keychain=$1
   folder=$2
@@ -484,12 +543,37 @@ sign() {
 
   # The copy, named after the program: made only where none is there, it
   # was made from another program, or it is not signed with the identity.
+  # Its version file, beside it, is the bytes of the one beside the
+  # program, or none where the program has none
+  # (a-tool-reads-its-version-from-the-package-that-installed-it).
   name=$(basename "$program")
   copy=$folder/$name
   source=$folder/$name.source
+  given=$(dirname "$program")/$name.version
+  version=$folder/$name.version
   if [ -e "$copy" ] && [ "$(cat "$source" 2>/dev/null)" = "$program" ] &&
     codesign --verify -R "=certificate leaf = H\"$sha\"" "$copy" >/dev/null 2>&1; then
-    return
+    # The same build: its version file alone, where it differs. One it
+    # cannot keep removes the source, so the agent runs the package's own
+    # flume.
+    if [ -e "$given" ]; then
+      if cmp -s "$given" "$version"; then
+        return 0
+      fi
+    elif [ ! -e "$version" ] && [ ! -L "$version" ]; then
+      return 0
+    fi
+    if ! words=$(versioned 2>&1); then
+      rm -f "$version.new" "$source"
+      echo "boomdrive: could not keep the version of $program beside $copy: $(oneline "$words")" >&2
+      exit 1
+    fi
+    if [ -e "$given" ]; then
+      echo "boomdrive: wrote $version, from $given"
+    else
+      echo "boomdrive: removed $version, since $program has no version beside it"
+    fi
+    return 0
   fi
   # Made and signed beside the copy, which stays as it was where either
   # fails.
@@ -500,15 +584,17 @@ sign() {
     echo "boomdrive: could not sign $program into $folder: $(oneline "$words")" >&2
     exit 1
   fi
-  # Put in place with its source removed first and written last, so the
-  # source never names a program the copy was not made from.
+  # Put in place with its source removed first and written last, after
+  # its version file, so the source never names a program the copy was
+  # not made from, nor one whose version file is not beside it.
   if ! words=$({
     rm -f "$source" &&
       mv -f "$copy.new" "$copy" &&
+      versioned &&
       printf '%s\n' "$program" >"$source.new" &&
       mv -f "$source.new" "$source"
   } 2>&1); then
-    rm -f "$copy.new" "$source.new"
+    rm -f "$copy.new" "$version.new" "$source.new"
     echo "boomdrive: could not sign $program into $folder: $(oneline "$words")" >&2
     exit 1
   fi
@@ -528,6 +614,10 @@ plugins)
 herdr)
   [ $# -eq 2 ] || usage
   herdrConfig "$2"
+  ;;
+secretspec)
+  [ $# -eq 2 ] || usage
+  secretspecConfig "$2"
   ;;
 claude)
   [ $# -ge 5 ] || usage

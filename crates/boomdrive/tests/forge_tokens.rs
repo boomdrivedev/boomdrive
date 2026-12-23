@@ -13,9 +13,9 @@ use boomdrive::forge_token::{self, Operation};
 use boomdrive::git::Credential;
 use common::{keeping, Scratch};
 use github::{GitHub, Key};
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
-use std::process::Stdio;
+use std::process::{Child, Command, Output, Stdio};
 use std::time::{Duration, Instant};
 
 /// The App `1`, its key at `key_file`.
@@ -204,13 +204,12 @@ fn a_silent_api_is_stopped_at_its_limit() {
     let github = GitHub::start();
     github.install("agentplot/flume", 7).silent();
     let forge = over_http(&github, Duration::from_millis(500));
+    // Made before the time is taken: a loaded host takes seconds to make it.
+    let app = app(Key::App.write(&scratch.home, 0o600));
     let started = Instant::now();
 
     let refused = forge
-        .mint(
-            &app(Key::App.write(&scratch.home, 0o600)),
-            &address("agentplot/flume"),
-        )
+        .mint(&app, &address("agentplot/flume"))
         .expect_err("a refusal");
 
     assert!(
@@ -599,10 +598,63 @@ fn nothing_is_left_behind() {
     assert_eq!((files(&scratch.data()), files(&config_dir)), before);
 }
 
+/// Whether a command reads the request on its standard input.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Request {
+    /// It must read the request, so a broken pipe fails its test.
+    Read,
+    /// It refuses before it reads, so it may exit before the request is
+    /// written, and a broken pipe is that exit.
+    Unread,
+}
+
+/// What `child` answers, given `input` on its piped standard input, which
+/// it reads as `request` says.
+fn answer_to(mut child: Child, input: &str, request: Request) -> Output {
+    let written = child
+        .stdin
+        .take()
+        .expect("its standard input")
+        .write_all(input.as_bytes());
+    match written {
+        Err(error) if request == Request::Unread && error.kind() == ErrorKind::BrokenPipe => {}
+        written => written.expect("the request written"),
+    }
+    child.wait_with_output().expect("its answer")
+}
+
+/// A child that exits 2 and reads nothing, given more than a pipe holds, so
+/// the write to it always breaks: the order a loaded host runs a refusal
+/// in (code-behaves-correctly-under-load).
+fn refused_unread(request: Request) -> Output {
+    let child = Command::new("sh")
+        .args(["-c", "exit 2"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("sh run");
+    answer_to(child, &"x".repeat(1 << 20), request)
+}
+
+/// A command that refuses before it reads still answers, however early it
+/// exits.
+#[test]
+fn a_refusal_before_the_request_is_read_is_its_answer() {
+    assert_eq!(refused_unread(Request::Unread).status.code(), Some(2));
+}
+
+/// A command that must read the request fails its test where it does not.
+#[test]
+#[should_panic(expected = "the request written")]
+fn a_request_that_must_be_read_fails_on_a_broken_pipe() {
+    refused_unread(Request::Read);
+}
+
 /// The runner's binary run as `boomdrive forge-token <args>` on the scratch
-/// host, `input` its standard input.
-fn run(scratch: &Scratch, args: &[&str], input: &str) -> std::process::Output {
-    let mut child = scratch
+/// host, `input` its standard input, read as `request` says.
+fn run(scratch: &Scratch, args: &[&str], input: &str, request: Request) -> Output {
+    let child = scratch
         .boomdrive()
         .arg("forge-token")
         .args(args)
@@ -611,18 +663,12 @@ fn run(scratch: &Scratch, args: &[&str], input: &str) -> std::process::Output {
         .stderr(Stdio::piped())
         .spawn()
         .expect("the runner run");
-    child
-        .stdin
-        .take()
-        .expect("its standard input")
-        .write_all(input.as_bytes())
-        .expect("the request written");
-    child.wait_with_output().expect("its answer")
+    answer_to(child, input, request)
 }
 
 /// What `output` exits with, its standard output, which every refusal
 /// leaves empty, and its standard error.
-fn refusal(output: &std::process::Output) -> (Option<i32>, String, String) {
+fn refusal(output: &Output) -> (Option<i32>, String, String) {
     (
         output.status.code(),
         String::from_utf8_lossy(&output.stdout).into_owned(),
@@ -637,7 +683,12 @@ fn a_store_is_a_usage_error() {
     let scratch = Scratch::new();
     scratch.configure(&naming_the_app(&scratch));
 
-    let (code, stdout, stderr) = refusal(&run(&scratch, &["store"], &for_path("agentplot/flume")));
+    let (code, stdout, stderr) = refusal(&run(
+        &scratch,
+        &["store"],
+        &for_path("agentplot/flume"),
+        Request::Unread,
+    ));
 
     assert_eq!((code, stdout.as_str()), (Some(2), ""));
     assert!(stderr.contains("Usage:"), "{stderr}");
@@ -651,7 +702,12 @@ fn no_forge_must_be_fixed() {
     let scratch = Scratch::new();
     scratch.configure(&keeping(&["agentplot/flume"]));
 
-    let (code, stdout, stderr) = refusal(&run(&scratch, &["get"], &for_path("agentplot/flume")));
+    let (code, stdout, stderr) = refusal(&run(
+        &scratch,
+        &["get"],
+        &for_path("agentplot/flume"),
+        Request::Unread,
+    ));
 
     assert_eq!((code, stdout.as_str()), (Some(2), ""));
     assert_eq!(
@@ -668,7 +724,12 @@ fn a_configuration_it_cannot_read_must_be_fixed() {
     let scratch = Scratch::new();
     let file = scratch.configure("accounts = [\n");
 
-    let (code, stdout, stderr) = refusal(&run(&scratch, &["get"], &for_path("agentplot/flume")));
+    let (code, stdout, stderr) = refusal(&run(
+        &scratch,
+        &["get"],
+        &for_path("agentplot/flume"),
+        Request::Unread,
+    ));
 
     assert_eq!((code, stdout.as_str()), (Some(2), ""));
     assert!(
@@ -970,7 +1031,7 @@ fn a_cloud_host_with_no_partitions_key() {
         std::iter::once(creds.dir.path().to_path_buf()).chain(std::env::split_paths(&rest)),
     )
     .expect("a PATH");
-    let mut child = scratch
+    let child = scratch
         .boomdrive()
         .args(["forge-token", "get"])
         .env("PATH", path)
@@ -979,13 +1040,7 @@ fn a_cloud_host_with_no_partitions_key() {
         .stderr(Stdio::piped())
         .spawn()
         .expect("the runner run");
-    child
-        .stdin
-        .take()
-        .expect("its standard input")
-        .write_all(for_path("agentplot/flume").as_bytes())
-        .expect("the request written");
-    let output = child.wait_with_output().expect("its answer");
+    let output = answer_to(child, &for_path("agentplot/flume"), Request::Read);
 
     let (code, stdout, stderr) = refusal(&output);
     assert_eq!((code, stdout.as_str()), (Some(2), ""), "{stderr}");
@@ -1006,6 +1061,7 @@ fn the_binary_refuses_a_repository_no_drive_serves() {
         &scratch,
         &["--config", &file.to_string_lossy(), "get"],
         &for_path("someone/else.git"),
+        Request::Read,
     ));
 
     assert_eq!(
@@ -1084,7 +1140,12 @@ fn a_repository_registered_nowhere() {
         &[("drv-a", &["agentplot/flume"])],
     );
 
-    let (code, stdout, stderr) = refusal(&run(&scratch, &["get"], &for_path("someone/else.git")));
+    let (code, stdout, stderr) = refusal(&run(
+        &scratch,
+        &["get"],
+        &for_path("someone/else.git"),
+        Request::Read,
+    ));
 
     assert_eq!(
         (code, stdout.as_str(), stderr.as_str()),
@@ -1356,8 +1417,12 @@ fn crews_repository_and_a_clouds_side_by_side() {
                 repositories = [\"example/app\"]\n";
     let file = Path::new("/c/config.toml");
     let config = boomdrive::config::parse(text, file, Path::new("/h")).expect("a configuration");
-    let (opened, asked) =
-        boomdrive::planes::forge_tokens(&config, file).expect("the hosted plane holds the App");
+    let (opened, asked) = boomdrive::planes::forge_tokens(&config, file, &{
+        let run: std::sync::Arc<dyn weir_resident::children::Run> =
+            std::sync::Arc::new(weir_resident::kit::Scripted::default());
+        run
+    })
+    .expect("the hosted plane holds the App");
     assert!(opened.is_ok(), "{:?}", opened.err());
     let asked: Vec<String> = asked.iter().map(ToString::to_string).collect();
     assert_eq!(asked, ["example/app"]);

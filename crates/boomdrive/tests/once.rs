@@ -14,7 +14,7 @@ mod fakes;
 mod records;
 
 use boomdrive::facts;
-use boomdrive::flume::{Act, Flume, LaunchArgs, Reply, Unrun};
+use boomdrive::flume::{Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
     ActSort, Acted, Answer, At, ControlPlane, Id, Lease, Outcome, Report, Want,
@@ -84,8 +84,12 @@ impl Flume for Watching<'_> {
         self.flume.status(repositories)
     }
 
-    fn status_of(&self, container_dir: Option<&Path>, place: &str) -> Result<Reply, Unrun> {
-        self.flume.status_of(container_dir, place)
+    fn host_version(&self) -> HostVersion {
+        self.flume.host_version()
+    }
+
+    fn status_of(&self, place: &str) -> Result<Reply, Unrun> {
+        self.flume.status_of(place)
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {

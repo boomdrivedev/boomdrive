@@ -122,7 +122,7 @@ fn launched(ids: &[&str]) -> Report {
 
 fn pull(fake: &mut Fake) -> Result<Pulled, Unread> {
     let report = Report::default();
-    fake.pull(&shared::hello(&report), &report)
+    fake.pull(&shared::hello(&report), &report, Cause::Other)
 }
 
 #[test]
@@ -220,6 +220,20 @@ fn an_offer_with_every_field() {
     let held = pull(&mut fake).unwrap().report.unwrap();
     let text = serde_json::to_string(&held).unwrap();
     assert_eq!(serde_json::from_str::<Report>(&text).unwrap(), report);
+}
+
+/// A pull at a pass that a change of Flume's status alone made due gives
+/// the wants any other pull gives, and the fake keeps what each was told.
+#[test]
+fn a_fake_answers_a_woken_pull_as_any() {
+    let wants = vec![offer("a", 1, launch("a")), offer("b", 1, launch("b"))];
+    let mut fake = Fake::holding(wants.clone());
+    let report = Report::default();
+    for cause in [Cause::Other, Cause::Change] {
+        let pulled = fake.pull(&shared::hello(&report), &report, cause);
+        assert_eq!(pulled.unwrap().wants, wants, "{cause:?}");
+    }
+    assert_eq!(fake.causes(), [Cause::Other, Cause::Change]);
 }
 
 #[test]

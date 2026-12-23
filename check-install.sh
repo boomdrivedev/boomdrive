@@ -8,8 +8,10 @@
 # and reads it with the shell's own nix, which fetches nothing:
 # install-cases/profiles/set.json is an earlier release's set beside the
 # person's own ripgrep, none.json the person's ripgrep alone, and
-# release.json the four elements this release's install adds and its
-# git, whose flake the cases move to the install's own version. Each
+# release.json the five elements this release's install adds and its
+# git, whose flake the cases move to the tag the install adds. The curl
+# stub answers the install's ask for the latest release with GitHub's
+# redirect to the tag v0.56.0, or fails it where a case says so. Each
 # scenario runs under the devenv shell's sh and, where BOOMDRIVE_MAC_SH
 # is set, under macOS's /bin/sh, bash 3.2.57 in POSIX mode
 # (the-gate-reads-each-mac-script-with-macos-bin-sh). Each line is one
@@ -33,13 +35,18 @@ pass() {
   echo "install: pass: $*"
 }
 
-version=$(sed -n 's/^version=//p' "$tree/install.sh")
+# The tag of the release that the curl stub says GitHub marks latest,
+# which the install adds where it is given no --version, and the install's
+# one ask of GitHub for it, as the curl stub logs it.
+tag=v0.56.0
+latest=https://github.com/boomdrivedev/boomdrive/releases/latest
+ask="curl -fsS -o /dev/null -w %{redirect_url} $latest"
 
 # The shell's own nix, found before a case narrows the PATH: the nix stub
 # runs it for the uninstall's eval of the profile's JSON, which fetches
 # nothing.
 real_nix=$(command -v nix 2>/dev/null || true)
-flake=github:boomdrivedev/boomdrive/v$version
+flake=github:boomdrivedev/boomdrive/$tag
 
 # The real programs the install and the stubs run, each linked into one
 # folder, so no other program of the host, nix among them, is on the
@@ -86,6 +93,13 @@ EOF
 cat >"$stubs/curl" <<'EOF'
 #!/bin/sh
 echo "curl $*" >>"$STUB_LOG"
+case "$*" in
+*/releases/latest)
+  [ "${STUB_LATEST_EXIT:-0}" -eq 0 ] || exit "$STUB_LATEST_EXIT"
+  printf '%s' "$STUB_LATEST"
+  exit 0
+  ;;
+esac
 while [ $# -gt 0 ]; do
   [ "$1" = -o ] && cp "$STUB_INSTALLER" "$2"
   shift
@@ -182,6 +196,8 @@ run() {
     STUB_SUBSTITUTERS="${substituters:-}" STUB_KEYS="${keys:-}" STUB_TEE_EXIT="${tee_exit:-0}" \
     STUB_REAL_NIX="$real_nix" STUB_PROFILE="$profiles/${profile:-set}.json" STUB_REVISION="${revision:-}" \
     STUB_LOADED="${loaded:-}" STUB_BOOTOUT_EXIT="${bootout_exit:-0}" STUB_REMOVE_EXIT="${remove_exit:-0}" \
+    STUB_LATEST="${redirect-https://github.com/boomdrivedev/boomdrive/releases/tag/$tag}" \
+    STUB_LATEST_EXIT="${latest_exit:-0}" \
     $runner "$@" 2>&1 </dev/null) || code=$?
 }
 
@@ -190,15 +206,25 @@ logged() {
   grep -qxF -- "$1" "$log"
 }
 
+# The log's lines but the install's ask of GitHub for its latest release.
+unasked() {
+  grep -vxF -- "$ask" "$log"
+}
+
+# How many times the log holds the install's ask.
+asked() {
+  grep -cxF -- "$ask" "$log"
+}
+
 cloud=https://cloud.example
 one_time=a-one-time-code
 attach="--cloud $cloud --code $one_time"
 cache=https://boomdrive.cachix.org
 key=boomdrive.cachix.org-1:vHLgmasPg2jKqkvPXWOOrYzspoGL2xxsW4fAuHBtiag=
-add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins nixpkgs#git"
+add="nix --extra-experimental-features nix-command flakes profile add --inputs-from $flake $flake#flume $flake#sluice $flake#herdr $flake#herdr-plugins $flake#rollway nixpkgs#git"
 
 # The profiles the nix stub gives: install-cases/profiles/'s, and
-# release.json's set moved to the install's own version.
+# release.json's set moved to the tag the install adds.
 profiles=$scratch/profiles
 mkdir -p "$profiles"
 cp "$tree"/install-cases/profiles/*.json "$profiles/"
@@ -236,10 +262,18 @@ attached() {
     ! sed '$d' "$log" | grep -qF "$one_time"
 }
 
+# Scenario: No version of its own.
+if grep -Eq '^[[:space:]]*version=' "$tree/install.sh"; then
+  fail "install.sh sets version=: $(grep -En '^[[:space:]]*version=' "$tree/install.sh")"
+else
+  pass "install.sh has no line version="
+fi
+
 for shell in $shells; do
   script=$tree/install.sh
   system='' machine='' substituters='' keys='' tee_exit='' flume_exit='' page=''
-  revision='' loaded='' bootout_exit='' remove_exit=''
+  revision='' loaded='' bootout_exit='' remove_exit='' latest_exit=''
+  unset redirect
   # The install's cases run with the person's own ripgrep alone in the
   # profile, unless a case gives another.
   profile=none
@@ -319,9 +353,9 @@ $got"
   profile='set'
   # shellcheck disable=SC2086
   run other-release --yes $attach
-  if [ "$code" -eq 2 ] && ! grep -Eq 'profile add|^flume |^(sudo|curl) ' "$log"; then
+  if [ "$code" -eq 2 ] && ! unasked | grep -Eq 'profile add|^flume |^(sudo|curl) '; then
     case $said in
-    *"0.1.0"*"$version"*"install.sh --uninstall"*) pass "$shell: another release's set in the profile exits 2, naming both versions and install.sh --uninstall, and installs nothing" ;;
+    *"0.1.0"*"${tag#v}"*"install.sh --uninstall"*) pass "$shell: another release's set in the profile exits 2, naming both versions and install.sh --uninstall, and installs nothing" ;;
     *) fail "$shell: another release's set in the profile exits 2 without naming both versions and install.sh --uninstall: $said" ;;
     esac
   else
@@ -349,13 +383,13 @@ $(cat "$log")"
   with=""
   # shellcheck disable=SC2086
   run no-answer $attach
-  if [ "$code" -eq 2 ] && [ ! -s "$log" ]; then
+  if [ "$code" -eq 2 ] && [ "$(cat "$log")" = "$ask" ]; then
     case $said in
     *"Nix 2."*"$cache"*"--yes"*"code is not spent"*) pass "$shell: no Nix and no --yes off a terminal names Nix, the cache and --yes, exits 2 and fetches nothing" ;;
     *) fail "$shell: no Nix and no --yes exits 2 without naming Nix, the cache and --yes: $said" ;;
     esac
   else
-    fail "$shell: no Nix and no --yes exits $code, or fetches something: $said"
+    fail "$shell: no Nix and no --yes exits $code, or fetches more than the latest release's tag: $said"
   fi
 
   # Scenario: Nix's installer whose digest is not the pinned one.
@@ -382,7 +416,7 @@ extra-trusted-public-keys = $key"
     grep -q '^curl .*https://releases\.nixos\.org/nix/nix-[0-9.]*/install$' "$log" &&
     grep -q '^installer --daemon --yes --nix-extra-conf-file ' "$log" &&
     [ "$conf" = "$want_conf" ] && logged "$add" && attached; then
-    pass "$shell: no Nix and --yes installs Nix with the cache in its configuration, adds the set at v$version and runs the attach command"
+    pass "$shell: no Nix and --yes installs Nix with the cache in its configuration, adds the set at $tag and runs the attach command"
   else
     fail "$shell: no Nix and --yes exits $code, or does not install Nix with the cache, add the set and attach: $said
 $(cat "$log")"
@@ -395,11 +429,63 @@ $(cat "$log")"
   keys="cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY= $key"
   # shellcheck disable=SC2086
   run uses-cache $attach
-  if [ "$code" -eq 0 ] && ! grep -Eq '^(sudo|curl) ' "$log" && logged "$add" && attached; then
+  if [ "$code" -eq 0 ] && ! unasked | grep -Eq '^(sudo|curl) ' && logged "$add" && attached; then
     pass "$shell: Nix that uses the cache asks nothing, adds the set and runs the attach command"
   else
     fail "$shell: Nix that uses the cache exits $code, or runs sudo or curl, or does not add the set and attach: $said"
   fi
+
+  # Scenario: The latest release.
+  run latest --yes
+  if [ "$code" -eq 0 ] && [ "$(asked)" -eq 1 ] && [ "$(grep -c '^curl ' "$log")" -eq 1 ] && logged "$add"; then
+    case $said in
+    *"adds the set at $tag "*) pass "$shell: with no --version, the install asks GitHub once, adds the set at $tag and says so" ;;
+    *) fail "$shell: with no --version, the install does not say it adds $tag: $said" ;;
+    esac
+  else
+    fail "$shell: with no --version, the install exits $code, asks GitHub other than once, or does not add the set at $tag: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: A version given.
+  given=github:boomdrivedev/boomdrive/v0.55.12
+  run version-given --yes --version v0.55.12
+  if [ "$code" -eq 0 ] && ! grep -q '^curl ' "$log" &&
+    logged "nix --extra-experimental-features nix-command flakes profile add --inputs-from $given $given#flume $given#sluice $given#herdr $given#herdr-plugins $given#rollway nixpkgs#git"; then
+    pass "$shell: --version v0.55.12 asks GitHub nothing and adds the set at v0.55.12"
+  else
+    fail "$shell: --version v0.55.12 exits $code, asks GitHub, or does not add the set at v0.55.12: $said
+$(cat "$log")"
+  fi
+
+  # Scenario: GitHub does not answer.
+  latest_exit=22
+  # shellcheck disable=SC2086
+  run no-answer-github --yes $attach
+  if [ "$code" -eq 1 ] && [ "$(cat "$log")" = "$ask" ]; then
+    case $said in
+    *"$latest"*"--version"*"code is not spent"*) pass "$shell: a failed ask of GitHub exits 1, names its address and --version, and installs nothing" ;;
+    *) fail "$shell: a failed ask of GitHub exits 1 without naming its address and --version: $said" ;;
+    esac
+  else
+    fail "$shell: a failed ask of GitHub exits $code, or runs more than the ask: $said
+$(cat "$log")"
+  fi
+  latest_exit=''
+
+  # Scenario: GitHub's address names no tag.
+  redirect=https://github.com/boomdrivedev/boomdrive/releases
+  run no-tag --yes
+  if [ "$code" -eq 1 ] && [ "$(cat "$log")" = "$ask" ]; then
+    case $said in
+    *"$latest"*"--version"*) pass "$shell: an address of GitHub's that names no tag exits 1, names the ask's address and --version, and installs nothing" ;;
+    *) fail "$shell: an address of GitHub's that names no tag exits 1 without naming the address and --version: $said" ;;
+    esac
+  else
+    fail "$shell: an address of GitHub's that names no tag exits $code, or runs more than the ask: $said
+$(cat "$log")"
+  fi
+  unset redirect
 
   # Scenario: The command the page copies.
   page=yes
@@ -417,7 +503,7 @@ $(cat "$log")"
   run set-added --yes $attach
   if [ "$code" -eq 0 ] && logged "$add" && [ "$(grep -c 'profile add' "$log")" -eq 1 ]; then
     case $said in
-    *"flume, sluice, herdr with its plugins, and git"*) pass "$shell: the set added is one nix profile add of flume, sluice, herdr, its plugins and git" ;;
+    *"flume, sluice, herdr with its plugins, Rollway, and git"*) pass "$shell: the set added is one nix profile add of flume, sluice, herdr, its plugins, Rollway and git" ;;
     *) fail "$shell: the set added is not named before the install asks: $said" ;;
     esac
   else
@@ -461,8 +547,8 @@ $(cat "$log")"
   if [ "$code" -eq 0 ] && logged "$add" && ! grep -q '^flume ' "$log"; then
     case $said in
     *"boomdrive setup"*) fail "$shell: no attach command names boomdrive setup: $said" ;;
-    *"flume host attach"*"github:boomdrivedev/crew"*) pass "$shell: no attach command adds the set, attaches nothing, and names flume host attach and crew's flake" ;;
-    *) fail "$shell: no attach command does not name flume host attach and crew's flake: $said" ;;
+    *"flume host attach"*"github:boomdrivedev/crew"*"crew's stable"*) pass "$shell: no attach command adds the set, attaches nothing, and names flume host attach and crew's flake at crew's stable" ;;
+    *) fail "$shell: no attach command does not name flume host attach and crew's flake at crew's stable: $said" ;;
     esac
   else
     fail "$shell: no attach command exits $code, or does not add the set, or attaches: $said"
@@ -576,15 +662,22 @@ $(cat "$log")"
 $(cat "$log")"
   fi
 
+  # Scenario: The uninstall asks nothing.
+  if ! grep -q '^curl ' "$log"; then
+    pass "$shell: the uninstall asks GitHub nothing"
+  else
+    fail "$shell: the uninstall asks GitHub: $(grep '^curl ' "$log")"
+  fi
+
   # Scenario: This release's set.
   profile=release
   run this-release-uninstall --uninstall --yes
   if [ "$code" -eq 0 ] &&
-    logged "nix --extra-experimental-features nix-command flakes profile remove flume herdr herdr-plugins sluice git" &&
+    logged "nix --extra-experimental-features nix-command flakes profile remove flume herdr herdr-plugins rollway sluice git" &&
     [ "$(grep -c 'profile remove' "$log")" -eq 1 ]; then
-    pass "$shell: the uninstall takes out this release's four elements and git with one nix profile remove"
+    pass "$shell: the uninstall takes out this release's five elements and git with one nix profile remove"
   else
-    fail "$shell: the uninstall of this release's set exits $code, or does not remove the five elements alone: $said
+    fail "$shell: the uninstall of this release's set exits $code, or does not remove the six elements alone: $said
 $(cat "$log")"
   fi
   profile=''

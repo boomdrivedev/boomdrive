@@ -1,6 +1,7 @@
 # Each input's ref in flake.nix against the one flake.lock locks for it,
-# and each tool of the set named by a release tag, Flume, sluice, herdr,
-# worktrunk, timber, boom and headwater
+# and each tool of the set named by a version tag, a beta's with its
+# prerelease, Flume, sluice, herdr, worktrunk, timber, boom, headwater and
+# Rollway
 # (the-flakes-set-is-each-tool-at-a-release-tag,
 # the-gate-proves-the-flakes-set-with-its-own-binaries). An input named by
 # a commit is locked by its `rev`. Each failure names the input and both
@@ -31,11 +32,12 @@ let
           "flume"
           "headwater"
           "herdr"
+          "rollway"
           "sluice"
           "timber"
           "worktrunk"
         ]
-        && builtins.match "v[0-9]+\\.[0-9]+\\.[0-9]+" (show named) == null
-      ) "${name}: flake.nix names it by ${show named}, which is no release tag";
+        && builtins.match "v[0-9]+\\.[0-9]+\\.[0-9]+(-[0-9A-Za-z.-]+)?" (show named) == null
+      ) "${name}: flake.nix names it by ${show named}, which is no version tag";
 in
 lib.concatLists (lib.mapAttrsToList ofInput inputs)

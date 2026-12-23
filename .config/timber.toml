@@ -1,0 +1,91 @@
+[[component]]
+name = "flake"
+outputs = ["install.sh", "versions.json"]
+# Every path but the site's and the policy library's, which cliff.toml's
+# exclude_paths leaves out; root:component holds the two to the tracked tree.
+# `*` matches `/` too, so each pattern opens with a top-level name.
+paths = [
+  ".claude/**",
+  ".config/**",
+  ".github/workflows/cache.yml",
+  ".github/workflows/sluice-pr.yml",
+  ".github/workflows/sluice.yml",
+  ".github/workflows/timber.yml",
+  ".gitignore",
+  ".mcp.json",
+  ".moon/**",
+  ".prototools",
+  "AGENTS.md",
+  "CLAUDE.md",
+  "CONTRIBUTING.md",
+  "Cargo.lock",
+  "Cargo.toml",
+  "LICENSE-APACHE",
+  "LICENSE-MIT",
+  "README.md",
+  "check-*.sh",
+  "cliff.toml",
+  "crates/**",
+  "deny.toml",
+  "design/**",
+  "devenv.lock",
+  "devenv.nix",
+  "devenv.yaml",
+  "examples/**",
+  "flake.lock",
+  "flake.nix",
+  "install-cases/**",
+  "install.sh",
+  "models/**",
+  "moon.yml",
+  "nix/**",
+  "openspec/**",
+  "rust-toolchain.toml",
+  "treefmt.nix",
+]
+prefix = "v"
+projections = { "install.sh" = "file", "versions.json" = "file" }
+
+[build.outputs."install.sh"]
+task = "root:release-install"
+
+[build.outputs."versions.json"]
+task = "nix:release-versions"
+
+# timber's own rule would make a breaking change 1.0.0.
+[version]
+features_always_bump_minor = true
+breaking_always_bump_major = false
+
+# The pool's workflow, as .config/sluice.toml's [signers.forge] names it.
+[signers.forge]
+workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main"
+kinds = ["verdict"]
+checks = ["root:release-install", "nix:release-versions"]
+
+[signers.main]
+workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main"
+kinds = ["provenance", "promotion"]
+
+[acceptance]
+require = [
+  { kind = "provenance", signers = [
+    "main",
+  ] },
+  { kind = "verdict", check = "root:release-install", signers = [
+    "forge",
+  ] },
+  { kind = "verdict", check = "nix:release-versions", signers = [
+    "forge",
+  ] },
+]
+
+# The credential is the job's own token, which .github/workflows/timber.yml passes
+# by this name.
+[installations.flake.github]
+channel = "stable"
+runs = { ci = "github-actions" }
+
+[installations.flake.github.target.github_release]
+credential = "boomdrive-releases"
+assets = ["install.sh", "versions.json"]

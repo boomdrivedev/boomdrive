@@ -19,8 +19,8 @@ use crate::protocol::spoken;
 use crate::protocol::v7::{self, MessageId};
 use crate::table::{self, Table};
 use boomdrive_control::{
-    Capacity, Carried, CommandSort, ControlPlane, Hello, Id, Launched, Part, Previewed, Pulled,
-    Report, Reported, RepositoryStatus, Unread, Unsent, Wake, Want,
+    Capacity, Carried, Cause, CommandSort, ControlPlane, Hello, Id, Launched, Part, Previewed,
+    Pulled, Report, Reported, RepositoryStatus, Unread, Unsent, Wake, Want,
 };
 use ed25519_dalek::SigningKey;
 use serde_json::value::RawValue;
@@ -30,6 +30,7 @@ use std::path::Path;
 use std::sync::{mpsc, Arc, Mutex};
 use std::time::{Duration, Instant};
 use tokio::runtime::Runtime;
+use weir_resident::children::Run;
 
 /// Where the implementation says what it did and could not do, one line
 /// each.
@@ -48,17 +49,19 @@ const CLOSE_WAIT: Duration = Duration::from_secs(1);
 /// `poll_interval`, saying its lines to the say `say_for` makes for its
 /// label and waking the runner for it by the wake `wake_for` makes for it
 /// (no-drive-delays-another-drives-work). Each partition's key is read from
-/// the host's own credential store at every attempt; a host with none
-/// says so for each partition, once, and opens nonetheless.
+/// the host's own credential store at every attempt, its program run
+/// through the runner's child call, `run`; a host with none says so for
+/// each partition, once, and opens nonetheless.
 pub fn open(
     table: &toml::Table,
     file: &Path,
     poll_interval: Duration,
     say_for: &dyn Fn(&str) -> Say,
     wake_for: &dyn Fn(&str) -> Wake,
+    run: Arc<dyn Run>,
 ) -> Result<Vec<Part>, String> {
     let table = Table::read(table, file)?;
-    let store: Arc<dyn Store> = match key::store_for_host() {
+    let store: Arc<dyn Store> = match key::store_for_host(run) {
         Ok(store) => Arc::from(store),
         Err(words) => Arc::new(Lacking(words)),
     };
@@ -430,7 +433,7 @@ impl Hosted {
 }
 
 impl ControlPlane for Hosted {
-    fn pull(&mut self, hello: &Hello, _report: &Report) -> Result<Pulled, Unread> {
+    fn pull(&mut self, hello: &Hello, _report: &Report, _cause: Cause) -> Result<Pulled, Unread> {
         let capacity = self.capacity(&hello.capacity);
         let statuses = self.repository_statuses(hello);
         for partition in &mut self.partitions {

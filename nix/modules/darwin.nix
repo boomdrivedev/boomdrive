@@ -14,16 +14,23 @@
 # drive-variables.nix gives Flume's agents boom's drive variable,
 # `BOOM_DRIVE`, where boom is on, with the set's switch or without
 # (flumes-agents-take-booms-drive-variable-where-boom-is-on), and
-# set-versions.nix gives Flume's configuration the set's version and each
-# tool's version in `[set]` wherever Flume is on, with the set's switch or
-# without (flume-reads-the-sets-versions-from-its-managed-layers-set-table). As the primary
+# set-versions.nix gives Flume's configuration the set's version, from the
+# tag `services.boomdrive.version` holds, which the flake that pins the
+# set fills with lib.pinnedTag, and each tool's version in `[set]`
+# wherever Flume is on and that option holds a tag, with the set's switch
+# or without (the-set-gives-flume-its-versions-in-host-set;
+# flume-reads-the-sets-versions-from-its-managed-layers-set-table). As the primary
 # user, the set's user, with the set's switch or without, the activation
 # links millpond's host configuration where millpond is turned on, writes
 # herdr's configuration, which starts each pane's shell in login mode,
 # where herdr is turned on and their home has none
 # (the-set-starts-herdrs-pane-shells-in-login-mode), and links the herdr
 # plugins apps.nix lists with herdr's own command where herdr is turned
-# on; without the set's switch no other step runs as them. Where
+# on, and writes SecretSpec's user-global file from the provider the host
+# names where SecretSpec is turned on and their home has none
+# (the-set-writes-secretspecs-provider-only-where-a-user-has-none;
+# secretspec.nix); without the set's switch no other step runs as them.
+# Where
 # the set's switch and Flume, with a package, are on, the activation then
 # runs, as the primary user, after Flume's own step and herdr's links,
 # activate.sh's `claude` with what sessions.nix gives it, which installs
@@ -51,7 +58,10 @@
 # keeps a copy of the package's flume at
 # `/Library/Application Support/Boomdrive/flume` signed with the host's
 # own code-signing identity, `Boomdrive runner`, so a person's grant of
-# macOS privacy access to `flume host` holds for every later build, and
+# macOS privacy access to `flume host` holds for every later build, with
+# the package's `flume.version` beside it, so the copy gives the version
+# its package installed
+# (a-tool-reads-its-version-from-the-package-that-installed-it), and
 # the agent runs that copy where it is of the agent's own package, and the
 # package's own flume where it is not; every other key of the agent is
 # Flume's module's (on-macos-flume-hosts-service-runs-a-signed-copy).
@@ -59,6 +69,10 @@
 # caches under the primary user's home, and the module declares their two
 # compiler cache servers as user agents of that login
 # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
+# agent-users.nix makes the agents' two users where the host turns on
+# `services.boomdrive.agentUsers.enable`, off by default
+# (a-persons-own-mac-with-no-cloud-runs-agents-as-the-person;
+# agents-run-as-two-users-of-their-own).
 { packages }:
 {
   config,
@@ -118,7 +132,9 @@ let
   # Flume's agent, which Flume's module declares where Flume is on with a
   # package, and its copy signed with the host's own identity, in a folder
   # only root writes, made before the agents load
-  # (on-macos-flume-hosts-service-runs-a-signed-copy).
+  # (on-macos-flume-hosts-service-runs-a-signed-copy), with the package's
+  # `flume.version` beside it, which the copy reads for its version
+  # (a-tool-reads-its-version-from-the-package-that-installed-it).
   flume = config.services.flume;
   hosting = flume.enable && flume.package != null;
   program = lib.getExe' flume.package "flume";
@@ -144,6 +160,10 @@ let
   # Whether millpond's host configuration is linked: where its switch is on
   # with a package and a drive named (millpond.nix).
   millponding = cfg.millpond.file != null;
+
+  # Whether SecretSpec's file is written: where its switch is on with a
+  # package and a provider named (secretspec.nix).
+  secretspecing = cfg.secretspec.file != null;
 
   # The profiles, then the operating system's folders: never a package's
   # own folder, so the set's steps, what Flume launches and a person's
@@ -176,6 +196,9 @@ in
       platform = "darwin";
     })
     (import ./headwater.nix { inherit packages; })
+    (import ./rollway.nix { inherit packages; })
+    (import ./secretspec.nix { inherit packages; })
+    (import ./agent-users.nix { platform = "darwin"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
@@ -198,7 +221,7 @@ in
 
     # The primary user's home, wherever a step of the set's runs as them,
     # with the set's switch or without.
-    (lib.mkIf (cfg.enable || millponding || configuring) {
+    (lib.mkIf (cfg.enable || millponding || configuring || secretspecing) {
       assertions = [
         {
           assertion = user == null || home != null;
@@ -214,8 +237,12 @@ in
     # module's own, wherever that module declares it. The copy is signed as
     # root before nix-darwin loads its agents, so a new build's agent
     # starts from it, with the operating system's own security, codesign
-    # and openssl; a copy that cannot be signed says why and stops nothing,
-    # the agent running the package's own flume.
+    # and openssl, and keeps the package's `flume.version` beside it, so it
+    # gives the version its package installed
+    # (a-tool-reads-its-version-from-the-package-that-installed-it); a
+    # copy that cannot be signed, or whose version file cannot be kept,
+    # says why and stops nothing, the agent running the package's own
+    # flume.
     (lib.mkIf hosting {
       launchd.user.agents.flume-host.serviceConfig.ProgramArguments = lib.mkForce [
         "/bin/sh"
@@ -231,13 +258,15 @@ in
     # switch or without. Each runs as the primary user under their own
     # home, since activation runs as root, with root's HOME. millpond's host
     # configuration is linked first, then herdr's configuration is written
-    # where the home has none, then the plugins are linked, each refusal
+    # where the home has none, then the plugins are linked, then
+    # SecretSpec's file is written where the home has none, each refusal
     # said and stopping none.
-    (lib.mkIf (millponding || configuring) {
+    (lib.mkIf (millponding || configuring || secretspecing) {
       system = {
         requiresPrimaryUser =
           lib.optional millponding "services.boomdrive.millpond.enable"
-          ++ lib.optional configuring "services.boomdrive.herdr.enable";
+          ++ lib.optional configuring "services.boomdrive.herdr.enable"
+          ++ lib.optional secretspecing "services.boomdrive.secretspec.provider";
 
         activationScripts.postActivation.text =
           lib.optionalString millponding ''
@@ -249,6 +278,9 @@ in
           ''
           + lib.optionalString linking ''
             sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} ${plugins} || true
+          ''
+          + lib.optionalString secretspecing ''
+            sudo --user=${lib.escapeShellArg user} -- /usr/bin/env HOME=${lib.escapeShellArg home} /bin/sh ${./activate.sh} secretspec ${cfg.secretspec.file} || true
           '';
       };
     })

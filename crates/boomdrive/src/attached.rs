@@ -102,6 +102,18 @@ impl Attachments {
     pub fn target(&self, cloud_drive: Option<CloudDrive>) -> Target {
         target_in(&self.named(), cloud_drive)
     }
+
+    /// Each attachment of the host that `weir_attach` reads, read now, in
+    /// order of its account folder's name. No folder, a missing folder and
+    /// a file that does not read give none.
+    pub fn read(&self) -> Vec<weir_attach::Attachment> {
+        self.folder()
+            .map(|folder| attachments_in(&folder))
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|account| account.read.ok())
+            .collect()
+    }
 }
 
 /// The drive a launch names, from the drive in the cloud its repository's
@@ -352,6 +364,7 @@ pub(crate) fn attach_with(
             .map(|(id, name)| weir_attach::Drive {
                 id: (*id).to_string(),
                 name: name.map(str::to_string),
+                stores: Vec::new(),
             })
             .collect(),
         tools,
@@ -488,6 +501,68 @@ mod tests {
         assert_eq!(target.id(), "local");
         let empty = Attachments::At(dir.path().to_path_buf());
         assert_eq!(empty.target(cloud("home", "drv-a")).id(), "local");
+    }
+
+    /// A `host.toml` as Flume v0.62.1 writes it, by weir's own write, whose
+    /// drives list the stores the cloud keeps for each, and one whose
+    /// drives give no `stores`, as a Flume before v0.60.1 wrote it: each
+    /// reads, with its stores, and names the same drives.
+    #[test]
+    fn a_host_toml_that_lists_stores_and_one_that_lists_none() {
+        let head = format!(
+            "{}\n\
+             format = \"weir-attachment/1\"\n\
+             host_id = \"hst-{}\"\n\
+             account_id = \"acct-1\"\n\
+             cloud_origin = \"http://127.0.0.1:9\"\n",
+            weir_attach::ATTACH_LINE,
+            "0".repeat(32)
+        );
+        let listed = format!(
+            "{head}\n\
+             [[drives]]\n\
+             id = \"drv-a\"\n\
+             name = \"Atlas\"\n\
+             stores = [\"flume\", \"millpond\"]\n\n\
+             [[drives]]\n\
+             id = \"drv-b\"\n\
+             stores = []\n"
+        );
+        let none = format!(
+            "{head}\n\
+             [[drives]]\n\
+             id = \"drv-a\"\n\
+             name = \"Atlas\"\n\n\
+             [[drives]]\n\
+             id = \"drv-b\"\n"
+        );
+        let cases: [(&str, &str, &[&str]); 2] = [
+            ("lists stores", &listed, &["flume", "millpond"]),
+            ("lists none", &none, &[]),
+        ];
+        for (case, text, stores) in cases {
+            let dir = tempfile::tempdir().unwrap();
+            let file = dir.path().join("acct-1").join(FILE);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(&file, text).unwrap();
+            let attachments = Attachments::At(dir.path().to_path_buf());
+            let read = attachments.read();
+            assert_eq!(read.len(), 1, "{case}");
+            assert_eq!(read[0].drives[0].stores, stores, "{case}");
+            assert!(read[0].drives[1].stores.is_empty(), "{case}");
+            let named = attachments.named();
+            assert_eq!(attachments.drives(), ["drv-a", "drv-b"], "{case}");
+            assert_eq!(named[0].names, ["Atlas"], "{case}");
+            let target = attachments.target(cloud("home", "drv-a"));
+            assert_eq!(target, attached("home", "drv-a"), "{case}");
+        }
+        // The first text is what weir's write, Flume's own, gives.
+        let dir = tempfile::tempdir().unwrap();
+        let file = dir.path().join(FILE);
+        fs::write(&file, &listed).unwrap();
+        let read = weir_attach::read_attachment(&file).unwrap().unwrap();
+        weir_attach::write_attachment(&file, &read).unwrap();
+        assert_eq!(fs::read_to_string(&file).unwrap(), listed);
     }
 
     /// Two accounts that name one drive: it is named once.

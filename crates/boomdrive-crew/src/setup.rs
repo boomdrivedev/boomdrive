@@ -3,17 +3,20 @@
 //! crew's table of the runner's file and crew's own file; those answers
 //! settled and checked before any program runs; and the drive set up, its
 //! state repository made private by gh where none exists and the drive
-//! named in crew's file by `crew drive set`, with each role's `--runs`
-//! and the drive's `--review` and never `--flume`. Every program is found
-//! by the finder the runner hands it, and each tool's answer is carried
-//! as the tool gave it.
+//! named in crew's file by `crew drive set`, with each role's `--runs`,
+//! the drive's `--review` and its `--unit-kind`, and never `--flume`.
+//! Every program is found by the finder the runner hands it, and runs
+//! through the child call the runner hands it
+//! (the-runners-processes-go-through-weir-residents-child-call), and each
+//! tool's answer is carried as the tool gave it.
 
 use crate::config::{is_name, StateRepository};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Output, Stdio};
+use std::process::{Command, Output};
+use weir_resident::children::{Call, Run};
 
 /// crew's five roles of a drive, in crew's order (crew's `KIND_ROLES`).
 pub const ROLES: [&str; 5] = ["design", "planner", "reviewer", "ops", "operator"];
@@ -32,6 +35,11 @@ const STANDING: &str = "standing";
 /// The review where neither a flag nor crew's file gives one: five changes
 /// or four hours.
 const REVIEW: (&str, &str) = ("5", "4");
+
+/// The kind crew launches each new unit of the drive as, setup's own for
+/// every drive, which no flag or file gives
+/// (crew-launches-each-unit-as-the-kind-its-drive-entry-names).
+const UNIT_KIND: &str = "change";
 
 /// Where the set gives crew, named where it is not found.
 const CREW_FROM: &str = "github:boomdrivedev/boomdrive#crew";
@@ -369,9 +377,10 @@ fn refused(words: String) -> Refusal {
 /// `kept`: `drive set <drive> --json`, then `--state`, each
 /// `--blueprints`, `--machine`, `--hosts <host> <host> darwin`, `--session
 /// <drive>`, `--folder`, each `--repos`, `--accounts <role> <account>` for
-/// each role, `--runs <role> <how>` for each role, `--review`, and
-/// `--repositories <repository> <dir> <checkout>` for each kept
-/// repository. No `--flume`, `--roles` or `--console` is ever given.
+/// each role, `--runs <role> <how>` for each role, `--review`,
+/// `--unit-kind change`, and `--repositories <repository> <dir>
+/// <checkout>` for each kept repository. No `--flume`, `--roles` or
+/// `--console` is ever given.
 pub fn drive_set(
     settled: &Settled,
     drive: &str,
@@ -407,6 +416,7 @@ pub fn drive_set(
         &settled.review.0.as_str(),
         &settled.review.1.as_str(),
     ]);
+    put(&[&"--unit-kind", &UNIT_KIND]);
     for repository in kept {
         put(&[
             &"--repositories",
@@ -419,11 +429,12 @@ pub fn drive_set(
 }
 
 /// The programs crew's side runs, `hostname`, `gh` and `crew`, found by
-/// `find`, and this host's name as `hostname -s` gives it. Refused as the
+/// `find`, and this host's name as `hostname -s` gives it, run through
+/// `run`. Refused as the
 /// host's to fix: each program not found, named, `crew` with where the set
 /// gives it; and a name crew does not take, named, with the command that
 /// sets one.
-pub fn prepare(find: &dyn Fn(&str) -> Option<PathBuf>) -> Result<Prepared, Refusal> {
+pub fn prepare(find: &dyn Fn(&str) -> Option<PathBuf>, run: &dyn Run) -> Result<Prepared, Refusal> {
     let wanted = [
         (
             "hostname",
@@ -454,7 +465,7 @@ pub fn prepare(find: &dyn Fn(&str) -> Option<PathBuf>) -> Result<Prepared, Refus
         )));
     }
     let [hostname, gh, crew] = <[PathBuf; 3]>::try_from(found).expect("three found");
-    let output = run(&hostname, &["-s"]).map_err(usage)?;
+    let output = ran(run, &hostname, &["-s"]).map_err(usage)?;
     if !output.status.success() {
         return Err(usage(format!(
             "`hostname -s` exited {}: {}",
@@ -482,7 +493,9 @@ pub fn prepare(find: &dyn Fn(&str) -> Option<PathBuf>) -> Result<Prepared, Refus
 /// tool's. Gives crew's table with the drive's partition set, every other
 /// kept in its order, and this host; and the answer, holding the state
 /// repository and whether it was made or there, crew's answer as crew
-/// printed it, and `start`, `crew main up <drive>`.
+/// printed it, and `start`, `crew main up <drive>`. Each program runs
+/// through `run`.
+#[allow(clippy::too_many_arguments)]
 pub fn set_up(
     prepared: &Prepared,
     settled: &Settled,
@@ -491,14 +504,20 @@ pub fn set_up(
     folder: &Path,
     kept: &[Kept],
     table: Option<&toml::Table>,
+    run: &dyn Run,
 ) -> Result<SetUp, Refusal> {
     let state = settled.state_repository.as_str();
     let tool = |words: String| refused(words);
-    let viewed = run(&prepared.gh, &["repo", "view", state, "--json", "name"]).map_err(tool)?;
+    let viewed = ran(
+        run,
+        &prepared.gh,
+        &["repo", "view", state, "--json", "name"],
+    )
+    .map_err(tool)?;
     let outcome = if viewed.status.success() {
         "there"
     } else if words_of(&viewed).contains(NOT_THERE) {
-        let made = run(&prepared.gh, &["repo", "create", state, "--private"]).map_err(tool)?;
+        let made = ran(run, &prepared.gh, &["repo", "create", state, "--private"]).map_err(tool)?;
         if !made.status.success() {
             return Err(tool(format!(
                 "`gh repo create {state} --private` exited {}: {}",
@@ -516,7 +535,7 @@ pub fn set_up(
     };
 
     let args = drive_set(settled, drive, account, &prepared.host, folder, kept);
-    let crewed = run(&prepared.crew, &args).map_err(tool)?;
+    let crewed = ran(run, &prepared.crew, &args).map_err(tool)?;
     if !crewed.status.success() {
         return Err(tool(format!(
             "`crew drive set {drive}` exited {}: {}",
@@ -574,14 +593,31 @@ fn table_with(table: Option<&toml::Table>, host: &str, drive: &str, state: &str)
     out
 }
 
-/// `program` run with `args`, standard input closed, its output captured;
-/// or words saying why it could not be run.
-fn run<S: AsRef<std::ffi::OsStr>>(program: &Path, args: &[S]) -> Result<Output, String> {
-    Command::new(program)
-        .args(args)
-        .stdin(Stdio::null())
-        .output()
-        .map_err(|error| format!("{} could not be run: {error}", program.display()))
+/// `program` run with `args` through `run`, the child named by the
+/// program's own name, standard input closed, its output captured; or
+/// words saying why it could not be run.
+fn ran<S: AsRef<std::ffi::OsStr>>(
+    run: &dyn Run,
+    program: &Path,
+    args: &[S],
+) -> Result<Output, String> {
+    let unrun =
+        |words: &dyn std::fmt::Display| format!("{} could not be run: {words}", program.display());
+    let what = program
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| program.display().to_string());
+    let mut command = Command::new(program);
+    command.args(args);
+    let ended = run
+        .output(Call::new(&what, command))
+        .map_err(|error| unrun(&error))?;
+    let status = ended.status.ok_or_else(|| unrun(&"it gave no exit"))?;
+    Ok(Output {
+        status,
+        stdout: ended.stdout,
+        stderr: ended.stderr,
+    })
 }
 
 /// A program's words: its standard error, else its standard output,
@@ -906,6 +942,8 @@ mod drive_set {
             "--review",
             "5",
             "4",
+            "--unit-kind",
+            "change",
             "--repositories",
             "agentplot/flume",
             "/h/.local/share/boomdrive/repositories/agentplot/flume",

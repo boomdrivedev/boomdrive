@@ -8,6 +8,14 @@ use boomdrive_control::{Capacity, Report, ToolVersion};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use weir_resident::children::{Direct, Run};
+
+/// The child call of a process with no runtime, on the scratch folder
+/// `dir`, which each tool's `--version` runs through.
+fn run(dir: &Path) -> Arc<dyn Run> {
+    Arc::new(Direct::new(dir).expect("the child call"))
+}
 
 /// A program at `dir/name` that runs `body`.
 fn program(dir: &Path, name: &str, body: &str) -> PathBuf {
@@ -20,7 +28,7 @@ fn program(dir: &Path, name: &str, body: &str) -> PathBuf {
 #[test]
 fn each_tools_first_line_and_one_not_there() {
     let dir = tempfile::tempdir().unwrap();
-    let tools = Cli::on_path()
+    let tools = Cli::on_path(run(dir.path()))
         .with(
             "flume",
             program(
@@ -66,7 +74,7 @@ fn each_tools_first_line_and_one_not_there() {
     );
     assert_eq!(
         hello.runner_version,
-        format!("boomdrive {}", env!("CARGO_PKG_VERSION"))
+        format!("boomdrive {}", boomdrive::version::LINE)
     );
     assert_eq!(
         hello.interface_version,
@@ -77,7 +85,7 @@ fn each_tools_first_line_and_one_not_there() {
 #[test]
 fn a_tool_that_fails_or_prints_nothing_is_missing() {
     let dir = tempfile::tempdir().unwrap();
-    let tools = Cli::on_path()
+    let tools = Cli::on_path(run(dir.path()))
         .with(
             "flume",
             program(dir.path(), "flume", "echo 'no such flag' >&2; exit 2"),
@@ -100,7 +108,7 @@ fn a_tool_that_fails_or_prints_nothing_is_missing() {
 fn the_hello_runs_no_multiplexer() {
     let dir = tempfile::tempdir().unwrap();
     let ran = dir.path().join("herdr-ran");
-    let tools = Cli::on_path()
+    let tools = Cli::on_path(run(dir.path()))
         .with("flume", program(dir.path(), "flume", "echo 'flume 0.24.0'"))
         .with(
             "sluice",

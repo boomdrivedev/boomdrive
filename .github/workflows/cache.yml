@@ -1,32 +1,25 @@
-# The workflow `cache` (the-set-reaches-a-host-from-the-familys-cache):
-# every package the flake gives, the runner's among them, built for each
-# system on GitHub's hosted runner of that system and pushed to the
-# family's cache, boomdrive on Cachix, once for each release, at its tag
-# v*, which the workflow release runs it at, and by hand; no push of a
-# branch runs it, so a release never waits behind a second build of the
-# same work. main holds only what the gate passed, and a release's tag is
-# cut from it. The cache's token is read from 1Password through a service
-# account whose token is the one secret of the environment cachix, which
-# admits main and tags v* alone. Beside the systems' builds, the job boot
-# (aarch64-linux) boots a NixOS system with the module on aarch64-linux,
-# its guest emulated on GitHub's arm runner, which gives no KVM: its check
-# on a commit is what a box's pin reads. The nix project's test holds this
-# file to the flake (nix/tests/workflow.nix).
+# Builds every package of every system and pushes it to the family's cache, once
+# for each release: at the end of each run of timber.yml that a push of main
+# started and that passed, where its publish named a release of the head. A tag
+# that a job's own token pushes starts no workflow, and timber.yml holds one job
+# of one step, so this workflow starts itself.
 name: cache
+# GitHub gives a run that another started main's newest commit as its own, so the
+# name says which head this one builds.
+run-name: cache ${{ github.event.workflow_run.head_sha || github.ref_name }}
 
 on:
-  push:
-    tags:
-      - 'v*'
+  workflow_run:
+    workflows: [timber]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
 
-# One run for each ref at a time, none cancelled, so every release's tag
-# is pushed.
 concurrency:
-  group: cache-${{ github.ref }}
+  group: cache-${{ github.event.workflow_run.head_sha || github.ref }}
   cancel-in-progress: false
 
 defaults:
@@ -34,11 +27,39 @@ defaults:
     shell: bash
 
 jobs:
+  # What is built: by hand the dispatched ref, and after timber the tag v<x.y.z>
+  # that its publish pushed at the head. A head with no such tag, whose publish
+  # named no version or a prerelease, gives none, and nothing is built.
+  release:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-24.04
+    outputs:
+      ref: ${{ steps.release.outputs.ref }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.ref }}
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+
+      - name: Find the release of the head
+        id: release
+        env:
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          ref=$GITHUB_REF
+          if [ -n "$HEAD_SHA" ]; then
+            ref=$(git tag --points-at "$HEAD_SHA" --sort=-version:refname | sed -nE '/^v[0-9]+\.[0-9]+\.[0-9]+$/{p;q;}')
+          fi
+          echo "ref=$ref" >>"$GITHUB_OUTPUT"
+
   build:
     name: build (${{ matrix.system }})
+    needs: release
+    if: needs.release.outputs.ref != ''
     environment: cachix
     strategy:
-      # One system's failure leaves the others' pushes.
       fail-fast: false
       matrix:
         include:
@@ -50,10 +71,8 @@ jobs:
             runner: macos-15
     runs-on: ${{ matrix.runner }}
     steps:
-      # The x64 image's toolchains leave the store and the builds too
-      # little of / for the set: before Nix is installed, its trees that
-      # no package's build uses and dpkg does not own are removed. The
-      # arm64 and macOS images leave room, so their jobs remove nothing.
+      # The x64 image's toolchains leave too little of / for the set. Only trees
+      # that no build uses and dpkg does not own go.
       - name: Free the runner's disk for the store
         if: matrix.system == 'x86_64-linux'
         run: |
@@ -78,6 +97,7 @@ jobs:
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release.outputs.ref }}
           persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
@@ -93,9 +113,6 @@ jobs:
             exit 1
           fi
 
-      # The one place the workflow names the vault and the item. The token
-      # is the step's output, masked in the log, and in no step's
-      # environment but those given it.
       - name: Load the cache's token from 1Password
         id: cachix-token
         uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
@@ -114,16 +131,13 @@ jobs:
             exit 1
           fi
 
-      # Substitutes what the cache holds, and pushes nothing of its own
-      # accord: the last step pushes the set alone.
       - uses: cachix/cachix-action@38b082610b782e7e93e209c35fd730d399dee866 # v17
         with:
           name: boomdrive
           authToken: ${{ steps.cachix-token.outputs.CACHIX_AUTH_TOKEN }}
+          # The last step pushes the set alone.
           skipPush: true
 
-      # A package that fails to build fails the job here, and nothing of
-      # the system is pushed.
       - name: Build every package of ${{ matrix.system }}
         env:
           SYSTEM: ${{ matrix.system }}
@@ -140,20 +154,16 @@ jobs:
           CACHIX_AUTH_TOKEN: ${{ steps.cachix-token.outputs.CACHIX_AUTH_TOKEN }}
         run: cachix push boomdrive <"$RUNNER_TEMP/paths"
 
-  # The boot, the flake's checks.aarch64-linux.boot (nix/boot.nix), at
-  # every run, on aarch64-linux alone, the system the boxes run, its guest
-  # emulated by QEMU. A box takes only a commit whose boot passed
-  # (the-boot-starts-a-place-before-a-set-reaches-a-box). It waits on no
-  # other job, substitutes what the family's cache holds and builds the
-  # rest, reads no token of the cache's, under no environment, and pushes
-  # nothing. Its log holds the driver's, each wait's time and the whole
-  # script's among it.
+  # The arm runner gives no KVM, so QEMU emulates the guest.
   boot:
     name: boot (aarch64-linux)
+    needs: release
+    if: needs.release.outputs.ref != ''
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.release.outputs.ref }}
           persist-credentials: false
 
       - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3

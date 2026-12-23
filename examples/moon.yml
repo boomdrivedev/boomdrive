@@ -1,0 +1,28 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+language: 'bash'
+layer: 'application'
+
+tasks:
+  format:
+    command: 'shfmt -d -i 2 examples/claim-to-main.sh examples/check-claim-to-main.sh examples/mac-sh.sh'
+    inputs: ['/examples/*.sh', '/devenv.nix', '/devenv.lock']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  lint:
+    command: 'shellcheck --shell=sh examples/claim-to-main.sh examples/check-claim-to-main.sh examples/mac-sh.sh'
+    inputs: ['/examples/*.sh', '/devenv.nix', '/devenv.lock']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  # One run for each script, since `sh -n` reads only its first file.
+  typecheck:
+    command: 'sh examples/mac-sh.sh'
+    inputs: ['/examples/*.sh', '/devenv.nix', '/devenv.lock']
+    tags: [check-fast, check-static]
+    options: {runFromWorkspaceRoot: true}
+  # Runs the script on stubs that sign nothing.
+  test:
+    command: 'sh examples/check-claim-to-main.sh'
+    inputs: ['/examples/*.sh', '/examples/cases/**/*', '/devenv.nix', '/devenv.lock']
+    tags: [check-fast]
+    options: {runFromWorkspaceRoot: true}

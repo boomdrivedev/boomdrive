@@ -9,6 +9,9 @@
 //! move as Flume's hold of it, with the words and bound given
 //! (a-hold-is-flumes-hold-of-the-places-waiting-move-with-the-words-and-bound-given).
 
+#[path = "fakes/owned.rs"]
+mod owned;
+
 use boomdrive::flume::{self, Act, Cli, Flume, LaunchArgs, Reply};
 use std::ffi::OsString;
 use std::fs;
@@ -50,6 +53,8 @@ exit 0
 /// A stub `flume` in a temporary directory of its own, printing
 /// `status.json` and exiting 0 until told otherwise.
 struct Stub {
+    /// The runner's children, which the stub runs through, dropped first.
+    children: owned::Owned,
     dir: TempDir,
 }
 
@@ -59,13 +64,16 @@ impl Stub {
         let program = dir.path().join("flume");
         fs::write(&program, STUB).expect("the stub");
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).expect("its mode");
-        let stub = Stub { dir };
+        let stub = Stub {
+            children: owned::Owned::new(&dir.path().join("runner")),
+            dir,
+        };
         stub.answers(Some("status.json"), None, 0);
         stub
     }
 
     fn cli(&self) -> Cli {
-        Cli::new(self.dir.path().join("flume"))
+        Cli::new(self.dir.path().join("flume"), self.children.run())
     }
 
     /// The next calls print the fixture `stdout`, write the fixture
@@ -428,8 +436,7 @@ fn a_kind_named_by_its_identity_is_passed_whole() {
         cli.act("/p", &act).expect("flume answers");
     }
     cli.status(&[]).expect("flume answers");
-    cli.status_of(Some(Path::new("/d/c")), "/p")
-        .expect("flume answers");
+    cli.status_of("/p").expect("flume answers");
     let calls = stub.calls();
     let kind = calls[0]
         .iter()
@@ -559,10 +566,21 @@ fn a_relays_argv() {
     );
     let stub = Stub::new();
     let cli = stub.cli();
+    let edge = stub.children.on_edge();
     for place in ["/places/P", "--json"] {
-        let relay = cli.relay(place).expect("flume runs");
-        let output = relay.wait_with_output().expect("flume ends");
-        assert!(output.status.success(), "{output:?}");
+        let mut relay = cli.relay(place, &edge).expect("flume runs");
+        let exit = edge
+            .block_on(async {
+                use tokio::io::AsyncReadExt;
+                drop(relay.stdin());
+                let mut printed = Vec::new();
+                if let Some(mut stdout) = relay.stdout() {
+                    stdout.read_to_end(&mut printed).await?;
+                }
+                relay.wait().await
+            })
+            .expect("flume ends");
+        assert!(exit.status.success(), "{exit:?}");
     }
     assert_eq!(
         stub.calls(),
@@ -631,24 +649,12 @@ fn status_and_one_places_status() {
     assert_eq!(cli.status(&[]), Ok(Reply::Given(listing)));
     stub.answers(Some("status-answer.json"), None, 0);
     let one = fs::read_to_string(fixture("status-answer.json")).expect("the fixture");
-    assert_eq!(
-        cli.status_of(Some(Path::new("/d/repositories/a/b")), "/places/P"),
-        Ok(Reply::Given(one.clone()))
-    );
-    // A place whose repository the runner keeps no more, by its location
-    // alone.
-    assert_eq!(cli.status_of(None, "/places/P"), Ok(Reply::Given(one)));
+    // A place by its location alone, naming no repository.
+    assert_eq!(cli.status_of("/places/P"), Ok(Reply::Given(one)));
     assert_eq!(
         stub.calls(),
         [
             argv(&["--json", "status"]),
-            argv(&[
-                "--json",
-                "status",
-                "--repository",
-                "/d/repositories/a/b",
-                "/places/P"
-            ]),
             argv(&["--json", "status", "/places/P"]),
         ]
     );
@@ -668,8 +674,7 @@ fn flume_runs_with_no_recipient_of_the_runners_own() {
     .expect("flume answers");
     cli.act("/p", &Act::Done).expect("flume answers");
     cli.status(&[]).expect("flume answers");
-    cli.status_of(Some(Path::new("/d/c")), "/p")
-        .expect("flume answers");
+    cli.status_of("/p").expect("flume answers");
     for n in 1..=4 {
         assert_eq!(
             stub.read(&format!("recipient-{n}")).as_deref(),
@@ -729,7 +734,7 @@ fn exit_one_is_refused_with_flumes_reason() {
         );
     }
     stub.answers(Some("status-gone.json"), None, 1);
-    let Ok(Reply::Refused(words)) = cli.status_of(Some(Path::new("/d/c")), "/p") else {
+    let Ok(Reply::Refused(words)) = cli.status_of("/p") else {
         panic!("the status of a place gone is not refused");
     };
     assert!(words.starts_with("no place /private/tmp/"), "{words}");
@@ -770,7 +775,7 @@ fn an_answer_that_is_not_json_is_refused_with_flumes_standard_error() {
 #[test]
 fn a_program_that_is_not_there_gives_no_answer() {
     let stub = Stub::new();
-    let cli = Cli::new(stub.dir.path().join("nosuch"));
+    let cli = Cli::new(stub.dir.path().join("nosuch"), stub.children.run());
     let failure = cli.status(&[]).expect_err("an answer from no program");
     assert!(failure.0.starts_with("flume could not run: "), "{failure}");
     let failure = cli

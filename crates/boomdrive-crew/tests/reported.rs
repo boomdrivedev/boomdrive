@@ -533,10 +533,8 @@ fn the_runner_stops_while_a_run_goes() {
     let halt = Halt::default();
     let state = State::new();
     mains(&state, &["home"]);
-    let (crew, said) = state.crew("host-a");
-    let mut crew = crew
-        .halted_by(halt.clone())
-        .running(stand.program(Duration::from_secs(600)));
+    let (crew, said) = state.crew_halted_by("host-a", &halt);
+    let mut crew = crew.running(stand.program(Duration::from_secs(600)));
     let _releasing = Releasing(&stand);
     pull(&mut crew, &hello(&[CREW], "4"));
     stand.hold("home");
@@ -553,6 +551,37 @@ fn the_runner_stops_while_a_run_goes() {
         ]
     );
     gone(&stand.of("pid", 1).expect("the run's pid"));
+}
+
+/// "crew's command runs in a group of its own with its record": the run,
+/// held after home's report, is the leader of a process group of its
+/// own, its record in the runner's `children/` names the word `crew`, and
+/// once it has ended the record is gone
+/// (the-runners-processes-go-through-weir-residents-child-call).
+#[test]
+fn crews_command_runs_in_a_group_of_its_own_with_its_record() {
+    let stand = Stand::new();
+    let (state, mut crew, _) = pulled(stand.program(Duration::from_secs(600)));
+    let _releasing = Releasing(&stand);
+    stand.hold("home");
+    crew.report(&home(r#"{"status":"code"}"#))
+        .expect("a report");
+    stand.holding("home");
+    let pid = stand.of("pid", 1).expect("the run's pid");
+    let leader: libc::pid_t = pid.parse().expect("a pid");
+    // SAFETY: getpgid(2) takes a plain integer and reads nothing of ours.
+    let group = unsafe { libc::getpgid(leader) };
+    // SAFETY: getpgrp(2) has no preconditions.
+    let own = unsafe { libc::getpgrp() };
+    assert_eq!(group, leader, "the run leads no group of its own");
+    assert_ne!(group, own, "the run is in the test's own group");
+    let record = state.runner.folder().join(&pid);
+    let read = weir_resident::children::record::read(&record).expect("the run's record");
+    assert_eq!(read.what, "crew");
+    assert_eq!(read.owner.pid, std::process::id());
+    stand.release("home");
+    crew.await_runs();
+    assert!(!record.exists(), "the run's record is left");
 }
 
 /// "The limit is five minutes": crew's program, as the runner opens

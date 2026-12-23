@@ -14,7 +14,18 @@
 //! answers in one JSON object with `--json`, and exits 0 answered, 1
 //! refused by a tool or on a host Nix manages, and 2 for a usage error or
 //! a host to fix.
+//!
+//! Setup asks where the drive's release history is kept: in timber's
+//! cloud, under an account on any of its plans, or in a timber that the
+//! person runs, on this host or at an address of their own. Where the
+//! answer is a cloud, it attaches the host there by flume's own command,
+//! `flume host attach`, once, and a later setup of the drive asks nothing
+//! of it (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
+//! Its answer names a host whose attachments name no account Boomdrive
+//! Local (boomdrive-local).
 
+use crate::attached::Attachments;
+use crate::children::Deferred;
 use crate::clone;
 use crate::config::{self, Account, Address, Drive, Env};
 use crate::planes::{self, Asked, DriveSetUp, Find, Kept, Refusal};
@@ -22,7 +33,9 @@ use serde_json::{json, Value};
 use std::ffi::OsString;
 use std::io::{BufRead, IsTerminal, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, ExitCode, Output, Stdio};
+use std::process::{Command, ExitCode, Output};
+use weir_attach::Origin;
+use weir_resident::children::{Call, Run};
 
 /// The first line of the runner's file setup writes, by which setup knows
 /// its own file.
@@ -40,6 +53,24 @@ pub const ASIDE: &str = "config.toml.before-setup";
 
 /// Where the set gives its herdr plugins in one package.
 const PLUGINS_FROM: &str = "github:boomdrivedev/boomdrive#herdr-plugins";
+
+/// Where the set gives flume, whose attach setup runs.
+const FLUME_FROM: &str = "github:boomdrivedev/boomdrive#flume";
+
+/// timber's cloud's one address, which the answer `cloud` opens and
+/// attaches the host to. Only setup's sources name a product's app
+/// (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
+pub const TIMBER_CLOUD: &str = "https://app.timber.dev";
+
+/// The question of where a drive's release history is kept, in the
+/// decision's words, which name no plan
+/// (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
+pub const HISTORY_QUESTION: [&str; 4] = [
+    "Releases: timber versions, signs and promotes what this drive lands.",
+    "Where should its history be kept?",
+    "  1. timber Cloud: an account at app.timber.dev, on the plan you choose",
+    "  2. Your own timber: on this machine, or one you host",
+];
 
 /// What setup's flags gave, each as text: none or empty where a flag was
 /// not given.
@@ -61,12 +92,20 @@ pub struct Flags {
     /// `--review <after_changes> <after_hours>`, passed to the
     /// implementation as given.
     pub review: Option<(String, String)>,
+    /// `--releases`, where the drive's release history is kept: `cloud`
+    /// or `self-hosted`.
+    pub releases: Option<String>,
+    /// `--cloud`, the address of a timber the person hosts.
+    pub cloud: Option<String>,
+    /// `--code`, the attach code the cloud's page shows.
+    pub code: Option<String>,
 }
 
 /// The answers setup gathers itself: the account, the drive, the state
-/// repository where its flag or a terminal gave it, and the drive's
+/// repository where its flag or a terminal gave it, the drive's
 /// repositories, owner by owner in the order of the owners' names, as
-/// Nix's module orders them.
+/// Nix's module orders them, and where the drive's release history is
+/// kept.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Answers {
     pub account: String,
@@ -74,6 +113,50 @@ pub struct Answers {
     /// None where the host holds it for the drive.
     pub state_repository: Option<String>,
     pub repositories: Vec<Address>,
+    pub releases: Releases,
+}
+
+/// Where the drive's release history is kept, as setup's answers give it
+/// (boomdrive-setup-asks-where-a-drives-release-history-is-kept).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Releases {
+    /// As the host keeps it: a drive that setup's runner file holds, of
+    /// which nothing is asked and for which nothing is attached.
+    Unchanged,
+    /// In timber's store on this host, a timber the person runs here.
+    OnThisHost,
+    /// In a cloud that the host is attached to, or attaches to.
+    Cloud(Cloud),
+}
+
+/// Whose cloud keeps a drive's release history.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Whose {
+    /// timber's, at [`TIMBER_CLOUD`], under an account on any of its
+    /// plans.
+    Timbers,
+    /// A timber the person hosts, at the address `--cloud` names.
+    SelfHosted,
+}
+
+/// A cloud that keeps a drive's release history.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Cloud {
+    pub whose: Whose,
+    /// Its address, as given.
+    pub address: String,
+    /// The attach code: none where an attachment of the host is at the
+    /// address, so the host is not attached again and no code is spent.
+    pub code: Option<String>,
+}
+
+/// What `answers` reaches on the host for where the history is kept: the
+/// host's attachments, and the finder and the child call by which it
+/// finds `flume` and opens a cloud's page.
+pub struct Reach<'a> {
+    pub attachments: &'a Attachments,
+    pub find: Find<'a>,
+    pub run: &'a dyn Run,
 }
 
 /// A terminal's question, asked on standard error, and its answer read
@@ -144,6 +227,11 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     let data = config::data_dir(&env);
     let found = finder(std::env::var_os("PATH"));
     let find: Find<'_> = &found;
+    // Each program setup runs, and its implementation's, goes through the
+    // child call on the data directory, made as the first starts
+    // (the-runners-processes-go-through-weir-residents-child-call).
+    let deferred = Deferred::on(&data);
+    let run: &dyn Run = &deferred;
 
     // The host's checks, before any program runs.
     check_host(&Host {
@@ -194,7 +282,13 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     } else {
         None
     };
-    let answers = answers(flags, &accounts, &held_state, ask)?;
+    let attachments = Attachments::from_env(|name| std::env::var_os(name));
+    let reach = Reach {
+        attachments: &attachments,
+        find,
+        run,
+    };
+    let answers = answers(flags, &accounts, &held_state, &reach, ask)?;
     let repositories: Vec<String> = answers
         .repositories
         .iter()
@@ -211,9 +305,15 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
         review: flags.review.clone(),
     };
     let settled = (setup.settle)(&asked, &held, &repositories)?;
-    let prepared = (setup.prepare)(find)?;
+    let prepared = (setup.prepare)(find, run)?;
     let gh = find("gh").ok_or_else(|| host("`gh` is not on setup's PATH".to_string()))?;
-    let signed_in = run(&gh, &["auth", "status", "--hostname", "github.com"], &[]).map_err(host)?;
+    let signed_in = ran(
+        run,
+        &gh,
+        &["auth", "status", "--hostname", "github.com"],
+        &[],
+    )
+    .map_err(host)?;
     if !signed_in.status.success() {
         return Err(host(format!(
             "GitHub's sign-in is missing, which setup needs to make the state repository: \
@@ -221,7 +321,13 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
             words_of(&signed_in)
         )));
     }
-    let mut missing = sign_ins(find);
+    // The host attached where the drive's release history is kept in a
+    // cloud it is not attached to, by flume's own command, before anything
+    // is made, so a refused attach leaves nothing made and the code is
+    // spent before the long steps (a-host-has-no-runner).
+    let releases = attach(&answers.releases, find, run)?;
+    say(&releases_words(&releases));
+    let mut missing = sign_ins(find, run);
 
     // The drive set up by its implementation, its views under the
     // runner's default repository root, since setup writes no
@@ -248,6 +354,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
             kept: &kept,
             table: table.as_ref(),
         },
+        run,
     )?;
     say(&format!(
         "drive {} of {}: {}",
@@ -278,7 +385,7 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
 
     // herdr's plugins.
     let herdr = find("herdr").ok_or_else(|| host("`herdr` is not on setup's PATH".to_string()))?;
-    let (plugins, plugins_missing) = plugins(&home, &herdr);
+    let (plugins, plugins_missing) = plugins(&home, &herdr, run);
     for plugin in &plugins {
         say(&format!(
             "herdr plugin {}: {}",
@@ -293,8 +400,8 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     // where Boomdrive runs (the-service-manager-starts-each-resident).
     let launchctl =
         find("launchctl").ok_or_else(|| host("`launchctl` is not on setup's PATH".to_string()))?;
-    let sluice_daemon = load_sluice_agent(&home, &launchctl)?;
-    let service = load_agent(&home, &managed, &launchctl, false)?;
+    let sluice_daemon = load_sluice_agent(&home, &launchctl, run)?;
+    let service = load_agent(&home, &managed, &launchctl, false, run)?;
     for loaded in [&sluice_daemon, &service] {
         say(&format!(
             "{}: {}",
@@ -306,18 +413,118 @@ fn set_up(flags: &Flags, say: &mut dyn FnMut(&str)) -> Result<Value, Refusal> {
     for gap in &missing {
         say(&format!("missing: {}; {}", gap.what, gap.fix));
     }
+    // The host as flume left it, read again once every step is done:
+    // Boomdrive Local where no attachment names an account
+    // (boomdrive-local).
+    let attached: Vec<Value> = attachments
+        .read()
+        .iter()
+        .map(|attachment| {
+            json!({"account": attachment.account_id, "cloud": attachment.cloud_origin.as_str()})
+        })
+        .collect();
+    let host_is = if attached.is_empty() {
+        say("host: Boomdrive Local, attached to no account");
+        "Boomdrive Local"
+    } else {
+        for account in &attached {
+            say(&format!(
+                "host: attached to the account {} at {}",
+                account["account"].as_str().unwrap_or_default(),
+                account["cloud"].as_str().unwrap_or_default()
+            ));
+        }
+        "attached"
+    };
     say(&format!("start: {}", done.start));
     Ok(json!({
         "account": answers.account,
         "drive": answers.drive,
         "repositories": repositories,
+        "releases": releases,
         "control_plane": done.answer,
         "config": config,
         "sluice_daemon": sluice_daemon,
         "service": service,
         "plugins": plugins,
         "missing": missing.iter().map(Missing::json).collect::<Vec<_>>(),
+        "host": host_is,
+        "accounts": attached,
     }))
+}
+
+/// Where the drive's release history is kept, as setup's answer gives
+/// it, the host attached where `releases` is a cloud with a code: by
+/// `flume host attach --cloud <address> <code> --json`, found by `find`
+/// and run through `run`, once, flume's answer carried as it printed it,
+/// and flume's refusal refusing setup with its words. It writes no file of
+/// flume's (a-host-has-no-runner;
+/// a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
+fn attach(releases: &Releases, find: Find<'_>, run: &dyn Run) -> Result<Value, Refusal> {
+    let cloud = match releases {
+        Releases::Unchanged => return Ok(json!({"outcome": "unchanged"})),
+        Releases::OnThisHost => {
+            return Ok(json!({
+                "kept": "self_hosted_timber", "cloud": null, "outcome": "on_this_host", "attach": null
+            }));
+        }
+        Releases::Cloud(cloud) => cloud,
+    };
+    let kept = match cloud.whose {
+        Whose::Timbers => "timber_cloud",
+        Whose::SelfHosted => "self_hosted_timber",
+    };
+    let Some(code) = &cloud.code else {
+        return Ok(json!({
+            "kept": kept, "cloud": cloud.address, "outcome": "was_attached", "attach": null
+        }));
+    };
+    let flume = find("flume").ok_or_else(|| {
+        host(format!(
+            "`flume` (`nix profile add {FLUME_FROM}`) is not on setup's PATH"
+        ))
+    })?;
+    let attached = ran(
+        run,
+        &flume,
+        &[
+            "host",
+            "attach",
+            "--cloud",
+            cloud.address.as_str(),
+            code.as_str(),
+            "--json",
+        ],
+        &[],
+    )
+    .map_err(refused)?;
+    if !attached.status.success() {
+        return Err(refused(format!(
+            "`flume host attach --cloud {}` exited {}: {}",
+            cloud.address,
+            exit_of(&attached),
+            words_of(&attached)
+        )));
+    }
+    let printed = String::from_utf8_lossy(&attached.stdout).trim().to_string();
+    let answer = serde_json::from_str::<Value>(&printed).unwrap_or(Value::String(printed));
+    Ok(json!({"kept": kept, "cloud": cloud.address, "outcome": "attached", "attach": answer}))
+}
+
+/// The line setup says of where the drive's release history is kept.
+fn releases_words(releases: &Value) -> String {
+    let kept = match releases["kept"].as_str() {
+        Some("timber_cloud") => "timber Cloud",
+        Some("self_hosted_timber") => "self-hosted timber",
+        _ => return "releases: kept where the host keeps them".to_string(),
+    };
+    match (releases["cloud"].as_str(), releases["outcome"].as_str()) {
+        (Some(cloud), Some("was_attached")) => {
+            format!("releases: {kept} at {cloud}, which the host was attached to")
+        }
+        (Some(cloud), _) => format!("releases: {kept} at {cloud}, the host attached"),
+        (None, _) => format!("releases: {kept}, on this host"),
+    }
 }
 
 /// A refusal the host or the answers must fix.
@@ -371,24 +578,42 @@ fn ask_terminal(question: &str) -> Result<String, String> {
     Ok(line.trim().to_string())
 }
 
-/// The account, the drive, the state repository and the drive's
-/// repositories: each from its flag, else from `written`, the accounts of
-/// the runner's file setup wrote, where it names the drive or names one
-/// drive alone, else, for the state repository, none where `held` gives
-/// the one the host holds for the drive, else from `ask`, a terminal's
-/// questions, asked in that order, the repositories one a line until an
-/// empty one. `--add-repository` adds each after the drive's own, one it
-/// holds changing nothing, and `--remove-repository` removes each, one it
-/// does not hold changing nothing. Refused as a usage error: an answer
+/// The account, the drive, the state repository, the drive's
+/// repositories and where its release history is kept: each from its
+/// flag, else from `written`, the accounts of the runner's file setup
+/// wrote, where it names the drive or names one drive alone, else, for
+/// the state repository, none where `held` gives the one the host holds
+/// for the drive, and for the history, as the host keeps it where
+/// `written` holds the drive, else from `ask`, a terminal's questions,
+/// asked in that order, the repositories one a line until an empty one,
+/// the history by the decision's question, `1` read as `cloud` and `2` as
+/// `self-hosted`, which asks for the address of the person's timber, an empty
+/// line keeping it on this host. `--add-repository` adds each after the
+/// drive's own, one it holds changing nothing, and `--remove-repository`
+/// removes each, one it does not hold changing nothing. Where the history
+/// is kept in a cloud, the host's attachments of `reach` are read: one at
+/// the cloud's origin leaves the code unasked and any `--code` unspent;
+/// with none, `flume` is found by `reach`, and with no `--code`, once
+/// every other answer is read and checked, the cloud's address is opened
+/// by `open` through `reach` and the attach code is asked, the question
+/// naming the address. Refused as a usage error, before anything is
+/// asked: a `--releases` other than `cloud` or `self-hosted`, `--cloud`
+/// with `cloud`, a `--cloud` weir's attachment takes as no origin, with
+/// its reason, `--code` with `self-hosted` and no `--cloud`, and `--cloud`
+/// or `--code` with no `--releases`. Refused as a usage error too: an answer
 /// missing with no terminal, naming each missing flag; two drives in
 /// `written` and no drive named with no terminal, naming them; the whole
-/// list beside a change to it; a name or an address out of form; a drive
+/// list beside a change to it; a name or an address out of form; an
+/// answer to the history's question that is neither choice; a drive
 /// `written` keeps under another account; a drive left with no
-/// repository; and a repository `written` keeps in another drive.
+/// repository; and a repository `written` keeps in another drive. Refused
+/// as the host's to fix: `flume` not found where the host is to be
+/// attached.
 pub fn answers(
     flags: &Flags,
     written: &[Account],
     held: &dyn Fn(&str) -> Option<String>,
+    reach: &Reach<'_>,
     mut ask: Option<Ask<'_>>,
 ) -> Result<Answers, Refusal> {
     let changes = !flags.add_repositories.is_empty() || !flags.remove_repositories.is_empty();
@@ -399,6 +624,7 @@ pub fn answers(
                 .to_string(),
         ));
     }
+    let mut releases = releases_flags(flags)?;
     let drives: Vec<(&str, &Drive)> = written
         .iter()
         .flat_map(|account| {
@@ -501,6 +727,33 @@ pub fn answers(
         missing.push("--repository");
     }
 
+    if releases.is_none() {
+        if entry.is_some() {
+            releases = Some(Releases::Unchanged);
+        } else if let Some(ask) = ask.as_mut() {
+            releases = asked_releases(&mut **ask)?;
+        }
+    }
+    // Where the history is kept in a cloud, whether the host is attached
+    // there already, read before the missing answers are named, since such
+    // a host needs no code.
+    let mut to_attach = false;
+    match &mut releases {
+        None => missing.push("--releases"),
+        Some(Releases::Cloud(cloud)) => {
+            let origin = origin_of("--cloud", &cloud.address)?;
+            if attached_at(reach.attachments, &origin) {
+                cloud.code = None;
+            } else {
+                to_attach = true;
+                if cloud.code.is_none() && ask.is_none() {
+                    missing.push("--code");
+                }
+            }
+        }
+        Some(_) => {}
+    }
+
     if !missing.is_empty() {
         let flags: Vec<String> = missing.iter().map(|flag| format!("`{flag}`")).collect();
         let (last, rest) = flags.split_last().expect("a flag missing");
@@ -558,12 +811,167 @@ pub fn answers(
             )));
         }
     }
+    let mut releases = releases.expect("where the history is kept");
+    if let (true, Releases::Cloud(cloud)) = (to_attach, &mut releases) {
+        if (reach.find)("flume").is_none() {
+            return Err(host(format!(
+                "`flume` (`nix profile add {FLUME_FROM}`) is not on setup's PATH, and the drive's \
+                 release history is kept at {}, to which flume attaches the host",
+                cloud.address
+            )));
+        }
+        if cloud.code.is_none() {
+            let ask = ask
+                .as_mut()
+                .expect("a terminal, since `--code` is not missing");
+            let question = if opened(reach, &cloud.address) {
+                format!(
+                    "Attach code (the page opened at {} shows it once you sign up or sign in)",
+                    cloud.address
+                )
+            } else {
+                format!(
+                    "Attach code (open {} to sign up or sign in, and its page shows it)",
+                    cloud.address
+                )
+            };
+            let code = (*ask)(&question).map_err(host)?;
+            if code.is_empty() {
+                return Err(host(
+                    "setup is not given `--code`, the attach code that the cloud's page shows: \
+                     give it as its flag"
+                        .to_string(),
+                ));
+            }
+            cloud.code = Some(code);
+        }
+    }
     Ok(Answers {
         account,
         drive,
         state_repository,
         repositories: by_owner(repositories),
+        releases,
     })
+}
+
+/// Where the history is kept as `--releases` and `--cloud` give it, the
+/// code as `--code` gives it; none where `--releases` is not given.
+/// Refused as a usage error, naming the flag and its value, but never an
+/// attach code's: a `--releases` other than `cloud` or `self-hosted`;
+/// `--cloud` with `cloud`, whose address is timber's own; a `--cloud`
+/// weir's attachment takes as no origin, with weir's reason; `--code`
+/// with `self-hosted` and no `--cloud`, which attaches nothing; and
+/// `--cloud` or `--code` with no `--releases`.
+fn releases_flags(flags: &Flags) -> Result<Option<Releases>, Refusal> {
+    let Some(releases) = &flags.releases else {
+        if let Some(address) = &flags.cloud {
+            return Err(host(format!(
+                "`--cloud` is {address:?}, and `--releases` is not given: `--cloud` names the \
+                 address of your timber with `--releases self-hosted`"
+            )));
+        }
+        if flags.code.is_some() {
+            return Err(host(
+                "`--code` is given, and `--releases` is not: `--code` is the attach code for \
+                 where `--releases` keeps the history"
+                    .to_string(),
+            ));
+        }
+        return Ok(None);
+    };
+    let cloud = |whose: Whose, address: &str| {
+        Ok(Some(Releases::Cloud(Cloud {
+            whose,
+            address: address.to_string(),
+            code: flags.code.clone(),
+        })))
+    };
+    match (releases.as_str(), &flags.cloud) {
+        ("cloud", None) => cloud(Whose::Timbers, TIMBER_CLOUD),
+        ("cloud", Some(address)) => Err(host(format!(
+            "`--cloud` is {address:?} with `--releases cloud`, whose address is timber's own: \
+             `--cloud` goes with `--releases self-hosted` alone, for a timber that you host"
+        ))),
+        ("self-hosted", Some(address)) => {
+            origin_of("--cloud", address)?;
+            cloud(Whose::SelfHosted, address)
+        }
+        ("self-hosted", None) if flags.code.is_some() => Err(host(
+            "`--code` is given with `--releases self-hosted` and no `--cloud`, which keeps the \
+             history on this host and attaches nothing: give `--cloud` with your timber's \
+             address, or no `--code`"
+                .to_string(),
+        )),
+        ("self-hosted", None) => Ok(Some(Releases::OnThisHost)),
+        (other, _) => Err(host(format!(
+            "`--releases` is {other:?}: where the drive's release history is kept is `cloud`, \
+             timber's cloud, or `self-hosted`, a timber that you run"
+        ))),
+    }
+}
+
+/// The history's place from a terminal: the decision's question, `1`
+/// read as timber's cloud and `2` as a timber the person runs, which asks
+/// for its address, an empty line keeping the history on this host; none
+/// where the answer is empty. Any other answer is a usage error naming
+/// `--releases` and the answer, and an address weir takes as no origin
+/// one naming it with weir's reason.
+fn asked_releases(
+    ask: &mut dyn FnMut(&str) -> Result<String, String>,
+) -> Result<Option<Releases>, Refusal> {
+    let question = format!("{}\nAnswer (1 or 2)", HISTORY_QUESTION.join("\n"));
+    match ask(&question).map_err(host)?.as_str() {
+        "" => Ok(None),
+        "1" => Ok(Some(Releases::Cloud(Cloud {
+            whose: Whose::Timbers,
+            address: TIMBER_CLOUD.to_string(),
+            code: None,
+        }))),
+        "2" => {
+            let address =
+                ask("Address of your timber (an empty line keeps the history on this machine)")
+                    .map_err(host)?;
+            if address.is_empty() {
+                return Ok(Some(Releases::OnThisHost));
+            }
+            origin_of("--cloud", &address)?;
+            Ok(Some(Releases::Cloud(Cloud {
+                whose: Whose::SelfHosted,
+                address,
+                code: None,
+            })))
+        }
+        other => Err(host(format!(
+            "`--releases` is answered {other:?}, which is neither choice: 1 is `cloud`, timber's \
+             cloud, and 2 is `self-hosted`, a timber that you run"
+        ))),
+    }
+}
+
+/// The origin of `address`, given by `flag`, as weir's attachment reads
+/// one, or a usage error naming both and weir's reason.
+fn origin_of(flag: &str, address: &str) -> Result<Origin, Refusal> {
+    Origin::of_address(address)
+        .map_err(|error| host(format!("`{flag}` is {address:?}: {}", error.reason)))
+}
+
+/// Whether an attachment of the host has `origin` as its `cloud_origin`
+/// (a-hosts-attachment-lies-in-flumes-configuration-folder).
+fn attached_at(attachments: &Attachments, origin: &Origin) -> bool {
+    attachments
+        .read()
+        .iter()
+        .any(|attachment| attachment.cloud_origin == *origin)
+}
+
+/// Opens `address` for the person's sign-up or sign-in by `open`, found
+/// and run through `reach`: whether it opened.
+fn opened(reach: &Reach<'_>, address: &str) -> bool {
+    let Some(open) = (reach.find)("open") else {
+        return false;
+    };
+    ran(reach.run, &open, &[address], &[]).is_ok_and(|output| output.status.success())
 }
 
 /// `question`'s answer from `ask`, none where there is no terminal or the
@@ -680,11 +1088,11 @@ fn own_file(managed: &Path, home: &Path) -> Result<Option<config::Config>, Refus
 /// `loggedIn` in `claude auth status --json`, and Pending You's, the line
 /// of `pendingyou status` holding `Sign-in:` beginning `ok` once trimmed.
 /// Each missing, or whose program is not found, is named with how the
-/// person signs in.
-pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
+/// person signs in. Each program runs through `run`.
+pub fn sign_ins(find: Find<'_>, run: &dyn Run) -> Vec<Missing> {
     let mut missing = Vec::new();
-    let claude =
-        find("claude").and_then(|claude| run(&claude, &["auth", "status", "--json"], &[]).ok());
+    let claude = find("claude")
+        .and_then(|claude| ran(run, &claude, &["auth", "status", "--json"], &[]).ok());
     let claude_in = claude.is_some_and(|output| {
         serde_json::from_slice::<Value>(&output.stdout)
             .is_ok_and(|status| status["loggedIn"] == Value::Bool(true))
@@ -695,7 +1103,8 @@ pub fn sign_ins(find: Find<'_>) -> Vec<Missing> {
             fix: "claude auth login".to_string(),
         });
     }
-    let pending = find("pendingyou").and_then(|pendingyou| run(&pendingyou, &["status"], &[]).ok());
+    let pending =
+        find("pendingyou").and_then(|pendingyou| ran(run, &pendingyou, &["status"], &[]).ok());
     let pending_in = pending.is_some_and(|output| {
         String::from_utf8_lossy(&output.stdout)
             .lines()
@@ -954,8 +1363,9 @@ fn write_if_changed(file: &Path, bytes: &[u8]) -> std::io::Result<bool> {
 /// `plugin_root` of a plugin `herdr plugin list --json` gives. herdr runs
 /// with no `HERDR_` variable and standard input closed. Gives each
 /// folder's outcome, `linked`, `there` or `refused` with herdr's words;
-/// and, where no profile holds the folder, the plugins as missing.
-pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
+/// and, where no profile holds the folder, the plugins as missing. Each of
+/// herdr's commands runs through `run`.
+pub fn plugins(home: &Path, herdr: &Path, run: &dyn Run) -> (Vec<Value>, Option<Missing>) {
     let profiles = [
         home.join(".nix-profile"),
         home.join(".local/state/nix/profile"),
@@ -992,7 +1402,7 @@ pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
             }),
         );
     }
-    let listed = herdr_run(herdr, &["plugin", "list", "--json"]);
+    let listed = herdr_run(run, herdr, &["plugin", "list", "--json"]);
     let roots: Result<Vec<PathBuf>, String> = match listed {
         Ok(output) if output.status.success() => Ok(plugin_roots(&output.stdout)),
         Ok(output) => Err(format!("`herdr plugin list --json`: {}", words_of(&output))),
@@ -1018,7 +1428,7 @@ pub fn plugins(home: &Path, herdr: &Path) -> (Vec<Value>, Option<Missing>) {
             }
             let mut args: Vec<&std::ffi::OsStr> = vec!["plugin".as_ref(), "link".as_ref()];
             args.push(plugin.as_os_str());
-            match herdr_run(herdr, &args) {
+            match herdr_run(run, herdr, &args) {
                 Ok(output) if output.status.success() => {
                     json!({"plugin": name, "folder": shown, "outcome": "linked"})
                 }
@@ -1056,14 +1466,18 @@ fn resolve(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
-/// herdr run with `args`, every `HERDR_` variable removed and standard
-/// input closed, as the modules' activation runs it.
-fn herdr_run<S: AsRef<std::ffi::OsStr>>(herdr: &Path, args: &[S]) -> Result<Output, String> {
+/// herdr run with `args` through `run`, every `HERDR_` variable removed
+/// and standard input closed, as the modules' activation runs it.
+fn herdr_run<S: AsRef<std::ffi::OsStr>>(
+    run: &dyn Run,
+    herdr: &Path,
+    args: &[S],
+) -> Result<Output, String> {
     let removed: Vec<OsString> = std::env::vars_os()
         .map(|(name, _)| name)
         .filter(|name| name.to_string_lossy().starts_with("HERDR_"))
         .collect();
-    run(herdr, args, &removed)
+    ran(run, herdr, args, &removed)
 }
 
 /// The agent's plist for the home `home`, running the runner with the
@@ -1229,25 +1643,42 @@ pub(crate) fn load_agent(
     config_file: &Path,
     launchctl: &Path,
     restart: bool,
+    run: &dyn Run,
 ) -> Result<Value, Refusal> {
-    load(home, LABEL, &agent(home, config_file), launchctl, restart)
+    load(
+        home,
+        LABEL,
+        &agent(home, config_file),
+        (launchctl, run),
+        restart,
+    )
 }
 
 /// Writes sluice's daemon's agent's plist and loads it as
 /// [`load_agent`] loads the runner's, never restarting it: a newer
 /// sluice's command has the daemon start afresh as that sluice.
-pub(crate) fn load_sluice_agent(home: &Path, launchctl: &Path) -> Result<Value, Refusal> {
-    load(home, SLUICE_LABEL, &sluice_agent(home), launchctl, false)
+pub(crate) fn load_sluice_agent(
+    home: &Path,
+    launchctl: &Path,
+    run: &dyn Run,
+) -> Result<Value, Refusal> {
+    load(
+        home,
+        SLUICE_LABEL,
+        &sluice_agent(home),
+        (launchctl, run),
+        false,
+    )
 }
 
 /// Writes the plist `text` of the agent `label` to
 /// `~/Library/LaunchAgents` only where its bytes differ, then loads it as
-/// [`load_agent`] says.
+/// [`load_agent`] says, `launchctl` run through `run`.
 fn load(
     home: &Path,
     label: &str,
     text: &str,
-    launchctl: &Path,
+    (launchctl, run): (&Path, &dyn Run),
     restart: bool,
 ) -> Result<Value, Refusal> {
     let plist = home
@@ -1261,13 +1692,13 @@ fn load(
     let domain = format!("gui/{uid}");
     let service = format!("{domain}/{label}");
     let tool = |words: String| refused(words);
-    let loaded = run(launchctl, &["print", service.as_str()], &[])
+    let loaded = ran(run, launchctl, &["print", service.as_str()], &[])
         .map_err(tool)?
         .status
         .success();
     let plist_text = plist.display().to_string();
     let outcome = if loaded && !changed && restart {
-        let out = run(launchctl, &["kickstart", "-k", service.as_str()], &[]).map_err(tool)?;
+        let out = ran(run, launchctl, &["kickstart", "-k", service.as_str()], &[]).map_err(tool)?;
         if !out.status.success() {
             return Err(tool(format!(
                 "`launchctl kickstart -k {service}` exited {}: {}",
@@ -1280,7 +1711,7 @@ fn load(
         "running"
     } else {
         if loaded {
-            let out = run(launchctl, &["bootout", service.as_str()], &[]).map_err(tool)?;
+            let out = ran(run, launchctl, &["bootout", service.as_str()], &[]).map_err(tool)?;
             if !out.status.success() {
                 return Err(tool(format!(
                     "`launchctl bootout {service}` exited {}: {}",
@@ -1289,7 +1720,8 @@ fn load(
                 )));
             }
         }
-        let out = run(
+        let out = ran(
+            run,
             launchctl,
             &["bootstrap", domain.as_str(), plist_text.as_str()],
             &[],
@@ -1315,22 +1747,36 @@ fn load(
     }))
 }
 
-/// `program` run with `args`, each of `removed` taken from its
-/// environment, standard input closed, its output captured; or words
-/// saying why it could not be run.
-fn run<S: AsRef<std::ffi::OsStr>>(
+/// `program` run with `args` through `run`, the child named by the
+/// program's own name, each of `removed` taken from its environment,
+/// standard input closed, its output captured; or words saying why it
+/// could not be run.
+fn ran<S: AsRef<std::ffi::OsStr>>(
+    run: &dyn Run,
     program: &Path,
     args: &[S],
     removed: &[OsString],
 ) -> Result<Output, String> {
+    let unrun =
+        |words: &dyn std::fmt::Display| format!("{} could not be run: {words}", program.display());
+    let what = program
+        .file_name()
+        .map(|name| name.to_string_lossy().into_owned())
+        .unwrap_or_else(|| program.display().to_string());
     let mut command = Command::new(program);
-    command.args(args).stdin(Stdio::null());
+    command.args(args);
     for name in removed {
         command.env_remove(name);
     }
-    command
-        .output()
-        .map_err(|error| format!("{} could not be run: {error}", program.display()))
+    let ended = run
+        .output(Call::new(&what, command))
+        .map_err(|error| unrun(&error))?;
+    let status = ended.status.ok_or_else(|| unrun(&"it gave no exit"))?;
+    Ok(Output {
+        status,
+        stdout: ended.stdout,
+        stderr: ended.stderr,
+    })
 }
 
 /// A program's words: its standard error, else its standard output,
@@ -1355,6 +1801,129 @@ fn exit_of(output: &Output) -> String {
 #[cfg(test)]
 mod answers {
     use super::*;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// A host for `answers`: an accounts folder that no attachment names
+    /// until a test writes one, every program found at `/stand-in` but
+    /// each of `lacking`, and a scripted child call.
+    struct Bare {
+        dir: tempfile::TempDir,
+        lacking: Vec<&'static str>,
+        run: Scripted,
+    }
+
+    impl Bare {
+        fn new() -> Bare {
+            Bare {
+                dir: tempfile::tempdir().unwrap(),
+                lacking: Vec::new(),
+                run: Scripted::default(),
+            }
+        }
+
+        fn accounts(&self) -> PathBuf {
+            self.dir.path().join("flume/accounts")
+        }
+
+        /// `account`'s `host.toml`, written by weir's own write, its
+        /// `cloud_origin` `origin`.
+        fn attached(&self, account: &str, origin: &str) {
+            let folder = self.accounts().join(account);
+            std::fs::create_dir_all(&folder).unwrap();
+            let attachment = weir_attach::Attachment {
+                host_id: format!("hst-{}", "0".repeat(32)),
+                account_id: account.to_string(),
+                cloud_origin: Origin::read(origin).unwrap(),
+                drives: Vec::new(),
+                tools: toml::Table::new(),
+            };
+            weir_attach::write_attachment(&folder.join("host.toml"), &attachment).unwrap();
+        }
+
+        fn answers(
+            &self,
+            flags: &Flags,
+            written: &[Account],
+            held: &dyn Fn(&str) -> Option<String>,
+            ask: Option<Ask<'_>>,
+        ) -> Result<Answers, Refusal> {
+            let attachments = Attachments::At(self.accounts());
+            let find = |name: &str| {
+                (!self.lacking.contains(&name)).then(|| PathBuf::from("/stand-in").join(name))
+            };
+            let reach = Reach {
+                attachments: &attachments,
+                find: &find,
+                run: &self.run,
+            };
+            answers(flags, written, held, &reach, ask)
+        }
+
+        /// Each program run, with its arguments, joined by spaces.
+        fn calls(&self) -> Vec<String> {
+            self.run
+                .calls()
+                .iter()
+                .map(|called| {
+                    std::iter::once(called.program.clone())
+                        .chain(called.arguments.iter().cloned())
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                })
+                .collect()
+        }
+    }
+
+    /// `answers` on a [`Bare`] host.
+    fn gathered(
+        flags: &Flags,
+        written: &[Account],
+        held: &dyn Fn(&str) -> Option<String>,
+        ask: Option<Ask<'_>>,
+    ) -> Result<Answers, Refusal> {
+        Bare::new().answers(flags, written, held, ask)
+    }
+
+    /// Every answer of the drive `home` of `own`, keeping
+    /// `agentplot/flume`, but where its history is kept.
+    fn every_but_releases() -> Flags {
+        Flags {
+            account: Some("own".to_string()),
+            drive: Some("home".to_string()),
+            state_repository: Some("example/state".to_string()),
+            repositories: texts(&["agentplot/flume"]),
+            ..Flags::default()
+        }
+    }
+
+    /// The questions a terminal is asked, and its answers, `said` in
+    /// order.
+    struct Terminal {
+        said: std::iter::Copied<std::slice::Iter<'static, &'static str>>,
+        questions: Vec<String>,
+    }
+
+    impl Terminal {
+        fn new(said: &'static [&'static str]) -> Terminal {
+            Terminal {
+                said: said.iter().copied(),
+                questions: Vec::new(),
+            }
+        }
+
+        fn ask(&mut self, question: &str) -> Result<String, String> {
+            self.questions.push(question.to_string());
+            Ok(self.said.next().expect("an answer").to_string())
+        }
+
+        /// The first word of each question asked.
+        fn asked(&self) -> Vec<&str> {
+            self.questions
+                .iter()
+                .map(|question| question.split(' ').next().unwrap())
+                .collect()
+        }
+    }
 
     /// The accounts of a runner's file setup wrote: each drive of `drives`
     /// in the account `own`, with its repositories.
@@ -1410,19 +1979,24 @@ mod answers {
             drive: Some("home".to_string()),
             ..Flags::default()
         };
-        let refusal = answers(&flags, &[], &none, None).unwrap_err();
+        let refusal = gathered(&flags, &[], &none, None).unwrap_err();
         assert!(refusal.host_to_fix);
-        for flag in ["`--state-repository`", "`--repository`", "no terminal"] {
-            assert!(refusal.words.contains(flag), "{}", refusal.words);
-        }
-        for flag in ["`--account`", "`--drive`"] {
-            assert!(!refusal.words.contains(flag), "{}", refusal.words);
-        }
-        let refusal = answers(&Flags::default(), &[], &none, None).unwrap_err();
         assert!(
             refusal
                 .words
-                .contains("`--account`, `--drive`, `--state-repository` and `--repository`"),
+                .contains("`--state-repository`, `--repository` and `--releases`"),
+            "{}",
+            refusal.words
+        );
+        assert!(refusal.words.contains("no terminal"), "{}", refusal.words);
+        for flag in ["`--account`", "`--drive`"] {
+            assert!(!refusal.words.contains(flag), "{}", refusal.words);
+        }
+        let refusal = gathered(&Flags::default(), &[], &none, None).unwrap_err();
+        assert!(
+            refusal.words.contains(
+                "`--account`, `--drive`, `--state-repository`, `--repository` and `--releases`"
+            ),
             "{}",
             refusal.words
         );
@@ -1435,13 +2009,10 @@ mod answers {
             account: Some("own".to_string()),
             ..Flags::default()
         };
-        let mut said = vec!["home", "example/state", "agentplot/flume", ""].into_iter();
-        let mut questions: Vec<String> = Vec::new();
-        let mut ask = |question: &str| {
-            questions.push(question.to_string());
-            Ok(said.next().expect("an answer").to_string())
-        };
-        let got = answers(&flags, &[], &none, Some(&mut ask)).unwrap();
+        let mut terminal =
+            Terminal::new(&["home", "example/state", "agentplot/flume", "", "2", ""]);
+        let mut ask = |question: &str| terminal.ask(question);
+        let got = gathered(&flags, &[], &none, Some(&mut ask)).unwrap();
         assert_eq!(
             got,
             Answers {
@@ -1449,13 +2020,20 @@ mod answers {
                 drive: "home".to_string(),
                 state_repository: Some("example/state".to_string()),
                 repositories: vec![Address::parse("agentplot/flume").unwrap()],
+                releases: Releases::OnThisHost,
             }
         );
-        let asked: Vec<&str> = questions
-            .iter()
-            .map(|question| question.split(' ').next().unwrap())
-            .collect();
-        assert_eq!(asked, ["Drive", "State", "Repository", "Repository"]);
+        assert_eq!(
+            terminal.asked(),
+            [
+                "Drive",
+                "State",
+                "Repository",
+                "Repository",
+                "Releases:",
+                "Address"
+            ]
+        );
     }
 
     /// The whole list beside a change to it is refused, naming the flags.
@@ -1479,7 +2057,7 @@ mod answers {
                 },
                 ..Flags::default()
             };
-            let refusal = answers(&flags, &[], &none, None).unwrap_err();
+            let refusal = gathered(&flags, &[], &none, None).unwrap_err();
             assert!(refusal.host_to_fix);
             for flag in [
                 "`--repository`",
@@ -1496,7 +2074,7 @@ mod answers {
     #[test]
     fn two_drives_and_no_drive_named() {
         let file = written(&[("home", &["agentplot/flume"]), ("work", &["example/app"])]);
-        let refusal = answers(&Flags::default(), &file, &held, None).unwrap_err();
+        let refusal = gathered(&Flags::default(), &file, &held, None).unwrap_err();
         assert!(refusal.host_to_fix);
         for words in ["`--drive`", "home", "work"] {
             assert!(refusal.words.contains(words), "{}", refusal.words);
@@ -1505,7 +2083,7 @@ mod answers {
             drive: Some("work".to_string()),
             ..Flags::default()
         };
-        let got = answers(&flags, &file, &held, None).unwrap();
+        let got = gathered(&flags, &file, &held, None).unwrap();
         assert_eq!(got.account, "own");
         assert_eq!(got.state_repository, None);
         assert_eq!(kept(&got), ["example/app"]);
@@ -1520,7 +2098,7 @@ mod answers {
             remove_repositories: texts(&["agentplot/flume"]),
             ..Flags::default()
         };
-        let refusal = answers(&flags, &file, &held, None).unwrap_err();
+        let refusal = gathered(&flags, &file, &held, None).unwrap_err();
         assert!(refusal.host_to_fix);
         assert!(
             refusal
@@ -1534,7 +2112,7 @@ mod answers {
             remove_repositories: texts(&["agentplot/sluice", "example/app"]),
             ..Flags::default()
         };
-        let got = answers(&flags, &file, &held, None).unwrap();
+        let got = gathered(&flags, &file, &held, None).unwrap();
         assert_eq!(kept(&got), ["agentplot/flume"]);
     }
 
@@ -1547,7 +2125,7 @@ mod answers {
             add_repositories: texts(&["agentplot/sluice"]),
             ..Flags::default()
         };
-        let got = answers(&flags, &file, &held, None).unwrap();
+        let got = gathered(&flags, &file, &held, None).unwrap();
         assert_eq!(got.account, "own");
         assert_eq!(got.drive, "home");
         assert_eq!(kept(&got), ["agentplot/flume", "agentplot/sluice"]);
@@ -1555,7 +2133,7 @@ mod answers {
             add_repositories: texts(&["example/app", "agentplot/crew"]),
             ..Flags::default()
         };
-        let got = answers(&flags, &file, &held, None).unwrap();
+        let got = gathered(&flags, &file, &held, None).unwrap();
         assert_eq!(
             kept(&got),
             [
@@ -1577,7 +2155,7 @@ mod answers {
             add_repositories: texts(&["example/app"]),
             ..Flags::default()
         };
-        let refusal = answers(&flags, &file, &held, None).unwrap_err();
+        let refusal = gathered(&flags, &file, &held, None).unwrap_err();
         assert!(refusal.host_to_fix);
         for words in ["example/app", "the drive work"] {
             assert!(refusal.words.contains(words), "{}", refusal.words);
@@ -1587,7 +2165,7 @@ mod answers {
             drive: Some("home".to_string()),
             ..Flags::default()
         };
-        let refusal = answers(&flags, &file, &held, None).unwrap_err();
+        let refusal = gathered(&flags, &file, &held, None).unwrap_err();
         assert!(
             refusal.words.contains("the account own"),
             "{}",
@@ -1600,11 +2178,8 @@ mod answers {
     #[test]
     fn an_account_out_of_form() {
         let every = Flags {
-            account: Some("own".to_string()),
-            drive: Some("home".to_string()),
-            state_repository: Some("example/state".to_string()),
-            repositories: texts(&["agentplot/flume"]),
-            ..Flags::default()
+            releases: Some("self-hosted".to_string()),
+            ..every_but_releases()
         };
         let cases = [
             (
@@ -1630,13 +2205,339 @@ mod answers {
             ),
         ];
         for (flags, words) in cases {
-            let refusal = answers(&flags, &[], &none, None).unwrap_err();
+            let refusal = gathered(&flags, &[], &none, None).unwrap_err();
             assert!(refusal.host_to_fix);
             for word in words {
                 assert!(refusal.words.contains(word), "{}", refusal.words);
             }
         }
-        assert!(answers(&every, &[], &none, None).is_ok());
+        assert!(gathered(&every, &[], &none, None).is_ok());
+    }
+
+    /// The history is asked after the repositories, in the decision's
+    /// words, which name no plan, then the answer read.
+    #[test]
+    fn history_asked_after_the_repositories_in_its_words() {
+        let flags = Flags {
+            repositories: Vec::new(),
+            ..every_but_releases()
+        };
+        let mut terminal = Terminal::new(&["agentplot/flume", "", "2", ""]);
+        let mut ask = |question: &str| terminal.ask(question);
+        gathered(&flags, &[], &none, Some(&mut ask)).unwrap();
+        assert_eq!(
+            terminal.asked(),
+            ["Repository", "Repository", "Releases:", "Address"]
+        );
+        let lines: Vec<&str> = terminal.questions[2].lines().collect();
+        assert_eq!(
+            lines[..4],
+            [
+                "Releases: timber versions, signs and promotes what this drive lands.",
+                "Where should its history be kept?",
+                "  1. timber Cloud: an account at app.timber.dev, on the plan you choose",
+                "  2. Your own timber: on this machine, or one you host",
+            ]
+        );
+        assert_eq!(lines.len(), 5, "{lines:?}");
+    }
+
+    /// `2` then an empty line keeps the history on this host, and no
+    /// attach code is asked.
+    #[test]
+    fn history_two_and_an_empty_line_keeps_it_on_this_host() {
+        let bare = Bare::new();
+        let mut terminal = Terminal::new(&["2", ""]);
+        let mut ask = |question: &str| terminal.ask(question);
+        let got = bare
+            .answers(&every_but_releases(), &[], &none, Some(&mut ask))
+            .unwrap();
+        assert_eq!(got.releases, Releases::OnThisHost);
+        assert_eq!(terminal.asked(), ["Releases:", "Address"]);
+        assert!(bare.calls().is_empty(), "{:?}", bare.calls());
+    }
+
+    /// An answer that is neither choice is a usage error naming
+    /// `--releases` and the answer, and runs no program.
+    #[test]
+    fn history_answer_neither_choice_names_releases() {
+        let bare = Bare::new();
+        let mut terminal = Terminal::new(&["3"]);
+        let mut ask = |question: &str| terminal.ask(question);
+        let refusal = bare
+            .answers(&every_but_releases(), &[], &none, Some(&mut ask))
+            .unwrap_err();
+        assert!(refusal.host_to_fix);
+        for words in ["`--releases`", "\"3\""] {
+            assert!(refusal.words.contains(words), "{}", refusal.words);
+        }
+        assert!(bare.calls().is_empty(), "{:?}", bare.calls());
+    }
+
+    /// A drive setup's runner file holds keeps where its history is kept:
+    /// nothing is asked of it, with a terminal or with none.
+    #[test]
+    fn history_of_a_drive_set_up_before_is_not_asked() {
+        let file = written(&[("home", &["agentplot/flume"])]);
+        let flags = Flags {
+            add_repositories: texts(&["agentplot/crew"]),
+            ..Flags::default()
+        };
+        let mut terminal = Terminal::new(&[]);
+        let mut ask = |question: &str| terminal.ask(question);
+        let got = gathered(&flags, &file, &held, Some(&mut ask)).unwrap();
+        assert_eq!(got.releases, Releases::Unchanged);
+        assert!(terminal.questions.is_empty(), "{:?}", terminal.questions);
+        let got = gathered(&flags, &file, &held, None).unwrap();
+        assert_eq!(got.releases, Releases::Unchanged);
+    }
+
+    /// `flags`' refusal on a [`Bare`] host with no terminal, as the host's
+    /// to fix, holding each of `words`, with no program run.
+    fn checked(flags: &Flags, words: &[&str]) -> Refusal {
+        let bare = Bare::new();
+        let refusal = bare.answers(flags, &[], &none, None).unwrap_err();
+        assert!(refusal.host_to_fix);
+        for word in words {
+            assert!(refusal.words.contains(word), "{}", refusal.words);
+        }
+        assert!(bare.calls().is_empty(), "{:?}", bare.calls());
+        refusal
+    }
+
+    /// A place that is neither is a usage error naming `--releases`, the
+    /// value, `cloud` and `self-hosted`.
+    #[test]
+    fn checked_a_place_that_is_neither() {
+        let flags = Flags {
+            releases: Some("github".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &["`--releases`", "\"github\"", "`cloud`", "`self-hosted`"],
+        );
+    }
+
+    /// `own` is no value of `--releases`: a timber that the person runs
+    /// is `self-hosted`, and `own` is refused as a place that is neither.
+    #[test]
+    fn checked_own_is_neither() {
+        let flags = Flags {
+            releases: Some("own".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &["`--releases`", "\"own\"", "`cloud`", "`self-hosted`"],
+        );
+    }
+
+    /// An address for timber's cloud is a usage error naming `--cloud` as
+    /// given with `self-hosted` alone.
+    #[test]
+    fn checked_an_address_for_timbers_cloud() {
+        let flags = Flags {
+            releases: Some("cloud".to_string()),
+            cloud: Some("https://timber.example.com".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &[
+                "`--cloud`",
+                "\"https://timber.example.com\"",
+                "`--releases self-hosted` alone",
+            ],
+        );
+    }
+
+    /// An address weir's attachment takes as no origin is a usage error
+    /// naming `--cloud`, the address and weir's reason.
+    #[test]
+    fn checked_an_address_weir_refuses() {
+        for address in ["http://timber.example.com", "timber.example.com"] {
+            let flags = Flags {
+                releases: Some("self-hosted".to_string()),
+                cloud: Some(address.to_string()),
+                ..every_but_releases()
+            };
+            let reason = Origin::of_address(address).unwrap_err().reason;
+            checked(
+                &flags,
+                &["`--cloud`", &format!("{address:?}"), reason.as_str()],
+            );
+        }
+    }
+
+    /// A code with nothing to attach is a usage error naming `--code` and
+    /// `--cloud`, and never the code.
+    #[test]
+    fn checked_a_code_with_nothing_to_attach() {
+        let flags = Flags {
+            releases: Some("self-hosted".to_string()),
+            code: Some("ABCD-1234".to_string()),
+            ..every_but_releases()
+        };
+        let refusal = checked(&flags, &["`--code`", "`--cloud`"]);
+        assert!(!refusal.words.contains("ABCD-1234"), "{}", refusal.words);
+    }
+
+    /// An address or a code with no `--releases` is a usage error naming
+    /// the flag and `--releases`, nothing asked of a terminal.
+    #[test]
+    fn checked_an_address_with_no_releases() {
+        let flags = Flags {
+            cloud: Some("https://timber.example.com".to_string()),
+            ..every_but_releases()
+        };
+        checked(
+            &flags,
+            &[
+                "`--cloud`",
+                "\"https://timber.example.com\"",
+                "`--releases`",
+            ],
+        );
+        let flags = Flags {
+            code: Some("ABCD-1234".to_string()),
+            ..every_but_releases()
+        };
+        let refusal = checked(&flags, &["`--code`", "`--releases`"]);
+        assert!(!refusal.words.contains("ABCD-1234"), "{}", refusal.words);
+        let mut terminal = Terminal::new(&[]);
+        let mut ask = |question: &str| terminal.ask(question);
+        assert!(gathered(&flags, &[], &none, Some(&mut ask)).is_err());
+        assert!(terminal.questions.is_empty(), "{:?}", terminal.questions);
+    }
+
+    /// Every answer and `--releases cloud`, with no code.
+    fn timbers_with_no_code() -> Flags {
+        Flags {
+            releases: Some("cloud".to_string()),
+            ..every_but_releases()
+        }
+    }
+
+    /// timber's cloud, with `code`.
+    fn timbers(code: Option<&str>) -> Releases {
+        Releases::Cloud(Cloud {
+            whose: Whose::Timbers,
+            address: TIMBER_CLOUD.to_string(),
+            code: code.map(str::to_string),
+        })
+    }
+
+    /// With a terminal and no code, the cloud's page is opened by `open`,
+    /// once every other answer is read, then the code is asked.
+    #[test]
+    fn code_asked_once_the_page_is_opened() {
+        let bare = Bare::new();
+        bare.run.script(
+            "/stand-in/open",
+            &["https://app.timber.dev"],
+            Answer::code(0),
+        );
+        let flags = Flags {
+            repositories: Vec::new(),
+            ..timbers_with_no_code()
+        };
+        let mut opened_by_then = Vec::new();
+        let mut terminal = Terminal::new(&["agentplot/flume", "", "ABCD-1234"]);
+        let mut ask = |question: &str| {
+            opened_by_then.push(bare.run.calls().len());
+            terminal.ask(question)
+        };
+        let got = bare.answers(&flags, &[], &none, Some(&mut ask)).unwrap();
+        assert_eq!(got.releases, timbers(Some("ABCD-1234")));
+        assert_eq!(bare.calls(), ["/stand-in/open https://app.timber.dev"]);
+        assert_eq!(terminal.asked(), ["Repository", "Repository", "Attach"]);
+        assert_eq!(opened_by_then, [0, 0, 1]);
+        assert!(
+            terminal.questions[2].contains("https://app.timber.dev"),
+            "{}",
+            terminal.questions[2]
+        );
+    }
+
+    /// Where `open` is not found, or fails, the code is asked with the
+    /// address named.
+    #[test]
+    fn code_asked_with_the_address_named_where_open_is_missing() {
+        let mut lacking = Bare::new();
+        lacking.lacking = vec!["open"];
+        let failing = Bare::new();
+        failing.run.script(
+            "/stand-in/open",
+            &["https://app.timber.dev"],
+            Answer::code(1).stderr("no browser\n"),
+        );
+        for bare in [lacking, failing] {
+            let mut terminal = Terminal::new(&["ABCD-1234"]);
+            let mut ask = |question: &str| terminal.ask(question);
+            let got = bare
+                .answers(&timbers_with_no_code(), &[], &none, Some(&mut ask))
+                .unwrap();
+            assert_eq!(got.releases, timbers(Some("ABCD-1234")));
+            assert_eq!(terminal.asked(), ["Attach"]);
+            assert!(
+                terminal.questions[0].contains("open https://app.timber.dev"),
+                "{}",
+                terminal.questions[0]
+            );
+        }
+    }
+
+    /// With no terminal and no code, `--code` is named as missing, and
+    /// no program runs.
+    #[test]
+    fn code_missing_with_no_terminal_names_code() {
+        let refusal = checked(&timbers_with_no_code(), &["`--code`", "no terminal"]);
+        assert!(
+            refusal.words.starts_with("setup is not given `--code`"),
+            "{}",
+            refusal.words
+        );
+    }
+
+    /// Where an attachment is at the cloud's origin, no code is asked,
+    /// none is needed, a `--code` given is left unspent and no page is
+    /// opened; the origins are compared as weir's attachment reads one.
+    #[test]
+    fn code_not_asked_where_an_attachment_is_at_the_address() {
+        let bare = Bare::new();
+        bare.attached("acct_a", "https://app.timber.dev");
+        let mut terminal = Terminal::new(&[]);
+        let mut ask = |question: &str| terminal.ask(question);
+        let got = bare
+            .answers(&timbers_with_no_code(), &[], &none, Some(&mut ask))
+            .unwrap();
+        assert_eq!(got.releases, timbers(None));
+        assert!(terminal.questions.is_empty(), "{:?}", terminal.questions);
+        let flags = Flags {
+            code: Some("ABCD-1234".to_string()),
+            ..timbers_with_no_code()
+        };
+        let got = bare.answers(&flags, &[], &none, None).unwrap();
+        assert_eq!(got.releases, timbers(None));
+        assert!(bare.calls().is_empty(), "{:?}", bare.calls());
+
+        let bare = Bare::new();
+        bare.attached("acct_b", "https://timber.example.com");
+        let flags = Flags {
+            releases: Some("self-hosted".to_string()),
+            cloud: Some("https://Timber.Example.com/console/".to_string()),
+            ..every_but_releases()
+        };
+        let got = bare.answers(&flags, &[], &none, None).unwrap();
+        assert_eq!(
+            got.releases,
+            Releases::Cloud(Cloud {
+                whose: Whose::SelfHosted,
+                address: "https://Timber.Example.com/console/".to_string(),
+                code: None,
+            })
+        );
     }
 }
 
