@@ -427,7 +427,8 @@ in
     if [ -n "''${SLUICE_JOBS:-}" ]; then
       CARGO_BUILD_JOBS="$SLUICE_JOBS"
       RUST_TEST_THREADS="$SLUICE_JOBS"
-      export CARGO_BUILD_JOBS RUST_TEST_THREADS
+      NEXTEST_TEST_THREADS="$SLUICE_JOBS"
+      export CARGO_BUILD_JOBS RUST_TEST_THREADS NEXTEST_TEST_THREADS
     fi
     # Only activates: sluice sources this where nothing may be installed.
     ${activate}
