@@ -2,7 +2,9 @@
 runner = "moon"
 toolchain = ["devenv", "print-dev-env"]
 # Stops the site that a preview served in a place, and does nothing where none was.
-release = "site-stop"
+# site-stop is the devenv shell's, which the pool's job does not have, so it runs
+# only where site-serve left its port file.
+release = 'if [ -f "${DEVENV_STATE:-}/site-port" ]; then site-stop; fi'
 
 [checkout]
 # SLUICE_PORT_WEB, which site-serve serves on.

@@ -32,8 +32,10 @@ tasks:
   # timber's publish packs its file as the output versions.json. nix's caches go
   # to a scratch folder, since sluice's sandbox lets no task write the home's.
   # The pool's Nix has no configuration, so the command turns on its features.
+  # TIMBER_FOLDER is in the key as in root:release-install.
   release-versions:
     script: 'mkdir -p dist && cache=$(mktemp -d) && trap ''rm -rf "$cache"'' EXIT && XDG_CACHE_HOME=$cache nix --extra-experimental-features ''nix-command flakes'' eval --raw .#lib.versionsJson > dist/versions.json'
+    env: {TIMBER_FOLDER: 'timber/boomdrive'}
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*']
     outputs: ['/dist/versions.json']
     toolchains: ['system']
