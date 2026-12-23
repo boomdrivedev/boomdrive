@@ -211,6 +211,44 @@ Each crew part SHALL name 15 seconds as the floor of a pass that a change of Flu
 - **WHEN** crew's part is open
 - **THEN** its floor is 15 seconds, and equals `STATUS_WAKE_FLOOR`
 
+### Requirement: An act naming no host is given to the runner that holds its launch
+
+A retry, land, confirm, hold, drop or priority naming no `Host` SHALL be for this host only where the runner's report, or its own branch, answers the launch its `Of` names, a claim answering it only once it is checked. Otherwise crew's implementation SHALL give nothing for it and write nothing of it.
+
+#### Scenario: An act on another host's launch
+
+- **WHEN** request 22 retries `Of: 20` naming no `Host`, and `home/runner/host-b` answers 20 while `host-a`'s report does not
+- **THEN** `host-a`'s pull gives nothing for 22
+
+#### Scenario: A land naming no host, of a launch this runner holds
+
+- **WHEN** `host-a` holds the checked claim of launch 21, which names no `Host`, and request 24 says `Act: land` and `Of: 21`, naming no `Host`, while `home/runner/host-b` answers launch 20 and request 25 lands `Of: 20`, naming no `Host`
+- **THEN** `host-a`'s pull gives `home/24`, landing `home/21`, and nothing for 25
+
+#### Scenario: A confirm naming no host, of a launch this runner holds
+
+- **WHEN** `host-a` holds the checked claim of launch 21, which names no `Host`, and request 26 confirms ends of `Of: 21` as `scratch/planner`, naming no `Host`, while `home/runner/host-b` answers launch 20 and request 27 confirms ends of `Of: 20`, naming no `Host`
+- **THEN** `host-a`'s pull gives `home/26`, confirming ends of `home/21`, and nothing for 27
+
+#### Scenario: A hold naming no host, of a launch this runner holds
+
+- **WHEN** `host-a` holds the checked claim of launch 21, which names no `Host`, and request 26 holds `Of: 21` under `Words: the user sends it` with `Bound: 28800`, naming no `Host`, while `home/runner/host-b` answers launch 20 and request 27 holds `Of: 20` the same way, naming no `Host`
+- **THEN** `host-a`'s pull gives `home/26`, holding `home/21` under `the user sends it` for 28800 seconds, and nothing for 27
+
+### Requirement: repositories.rec names exactly the repositories the partition's drive keeps
+
+`repositories.rec` SHALL open with crew's descriptor of a `Repository`, byte for byte as crew's `runner.py` holds it. It SHALL hold one `Repository` per repository the hello names under the drive whose name is the partition's label, in the hello's order: its address as `Repository`, and the clone's container named with it as `Folder`. It SHALL name no repository of another drive, and none the runner drains (record 0028; record 0032; core.5, core.26).
+
+#### Scenario: A drive's repositories and their folders
+
+- **WHEN** the hello names the drive `home` with `example/crew` at `/data/repositories/example/crew` and `example/kit` at `/data/repositories/example/kit`, and the drive `work` with `example/app` at `/data/repositories/example/app`, and the runner reports for `home` on host `host-a`
+- **THEN** `home/runner/host-a`'s `repositories.rec` opens with crew's descriptor of a `Repository`, byte for byte, holds `example/crew` then `example/kit`, each with its folder as its `Folder`, names no `example/app`, and passes `recfix --check`
+
+#### Scenario: A launch in a repository another drive keeps
+
+- **WHEN** the hello names the drive `home` with `example/crew` and the drive `work` with `example/app`, launch 20 of `home` names no `Host` and says `Repo: example/app`, no runner's branch answers it, and the host has room
+- **THEN** `home`'s pull claims 20, the next pull of its timer gives the offer `home/20`, its repository `example/app`, and `home/runner/host-a`'s `repositories.rec` names `example/crew` alone
+
 ## REMOVED Requirements
 
 ### Requirement: No listing of the runner branches outlasts its limit

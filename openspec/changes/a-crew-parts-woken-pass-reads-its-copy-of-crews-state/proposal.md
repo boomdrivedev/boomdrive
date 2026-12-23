@@ -32,6 +32,7 @@ None.
 
 ### Modified Capabilities
 
+- `child-processes`: the git calls of the runner's own to a remote are its clones' fetches alone, since crew's listing goes.
 - `crew-control-plane`: when the part fetches, what a woken pass reads and writes, and when a claim is checked. The requirements of the listing go, and those of a call's limit and of the runner's stop name the fetch and the push.
 - `running`: a woken pass leaves the part's timer as it stands, and the timer's pass keeps the floor after a woken one.
 - `control-plane-interface`: a pull is told whether a change alone made its pass due.
