@@ -63,7 +63,11 @@ Not taken: reading the cache with git at each woken pass. It asks the remote for
 
 ### D4. A write compares in memory, and pushes only a change
 
-`write::write` forms the files against the own branch's files in memory and ends there, starting nothing, where they are equal. Otherwise it calls `weir_branch::write`. Its closure takes the files from memory where the tip's commit is the one held, and reads the tip only where weir replays on a moved branch. A landed write's commit and files become the ones held. A failed write drops them, and the next use reads them from the copy.
+`write::write` forms the files against the own branch's files in memory and ends there, starting nothing, where they are equal. Otherwise it calls `weir_branch::write`. Its closure takes the files from memory where the tip's commit is the one held, and reads the tip only where weir replays on a moved branch. A landed write's commit and files become the ones held. A failed write leaves held the tip it was last formed on, with its files, so the next woken pull starts no process to read them. Only a landed push or a fetch moves the copy, and the closure reads a tip whose commit is not the one held, so a held branch that is behind the copy is never written over. The timer's next pass reads it again where it moved.
+
+Where the timer's pass can't read the own branch from the copy, the crew keeps the words, and each woken pull holds the branch unread by them and reads nothing. The part says them once, as it says each line that stays true. Its write reads the branch again, since it can form nothing without it.
+
+Not taken: dropping the files at a failed write. Each woken pass would then start `rev-parse`, `ls-tree` and `cat-file` for as long as pushes fail.
 
 With one file changed this is 10 processes: `rev-parse`, `recfix`, `read-tree`, `ls-files`, `hash-object`, `update-index`, `write-tree`, `commit-tree`, `push` and `update-ref`. Each further file changed adds 2.
 
@@ -97,7 +101,7 @@ A pass of the timer whose fetch, or whose reading of `<label>/main`, fails gives
 - [`boomdrive run --once` claims a launch naming no host and ends] → The next run finds the claim on the branch and gives it. Nothing is lost.
 - [Another runner's answer is read up to 75 seconds late] → Only claims depend on it, and D5 checks each after a fetch. A role's wait on another host's place is read a minute late at most.
 - [The branch in memory differs from the state repository's, as where a person moved it] → The leased push is refused, weir fetches and replays, and the closure reads the new tip.
-- [A push that lands but whose answer is lost] → The write fails, the files held are dropped, and the next write's push is refused and replayed on the landed tip.
+- [A push that lands but whose answer is lost] → The write fails, the files held stay the copy's, and the next write's push is refused and replayed on the landed tip. A report that turned back to the files held is written once the timer's pass has fetched that tip.
 - [The fetch's pattern also brings a branch whose name only starts with `<label>/main`] → It lies in the cache and is read for nothing.
 
 ## Migration Plan

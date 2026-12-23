@@ -353,9 +353,12 @@ struct Held {
     main: Option<Main>,
     /// Every other host's branch as the last fetch brought it.
     others: BTreeMap<String, Other>,
-    /// This host's branch as last read or written, none where a write of
-    /// it failed: the next use reads it from the copy.
+    /// This host's branch as last read or written, none where the last
+    /// fetch's reading of it failed: only a write reads it again.
     own: Option<Standing>,
+    /// Why the last fetch's reading of this host's branch failed, none
+    /// where it did not.
+    own_unread: Option<String>,
     /// The launches claimed since the last fetch that succeeded. Another
     /// runner's claim may stand that no reading here shows, so nothing is
     /// given for them.
@@ -406,8 +409,10 @@ impl Held {
             let read = Other::read(store, label, &other, before.remove(&other));
             self.others.insert(other, read);
         }
-        // Where it can't be read, the pull reads it again, and says why.
-        self.own = store.standing(label, host, self.own.take()).ok();
+        (self.own, self.own_unread) = match store.standing(label, host, self.own.take()) {
+            Ok(own) => (Some(own), None),
+            Err(why) => (None, Some(why)),
+        };
         Ok(())
     }
 }
@@ -606,6 +611,7 @@ impl Crew {
             main,
             others,
             own: standing,
+            own_unread,
             unchecked,
             ..
         } = held;
@@ -619,11 +625,10 @@ impl Crew {
                 main.unnumbered
             ));
         }
-        if standing.is_none() {
-            match store.standing(&label, &host, None) {
-                Ok(read) => *standing = Some(read),
-                Err(why) => lines.say(why),
-            }
+        // Not read again here: a pass that a change made starts no process
+        // to read the branch.
+        if let (None, Some(why)) = (&standing, own_unread) {
+            lines.say(why.clone());
         }
         let own = match standing.as_ref().map(|own| own.runner(&label, &host)) {
             Some(Ok(own)) => own,

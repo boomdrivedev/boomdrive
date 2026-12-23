@@ -159,3 +159,81 @@ fn a_woken_pass_that_changes_a_status_starts_ten() {
         assert!(places.contains("Status: verify"), "{places}");
     }
 }
+
+/// While the state repository can't be reached, each woken pass tries its
+/// one push, and the pull of the next starts no process to read the
+/// runner's own branch, which the failed push left as the copy holds it.
+#[test]
+fn a_woken_pull_after_a_failed_push_starts_no_process() {
+    let calls = Calls::counted();
+    let state = state_with(&OTHERS[..1]);
+    let (mut crew, _) = state.crew("host-a");
+    let first = pass(&mut crew, &report("code"), Cause::Other);
+    let (bare, away) = (state.bare(), state.root.join("away.git"));
+    std::fs::rename(&bare, &away).expect("the state repository out of reach");
+    for _ in 0..2 {
+        calls.read();
+        let pulled = crew.pull(&kept(), &report("verify"), Cause::Change);
+        assert_eq!(calls.read(), [] as [String; 0], "the pull");
+        assert_eq!(ids(&pulled.expect("a pull")), first);
+        crew.report(&report("verify")).expect_err("a report unsent");
+        let made = calls.read();
+        assert_eq!(count(&made, "git push"), 1, "{made:?}");
+    }
+    std::fs::rename(&away, &bare).expect("the state repository in reach");
+
+    pass(&mut crew, &report("verify"), Cause::Change);
+
+    let made = calls.read();
+    assert_eq!(count(&made, "git push"), 1, "{made:?}");
+    assert_eq!(made.len(), 10, "{made:?}");
+    let places = state.file("home/runner/host-a", "places.rec");
+    let places = places.expect("places.rec");
+    assert!(places.contains("Status: verify"), "{places}");
+}
+
+/// Where the timer's pass can't read the runner's own branch from the
+/// copy, a woken pull holds it unread in the same words, which are said
+/// once, and starts no process.
+#[test]
+fn a_woken_pull_whose_own_branch_cant_be_read_starts_no_process() {
+    let calls = Calls::counted();
+    let state = state_with(&[]);
+    let (mut crew, _) = state.crew("host-a");
+    pass(&mut crew, &report("code"), Cause::Other);
+    let cache = state
+        .root
+        .join("data-host-a/control/crew/example/home-state/home.git");
+    let found = Command::new("git")
+        .arg("--git-dir")
+        .arg(&cache)
+        .args(["rev-parse", "refs/weir/home/runner/host-a^{tree}"])
+        .output()
+        .expect("git runs");
+    let tree = String::from_utf8(found.stdout).expect("a tree");
+    let (folder, name) = tree.trim().split_at(2);
+    std::fs::remove_file(cache.join("objects").join(folder).join(name)).expect("the tree gone");
+    let (mut again, said) = state.crew("host-a");
+    let unread = || -> Vec<String> {
+        let lines = std::mem::take(&mut *said.0.lock().unwrap());
+        let own = |line: &String| line.contains("home/runner/host-a at ");
+        lines.into_iter().filter(own).collect()
+    };
+    again
+        .pull(&kept(), &report("code"), Cause::Other)
+        .expect("a pull");
+    let words = unread();
+    assert_eq!(words.len(), 1, "{words:?}");
+    calls.read();
+
+    again
+        .pull(&kept(), &report("code"), Cause::Change)
+        .expect("a pull");
+
+    assert_eq!(calls.read(), [] as [String; 0]);
+    // A pull that did not hold the words would let the next say them again.
+    again
+        .pull(&kept(), &report("code"), Cause::Other)
+        .expect("a pull");
+    assert_eq!(unread(), [] as [String; 0], "said once");
+}

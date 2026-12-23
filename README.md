@@ -322,17 +322,16 @@ The runner says each thing it does or names as one line on standard
 error, `<owner>/<name>: <words>`. A pass in which nothing changed says
 nothing. Told of a landing, it keeps that one repository at once,
 between passes or between two repositories of a pass. Sent SIGTERM or
-SIGINT, it ends each call to a remote it has in flight, a fetch, crew's
-listing, or weir-branch's read or write of a state repository, as the
-call's limit would, asking it to end and killing it two seconds later
-with everything it started, and begins none after. The repository is
-named not fetched, or not cloned with nothing left, or the partition
-unread or its report unsent, with the words `<call> with <remote> was
-stopped as its caller asked`, and the next start fetches or pulls it
-again. The runner then stops before the next repository it would keep
-or pack, lets each part of its control plane end the pass it has in
-hand, and exits 0. It opens no listening socket: every connection it
-makes is outgoing.
+SIGINT, it ends each call to a remote it has in flight, a clone's fetch,
+or weir-branch's fetch or push of a state repository, as the call's
+limit would, asking it to end and killing it two seconds later with
+everything it started, and begins none after. The repository is named
+not fetched, or not cloned with nothing left, or the partition unread or
+its report unsent, with the words `<call> with <remote> was stopped as
+its caller asked`, and the next start fetches or pulls it again. The
+runner then stops before the next repository it would keep or pack, lets
+each part of its control plane end the pass it has in hand, and exits 0.
+It opens no listening socket: every connection it makes is outgoing.
 
 Every process the runner starts, git, Flume, sluice, millpond, crew,
 each tool's `--version` and the host's credential store among them, runs

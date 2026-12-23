@@ -23,7 +23,7 @@ At each pass that a change of Flume's status did not make due, a crew part SHALL
 
 ### Requirement: A crew part's pass that a change wakes reads its copy
 
-A crew part's pass that a change of Flume's status made due SHALL read crew's state as the part's copy holds it, with no call to the state repository and no process started to read it. It SHALL give the requests that the timer's last pass read, and this host's answers as the runner's report and its last write hold them.
+A crew part's pass that a change of Flume's status made due SHALL read crew's state as the part's copy holds it, with no call to the state repository and no process started to read it. It SHALL give the requests that the timer's last pass read, and this host's answers as the runner's report and its last write hold them. After a write that failed, it SHALL take this host's branch as the tip that write was last formed on holds it.
 
 #### Scenario: A woken pass that changes nothing
 
@@ -34,6 +34,11 @@ A crew part's pass that a change of Flume's status made due SHALL read crew's st
 
 - **WHEN** crew writes launch 13 for this host after the timer's pass, and a change makes the next pass due
 - **THEN** that pass gives nothing for 13, and the timer's next pass gives it
+
+#### Scenario: A woken pass after a failed push
+
+- **WHEN** a woken pass's push of its changed report fails, since the state repository can't be reached, and a change makes the next pass due
+- **THEN** that pass's pull starts no `git` and no `recfix`, and gives the wants the pass before gave, and its report is pushed again
 
 ### Requirement: A crew part's pass that a change wakes pushes only its changed report
 
@@ -62,6 +67,15 @@ Where the fetch of the timer's pass, or its reading of `<label>/main`, failed, e
 
 - **WHEN** the fetch of the timer's pass fails, two passes that changes made due follow, and the timer's next pass fetches
 - **THEN** both woken passes are unread with the failed pass's words and start no `git`, and the timer's next pass gives this host's requests
+
+### Requirement: A crew part whose own branch can't be read holds it unread until its timer's next pass
+
+Where the timer's pass could not read this host's own branch from the copy, each pass that a change of Flume's status makes due before the timer's next SHALL hold it unread for the same reason, saying nothing more of it, and its pull SHALL start no process to read the branch. Only a write of the branch SHALL read it again, since the write is formed on it.
+
+#### Scenario: This host's branch unreadable in the copy
+
+- **WHEN** the timer's pass can't read `home/runner/host-a` from the copy, and a change makes the next pass due
+- **THEN** that pass's pull starts no `git`, and the reason, which the timer's pass said, is not said again
 
 ### Requirement: A claim is checked by the timer's next pass
 

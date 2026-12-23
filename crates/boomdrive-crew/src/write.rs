@@ -518,13 +518,15 @@ pub fn places_changed(old: &read::RunnerFiles, new: &Texts) -> bool {
 /// `boomdrive@<host>`, its `what` saying what changed, or `told` where one
 /// is given. Gives what was written, none where nothing changed.
 ///
-/// `held` is the branch as last read or written, or none, when it is read
-/// from the copy. Where the files formed equal its files nothing is
-/// started. Otherwise the write is formed on the copy's tip and pushed,
-/// and fetches only once the state repository refuses the push
+/// `held` is the branch as last read or written, or none where the copy's
+/// could not be read, when it is read again. Where the files formed equal
+/// its files nothing is started. Otherwise the write is formed on the copy's
+/// tip and pushed, and fetches only once the state repository refuses the push
 /// (weir-branch-reads-its-copy-and-a-write-fetches-only-after-a-refused-push).
-/// A landed write leaves in `held` what it wrote; a failed one leaves none,
-/// since its push may have landed all the same.
+/// A landed write leaves in `held` what it wrote, and a failed one the tip
+/// it was last formed on, since only a landed push moves the copy past it. A
+/// failed push may have landed all the same: the next is then refused, and
+/// formed on the tip it left.
 pub fn write<F>(
     store: &Store,
     label: &str,
@@ -536,7 +538,7 @@ pub fn write<F>(
 where
     F: FnMut(&read::RunnerFiles) -> Result<Texts, String>,
 {
-    let standing = match held.take() {
+    let mut standing = match held.take() {
         Some(standing) => standing,
         None => store.standing(label, host, None)?,
     };
@@ -558,11 +560,14 @@ where
     // The branch's files once the write formed last has landed.
     let mut landing = read::RunnerFiles::new();
     let written = weir_branch::write(&branch, &ask, |tip| {
-        let old = if tip.map(Tip::commit) == standing.commit.as_deref() {
-            standing.files.clone()
-        } else {
-            read::files_at(tip)?
-        };
+        let at = tip.map(Tip::commit);
+        if at != standing.commit.as_deref() {
+            standing = Standing {
+                files: read::files_at(tip)?,
+                commit: at.map(str::to_string),
+            };
+        }
+        let old = standing.files.clone();
         let new = form(&old)?;
         let changed: Files = new
             .by_path()
@@ -575,11 +580,14 @@ where
             landing.insert(path, Some(text.clone()));
         }
         Ok(changed)
-    })
-    .map_err(|error| read::one_line(&error.to_string()))?;
+    });
     let (commit, what) = match written {
-        Written::Landed(landed) => (Some(landed.commit), Some(what)),
-        Written::Nothing(nothing) => (nothing.at, None),
+        Ok(Written::Landed(landed)) => (Some(landed.commit), Some(what)),
+        Ok(Written::Nothing(nothing)) => (nothing.at, None),
+        Err(error) => {
+            *held = Some(standing);
+            return Err(read::one_line(&error.to_string()));
+        }
     };
     *held = Some(Standing {
         commit,
