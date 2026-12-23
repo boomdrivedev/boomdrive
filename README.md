@@ -322,17 +322,16 @@ The runner says each thing it does or names as one line on standard
 error, `<owner>/<name>: <words>`. A pass in which nothing changed says
 nothing. Told of a landing, it keeps that one repository at once,
 between passes or between two repositories of a pass. Sent SIGTERM or
-SIGINT, it ends each call to a remote it has in flight, a fetch, crew's
-listing, or weir-branch's read or write of a state repository, as the
-call's limit would, asking it to end and killing it two seconds later
-with everything it started, and begins none after. The repository is
-named not fetched, or not cloned with nothing left, or the partition
-unread or its report unsent, with the words `<call> with <remote> was
-stopped as its caller asked`, and the next start fetches or pulls it
-again. The runner then stops before the next repository it would keep
-or pack, lets each part of its control plane end the pass it has in
-hand, and exits 0. It opens no listening socket: every connection it
-makes is outgoing.
+SIGINT, it ends each call to a remote it has in flight, a clone's fetch,
+or weir-branch's fetch or push of a state repository, as the call's
+limit would, asking it to end and killing it two seconds later with
+everything it started, and begins none after. The repository is named
+not fetched, or not cloned with nothing left, or the partition unread or
+its report unsent, with the words `<call> with <remote> was stopped as
+its caller asked`, and the next start fetches or pulls it again. The
+runner then stops before the next repository it would keep or pack, lets
+each part of its control plane end the pass it has in hand, and exits 0.
+It opens no listening socket: every connection it makes is outgoing.
 
 Every process the runner starts, git, Flume, sluice, millpond, crew,
 each tool's `--version` and the host's credential store among them, runs
@@ -1786,14 +1785,17 @@ lease, its status as Flume's listing printed it. A plane acts on none of
 the places it did not lease.
 
 A control pass runs after the first keeping pass, then each
-`poll_interval` after the start of the one before, sooner, after a pass
-that reported, where a lease not yet lapsed would lapse first, at
-once when the control plane wakes the runner, and when Flume's status
-changes, once the part's floor has passed since its last pass began: a
-crew part's is 15 seconds, so a burst of changes makes one of its
-passes, which reads the last change, and a hosted part's is none. The
-runner says once that its control plane could not be read, and once
-that it is read again.
+`poll_interval` after the start of the last that no change of Flume's
+status made, sooner, after a pass that reported, where a lease not yet
+lapsed would lapse first, at once when the control plane wakes the
+runner, and when Flume's status changes, once the part's floor has
+passed since its last pass began: a crew part's is 15 seconds, so a
+burst of changes makes one of its passes, which reads the last change,
+and a hosted part's is none. A pass that a change makes leaves the timer as it stands: the timer's
+next pass still comes `poll_interval` after the last pass that no
+change made, and where that is sooner than the part's floor after a
+pass a change made, it waits out the floor. The runner says once that
+its control plane could not be read, and once that it is read again.
 
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
@@ -1981,19 +1983,19 @@ crew's table names `host`, this host as crew's hosts file names it, and
 each partition served: its `label`, and its `state_repository` as
 `owner/name`, reached over https through the host's own git credential
 helper. crew's implementation reads `requests.rec`, `roles.rec`,
-`asks.rec` and `plan.rec` at `<label>/main`, keeping its caches under
-`<data>/control/crew/`, and lists the runner branches,
-`<label>/runner/*`, by `git ls-remote`. A listing still going at thirty
-seconds is stopped with everything it started, as a fetch is, and the
-partition is named unread and pulled again at the next pull. weir-branch,
-which reads each branch and writes the runner's, stops each try of its
-fetch and push at the same limit: a stopped read leaves the
-partition unread, and a stopped write its report unsent, as any read or
-write that fails. The listing, and each try of weir-branch's, also ends
-at the runner's stop as at its limit, and none begins after it: a
-listing or a read so ended leaves the partition unread, and a write its
-report unsent. It answers
-on the runner's branch, `<label>/runner/<host>`, in crew's formats:
+`asks.rec` and `plan.rec` at `<label>/main`, and every runner's branch,
+`<label>/runner/*`, from a copy of its own for each partition, a bare
+cache under `<data>/control/crew/`. At each pass that the part's timer
+makes, one fetch brings `<label>/main` and the runner branches into the
+copy. A pass that a change of Flume's status makes fetches nothing: it
+reads the copy, and pushes the runner's branch only where its report
+changed, so a request crew writes is taken at the timer's next pass.
+weir-branch, which makes the fetch and writes the runner's branch, stops
+each try of its fetch and push still going at thirty seconds, with
+everything it started, and at the runner's stop, after which none begins.
+A fetch that fails, or is so stopped or halted, leaves the partition
+unread until the timer's next pass, and a write its report unsent. It
+answers on the runner's branch, `<label>/runner/<host>`, in crew's formats:
 `runner.rec`, `answers.rec`, `places.rec` and `repositories.rec`, and,
 once a preview is answered there, `previews.rec`,
 under the descriptor this repository proposes for crew to hold. At
@@ -2027,8 +2029,10 @@ the done put away; or once its work has left crew's plan and it is no
 longer up, a bolt's work leaving with its `Bolt` record. A preview
 request names the host that brings it up, and one naming no host is
 given nothing. It pushes no other ref, and never with force. A
-kit's launch that names no host is claimed on that branch, and taken
-once no other runner's branch answers it. A launch a drop names no
+kit's launch that names no host is claimed on that branch at one pass
+of the timer, and taken at the timer's next, whose fetch shows whether
+another runner's branch answers it: where one does, the claim is
+withdrawn. A launch a drop names no
 longer stands, as crew reads it: crew's implementation offers and
 claims no such launch unless the runner launched it, and lets go one
 the runner holds unlaunched. A drop is given to the runner that holds

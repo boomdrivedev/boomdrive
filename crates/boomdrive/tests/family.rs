@@ -23,7 +23,7 @@ use boomdrive::sluice::{self, Sluice};
 use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, Sent};
 use boomdrive_control::{
-    shared, Answer, At, Capacity, ControlPlane, Id, Launched, Lease, Report, ToolVersion,
+    shared, Answer, At, Capacity, Cause, ControlPlane, Id, Launched, Lease, Report, ToolVersion,
 };
 use common::{Resident, Scratch};
 use serde_json::Value;
@@ -785,7 +785,7 @@ fn the_sets_flume_answers_a_relay() {
     let mut plane = Fake::holding(Vec::new());
     let far = plane.open_terminal(Id::new("t1"), Id::new("l-1"), 1);
     let pulled = plane
-        .pull(&shared::hello(&report), &report)
+        .pull(&shared::hello(&report), &report, Cause::Other)
         .expect("a pull");
     let relays = Relays::new(
         flume::Cli::new(family.set("flume"), family.children.run()),

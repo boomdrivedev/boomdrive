@@ -5,7 +5,7 @@
 mod common;
 
 use boomdrive_control::{
-    ActSort, Acted, Answer, At, ControlPlane, Hello, Id, Launched, Outcome, Report, Want,
+    ActSort, Acted, Answer, At, Cause, ControlPlane, Hello, Id, Launched, Outcome, Report, Want,
 };
 use boomdrive_crew::read::LEASE;
 use common::{act, file, hello, ids, launch, plan, State, REQUESTS};
@@ -102,7 +102,9 @@ fn moot_priorities_the_runner_does_not_hold() {
         ],
     );
     let (mut host_a, _) = state.crew("host-a");
-    let pulled = host_a.pull(&kept(), &launched(&[12, 13])).expect("a pull");
+    let pulled = host_a
+        .pull(&kept(), &launched(&[12, 13]), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/12", "home/13", "home/16", "home/17"]);
     assert_eq!(set(&pulled, "home/16"), 2);
     assert_eq!(set(&pulled, "home/17"), 7);
@@ -125,7 +127,7 @@ fn a_priority_the_runner_holds() {
     );
     let (mut host_a, _) = state.crew("host-a");
     let report = acted(launched(&[12]), 14, 12);
-    let pulled = host_a.pull(&kept(), &report).expect("a pull");
+    let pulled = host_a.pull(&kept(), &report, Cause::Other).expect("a pull");
     assert_eq!(ids(&pulled), ["home/12", "home/14", "home/16"]);
 }
 
@@ -144,7 +146,9 @@ fn a_later_priority_that_cannot_be_read() {
         ],
     );
     let (mut host_a, _) = state.crew("host-a");
-    let pulled = host_a.pull(&kept(), &launched(&[12])).expect("a pull");
+    let pulled = host_a
+        .pull(&kept(), &launched(&[12]), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/12", "home/14", "home/15"]);
     assert_eq!(set(&pulled, "home/14"), 3);
     match common::want(&pulled, "home/15") {
@@ -170,7 +174,9 @@ fn moot_priorities_naming_no_host() {
         ],
     );
     let (mut host_a, _) = state.crew("host-a");
-    let pulled = host_a.pull(&kept(), &launched(&[20])).expect("a pull");
+    let pulled = host_a
+        .pull(&kept(), &launched(&[20]), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/20", "home/22"]);
     assert_eq!(set(&pulled, "home/22"), 5);
 }
@@ -184,7 +190,9 @@ fn a_launch_reordered_many_times_is_given_its_newest_priority_alone() {
     requests.extend((13..=400).map(|n| priority(n, Some("host-a"), 12, &n.to_string())));
     main_holding(&state, &requests);
     let (mut host_a, _) = state.crew("host-a");
-    let pulled = host_a.pull(&kept(), &launched(&[12])).expect("a pull");
+    let pulled = host_a
+        .pull(&kept(), &launched(&[12]), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/12", "home/400"]);
     assert_eq!(set(&pulled, "home/400"), 400);
 }

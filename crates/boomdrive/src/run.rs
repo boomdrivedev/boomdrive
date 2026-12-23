@@ -39,7 +39,7 @@ use crate::report::{self, ReportFile};
 use crate::sluice::Sluice;
 use crate::terminal::Relays;
 use crate::{clone, flume, hands, hello, sluice};
-use boomdrive_control::{ControlPlane, Part, Wake};
+use boomdrive_control::{Cause, ControlPlane, Part, Wake};
 use signal_hook::consts::{SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
 use std::collections::BTreeMap;
@@ -193,8 +193,10 @@ struct Rung {
 /// What a part's thread is told once it has waited.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rang {
-    /// Its next pass is due by its timer, or it was woken.
-    Due,
+    /// Its next pass is due, and what made it so: a change of Flume's
+    /// status heard, or its timer or its own wake, which win over a change
+    /// heard.
+    Due(Cause),
     /// An answer of a command of the part's came back, which it takes
     /// and sends before its next pass is due.
     Answered,
@@ -281,8 +283,11 @@ impl Bell {
                     (true, None) => now,
                     (false, _) => due,
                 };
-                if rung.woken || now >= until {
-                    return Rang::Due;
+                if rung.woken || now >= due {
+                    return Rang::Due(Cause::Other);
+                }
+                if now >= until {
+                    return Rang::Due(Cause::Change);
                 }
                 if rung.answered {
                     rung.answered = false;
@@ -1338,8 +1343,12 @@ impl Host<'_> {
     }
 
     /// Carries `part` on the thread this runs on until the runner stops:
-    /// a pass at once, then each when its timer or its wake, through
-    /// `bell`, says, its own reach, terminals, word of Flume's version
+    /// a pass at once, then each when its timer, its wake or a change
+    /// heard, through `bell`, says. A pass that a change alone made due
+    /// leaves the timer as it stands, and the timer's pass waits out the
+    /// part's floor after it, so no two of these begin within the floor
+    /// (a-host-fetches-only-for-an-act-even-under-load). It carries its
+    /// own reach, terminals, word of Flume's version
     /// and the places it did not launch kept across its passes, each pass
     /// followed by the ticks of each inbox. Each want's command runs on a
     /// thread of its own, kept across the part's passes, and each answer
@@ -1349,6 +1358,7 @@ impl Host<'_> {
     /// flight to end, taking and sending their answers.
     fn carry_on(&self, part: &mut Part, bell: &Bell, say: Say<'_>) {
         let relays = self.toolset.relays();
+        let floor = part.plane.status_wake_floor();
         let (reach, least, unattached, elsewhere) = (
             Reach::default(),
             Least::default(),
@@ -1363,6 +1373,9 @@ impl Host<'_> {
             &|wait| self.pause(wait),
             |underway| {
                 let mut due = self.edge.now();
+                // The start of the last pass that no change heard made
+                // due, which the part's timer is timed from.
+                let mut timed_from = due;
                 loop {
                     match bell.wait(self.edge, due) {
                         Rang::Stopped => break,
@@ -1380,11 +1393,10 @@ impl Host<'_> {
                                 },
                             );
                         }
-                        Rang::Due => {
+                        Rang::Due(cause) => {
                             let began = self.edge.now();
                             bell.begin_pass(began);
                             let read = self.read();
-                            let poll_interval = self.poll_interval;
                             let passed = self.carry(
                                 part,
                                 read,
@@ -1392,10 +1404,21 @@ impl Host<'_> {
                                 (&reach, &least, &unattached, &elsewhere),
                                 say,
                                 |carrier, plane| {
-                                    Some(carrier.carry_pass(plane, underway, &mut |line| say(line)))
+                                    let say = &mut |line| say(line);
+                                    Some(carrier.carry_pass(plane, underway, cause, say))
                                 },
                             );
-                            due = passed.next_due(began, self.edge.now(), poll_interval);
+                            if cause == Cause::Other {
+                                timed_from = began;
+                            }
+                            let timer = timed_from + self.poll_interval;
+                            // A pass a change made leaves the timer as it
+                            // stands, but for the floor from its start.
+                            let timer = match cause {
+                                Cause::Change => timer.max(began + floor),
+                                Cause::Other => timer,
+                            };
+                            due = passed.next_due(timer, self.edge.now());
                             // The control pass ends with the ticks of
                             // each inbox, no part of it, before the part
                             // waits.
@@ -1597,6 +1620,7 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
 mod tests {
     use super::{next_pass, Bell, Bells, Edge, Event, Notices, Rang, Stopper, Ticker};
     use crate::carry::next_due;
+    use boomdrive_control::Cause;
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::time::Duration;
@@ -1689,7 +1713,7 @@ mod tests {
         assert!(home.woken());
         assert!(!work.woken());
         let later = edge.now() + Duration::from_secs(3600);
-        assert_eq!(home.wait(&edge, later), Rang::Due);
+        assert_eq!(home.wait(&edge, later), Rang::Due(Cause::Other));
         home.begin_pass(edge.now());
         assert!(!home.woken());
     }
@@ -1760,14 +1784,13 @@ mod tests {
         let ten = Instant::now();
         let ended = ten + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
-        let control = next_due(ten, ended, minute, None, true);
+        let control = next_due(ten + minute, ended, None, true);
         let keeping = next_pass(ten, 2 * minute, ended);
         assert_eq!(control, ten + minute);
         assert_eq!(keeping, ten + 2 * minute);
         let next_control = next_due(
-            control,
+            control + minute,
             control + Duration::from_secs(5),
-            minute,
             None,
             true,
         );

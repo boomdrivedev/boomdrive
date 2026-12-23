@@ -7,10 +7,9 @@
 //! implementation is handed it as the runner hands it its own.
 
 use std::io;
-use std::os::unix::process::ExitStatusExt;
 use std::path::Path;
-use std::process::{ExitStatus, Stdio};
-use std::sync::{Arc, Mutex};
+use std::process::Stdio;
+use std::sync::Arc;
 use std::time::Duration;
 
 use tokio::runtime::{Handle, Runtime};
@@ -193,50 +192,6 @@ impl Run for Halting {
             stderr,
             stdout_cut,
             stderr_cut,
-        })
-    }
-}
-
-/// A call that a [`Recording`] kept: its word, its program's arguments and
-/// its limit.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Recorded {
-    pub what: String,
-    pub arguments: Vec<String>,
-    pub limit: Option<Duration>,
-}
-
-/// A child call that starts no process and keeps each call, answering
-/// each with an exit of 0 and nothing printed: how a test reads the word,
-/// the arguments and the limit of a call.
-#[derive(Clone, Default)]
-pub struct Recording(Arc<Mutex<Vec<Recorded>>>);
-
-impl Recording {
-    /// Each call made, in order.
-    pub fn calls(&self) -> Vec<Recorded> {
-        self.0.lock().unwrap().clone()
-    }
-}
-
-impl Run for Recording {
-    fn output(&self, call: Call) -> io::Result<Ended> {
-        self.0.lock().unwrap().push(Recorded {
-            what: call.what().to_string(),
-            arguments: call
-                .command()
-                .get_args()
-                .map(|argument| argument.to_string_lossy().into_owned())
-                .collect(),
-            limit: call.limit(),
-        });
-        Ok(Ended {
-            status: Some(ExitStatus::from_raw(0)),
-            stopped: None,
-            stdout: Vec::new(),
-            stderr: Vec::new(),
-            stdout_cut: false,
-            stderr_cut: false,
         })
     }
 }

@@ -18,7 +18,7 @@
 //! the runner's branch is ever pushed, never with force.
 
 use crate::ids::{self, Named};
-use crate::read::{self, runner_branch, Main, Store};
+use crate::read::{self, runner_branch, Main, Standing, Store};
 use crate::records::{self, under, whole};
 use crate::roles;
 use boomdrive_control::{Answer, Id, KeptRepository, Outcome, Previewed, Report};
@@ -425,19 +425,6 @@ pub fn texts(
     }
 }
 
-/// The runner's files at `tip`, none for a file it lacks.
-pub fn files_at(tip: Option<&Tip>) -> Result<read::RunnerFiles, String> {
-    let mut files = read::RunnerFiles::new();
-    for path in read::FILES {
-        let text = match tip {
-            Some(tip) => tip.file(path).map_err(|error| error.to_string())?,
-            None => None,
-        };
-        files.insert(path, text);
-    }
-    Ok(files)
-}
-
 /// What a write changes, as its commit names it: `runner`, then
 /// `answers <n>…`, `places <n>…`, `runs <address>…`, `repositories
 /// <address>…`, `drive <label>`, `previews <n>…` and `unleased <place>…`,
@@ -530,23 +517,36 @@ pub fn places_changed(old: &read::RunnerFiles, new: &Texts) -> bool {
 /// its files `form` gives from the tip's: one commit, `who`
 /// `boomdrive@<host>`, its `what` saying what changed, or `told` where one
 /// is given. Gives what was written, none where nothing changed.
+///
+/// `held` is the branch as last read or written, or none where the copy's
+/// could not be read, when it is read again. Where the files formed equal
+/// its files nothing is started. Otherwise the write is formed on the copy's
+/// tip and pushed, and fetches only once the state repository refuses the push
+/// (weir-branch-reads-its-copy-and-a-write-fetches-only-after-a-refused-push).
+/// A landed write leaves in `held` what it wrote, and a failed one the tip
+/// it was last formed on, since only a landed push moves the copy past it. A
+/// failed push may have landed all the same: the next is then refused, and
+/// formed on the tip it left.
 pub fn write<F>(
     store: &Store,
     label: &str,
     host: &str,
     told: Option<&str>,
+    held: &mut Option<Standing>,
     mut form: F,
 ) -> Result<Option<String>, String>
 where
     F: FnMut(&read::RunnerFiles) -> Result<Texts, String>,
 {
-    let name = runner_branch(label, host);
-    let branch = store.branch(&name);
-    let tip = store.tip(&name)?;
-    let old = files_at(tip.as_ref())?;
-    let Some(changed) = what(&old, &form(&old)?) else {
+    let mut standing = match held.take() {
+        Some(standing) => standing,
+        None => store.standing(label, host, None)?,
+    };
+    let Some(changed) = what(&standing.files, &form(&standing.files)?) else {
+        *held = Some(standing);
         return Ok(None);
     };
+    let branch = store.branch(&runner_branch(label, host));
     let what = told.map_or(changed, str::to_string);
     let who = format!("boomdrive@{host}");
     let clock = OffsetDateTime::now_utc;
@@ -557,21 +557,43 @@ where
         stale_after: STALE_AFTER,
         clock: &clock,
     };
+    // The branch's files once the write formed last has landed.
+    let mut landing = read::RunnerFiles::new();
     let written = weir_branch::write(&branch, &ask, |tip| {
-        let old = files_at(tip)?;
+        let at = tip.map(Tip::commit);
+        if at != standing.commit.as_deref() {
+            standing = Standing {
+                files: read::files_at(tip)?,
+                commit: at.map(str::to_string),
+            };
+        }
+        let old = standing.files.clone();
         let new = form(&old)?;
-        Ok(new
+        let changed: Files = new
             .by_path()
             .into_iter()
             .filter(|(path, text)| old.get(path).cloned().flatten().as_ref() != Some(*text))
             .map(|(path, text)| (path.to_string(), text.clone()))
-            .collect::<Files>())
-    })
-    .map_err(|error| read::one_line(&error.to_string()))?;
-    Ok(match written {
-        Written::Landed(_) => Some(what),
-        Written::Nothing(_) => None,
-    })
+            .collect();
+        landing = old;
+        for (path, text) in new.by_path() {
+            landing.insert(path, Some(text.clone()));
+        }
+        Ok(changed)
+    });
+    let (commit, what) = match written {
+        Ok(Written::Landed(landed)) => (Some(landed.commit), Some(what)),
+        Ok(Written::Nothing(nothing)) => (nothing.at, None),
+        Err(error) => {
+            *held = Some(standing);
+            return Err(read::one_line(&error.to_string()));
+        }
+    };
+    *held = Some(Standing {
+        commit,
+        files: landing,
+    });
+    Ok(what)
 }
 
 /// The answers on a branch's tip, by request; none where they can't be

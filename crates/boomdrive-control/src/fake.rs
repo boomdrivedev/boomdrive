@@ -1,6 +1,7 @@
 //! A control plane in memory, for tests: it holds the wants and terminals
 //! a test sets, refuses a pull or a report when the test says so, records
-//! each hello and report, gives the report it holds back at every pull,
+//! each hello, what each pull was told made its pass due, and each report,
+//! gives the report it holds back at every pull,
 //! and lets go and refuses what the test names. It takes each carried
 //! status of a report it takes, but those the test leaves.
 //! It owns every id, or, made by [`Fake::owning`], those under one prefix
@@ -10,7 +11,7 @@
 
 use crate::want::{Id, Input, Link, Terminal, Want};
 use crate::{
-    ControlPlane, ForgeTokens, Hello, Pulled, Report, Reported, TokenAsked, Unread, Unsent,
+    Cause, ControlPlane, ForgeTokens, Hello, Pulled, Report, Reported, TokenAsked, Unread, Unsent,
 };
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -25,6 +26,7 @@ pub struct Fake {
     pull_refusal: Option<String>,
     report_refusal: Option<String>,
     hellos: Vec<Hello>,
+    causes: Vec<Cause>,
     reports: Vec<Report>,
     held: Option<Report>,
     let_go: BTreeSet<Id>,
@@ -152,6 +154,12 @@ impl Fake {
         &self.hellos
     }
 
+    /// What each pull the fake answered was told made its pass due, in
+    /// order.
+    pub fn causes(&self) -> &[Cause] {
+        &self.causes
+    }
+
     /// Each report the fake took, in order, as the runner sent it.
     pub fn reports(&self) -> &[Report] {
         &self.reports
@@ -165,11 +173,12 @@ impl Fake {
 }
 
 impl ControlPlane for Fake {
-    fn pull(&mut self, hello: &Hello, _report: &Report) -> Result<Pulled, Unread> {
+    fn pull(&mut self, hello: &Hello, _report: &Report, cause: Cause) -> Result<Pulled, Unread> {
         if let Some(words) = &self.pull_refusal {
             return Err(Unread(words.clone()));
         }
         self.hellos.push(hello.clone());
+        self.causes.push(cause);
         let wants = self
             .wants
             .iter()

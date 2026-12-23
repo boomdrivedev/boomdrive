@@ -18,7 +18,9 @@ mod records;
 
 use boomdrive::run::{Programs, Runner, Stopper};
 use boomdrive_control::fake::Fake;
-use boomdrive_control::{ControlPlane, Hello, Id, Part, Pulled, Report, Reported, Unread, Unsent};
+use boomdrive_control::{
+    Cause, ControlPlane, Hello, Id, Part, Pulled, Report, Reported, Unread, Unsent,
+};
 use common::{keeping, Origin, Scratch};
 use fakes::{CredsStub, CrewStub, SluiceStub, Stub, StubHost};
 use std::ffi::{OsStr, OsString};
@@ -491,13 +493,13 @@ struct Told {
 }
 
 impl ControlPlane for Told {
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread> {
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread> {
         let _ = self.pulls.send(Instant::now());
         if self.unread > 0 {
             self.unread -= 1;
             return Err(Unread("no network".to_string()));
         }
-        self.fake.pull(hello, report)
+        self.fake.pull(hello, report, cause)
     }
 
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent> {

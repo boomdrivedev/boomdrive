@@ -14,8 +14,8 @@ use boomdrive::config::Address;
 use boomdrive::flume::{Cli, HostVersion, Reply};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
-    AgentSetting, Answer, At, Capacity, Command, CommandSort, Id, Inbox, KeptRepository, Launched,
-    Lease, Offer, Outcome, Report, RepositoryStatus, ToolVersion, Want,
+    AgentSetting, Answer, At, Capacity, Cause, Command, CommandSort, Id, Inbox, KeptRepository,
+    Launched, Lease, Offer, Outcome, Report, RepositoryStatus, ToolVersion, Want,
 };
 use fakes::{fixture, offer, place_of, Bench, Call, Stub, KEPT};
 use serde_json::json;
@@ -50,6 +50,16 @@ fn repositories_kept() {
     let mut plane = Fake::new();
     bench.pass(&mut plane);
     assert_eq!(plane.hellos()[0].repositories, [KEPT]);
+}
+
+/// One pass, as `run --once` makes it, tells its pull of no change of
+/// Flume's status.
+#[test]
+fn one_pass_is_told_of_no_change() {
+    let bench = Bench::new();
+    let mut plane = Fake::new();
+    bench.pass(&mut plane);
+    assert_eq!(plane.causes(), [Cause::Other]);
 }
 
 /// Each drive's repositories with their folders, with carry.rs's
@@ -1232,7 +1242,7 @@ fn two_parts_launch_into_one_clone_at_once() {
         &wake,
         pause,
         |underway| {
-            carrier.carry_pass(&mut home_plane, underway, &mut |_| {});
+            carrier.carry_pass(&mut home_plane, underway, Cause::Other, &mut |_| {});
             // home's `flume launch` is running, and holds the clone's lock.
             while !home.flume.launches().iter().any(|args| args.name == "a") {
                 thread::sleep(Duration::from_millis(5));

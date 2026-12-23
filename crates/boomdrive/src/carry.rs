@@ -72,7 +72,7 @@ use crate::sluice::{self, Asked, Sluice};
 use crate::terminal::Relays;
 use crate::{clone, facts, inbox};
 use boomdrive_control::{
-    Act, ActSort, Acted, Answer, At, Carried, Carrying, Command, CommandSort, Commanded,
+    Act, ActSort, Acted, Answer, At, Carried, Carrying, Cause, Command, CommandSort, Commanded,
     ControlPlane, EntryRefused, Id, Inbox, InboxCarried, InboxFile, KeptRepository, Launched,
     Lease, Offer, Outcome, Preview, Previewed, Report, Reported, Unleased, Unread, Unsent, Want,
 };
@@ -448,13 +448,13 @@ pub struct Passed {
 }
 
 impl Passed {
-    /// When the control pass after this one, which began at `began` and
-    /// ended at `ended`, is due, each `poll_interval`, by the clock as it
-    /// reads now: [`next_due`], with the time left of the earliest lease
-    /// not yet lapsed.
-    pub fn next_due(&self, began: Instant, ended: Instant, poll_interval: Duration) -> Instant {
+    /// When the control pass after this one, which ended at `ended`, is
+    /// due, the part's timer due at `timer`, by the clock as it reads now:
+    /// [`next_due`], with the time left of the earliest lease not yet
+    /// lapsed.
+    pub fn next_due(&self, timer: Instant, ended: Instant) -> Instant {
         let left = self.expires.and_then(|expires| left(expires, At::now()));
-        next_due(began, ended, poll_interval, left, self.reported)
+        next_due(timer, ended, left, self.reported)
     }
 }
 
@@ -467,7 +467,8 @@ impl Carrier<'_> {
     /// One control pass of the part whose control plane is `plane`, each
     /// line said to `say` as it is said, which waits for every command it
     /// started before it carries the statuses and sends, as `run --once`'s
-    /// pass does. Its report is the part's share of the report file, where
+    /// pass does, its pull told that no change of Flume's status made it
+    /// due. Its report is the part's share of the report file, where
     /// the file holds it, else what the pull gives back.
     pub fn pass(&self, plane: &mut dyn ControlPlane, say: &mut dyn FnMut(String)) -> Passed {
         hands::carried(
@@ -476,7 +477,7 @@ impl Carrier<'_> {
             self.locks,
             &|| {},
             self.pause,
-            |carrying| self.carry(plane, carrying, true, say),
+            |carrying| self.carry(plane, carrying, Cause::Other, true, say),
         )
     }
 
@@ -484,14 +485,16 @@ impl Carrier<'_> {
     /// passes on `carrying`: the pass starts each want's command and waits
     /// on none, so the part's next pull, listing, report and settle keep
     /// their own pace. Each answer that came back since the part last took
-    /// one is taken first.
+    /// one is taken first. The pull is told `cause`, what made the pass
+    /// due.
     pub fn carry_pass(
         &self,
         plane: &mut dyn ControlPlane,
         carrying: &Underway,
+        cause: Cause,
         say: &mut dyn FnMut(String),
     ) -> Passed {
-        self.carry(plane, carrying, false, say)
+        self.carry(plane, carrying, cause, false, say)
     }
 
     /// Takes each answer that came back on `carrying` since the part last
@@ -577,12 +580,13 @@ impl Carrier<'_> {
         }
     }
 
-    /// One control pass on `carrying`, waiting for every command it
-    /// started where `wait`.
+    /// One control pass on `carrying`, its pull told `cause`, waiting for
+    /// every command it started where `wait`.
     fn carry(
         &self,
         plane: &mut dyn ControlPlane,
         carrying: &Underway,
+        cause: Cause,
         wait: bool,
         say: &mut dyn FnMut(String),
     ) -> Passed {
@@ -630,7 +634,7 @@ impl Carrier<'_> {
                 (drive.name.clone(), target.id().to_string())
             })
             .collect();
-        let pulled = match plane.pull(&hello, &saved) {
+        let pulled = match plane.pull(&hello, &saved, cause) {
             Ok(pulled) => pulled,
             Err(Unread(words)) => {
                 self.reach.unread(self.label, &words, say);
@@ -2672,24 +2676,17 @@ fn launch_args(
     }
 }
 
-/// When the control pass after one that began at `began` and ended at
-/// `ended` is due: `poll_interval` after `began`, or, after a pass that
+/// When the control pass after one that ended at `ended` is due: at
+/// `timer`, when the part's timer is due, or, after a pass that
 /// `reported`, sooner, by the midpoint between `ended` and the earliest
 /// expiry of a lease the runner holds not yet lapsed, `left` after `ended`,
 /// so the lease is renewed before it lapses; and never before `ended`. A
 /// lapsed lease, or a pass that did not report, hastens none: while the
 /// control plane cannot be reached, a pass sooner renews nothing.
-pub fn next_due(
-    began: Instant,
-    ended: Instant,
-    poll_interval: Duration,
-    left: Option<Duration>,
-    reported: bool,
-) -> Instant {
-    let polled = began + poll_interval;
+pub fn next_due(timer: Instant, ended: Instant, left: Option<Duration>, reported: bool) -> Instant {
     let due = match left {
-        Some(left) if reported => polled.min(ended + left / 2),
-        _ => polled,
+        Some(left) if reported => timer.min(ended + left / 2),
+        _ => timer,
     };
     due.max(ended)
 }
@@ -2740,13 +2737,13 @@ mod tests {
         let began = Instant::now();
         let ended = began + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
-        let due = next_due(began, ended, minute, Some(Duration::from_secs(40)), true);
+        let due = next_due(began + minute, ended, Some(Duration::from_secs(40)), true);
         assert_eq!(due, ended + Duration::from_secs(20));
-        assert_eq!(next_due(began, ended, minute, None, true), began + minute);
+        assert_eq!(next_due(began + minute, ended, None, true), began + minute);
         let far = Some(Duration::from_secs(600));
-        assert_eq!(next_due(began, ended, minute, far, true), began + minute);
+        assert_eq!(next_due(began + minute, ended, far, true), began + minute);
         let slow = began + Duration::from_secs(90);
-        assert_eq!(next_due(began, slow, minute, None, true), slow);
+        assert_eq!(next_due(began + minute, slow, None, true), slow);
     }
 
     /// A lapsed lease: with `poll_interval` one minute, a lease that lapsed
@@ -2764,10 +2761,13 @@ mod tests {
         let ended = began + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
         assert_eq!(
-            next_due(began, ended, minute, lapsed, false),
+            next_due(began + minute, ended, lapsed, false),
             began + minute
         );
-        assert_eq!(next_due(began, ended, minute, lapsed, true), began + minute);
+        assert_eq!(
+            next_due(began + minute, ended, lapsed, true),
+            began + minute
+        );
     }
 
     /// A pass that did not report: with `poll_interval` one minute, a lease
@@ -2781,7 +2781,7 @@ mod tests {
         let began = Instant::now();
         let ended = began + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
-        assert_eq!(next_due(began, ended, minute, left, false), began + minute);
+        assert_eq!(next_due(began + minute, ended, left, false), began + minute);
     }
 
     /// A lease has lapsed once the clock reads its expiry, and a lease

@@ -4,17 +4,19 @@
 mod common;
 
 use boomdrive_control::{
-    Act, ActSort, Answer, At, ControlPlane, Id, Launch, Launched, Lease, Offer, Outcome, Preview,
-    Report, Want,
+    Act, ActSort, Answer, At, Cause, ControlPlane, Id, Launch, Launched, Lease, Offer, Outcome,
+    Preview, Report, Want,
 };
 use boomdrive_crew::read::{Store, LEASE};
-use common::runner::{Recorded, Recording};
+use boomdrive_crew::write::{self, Texts};
+use common::calls::{count, Calls};
 use common::{
-    act, commit_to, file, git, hello, ids, launch, plan, preview, pull, want, State, REQUESTS,
+    act, commit_to, file, git, hello, ids, launch, plan, preview, pull, pull_checked, pull_woken,
+    want, State, REQUESTS,
 };
+use std::collections::BTreeMap;
 use std::net::TcpListener;
 use std::path::Path;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 use weir_branch::{Branch, Halt};
 
@@ -200,7 +202,7 @@ fn a_retry_of_the_submission() {
             entry_refused: None,
         },
     );
-    let pulled = crew.pull(&kept(), &report).expect("a pull");
+    let pulled = crew.pull(&kept(), &report, Cause::Other).expect("a pull");
     let on_12 = |n: u64, what: ActSort| {
         Want::Act(Act {
             id: Id::new(format!("home/{n}")),
@@ -632,11 +634,14 @@ fn one_partition_missing() {
         ],
     );
     let none = Report::default();
-    let pulled = parts[0].plane.pull(&kept(), &none).expect("home's pull");
+    let pulled = parts[0]
+        .plane
+        .pull(&kept(), &none, Cause::Other)
+        .expect("home's pull");
     assert_eq!(ids(&pulled), ["home/1"]);
     let unread = parts[1]
         .plane
-        .pull(&kept(), &none)
+        .pull(&kept(), &none, Cause::Other)
         .expect_err("work's pull unread");
     assert!(unread.0.contains("work/main"), "{unread}");
     let work = saids.of("work");
@@ -661,7 +666,7 @@ fn no_partition_read() {
     for part in &mut parts {
         let unread = part
             .plane
-            .pull(&kept(), &Report::default())
+            .pull(&kept(), &Report::default(), Cause::Other)
             .expect_err("an unread pull");
         let own = format!("{}/main", part.label);
         assert!(unread.0.contains(&own), "{unread}");
@@ -682,7 +687,7 @@ fn a_state_repository_that_cannot_be_reached_is_named_on_one_line() {
     let state = State::new();
     let (mut crew, said) = state.crew_serving("host-a", &[("work", "example/nowhere")]);
     let unread = crew
-        .pull(&kept(), &Report::default())
+        .pull(&kept(), &Report::default(), Cause::Other)
         .expect_err("an unread pull");
     assert!(!unread.0.contains('\n'), "{unread}");
     assert!(
@@ -712,72 +717,6 @@ fn silent() -> String {
     format!("http://127.0.0.1:{port}")
 }
 
-/// A state repository that never answers the listing: the listing is
-/// stopped at its limit and fails naming `git ls-remote`, the state
-/// repository's URL and the limit
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
-#[test]
-fn a_state_repository_that_never_answers_the_listing() {
-    let state = State::new();
-    let cache = state.root.join("cache.git");
-    std::fs::create_dir_all(&cache).unwrap();
-    git(&cache, &["init", "--quiet", "--bare"], None);
-    let url = format!("{}/state.git", silent());
-    let mut store = state.store(cache, url.clone(), &Halt::default());
-    store.try_for = Duration::from_millis(500);
-
-    let started = Instant::now();
-    let failed = store.hosts("home").expect_err("a listing stopped");
-    let took = started.elapsed();
-
-    assert!(took < Duration::from_secs(5), "the listing took {took:?}");
-    assert!(
-        failed.ends_with(&format!(
-            "git ls-remote with {url} was still going after 500ms, the most a try may take, and \
-             was stopped"
-        )),
-        "{failed}"
-    );
-}
-
-/// The listing's limit is thirty seconds: a store's listing runs `git
-/// ls-remote` through its child call, the runner's halting call, as the
-/// child `git` whose limit is thirty seconds, or the store's own where a
-/// test gives one
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
-/// the-runners-processes-go-through-weir-residents-child-call).
-#[test]
-fn a_stores_listing_tries_for_thirty_seconds() {
-    let recording = Recording::default();
-    let url = "https://example.invalid/s.git";
-    let mut store = Store::new("cache.git".into(), url.into(), Arc::new(recording.clone()));
-    assert_eq!(store.try_for, Duration::from_secs(30));
-    assert_eq!(store.hosts("home"), Ok(Vec::new()));
-    store.try_for = Duration::from_millis(500);
-    assert_eq!(store.hosts("home"), Ok(Vec::new()));
-    let listing = |limit| Recorded {
-        what: "git".to_string(),
-        arguments: [
-            "--git-dir",
-            "cache.git",
-            "ls-remote",
-            "--",
-            url,
-            "refs/heads/home/runner/*",
-        ]
-        .map(str::to_string)
-        .to_vec(),
-        limit: Some(limit),
-    };
-    assert_eq!(
-        recording.calls(),
-        [
-            listing(Duration::from_secs(30)),
-            listing(Duration::from_millis(500))
-        ]
-    );
-}
-
 /// The longest a try of weir-branch's may take: weir-bounded's limit and
 /// grace, and a margin for the machine
 /// (weir-bounded-holds-the-familys-limit-for-a-call-to-a-remote).
@@ -786,9 +725,25 @@ const WEIRS_TRY: Duration = Duration::from_secs(30 + 2 + 8);
 /// The words of weir-branch's fetch of `url`, stopped at weir-bounded's
 /// limit, thirty seconds, which no caller of weir-branch shortens.
 fn fetch_stopped(url: &str) -> String {
-    format!(
-        "git fetch with {url} was still going after 30s, the most a try may take, and was stopped"
-    )
+    stopped("git fetch", url)
+}
+
+/// The words of `call` of `url`, stopped at the same limit.
+fn stopped(call: &str, url: &str) -> String {
+    format!("{call} with {url} was still going after 30s, the most a try may take, and was stopped")
+}
+
+/// The files of a first write of host-a's branch.
+fn first_texts() -> Texts {
+    Texts {
+        runner: write::runner_text("host-a", "boomdrive 0.0.0", "2026-11-01T09:00:00Z"),
+        answers: write::answers_text(&BTreeMap::new()),
+        places: write::places_text(&BTreeMap::new(), &BTreeMap::new()),
+        repositories: write::repositories_text(&[]),
+        drive: write::drive_text("home", &BTreeMap::new()),
+        previews: None,
+        unleased: None,
+    }
 }
 
 /// A store of a state repository that takes every connection and never
@@ -800,7 +755,7 @@ fn silent_store(state: &State) -> (Store, String) {
 }
 
 /// A state repository that never answers the read: weir-branch's fetch of
-/// `<label>/main` is stopped at weir-bounded's limit, and the read fails
+/// `home`'s branches is stopped at weir-bounded's limit, and fails
 /// naming `git fetch`, the state repository's URL and the limit
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). It runs
 /// the whole thirty seconds, beside the write's test.
@@ -810,35 +765,31 @@ fn a_state_repository_that_never_answers_the_read() {
     let (store, url) = silent_store(&state);
 
     let started = Instant::now();
-    let Err(failed) = store.main("home") else {
-        panic!("home/main read from a state repository that never answers");
-    };
+    let failed = store.fetch("home").expect_err("a fetch stopped");
     let took = started.elapsed();
 
     assert!(took < WEIRS_TRY, "the read took {took:?}");
     assert!(failed.ends_with(&fetch_stopped(&url)), "{failed}");
 }
 
-/// A state repository that never answers a write: the write's read of the
-/// runner's branch, weir-branch's fetch, is stopped at weir-bounded's
-/// limit, and the write fails naming `git fetch`, the state repository's
-/// URL and the limit, having formed nothing
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). Its push
-/// runs to the same limit, which weir-branch's own tests prove.
+/// A state repository that never answers a write: weir-branch's push of
+/// the runner's branch is stopped at weir-bounded's limit, and the write
+/// fails naming `git push`, the state repository's URL and the limit
+/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
 #[test]
 fn a_state_repository_that_never_answers_a_write() {
     let state = State::new();
     let (store, url) = silent_store(&state);
 
     let started = Instant::now();
-    let failed = boomdrive_crew::write::write(&store, "home", "host-a", None, |_| {
-        Err("formed from a tip a silent state repository gave".to_string())
+    let failed = write::write(&store, "home", "host-a", None, &mut None, |_| {
+        Ok(first_texts())
     })
     .expect_err("a write to a state repository that never answers");
     let took = started.elapsed();
 
     assert!(took < WEIRS_TRY, "the write took {took:?}");
-    assert!(failed.ends_with(&fetch_stopped(&url)), "{failed}");
+    assert!(failed.ends_with(&stopped("git push", &url)), "{failed}");
 }
 
 /// Runs `call`, setting `halt` from a thread of the test's `after` into
@@ -878,37 +829,8 @@ fn a_stores_branches_carry_its_halt() {
     );
 }
 
-/// A listing in flight when the runner stops, and its words: a listing of
-/// a state repository that never answers, its store's halt set 300 ms in,
-/// fails well before its limit with the halted words, naming no limit
-/// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
-#[test]
-fn a_listing_halted_in_flight() {
-    let state = State::new();
-    let cache = state.root.join("cache.git");
-    std::fs::create_dir_all(&cache).unwrap();
-    git(&cache, &["init", "--quiet", "--bare"], None);
-    let url = format!("{}/state.git", silent());
-    let mut store = state.store(cache, url.clone(), &Halt::default());
-    store.try_for = Duration::from_secs(30);
-
-    let (listed, took) = halted_after(&store.halt, Duration::from_millis(300), || {
-        store.hosts("home")
-    });
-
-    let failed = listed.expect_err("a listing halted");
-    assert!(took < HALTED_WITHIN, "the listing took {took:?}");
-    assert!(
-        failed.ends_with(&format!(
-            "git ls-remote with {url} was stopped as its caller asked"
-        )),
-        "{failed}"
-    );
-    assert!(!failed.contains("30s"), "{failed}");
-}
-
 /// A read in flight when the runner stops, and its words: weir-branch's
-/// fetch of `home/main`, its store's halt set 300 ms in, fails well
+/// fetch of `home`'s branches, its store's halt set 300 ms in, fails well
 /// before its limit with the halted words, naming no limit
 /// (weir-bounded-holds-the-familys-limit-for-a-call-to-a-remote).
 #[test]
@@ -917,12 +839,10 @@ fn a_read_halted_in_flight() {
     let (store, url) = silent_store(&state);
 
     let (read, took) = halted_after(&store.halt, Duration::from_millis(300), || {
-        store.main("home")
+        store.fetch("home")
     });
 
-    let Err(failed) = read else {
-        panic!("home/main read from a state repository that never answers");
-    };
+    let failed = read.expect_err("a fetch halted");
     assert!(took < HALTED_WITHIN, "the read took {took:?}");
     assert!(
         failed.ends_with(&format!(
@@ -934,8 +854,8 @@ fn a_read_halted_in_flight() {
 }
 
 /// A write in flight when the runner stops, and its words: a write whose
-/// read of the runner's branch is halted 300 ms in fails well before its
-/// limit with the halted words, having formed nothing
+/// push of the runner's branch is halted 300 ms in fails well before its
+/// limit with the halted words
 /// (weir-bounded-holds-the-familys-limit-for-a-call-to-a-remote).
 #[test]
 fn a_write_halted_in_flight() {
@@ -943,8 +863,8 @@ fn a_write_halted_in_flight() {
     let (store, url) = silent_store(&state);
 
     let (written, took) = halted_after(&store.halt, Duration::from_millis(300), || {
-        boomdrive_crew::write::write(&store, "home", "host-a", None, |_| {
-            panic!("formed from a tip a silent state repository gave")
+        write::write(&store, "home", "host-a", None, &mut None, |_| {
+            Ok(first_texts())
         })
     });
 
@@ -952,7 +872,7 @@ fn a_write_halted_in_flight() {
     assert!(took < HALTED_WITHIN, "the write took {took:?}");
     assert!(
         failed.ends_with(&format!(
-            "git fetch with {url} was stopped as its caller asked"
+            "git push with {url} was stopped as its caller asked"
         )),
         "{failed}"
     );
@@ -982,7 +902,7 @@ fn a_pull_after_the_runners_stop_is_unread() {
 
     let unread = parts[0]
         .plane
-        .pull(&kept(), &Report::default())
+        .pull(&kept(), &Report::default(), Cause::Other)
         .expect_err("a pull after the runner's stop");
 
     assert!(
@@ -996,7 +916,9 @@ fn a_pull_after_the_runners_stop_is_unread() {
 fn a_partition_read_again_once_it_can_be() {
     let state = State::new();
     let (mut crew, said) = state.crew("host-a");
-    assert!(crew.pull(&kept(), &Report::default()).is_err());
+    assert!(crew
+        .pull(&kept(), &Report::default(), Cause::Other)
+        .is_err());
     state.main(&[
         (
             "requests.rec",
@@ -1009,6 +931,118 @@ fn a_partition_read_again_once_it_can_be() {
     ]);
     assert_eq!(ids(&pull(&mut crew, &kept())), ["home/1"]);
     assert_eq!(said.lines().len(), 1, "{:?}", said.lines());
+}
+
+/// `home/main` holding a launch for `host-a` of unit `a` for each of
+/// `numbers`.
+fn launches_for_host_a(state: &State, numbers: &[u64]) {
+    let requests: Vec<String> = numbers
+        .iter()
+        .map(|n| launch(*n, Some("host-a"), "unit/a", CREW, "a", &[]))
+        .collect();
+    state.main(&[
+        ("requests.rec", &file(REQUESTS, &requests)),
+        ("plan.rec", &plan(&["a"], &[])),
+    ]);
+}
+
+/// A runner's branch deleted: `host-b` answers launch 20, so host-a's pass
+/// gives nothing for it, and once `host-b`'s branch is deleted from the
+/// state repository the timer's next pass reads no answer of its, and
+/// claims 20.
+#[test]
+fn a_runners_branch_deleted_is_read_no_more() {
+    let state = State::new();
+    state.main(&[
+        (
+            "requests.rec",
+            &file(REQUESTS, &[launch(20, None, "unit/a", CREW, "a", &[])]),
+        ),
+        ("plan.rec", &plan(&["a"], &[])),
+    ]);
+    let claim = write::claim(20, "host-b", "2026-11-01T09:30:00Z");
+    state.commit(
+        "home/runner/host-b",
+        &[
+            (
+                "runner.rec",
+                &write::runner_text("host-b", "boomdrive 0.0.0", "2026-11-01T09:00:00Z"),
+            ),
+            (
+                "answers.rec",
+                &write::answers_text(&BTreeMap::from([(20, claim)])),
+            ),
+        ],
+    );
+    let (mut crew, said) = state.crew("host-a");
+    assert!(pull(&mut crew, &kept()).wants.is_empty());
+    assert_eq!(state.tip("home/runner/host-a"), None, "20 is host-b's");
+
+    let deleted = ["update-ref", "-d", "refs/heads/home/runner/host-b"];
+    git(&state.bare(), &deleted, None);
+
+    assert_eq!(ids(&pull_checked(&mut crew, &kept())), ["home/20"]);
+    assert!(said.holds(&["claims 20"]), "{:?}", said.lines());
+}
+
+/// A request written since the last fetch: launch 13, written after the
+/// timer's pass, is given by no pass that a change makes, and by the
+/// timer's next.
+#[test]
+fn a_request_written_since_the_last_fetch() {
+    let state = State::new();
+    launches_for_host_a(&state, &[12]);
+    let (mut crew, _) = state.crew("host-a");
+    assert_eq!(ids(&pull(&mut crew, &kept())), ["home/12"]);
+
+    launches_for_host_a(&state, &[12, 13]);
+
+    assert_eq!(ids(&pull_woken(&mut crew, &kept())), ["home/12"]);
+    assert_eq!(ids(&pull(&mut crew, &kept())), ["home/12", "home/13"]);
+}
+
+/// Changes heard while the state repository cannot be reached: the timer's
+/// pass fails to fetch, the two passes that changes make after it are
+/// unread with its words and start no process, and the timer's next pass
+/// fetches and gives this host's requests. So it is with a state
+/// repository that holds no `home/main`.
+#[test]
+fn changes_heard_while_the_state_repository_cannot_be_reached() {
+    let calls = Calls::counted();
+    let state = State::new();
+    launches_for_host_a(&state, &[12]);
+    let (mut crew, said) = state.crew("host-a");
+    assert_eq!(ids(&pull(&mut crew, &kept())), ["home/12"]);
+    let none = Report::default();
+    let (bare, away) = (state.bare(), state.root.join("away.git"));
+    let unread = |crew: &mut boomdrive_crew::Crew| {
+        let failed = crew
+            .pull(&kept(), &none, Cause::Other)
+            .expect_err("the timer's pass unread");
+        let lines = said.lines().len();
+        calls.read();
+        for _ in 0..2 {
+            let woken = crew
+                .pull(&kept(), &none, Cause::Change)
+                .expect_err("a woken pass unread");
+            assert_eq!(woken, failed);
+        }
+        assert_eq!(calls.read(), [] as [String; 0]);
+        assert_eq!(said.lines().len(), lines, "said once: {:?}", said.lines());
+    };
+
+    std::fs::rename(&bare, &away).expect("the state repository out of reach");
+    unread(&mut crew);
+    std::fs::rename(&away, &bare).expect("the state repository in reach");
+    calls.read();
+    assert_eq!(ids(&pull(&mut crew, &kept())), ["home/12"]);
+    assert_eq!(count(&calls.read(), "git fetch"), 1);
+
+    let tip = state.tip("home/main").expect("home/main's tip");
+    git(&bare, &["update-ref", "-d", "refs/heads/home/main"], None);
+    unread(&mut crew);
+    git(&bare, &["update-ref", "refs/heads/home/main", &tip], None);
+    assert_eq!(ids(&pull(&mut crew, &kept())), ["home/12"]);
 }
 
 #[test]
@@ -1050,7 +1084,7 @@ fn a_kits_launch_naming_no_stream() {
         ("plan.rec", &plan(&["a"], &[])),
     ]);
     let (mut crew, _) = state.crew("host-a");
-    let pulled = pull(&mut crew, &kept());
+    let pulled = pull_checked(&mut crew, &kept());
     let Want::Offer(offer) = want(&pulled, "home/20") else {
         panic!("not an offer")
     };
@@ -1152,7 +1186,10 @@ fn crews_partitions_as_parts() {
     assert_eq!(labels, ["home", "work"]);
     let none = Report::default();
     for part in &mut parts {
-        let pulled = part.plane.pull(&kept(), &none).expect("a pull");
+        let pulled = part
+            .plane
+            .pull(&kept(), &none, Cause::Other)
+            .expect("a pull");
         assert_eq!(ids(&pulled), [format!("{}/1", part.label)]);
     }
 }
@@ -1215,7 +1252,10 @@ fn one_partition_missing_at_a_report() {
         ],
     );
     let report = tidied("home");
-    parts[0].plane.pull(&kept(), &report).expect("home's pull");
+    parts[0]
+        .plane
+        .pull(&kept(), &report, Cause::Other)
+        .expect("home's pull");
     let reported = parts[0].plane.report(&report).expect("home's report");
     let let_go: Vec<String> = reported.let_go.iter().map(Id::to_string).collect();
     assert_eq!(let_go, ["home/12", "home/13"]);
@@ -1223,7 +1263,7 @@ fn one_partition_missing_at_a_report() {
     let none = Report::default();
     parts[1]
         .plane
-        .pull(&kept(), &none)
+        .pull(&kept(), &none, Cause::Other)
         .expect_err("work's pull unread");
     let unsent = parts[1]
         .plane
@@ -1359,7 +1399,9 @@ fn a_preview_marked_done() {
         ],
     );
     let (mut crew, _) = state.crew("host-a");
-    let pulled = crew.pull(&kept(), &brought_up(false)).expect("a pull");
+    let pulled = crew
+        .pull(&kept(), &brought_up(false), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/30", "home/31"]);
     let Want::Preview(done) = want(&pulled, "home/31") else {
         panic!("not a preview")
@@ -1406,7 +1448,9 @@ fn a_done_of_a_landed_bolts_preview() {
         &plan(&[], &[]),
     );
     let (mut crew, _) = state.crew("host-a");
-    let pulled = crew.pull(&kept(), &brought_up(true)).expect("a pull");
+    let pulled = crew
+        .pull(&kept(), &brought_up(true), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/30", "home/31"]);
     let Want::Preview(done) = want(&pulled, "home/31") else {
         panic!("not a preview")
@@ -1429,7 +1473,9 @@ fn a_done_of_a_preview_written_before_a_later_bring_up() {
         ],
     );
     let (mut crew, _) = state.crew("host-a");
-    let pulled = crew.pull(&kept(), &brought_up(false)).expect("a pull");
+    let pulled = crew
+        .pull(&kept(), &brought_up(false), Cause::Other)
+        .expect("a pull");
     assert_eq!(ids(&pulled), ["home/30", "home/32"]);
 }
 
