@@ -751,15 +751,15 @@ is the one exception: such a host downloads Rex's release binary from
 where Rex's flake names.
 
 The flake at `main` moves with each change that lands. On each landing
-of `main`, the workflow `publish` runs timber's publish, which names and
+of `main`, the workflow `timber`, whose one step is timber's action, runs
+timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named, though another component was refused:
-the job then ends red, with timber's whole answer in its log. The
-workflow runs a timber of its own,
-the flake's input `timber-publish`, which no host gets: a host's timber
-is the set's. timber's policy declares one component, the flake,
+follow of each version it named. The two files of a version, `install.sh`
+and `versions.json`, are built by the checks of the merge, on GitHub, and
+the publish takes them from timber's store.
+timber's policy declares one component, the flake,
 `flake`: every path of the tree but the site's, `site/`, `site-address/`
 and `.github/workflows/pages.yml`, and the policy library's,
 `policies/`, so a landing that changes only those makes no version and
@@ -770,19 +770,20 @@ of it is published from here. No file of the tree names a version
 revision and its build, as `cargo run -p boomdrive -- --version` prints
 them, and a flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
-family's cache through the workflow `cache`, which `publish` calls with the
-release's tag once the flake's follow passed, though the policy library was
-refused, so the cache is built once for it; a prerelease, and a
+family's cache through the workflow `cache`, which starts once the run of
+`timber` that published the release passed, so the cache is built once for
+it; a prerelease, and a
 landing that makes no version, builds nothing.
 `devenv shell -- release-preview` shows the notes of the commits since
 the newest tag, headed `Unreleased`, since timber's publish names the
 version. To stay on one set, pin a tag,
 `github:boomdrivedev/boomdrive/<tag>`, each of whose `cache` jobs passed
-in its run of `publish`, which prints `success` for each of them:
+in the run of `cache` named for its commit, which prints `success` for each
+of them:
 
-    gh run view --repo boomdrivedev/boomdrive "$(gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json databaseId --jq '.[0].databaseId')" --json jobs --jq '.jobs[] | select(.name | startswith("cache")) | "\(.name): \(.conclusion)"'
+    gh run view --repo boomdrivedev/boomdrive "$(gh run list --repo boomdrivedev/boomdrive --workflow cache.yml --limit 200 --json databaseId,displayTitle --jq "map(select(.displayTitle == \"cache $(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)\"))[0].databaseId")" --json jobs --jq '.jobs[] | "\(.name): \(.conclusion)"'
 
-That run's job `cache / boot (aarch64-linux)` boots a NixOS system with
+That run's job `boot (aarch64-linux)` boots a NixOS system with
 the module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
 the set's user lingers, the user units of `flume host` and sluice's
 daemon start with no login and stay up, and each tool of the set

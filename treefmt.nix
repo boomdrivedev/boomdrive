@@ -40,9 +40,6 @@ in
     # nix:test holds the renderer to each byte, so no formatter may change
     # one.
     "nix/tests/files/**"
-    # timber's own answers to a publish, as it printed them: nix:test runs
-    # the step publish on each, so no formatter may change one.
-    "nix/tests/publish-answers/**"
     # The install's answers to its command line, as it gives them:
     # root:install compares each answer with its case's bytes, so no
     # formatter may change one.
@@ -78,6 +75,12 @@ in
     # The site's content, written by hand: yamlfmt would unwrap its folded
     # prose onto one line and respace its flow mappings.
     "site/src/content/**/*.yaml"
+    # The pool's two workflows, kept as `sluice init actions` writes them:
+    # yamlfmt moves the two comments that open and close the room for the
+    # repository's own steps to another indentation, and sluice then reads
+    # the workflow as one it does not write.
+    ".github/workflows/sluice.yml"
+    ".github/workflows/sluice-pr.yml"
     # Build outputs and caches.
     "target/**"
     ".devenv/**"

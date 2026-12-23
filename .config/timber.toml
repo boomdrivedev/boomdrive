@@ -8,9 +8,9 @@ paths = [
   ".claude/**",
   ".config/**",
   ".github/workflows/cache.yml",
-  ".github/workflows/publish.yml",
   ".github/workflows/sluice-pr.yml",
   ".github/workflows/sluice.yml",
+  ".github/workflows/timber.yml",
   ".gitignore",
   ".mcp.json",
   ".moon/**",
@@ -57,13 +57,31 @@ task = "nix:release-versions"
 features_always_bump_minor = true
 breaking_always_bump_major = false
 
+# The pool's workflow, as .config/sluice.toml's [signers.forge] names it.
+[signers.forge]
+workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main"
+kinds = ["verdict"]
+checks = ["root:release-install", "nix:release-versions"]
+
 [signers.main]
-workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/publish.yml@refs/heads/main"
+workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
 
 [acceptance]
-require = [{ kind = "provenance", signers = ["main"] }]
+require = [
+  { kind = "provenance", signers = [
+    "main",
+  ] },
+  { kind = "verdict", check = "root:release-install", signers = [
+    "forge",
+  ] },
+  { kind = "verdict", check = "nix:release-versions", signers = [
+    "forge",
+  ] },
+]
 
+# The credential is the job's own token, which .github/workflows/timber.yml passes
+# by this name.
 [installations.flake.github]
 channel = "stable"
 runs = { ci = "github-actions" }

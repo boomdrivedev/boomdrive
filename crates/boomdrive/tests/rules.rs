@@ -12,8 +12,9 @@
 //! tasks tagged so each project's format, lint and type check, and the
 //! count of a crew part's passes, the one test the gate runs,
 //! check-openspec, the one task that checks the specs and the open
-//! changes, and `nix:set-lists` by its name, which evaluates the flake and
-//! builds nothing. No
+//! changes, `nix:set-lists` by its name, which evaluates the flake and
+//! builds nothing, and the two tasks that make a version's files, which
+//! run in the pool. No
 //! crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
@@ -502,37 +503,55 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// Every branch's gate requires check-static, check-fast, check-openspec
-/// and the flake's lists: each branch `.config/sluice.toml` names requires
-/// `#check-static`, `#check-fast`, `#check-openspec` and `nix:set-lists`
-/// and nothing else, so a bolt's gate requires what main's requires (the person, 2026-12-18:
+/// Every branch's gate requires check-static, check-fast, check-openspec,
+/// the flake's lists and a version's two files: each branch
+/// `.config/sluice.toml` names requires `#check-static`, `#check-fast`,
+/// `#check-openspec`, `nix:set-lists`, `root:release-install` and
+/// `nix:release-versions` and nothing else, so a bolt's gate requires what
+/// main's requires (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
 /// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
 /// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
 /// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
-/// `linux-x64`, and its `[place]` keeps `#check-openspec` to the hosts,
-/// since the pool's setup reads no `devenv.nix`. Each branch trusts deneb's `sessions` and
-/// `forge` (the person, 2026-12-19: "all the open-source and public repo
-/// tools have their checks running in Sluice on the GitHub pool"), and its
-/// checks are of `macos-arm64`, deneb's one system, with no `systems_for`:
-/// every check runs in boomdrive's devenv shell, which no pool's setup
-/// gives, so every check a gate requires runs on a host
-/// (a-policy-lists-where-a-check-may-run;
-/// nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
-/// sluice-runs-in-a-workflow-by-its-own-action).
+/// `linux-x64` and whose setup is `nix` and then `proto`, since
+/// `versions.json` reads versions from the flake that no pin of
+/// `.prototools` gives
+/// (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names). Its
+/// `[place]` puts the two file tasks in the pool alone, whose job pushes
+/// their files to timber's store, and every other check on the hosts alone
+/// (a-policy-lists-where-a-check-may-run). Each branch trusts deneb's
+/// `sessions` and `forge`, its checks are of `macos-arm64`, deneb's one
+/// system, and its `systems_for` puts the two file tasks alone on
+/// `linux-x64` (sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
-fn every_branch_requires_the_layers_check_openspec_and_the_flakes_lists() {
+fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let text =
         std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
     let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
-    let place: toml::Table =
-        toml::from_str("\"#check-openspec\" = [\"hosts\"]").expect("a table that reads");
+    let place: toml::Table = toml::from_str(
+        r##"
+        "#check-static" = ["hosts"]
+        "#check-fast" = ["hosts"]
+        "#check-openspec" = ["hosts"]
+        "nix:set-lists" = ["hosts"]
+        "root:release-install" = ["forge"]
+        "nix:release-versions" = ["forge"]
+        "##,
+    )
+    .expect("a table that reads");
     assert_eq!(
         policy.get("place").and_then(|place| place.as_table()),
         Some(&place),
-        "[place] keeps check-openspec to the hosts, and names no other check"
+        "[place] puts a version's two files in the pool, and every other check on the hosts"
     );
+    let files: toml::Table = toml::from_str(
+        r#"
+        "root:release-install" = ["linux-x64"]
+        "nix:release-versions" = ["linux-x64"]
+        "#,
+    )
+    .expect("a table that reads");
     let pools = policy["pools"].as_table().expect("a table of pools");
     assert_eq!(
         pools.keys().collect::<Vec<_>>(),
@@ -552,6 +571,11 @@ fn every_branch_requires_the_layers_check_openspec_and_the_flakes_lists() {
             .collect::<Vec<_>>(),
         ["linux-x64"],
         "the pool forge's systems"
+    );
+    assert_eq!(
+        pools["forge"]["setup"],
+        toml::Value::from(vec!["nix", "proto"]),
+        "the pool forge's setup"
     );
     let systems = |table: &toml::Value, owner: &str| -> Vec<String> {
         table["systems"]
@@ -584,7 +608,9 @@ fn every_branch_requires_the_layers_check_openspec_and_the_flakes_lists() {
                 "#check-static",
                 "#check-fast",
                 "#check-openspec",
-                "nix:set-lists"
+                "nix:set-lists",
+                "root:release-install",
+                "nix:release-versions",
             ],
             "{branch}"
         );
@@ -598,13 +624,12 @@ fn every_branch_requires_the_layers_check_openspec_and_the_flakes_lists() {
         assert_eq!(
             systems(rules, branch),
             ["macos-arm64"],
-            "{branch}'s checks may go to the pool"
+            "{branch}'s checks are of a system other than deneb's"
         );
-        assert!(
-            !rules
-                .as_table()
-                .is_some_and(|rules| rules.contains_key("systems_for")),
-            "{branch} puts a check on a system of its own"
+        assert_eq!(
+            rules.get("systems_for").and_then(|table| table.as_table()),
+            Some(&files),
+            "{branch} puts a version's two files, and no other check, on linux-x64"
         );
     }
 }

@@ -75,7 +75,8 @@ tasks:
     inputs: ['/.github/workflows/sluice.yml', '/.github/workflows/sluice-pr.yml', '/devenv.nix', '/devenv.lock']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
-  # Not a check: the output install.sh that timber's publish packs.
+  # In no layer: each branch's gate requires it by its name, in the pool, and
+  # timber's publish packs its file as the output install.sh.
   release-install:
     script: 'mkdir -p dist && cp install.sh dist/install.sh'
     inputs: ['/install.sh']

@@ -2,7 +2,7 @@
 # (the-set-reaches-a-host-from-the-familys-cache):
 # .github/workflows/cache.yml read line by line, as yamlfmt lays it out,
 # beside the flake's packages and nixConfig, each job by its own lines
-# and steps, the one secret its callers pass, and the boot's job
+# and steps, the run of timber.yml that starts it, and the boot's job
 # (the-boot-starts-a-place-before-a-set-reaches-a-box). GitHub runs it;
 # the gate holds what it says.
 t:
@@ -63,10 +63,8 @@ let
       end = findFirstIndex (l: builtins.match "${indent}  .*" l == null) (length after) after;
     in
     if at == null then [ ] else lib.take end after;
-  # workflow_call's lines, and those of its inputs and its secrets.
-  called = underIn "  " "workflow_call" on;
-  calledInputs = underIn "    " "inputs" called;
-  calledSecrets = underIn "    " "secrets" called;
+  # The lines of workflow_run, which starts it.
+  started = underIn "  " "workflow_run" on;
 
   # The lines of the job `name`, after its own line, up to the next line
   # of the jobs' indent, a job's or a comment's.
@@ -78,6 +76,7 @@ let
       end = findFirstIndex (l: builtins.match "  [^ ].*" l != null) (length after) after;
     in
     if at == null then [ ] else lib.take end after;
+  releaseJob = jobOf "release";
   buildJob = jobOf "build";
   bootJob = jobOf "boot";
 
@@ -217,12 +216,15 @@ let
 in
 {
   "Each system has its job" =
-    t.expect (
-      captures "  ([a-z_-]+):.*" jobs == [
-        "build"
-        "boot"
-      ]
-    ) "the workflow's jobs are ${toString (captures "  ([a-z_-]+):.*" jobs)}, not build and boot"
+    t.expect
+      (
+        captures "  ([a-z_-]+):.*" jobs == [
+          "release"
+          "build"
+          "boot"
+        ]
+      )
+      "the workflow's jobs are ${toString (captures "  ([a-z_-]+):.*" jobs)}, not release, build and boot"
     ++ t.expect (has "    runs-on: \\$\\{\\{ matrix\\.runner }}" buildJob) "the job build runs on no matrix.runner"
     ++ t.expect (
       systemsNamed == lib.unique systemsNamed
@@ -255,48 +257,52 @@ in
       && lib.last freeScript == "          df -h /"
     ) "the step does not say the free space of / before and after";
 
-  # The cache is built once for each release, from its tag, called by the
-  # workflow publish: no push runs it, a branch's, main's among them, or a
-  # tag's, so a release never waits behind a second build of the same
-  # commit.
+  # The cache is built once for each release, from its tag, at the end of the
+  # run of timber.yml that published it: no push runs it, a branch's, main's
+  # among them, or a tag's, so a release never waits behind a second build of
+  # the same commit.
   "A branch's push" =
-    t.expect (!has "  push:.*" on) "the workflow runs on a push"
-    ++
-      t.expect
-        (
-          captures "  ([a-z_]+):.*" on == [
-            "workflow_call"
-            "workflow_dispatch"
-          ]
-        )
-        "the workflow runs on ${toString (captures "  ([a-z_]+):.*" on)}, not workflow_call and workflow_dispatch";
-
-  # The workflow publish calls it with the release's tag, its one input,
-  # and each job checks out that tag, or the dispatched ref where none is
-  # given; one run for each at a time.
-  "A tag's push" =
-    t.expect (captures "      ([A-Za-z_-]+):.*" calledInputs == [ "tag" ])
-      "workflow_call's inputs are ${toString (captures "      ([A-Za-z_-]+):.*" calledInputs)}, not tag alone"
+    t.expect
+      (
+        captures "  ([a-z_]+):.*" on == [
+          "workflow_run"
+          "workflow_dispatch"
+        ]
+      )
+      "the workflow runs on ${toString (captures "  ([a-z_]+):.*" on)}, not workflow_run and workflow_dispatch"
     ++ t.expect (
-      captures "        (required|type): (.*)" calledInputs == [
-        "required"
-        "type"
+      started == [
+        "    workflows: [timber]"
+        "    types: [completed]"
+        "    branches: [main]"
       ]
-      && has "        required: true" calledInputs
-      && has "        type: string" calledInputs
-    ) "the input tag is not a required string"
-    ++ lib.concatMap (
+    ) "workflow_run is not the end of each run of timber on main"
+    ++ t.expect (builtins.elem "name: timber" (lib.splitString "\n" (builtins.readFile ../../.github/workflows/timber.yml))) "timber.yml is not named timber, the workflow that starts this one";
+
+  # The job release gives the tag of the release at the head that timber
+  # published, or the dispatched ref, only after a push's run that passed, and
+  # each other job checks it out and runs only where there is one; one run for
+  # each head at a time.
+  "A tag's push" =
+    t.expect (builtins.elem "    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success')" releaseJob) "the job release does not run by hand and after a push's run of timber that passed alone"
+    ++ t.expect (builtins.elem "      ref: \${{ steps.release.outputs.ref }}" releaseJob) "the job release gives no output ref of its step release"
+    ++ t.expect (builtins.elem "            ref=$(git tag --points-at \"$HEAD_SHA\" --sort=-version:refname | sed -nE '/^v[0-9]+\\.[0-9]+\\.[0-9]+$/{p;q;}')" releaseJob) "the job release does not take the release's tag at the head, a prerelease's left out"
+    ++ t.expect (has " *fetch-depth: 0" releaseJob) "the job release does not fetch the tags"
+    ++ concatMap (
       name:
       let
         job = jobOf name;
         checkout = findFirstIndex (has " *(- )?uses: actions/checkout@.*") null (stepsOf job);
       in
-      t.expect (
+      t.expect (builtins.elem "    needs: release" job) "the job ${name} does not need release"
+      ++ t.expect (builtins.elem "    if: needs.release.outputs.ref != ''" job) "the job ${name} runs where there is no release"
+      ++ t.expect (
         checkout != null
-        && has " *ref: \\$\\{\\{ inputs\\.tag \\|\\| github\\.ref }}" (elemAt (stepsOf job) checkout)
-      ) "the job ${name}'s checkout does not take ref: \${{ inputs.tag || github.ref }}"
-    ) (captures "  ([a-z_-]+):.*" jobs)
-    ++ t.expect (has "  group: cache-\\$\\{\\{ inputs\\.tag \\|\\| github\\.ref }}" (blockOf "concurrency")) "the workflow's concurrency group is not cache-\${{ inputs.tag || github.ref }}";
+        && has " *ref: \\$\\{\\{ needs\\.release\\.outputs\\.ref }}" (elemAt (stepsOf job) checkout)
+      ) "the job ${name}'s checkout does not take the release's ref"
+    ) (lib.remove "release" (captures "  ([a-z_-]+):.*" jobs))
+    ++ t.expect (builtins.elem "run-name: cache \${{ github.event.workflow_run.head_sha || github.ref_name }}" lines) "the run is not named for the head it builds"
+    ++ t.expect (builtins.elem "  group: cache-\${{ github.event.workflow_run.head_sha || github.ref }}" (blockOf "concurrency")) "the workflow's concurrency group is not its head's";
 
   # Each system's job builds every package the flake gives for it, the
   # runner's and its tools' among them.
@@ -331,29 +337,6 @@ in
         "    shell: bash"
       ]
     ) "the run steps' shell is not bash, which fails a pipe";
-
-  # A called workflow gets no secret that its caller does not pass, the
-  # environment cachix's among them: workflow_call declares the service
-  # account's token, and no other secret, and requires it, so a caller that
-  # does not pass it fails before any job runs. Called or run by hand, the
-  # job build takes the token's value from the environment it names.
-  "The token is the call's one secret" =
-    t.expect
-      (
-        captures "    ([a-z_-]+):.*" called == [
-          "inputs"
-          "secrets"
-        ]
-      )
-      "workflow_call's keys are ${toString (captures "    ([a-z_-]+):.*" called)}, not inputs and secrets"
-    ++
-      t.expect (captures "      ([A-Za-z_-]+):.*" calledSecrets == [ "OP_SERVICE_ACCOUNT_TOKEN" ])
-        "workflow_call's secrets are ${toString (captures "      ([A-Za-z_-]+):.*" calledSecrets)}, not OP_SERVICE_ACCOUNT_TOKEN alone"
-    ++ t.expect (
-      captures "        (required|type): (.*)" calledSecrets == [ "required" ]
-      && has "        required: true" calledSecrets
-    ) "workflow_call does not require the secret OP_SERVICE_ACCOUNT_TOKEN"
-    ++ t.expect (has "    environment: cachix" buildJob) "the job build names no environment: cachix";
 
   "No service account token" =
     t.expect (has "    environment: cachix" buildJob) "the job names no environment: cachix"
@@ -401,8 +384,10 @@ in
     t.expect (bootJob != [ ]) "the workflow has no job boot"
     ++ t.expect (has "    name: boot \\(aarch64-linux\\)" bootJob) "the job boot is not named boot (aarch64-linux)"
     ++ t.expect (has "    runs-on: ubuntu-24.04-arm" bootJob) "the job boot does not run on ubuntu-24.04-arm"
-    ++ t.expect (!has " *needs:.*" bootJob) "the job boot waits on another job"
-    ++ t.expect (!has " *if:.*" bootJob) "the job boot, or a step of it, has a condition"
+    ++ t.expect (
+      captures " *needs: (.*)" bootJob == [ "release" ]
+    ) "the job boot waits on a job other than release"
+    ++ t.expect (length (captures " *(if):.*" bootJob) == 1) "a step of the job boot has a condition"
     ++ t.expect (!has " *(strategy|matrix):.*" bootJob) "the job boot has a matrix"
     ++
       before bootInstall bootCachix
