@@ -61,11 +61,8 @@ fn the_version() {
         assert_eq!(output.status.code(), Some(0), "{flag}");
         assert_eq!(
             stdout(&output),
-            format!(
-                "boomdrive tree {}, built by {}\n",
-                common::BUILD.tree,
-                common::BUILD.built_by
-            ),
+            "boomdrive tree 4b825dc642cb6eb9a060e54bf8d69288fbee4904, \
+             built by rustc 0.0.0 for a-test\n",
             "{flag}"
         );
     }

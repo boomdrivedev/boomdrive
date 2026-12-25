@@ -34,4 +34,10 @@ tasks:
   # `moon run boomdrive:test-files -- --test rules`.
   test-files:
     command: 'cargo nextest run -p boomdrive'
+    deps: ['~:examples']
+    options: {runFromWorkspaceRoot: true, cache: false, runInCI: false}
+  # In no layer: the program that the tests start, examples/boomdrive.rs. A run
+  # of the whole suite builds it, and a run narrowed to one test file does not.
+  examples:
+    command: 'cargo build -p boomdrive --examples'
     options: {runFromWorkspaceRoot: true, cache: false, runInCI: false}

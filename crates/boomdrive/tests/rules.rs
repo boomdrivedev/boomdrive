@@ -980,13 +980,112 @@ fn no_crate_names_a_multiplexer() {
     );
 }
 
+/// Only the program's own package holds its tree id, by weir's one call
+/// (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree,
+/// a-rule-two-tools-apply-has-one-owner): `crates/boomdrive-program` alone
+/// has a build script, `weir_git_tree::stamp` and nothing else; no file of
+/// another crate's `src` names a variable that it gives; and
+/// `weir-git-tree` is a build dependency of that crate alone, at a revision
+/// of weir's of its own, beside the one revision of every other crate of
+/// weir's.
+#[test]
+fn only_the_programs_package_holds_its_tree_id() {
+    let holder = "boomdrive-program";
+    let text = |path: &Path| std::fs::read_to_string(path).expect("a file of the tree");
+    for name in crates() {
+        let folder = root().join("crates").join(&name);
+        let manifest = manifest(&name);
+        let scripted =
+            folder.join("build.rs").exists() || manifest["package"].get("build").is_some();
+        assert_eq!(scripted, name == holder, "{name}'s build script");
+        for table in ["dependencies", "dev-dependencies", "build-dependencies"] {
+            let named = manifest
+                .get(table)
+                .and_then(|table| table.get("weir-git-tree"))
+                .is_some();
+            assert_eq!(
+                named,
+                name == holder && table == "build-dependencies",
+                "weir-git-tree in {name}'s {table}"
+            );
+        }
+        if name == holder {
+            continue;
+        }
+        for file in files(&folder.join("src")) {
+            let read = String::from_utf8_lossy(&std::fs::read(&file).expect("a file")).into_owned();
+            for variable in ["BOOMDRIVE_TREE", "BOOMDRIVE_BUILD"] {
+                assert!(
+                    !read.contains(variable),
+                    "{} names {variable}",
+                    file.display()
+                );
+            }
+        }
+    }
+
+    let script: String = text(&root().join("crates").join(holder).join("build.rs"))
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .flat_map(str::split_whitespace)
+        .collect();
+    assert_eq!(
+        script,
+        "fnmain(){weir_git_tree::stamp(\"BOOMDRIVE\",&[\"crates\",\"Cargo.toml\",\
+         \"Cargo.lock\",\"rust-toolchain.toml\",\".prototools\",],);}"
+    );
+
+    let table = |file: &str| -> toml::Table {
+        toml::from_str(&text(&root().join(file))).expect("a TOML file that reads")
+    };
+    let (workspace, lock) = (table("Cargo.toml"), table("Cargo.lock"));
+    let mut named = BTreeMap::new();
+    for (name, dependency) in workspace["workspace"]["dependencies"]
+        .as_table()
+        .expect("the workspace's dependencies")
+    {
+        if name.starts_with("weir-") {
+            let rev = dependency["rev"].as_str().expect("a revision of weir's");
+            named.insert(name.clone(), rev.to_string());
+        }
+    }
+    let mut locked = BTreeMap::new();
+    for package in lock["package"].as_array().expect("the locked packages") {
+        let name = package["name"].as_str().expect("a package's name");
+        if name.starts_with("weir-") {
+            let source = package["source"].as_str().expect("a source of weir's");
+            let (_, rev) = source.rsplit_once('#').expect("a source at a revision");
+            let twice = locked.insert(name.to_string(), rev.to_string());
+            assert_eq!(twice, None, "{name} is locked twice");
+        }
+    }
+    for (file, mut revisions) in [("Cargo.toml", named), ("Cargo.lock", locked)] {
+        let own = revisions
+            .remove("weir-git-tree")
+            .unwrap_or_else(|| panic!("{file} names no weir-git-tree"));
+        let others: BTreeSet<String> = revisions.into_values().collect();
+        assert_eq!(others.len(), 1, "{file}'s other crates of weir: {others:?}");
+        assert!(!others.contains(&own), "{file}: weir-git-tree is at {own}");
+    }
+}
+
+/// No gate builds the runner with Nix: `nix:tree`, which does, carries no
+/// layer's tag, so it is run by its name alone
+/// (the-flakes-merge-gate-builds-each-system-and-boots).
+#[test]
+fn no_gate_builds_the_runner_with_nix() {
+    let tree = &project_at("nix").tasks["tree"];
+    assert_eq!(tree.command, "sh nix/tree.sh");
+    assert!(tree.tags.is_empty(), "nix:tree is tagged {:?}", tree.tags);
+}
+
 /// The reader of moon's files reads this tree's own shapes.
 #[test]
 fn moons_files_are_read() {
     let project = project("boomdrive");
     assert_eq!(
         project.tasks.keys().collect::<Vec<_>>(),
-        ["count", "format", "lint", "test", "test-files"]
+        ["count", "examples", "format", "lint", "test", "test-files"]
     );
     assert!(project.tasks["test"]
         .inputs
