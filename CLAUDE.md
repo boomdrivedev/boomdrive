@@ -275,8 +275,8 @@ passed. Every branch's gate runs
 to the convention, by git-cliff under `cliff.toml`'s
 `require_conventional`. No file of the tree names a version, and no
 workflow line makes a commit, a tag or a release
-(`no-file-of-a-tree-carries-a-version`). The runner names its revision
-and its build, never a version
+(`no-file-of-a-tree-carries-a-version`). The runner names its root
+tree and its build, never a version or a commit
 (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 A flake that pins the set fills `services.boomdrive.version` with
 `lib.pinnedTag` of its own lock, and the modules give Flume's `[set]`
@@ -410,6 +410,7 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
+| none: `nix:tree`, run by its name | the runner built by nix at two commits with one tree, one path for both, its `--version` naming git's tree | no gate |
 | none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
@@ -421,7 +422,9 @@ queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec`,
 `sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
-`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-versions`
+`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-program`
+(`crates/boomdrive-program`, the program, which alone holds its tree id),
+`boomdrive-versions`
 (`crates/boomdrive-versions`, the reader of a release's `versions.json`,
 which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
