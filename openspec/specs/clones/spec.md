@@ -124,7 +124,7 @@ A clone the runner made whose address the configuration no longer names SHALL ne
 
 ### Requirement: A dropped repository is removed once it holds nothing the forge lacks
 
-At every pass, a dropped repository's clone and view SHALL be removed, the view first and then the container, once neither holds work the forge lacks and the runner drains the repository no more. Until then both SHALL be left untouched and named with each thing that holds them.
+At every pass, a dropped repository's clone and view SHALL be removed, the view first and then the container, once neither holds work the forge lacks and the runner drains the repository no more. Until then both SHALL be left untouched and named with each thing that holds them. That list SHALL be written at a runner's first pass and whenever it changes, so a single pass always writes it.
 
 #### Scenario: Dropped with nothing of its own
 
@@ -141,6 +141,30 @@ At every pass, a dropped repository's clone and view SHALL be removed, the view 
 - **WHEN** `agentplot/flume` is dropped and its view's folder has been replaced by a folder that is not a worktree of the clone
 - **THEN** the folder is left untouched, and the container is removed once the clone holds nothing the forge lacks
 
+### Requirement: The runner writes a dropped clone's list again only where it differs from the last
+
+The runner SHALL keep in memory alone the last list it wrote of what holds each dropped clone, and SHALL write a clone's list, whole, only where it differs. It SHALL forget the last list where the clone is removed, where the configuration names the repository again, and where a pass fails to read what holds the clone. That failure SHALL be named at every pass that meets it.
+
+#### Scenario: The same list at two passes
+
+- **WHEN** two passes of one run find a dropped repository held by its branch `wip` alone, and a branch `wip-too` that the forge lacks is made before a third
+- **THEN** the first pass names `wip`, the second writes nothing of the repository, and the third names both
+
+#### Scenario: Named again and dropped again
+
+- **WHEN** a dropped repository held by `wip` is named by the configuration again, and is then dropped again while `wip` still holds it
+- **THEN** the pass after the second drop names it as held by `wip`
+
+#### Scenario: A clone that could not be read for a pass
+
+- **WHEN** a dropped repository named as held by `wip` cannot be read at the next two passes, and can be at the one after
+- **THEN** each of the two names it as not let go, with git's words, and the one after names it as held by `wip`
+
+#### Scenario: A single pass
+
+- **WHEN** `boomdrive run --once` runs twice over a dropped repository held by `wip`
+- **THEN** each run names it as held by `wip`
+
 ### Requirement: Work the forge lacks is what the runner would lose
 
 A clone or view SHALL hold work the forge lacks when it has any of these. A commit on any ref of the clone that origin's refs, as last fetched, do not reach; origin's own refs and the runner's are not counted. A worktree of the clone other than its view. In the view, an uncommitted or untracked change, or a HEAD that origin's refs do not reach. Files git ignores SHALL not count.
@@ -148,7 +172,7 @@ A clone or view SHALL hold work the forge lacks when it has any of these. A comm
 #### Scenario: A branch the forge lacks
 
 - **WHEN** `agentplot/flume` is dropped while the clone's branch `wip` holds a commit origin's refs do not reach
-- **THEN** its clone and view are left as they were and named as held by `wip`, at every pass until `wip` is gone or reached
+- **THEN** its clone and view are left as they were at every pass until `wip` is gone or reached, and named as held by `wip` at the first pass and at each change of what holds them
 
 #### Scenario: A change in the view
 
@@ -228,7 +252,7 @@ Holding a clone's lock, a control pass SHALL find the clone again before it laun
 
 ### Requirement: A dropped repository is drained while a place the runner launched there has not ended
 
-The runner SHALL drain a dropped repository while its report holds a launch answered `launched` at a place, naming that repository as the one it was answered in, whose place has not ended. While it drains a repository, its clone and view SHALL be kept as they are, neither fetched nor moved, and named at every pass as held by each such place, with its launch.
+The runner SHALL drain a dropped repository while its report holds a launch answered `launched` at a place, naming that repository as the one it was answered in, whose place has not ended. While it drains a repository, its clone and view SHALL be kept as they are, neither fetched nor moved, and each such place, with its launch, SHALL be in the list of what holds them.
 
 #### Scenario: Dropped while a place is live
 

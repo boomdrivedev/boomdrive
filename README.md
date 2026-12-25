@@ -278,7 +278,8 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
 - lets go of each repository the configuration no longer names. It is
   never fetched again, and its clone and view are removed once neither
   holds work the forge lacks and no place the runner launched there is
-  left to end; until then they are left, and named at every pass. While
+  left to end; until then they are left, and what holds them is named at
+  the runner's first pass and whenever it changes. While
   the runner's report holds a launch at a place there whose status, as
   last carried, Flume still lists and has not read tidied or gone, the
   repository is drained: nothing more is launched in it, and its place

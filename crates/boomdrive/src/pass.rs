@@ -25,7 +25,9 @@
 //! the host's own helpers where it names no `[forge]`; a fetch that fails
 //! drops the repository's kept token. The pass says each act and each
 //! thing it names as one line, `<owner>/<name>: <words>`, and a pass with
-//! nothing to say writes nothing. A view the pass leaves away from
+//! nothing to say writes nothing. What holds a dropped clone is named, one
+//! line for each thing, only where it differs from what the runner last
+//! named for that clone. A view the pass leaves away from
 //! origin's default branch is named in one line, once while it stays at
 //! one commit, and the pass keeps the runner's status of each view it
 //! leaves, `<data>/status.json`, as it keeps each repository, each entry
@@ -48,12 +50,13 @@ use crate::report;
 use crate::status::{self, counted, Left, NotCloned, Status};
 use crate::view::{self, OldAct, ViewAct};
 use boomdrive_control::Id;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::fs;
 use std::io;
 use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Whether every git call of a pass succeeded, and every workspace it
 /// kept was read and written. Something left and named by rule, a folder
@@ -118,12 +121,56 @@ pub trait Keeper: Send + Sync {
     ) -> Outcome;
 }
 
+/// The last list written of what holds each dropped clone, its lines in
+/// order, by the repository's address, so a pass writes a clone's list only
+/// where it changed. It is kept in memory alone: a runner's first pass
+/// writes each list, as does a pass that a person runs by itself. Each
+/// access takes its lock for itself alone, since a landing is kept between
+/// two repositories of a pass.
+#[derive(Debug, Default)]
+pub struct HeldLists(Mutex<HashMap<Address, Vec<String>>>);
+
+impl HeldLists {
+    /// The lists, though a thread panicked holding them.
+    fn lists(&self) -> MutexGuard<'_, HashMap<Address, Vec<String>>> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Says each line of `list`, what holds the clone of `address`, where
+    /// it is not the last list said of that clone.
+    fn say(&self, address: &Address, list: Vec<String>, say: &mut dyn FnMut(String)) {
+        if self.lists().get(address) == Some(&list) {
+            return;
+        }
+        for line in &list {
+            say(line.clone());
+        }
+        self.lists().insert(address.clone(), list);
+    }
+
+    /// Forgets the list of `address`, so its next one is said whatever it
+    /// holds.
+    fn forget(&self, address: &Address) {
+        self.lists().remove(address);
+    }
+
+    /// Forgets the list of each repository that `config` names, so one
+    /// dropped again is named again.
+    fn forget_named(&self, config: &Config) {
+        for address in config.repositories() {
+            self.forget(address);
+        }
+    }
+}
+
 /// The keeper of the host's clones in `data`, by `git`, each fetch given
-/// what `forge` gives.
+/// what `forge` gives, with the `lists` last written of what holds each
+/// dropped clone.
 pub struct Keeping {
     pub git: Git,
     pub forge: Forge,
     pub data: PathBuf,
+    pub lists: HeldLists,
 }
 
 impl Keeper for Keeping {
@@ -150,6 +197,7 @@ impl Keeper for Keeping {
             &self.data,
             config,
             locks,
+            &self.lists,
             stop,
             between,
             say,
@@ -163,6 +211,7 @@ impl Keeper for Keeping {
         address: &Address,
         say: &mut dyn FnMut(String),
     ) -> Outcome {
+        self.lists.forget_named(config);
         keep_one(
             &self.git,
             &self.forge,
@@ -178,9 +227,10 @@ impl Keeper for Keeping {
 /// One pass over `config`, the runner's clones kept in `data`, each fetch
 /// given what `forge` gives for its repository, each repository under its
 /// lock among `locks`, `between` run after each, each line said to `say`
-/// as it is said. Where `config`'s local layer was not taken, its managed
-/// layer's repositories are kept and none is let go. Once every
-/// repository is kept and let go of, the workspaces kept and partial
+/// as it is said. What holds a dropped clone is said where it is not the
+/// last of its `lists`, which a pass with no memory gives empty. Where
+/// `config`'s local layer was not taken, its managed layer's repositories
+/// are kept and none is let go. Once every repository is kept and let go of, the workspaces kept and partial
 /// clones cleared, each kept clone past git's own bounds is packed, in
 /// the configuration's order, under no lock, `between` run after each it
 /// packs. Once `stop` is set, no further repository is kept or let go, no
@@ -192,10 +242,12 @@ pub fn pass(
     data: &Path,
     config: &Config,
     locks: &Locks,
+    lists: &HeldLists,
     stop: &AtomicBool,
     between: Between<'_>,
     say: &mut dyn FnMut(String),
 ) -> Outcome {
+    lists.forget_named(config);
     let Some(mut clones) = find(git, data, say) else {
         return Outcome::Failed;
     };
@@ -249,6 +301,7 @@ pub fn pass(
                 .map_or_else(Vec::new, |report| report::holding(report, address)),
             Err(why) => {
                 say(format!("{address}: not let go: {why}"));
+                lists.forget(address);
                 outcome = Outcome::Failed;
                 standing.extend(found.drive.clone());
                 drop(lock);
@@ -256,7 +309,7 @@ pub fn pass(
                 continue;
             }
         };
-        outcome = outcome.and(let_go(git, found, &held, &mut standing, say));
+        outcome = outcome.and(let_go(git, found, &held, lists, &mut standing, say));
         drop(lock);
         between();
     }
@@ -623,18 +676,23 @@ fn keep_workspace(wanted: &Wanted, say: &mut dyn FnMut(String)) -> Outcome {
 /// neither it nor its view holds anything the forge lacks, the view is
 /// removed, then the view's owner folder if empty, then the container,
 /// then the container's owner folder if empty. Until then nothing is
-/// touched, and each thing that holds them is named. A folder at the
-/// view's path that is not the clone's worktree is left as it is. A clone
-/// left standing has the drive it records join `standing`. Each line of
-/// the clone's says its address.
+/// touched, and each thing that holds them is named, where that list is
+/// not the last of its `lists`: a clone removed, or that a step failed on,
+/// has its list forgotten. A folder at the view's path that is not the
+/// clone's worktree is left as it is. A clone left standing has the drive
+/// it records join `standing`. Each line of the clone's says its address.
 fn let_go(
     git: &Git,
     found: &Found,
     launched: &[(Id, String)],
+    lists: &HeldLists,
     standing: &mut BTreeSet<String>,
     say: &mut dyn FnMut(String),
 ) -> Outcome {
-    let removed = remove_dropped(git, &found.address, &found.container, launched, say);
+    let removed = remove_dropped(git, &found.address, &found.container, launched, lists, say);
+    if removed != Removed::Held {
+        lists.forget(&found.address);
+    }
     if removed != Removed::Gone {
         standing.extend(found.drive.clone());
     }
@@ -662,6 +720,7 @@ fn remove_dropped(
     address: &Address,
     container: &Path,
     launched: &[(Id, String)],
+    lists: &HeldLists,
     say: &mut dyn FnMut(String),
 ) -> Removed {
     let bare = clone::bare(container);
@@ -678,14 +737,15 @@ fn remove_dropped(
     };
     let held = lacks::holdings(&facts);
     if !held.is_empty() || !launched.is_empty() {
-        for holding in held {
-            say(format!("{address}: left: held by {holding}"));
-        }
-        for (id, place) in launched {
-            say(format!(
-                "{address}: left: held by the place {place} of {id}, which has not ended"
-            ));
-        }
+        let places = launched.iter().map(|(id, place)| {
+            format!("{address}: left: held by the place {place} of {id}, which has not ended")
+        });
+        let list = held
+            .iter()
+            .map(|holding| format!("{address}: left: held by {holding}"))
+            .chain(places)
+            .collect();
+        lists.say(address, list, say);
         return Removed::Held;
     }
     let view = view.filter(|_| facts.view.is_some());
@@ -1173,7 +1233,7 @@ fn clear_partials(data: &Path, clones: &[Found], say: &mut dyn FnMut(String)) ->
 /// them.
 #[cfg(test)]
 mod workspaces {
-    use super::{keep_workspaces, pass, take_departed, wanted_workspaces, Outcome};
+    use super::{keep_workspaces, pass, take_departed, wanted_workspaces, HeldLists, Outcome};
     use crate::clone::Found;
     use crate::config::{self, Address, Config};
     use crate::forge::Forge;
@@ -1228,6 +1288,7 @@ mod workspaces {
                 &self.path().join(".local/share/boomdrive"),
                 config,
                 &Locks::new(),
+                &HeldLists::default(),
                 &AtomicBool::new(stop),
                 &mut || false,
                 &mut |line| lines.push(line),

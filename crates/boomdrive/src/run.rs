@@ -32,7 +32,7 @@ use crate::git::Git;
 use crate::given::{self, Given};
 use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
-use crate::pass::{Keeper, Keeping, Outcome};
+use crate::pass::{HeldLists, Keeper, Keeping, Outcome};
 use crate::planes;
 use crate::registered::{self, Registered};
 use crate::report::{self, ReportFile};
@@ -714,6 +714,7 @@ impl Runner {
                 git: making.git.clone(),
                 forge: Forge::for_runner(making.config, making.file, &making.calls.run),
                 data: making.data.to_path_buf(),
+                lists: HeldLists::default(),
             })
         })
     }
