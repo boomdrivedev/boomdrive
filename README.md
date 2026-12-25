@@ -11,7 +11,7 @@ outgoing WebSocket for each partition the host is enrolled in, and holds
 the runner's protocol with it, one JSON Schema per version under
 `protocol/`. From this tree:
 
-    devenv shell -- cargo run -p boomdrive -- --version
+    devenv shell -- cargo run -p boomdrive-program -- --version
 
 [The family's example](examples/README.md) shows the set's tools at work
 together: one script that you run by hand takes a claim that boom keeps,
@@ -766,9 +766,14 @@ and `.github/workflows/pages.yml`, and the policy library's,
 is in no notes. The policy library is the recommended policy and the
 format every policy is written in (`policies/README.md`), and no version
 of it is published from here. No file of the tree names a version
-(`no-file-of-a-tree-carries-a-version`): a build of the runner names its
-revision and its build, as `cargo run -p boomdrive -- --version` prints
-them, and a flake that pins the set gives the set's modules its tag with
+(`no-file-of-a-tree-carries-a-version`): every build of the runner, by
+cargo or by the flake, names its root tree and its build, by weir's crate
+`weir-git-tree`, as `cargo run -p boomdrive-program -- --version` prints
+them, and never a commit. So two commits with one tree give one runner,
+which the task `nix:tree`, in no gate and run by its name, builds at two
+such commits
+(`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+A flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
 family's cache through the workflow `cache`, which starts once the run of
 `timber` that published the release passed, so the cache is built once for
@@ -2200,7 +2205,8 @@ plugin-openspec's `check-openspec` over the specs and each open change,
 and `nix:set-lists` by its name, which evaluates the flake,
 writes each system's list of its store paths and builds nothing. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
-`boomdrive-crew` and `boomdrive-hosted`, beside
+`boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
+which alone holds its tree id, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
 `site`, which holds the site, `site/`, and the workflow that publishes

@@ -254,7 +254,7 @@ impl Stand {
         let mut path = self.folder().into_os_string();
         path.push(":/usr/bin:/bin");
         self.scratch
-            .command(env!("CARGO_BIN_EXE_boomdrive"))
+            .command(super::program())
             .arg("setup")
             .args(args)
             .env("PATH", path)

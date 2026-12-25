@@ -326,7 +326,7 @@ fn the_runner_finds_the_drive() {
     )
     .expect("git's request");
     let output = host
-        .command(Path::new(env!("CARGO_BIN_EXE_boomdrive")))
+        .command(&common::program())
         .args(["forge-token", "get"])
         .stdin(std::fs::File::open(&request).expect("git's request"))
         .output()

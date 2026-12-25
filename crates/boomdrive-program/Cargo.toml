@@ -1,0 +1,19 @@
+[package]
+name = "boomdrive-program"
+edition.workspace = true
+license.workspace = true
+description = "The program boomdrive: the library's command line, handed the tree id and the build that this package alone holds."
+publish = false
+
+# src/main.rs holds no test: tests/version.rs runs the program.
+[[bin]]
+name = "boomdrive"
+path = "src/main.rs"
+test = false
+
+[dependencies]
+boomdrive = { path = "../boomdrive" }
+
+[build-dependencies]
+# The program's tree id and its build, which build.rs gives it.
+weir-git-tree.workspace = true

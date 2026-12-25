@@ -8,7 +8,10 @@
 # which the stand-in is built (design Decision 6 of the change
 # the-set-writes-flumes-inbox-and-sources-for-each-drive). `revisions`
 # gives, for each tool whose `--version` names the revision it was built
-# from, the revision of its tag that the set's lock pins.
+# from, the revision of its tag that the set's lock pins. The runner is not
+# among them: the box runs no runner (a-host-has-no-runner), and the runner
+# is built from this tree and is no input of the lock, so it has no pin to
+# compare. The task nix:tree compares its `--version` with git's tree.
 #
 # The boot also starts one place with the set's Flume
 # (the-boot-starts-a-place-before-a-set-reaches-a-box): its agent is

@@ -16,6 +16,24 @@ let
   runnerCrates = import ../packages/git-crates.nix;
   runnerLock = builtins.fromTOML (builtins.readFile ../../Cargo.lock);
 
+  # The flake's outputs called with the lock's inputs and a `self` of its
+  # own fixed point that holds `given`: its source, and what it names of
+  # a commit.
+  selfOf =
+    given:
+    let
+      called = flake.outputs (inputs // { self = fixed; });
+      fixed =
+        called
+        // {
+          inherit inputs;
+          outputs = called;
+          _type = "flake";
+        }
+        // given;
+    in
+    called;
+
   # A check's failures over each system's packages of a set of outputs.
   eachOf = given: check: lib.concatMap (system: check system given.packages.${system}) systems;
   each = eachOf outputs;
@@ -232,23 +250,83 @@ in
 
   # The runner names no version, since no file of the tree carries one
   # (no-file-of-a-tree-carries-a-version), and its build is given the
-  # flake's revision, else its dirty revision, else `unknown`, which the
-  # binary names with its build
+  # root tree of the flake's whole source, which the script of the vendored
+  # weir-git-tree prints from `self`'s path, and nothing that names a
+  # commit, so the flake sets no BOOMDRIVE_TREE while it evaluates
   # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
-  "The runner names no version and is given its revision" = each (
+  "The runner names no version and is given its tree" = each (
     system: packages:
     let
       name = "packages.${system}.boomdrive";
       runner = packages.boomdrive;
-      revision = self.rev or self.dirtyRev or "unknown";
-      given = runner.drvAttrs.BOOMDRIVE_REVISION or null;
+      gives = builtins.unsafeDiscardStringContext ''
+        BOOMDRIVE_TREE=$(sh "$cargoDeps/weir-git-tree-0.0.0/source-tree.sh" ${self.outPath})
+        export BOOMDRIVE_TREE
+      '';
+      preBuild = builtins.unsafeDiscardStringContext (runner.drvAttrs.preBuild or "");
     in
     t.expect (runner.name == "boomdrive") "${name} is named ${runner.name}, not boomdrive"
     ++ t.expect (!(runner ? version)) "${name} gives the version ${runner.version or ""}"
+    ++ t.expect (!(runner ? tree)) "${name} gives a tree of its own"
     ++
-      t.expect (given == revision)
-        "${name}'s build is given BOOMDRIVE_REVISION ${builtins.toJSON given}, not the flake's ${revision}"
+      t.expect (!(runner.drvAttrs ? BOOMDRIVE_TREE))
+        "${name} sets BOOMDRIVE_TREE ${
+          builtins.toJSON runner.drvAttrs.BOOMDRIVE_TREE or null
+        } while the flake evaluates"
+    ++
+      t.expect (preBuild == gives)
+        "${name}'s build does not give BOOMDRIVE_TREE what weir's script prints for the flake's source ${self.outPath}, but runs ${preBuild}"
   );
+
+  # Two commits that hold one tree give one runner: the flake called with
+  # two `self`s over one source, which name two commits, two dirty
+  # revisions and two dates, gives one path of the runner for each system
+  # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+  "Two commits over one source give one runner" =
+    let
+      first = selfOf {
+        outPath = toString ../..;
+        rev = "0123456789abcdef0123456789abcdef01234567";
+        shortRev = "0123456";
+        dirtyRev = "0123456789abcdef0123456789abcdef01234567-dirty";
+        lastModified = 1765929600;
+        lastModifiedDate = "20251217000000";
+      };
+      second = selfOf {
+        outPath = toString ../..;
+        rev = "fedcba9876543210fedcba9876543210fedcba98";
+        shortRev = "fedcba9";
+        dirtyRev = "fedcba9876543210fedcba9876543210fedcba98-dirty";
+        lastModified = 1766016000;
+        lastModifiedDate = "20251218000000";
+      };
+    in
+    lib.concatMap (
+      system:
+      let
+        one = first.packages.${system}.boomdrive.outPath;
+        other = second.packages.${system}.boomdrive.outPath;
+      in
+      t.expect (one == other)
+        "packages.${system}.boomdrive is ${one} at one commit and ${other} at another over the same source"
+    ) systems;
+
+  # Another source gives another runner: the flake called with two `self`s
+  # that differ in their source alone gives two paths for each system
+  # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+  "Another source gives another runner" =
+    let
+      first = selfOf { outPath = toString ../..; };
+      second = selfOf { outPath = toString ../../crates; };
+    in
+    lib.concatMap (
+      system:
+      let
+        one = first.packages.${system}.boomdrive.outPath;
+        other = second.packages.${system}.boomdrive.outPath;
+      in
+      t.expect (one != other) "packages.${system}.boomdrive is ${one} over two sources"
+    ) systems;
 
   "The runner's git crates" = gitCrates "nix/packages/git-crates.nix" runnerLock runnerCrates;
 
