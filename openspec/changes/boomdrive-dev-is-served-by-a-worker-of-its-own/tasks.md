@@ -40,4 +40,4 @@ Each check runs in the devenv shell, as `devenv shell -- <command>`. No task dep
 
 ## 7. The whole gate
 
-- [ ] 7.1 The bolt's whole gate passes on the change. Check: `sluice exec bolt/boomdrives-site-is-served-from-cloudflare`.
+- [x] 7.1 The bolt's whole gate passes on the change. Check: `sluice exec bolt/boomdrives-site-is-served-from-cloudflare`.
