@@ -7,8 +7,8 @@
 }:
 
 let
-  # proto from its own release build: nixpkgs trails it by minor versions or
-  # more. Linux takes the static musl build, so no loader needs patching.
+  # proto from its own release build, since nixpkgs trails it. Linux takes the
+  # static musl build, so no loader needs patching.
   proto =
     let
       version = "0.63.1";
@@ -43,9 +43,7 @@ let
       '';
     };
 
-  # The application toolchain .prototools pins (moon and Rust), on PATH.
-  # proto's home is this repository's, in the git common dir so every
-  # worktree shares it, and only this repository's pins are read.
+  # In the git common dir, so every worktree shares it.
   protoHome = ''
     PROTO_HOME="$(${lib.getExe pkgs.git} rev-parse --path-format=absolute --git-common-dir)/proto"
     export PROTO_HOME
@@ -55,76 +53,35 @@ let
     eval "$(${proto}/bin/proto activate bash --export --no-bin --config-mode upwards 2>/dev/null)"
   '';
 
-  # git, which boomdrive:test runs: nixpkgs' build, pinned by devenv.lock
-  # and asserted to be this version where it goes on PATH. Bump the version
-  # with the lock.
+  # Each version below is asserted of the package where it goes on PATH, so it
+  # is bumped with the lock. These are nixpkgs' builds, pinned by devenv.lock.
   gitVersion = "2.55.0";
 
-  # gh, which site-address/scripts/apply.sh reads the user's GitHub token
-  # from (`gh auth token`) for the site's address's apply: nixpkgs' build,
-  # pinned by devenv.lock and asserted to be this version as git is.
   ghVersion = "2.100.0";
 
-  # recutils, whose recfix weir-branch runs on every record file it writes,
-  # and so boomdrive-crew:test runs: nixpkgs' build, pinned by devenv.lock
-  # and asserted to be this version as git is.
   recutilsVersion = "1.9";
 
-  # The nix project's tools: the nix its type check and test evaluate
-  # with, nixfmt its format runs, and statix, deadnix and actionlint its
-  # lint runs. nixpkgs' builds, pinned by devenv.lock and asserted to be
-  # these versions as git is. treefmt.nix's nixfmt and deadnix are the same
-  # packages.
   nixVersion = "2.34.8";
   nixfmtVersion = "1.5.0";
   statixVersion = "0.5.8-unstable-2026-07-17";
   deadnixVersion = "1.3.2";
   actionlintVersion = "1.7.12";
 
-  # cargo-nextest, which runs each crate's test task: each test in a
-  # process of its own, so the gate finds a child a test leaves running
-  # (each-tools-tests-run-under-cargo-nextest;
-  # a-leaked-child-fails-its-test). nixpkgs' build, pinned by devenv.lock
-  # and asserted to be this version, the one sluice's tree pins, so every
-  # host that runs the gate runs the same (tools-at-their-pinned-versions).
   nextestVersion = "0.9.143";
 
-  # cargo-deny, which root:licenses runs over the license of each crate
-  # the workspace's build resolves, by deny.toml
-  # (a-tools-dependencies-leave-its-license-free;
-  # the-gates-use-cargo-deny-ast-grep-and-gitleaks): nixpkgs' build,
-  # pinned by devenv.lock and asserted to be this version, the one boom's
-  # tree pins, as git is.
   cargoDenyVersion = "0.20.2";
 
-  # The site's tools: bun, which installs its packages and runs Astro, and
-  # Node.js, which runs Astro's bin under bun, nixpkgs' builds pinned by
-  # devenv.lock and asserted to be these versions as git is; and Biome,
-  # which formats the site's TypeScript, JavaScript and CSS through
-  # treefmt.nix, whose Biome is the same package
-  # (each-tracked-file-has-a-formatter).
+  # The workflow pages takes the same bun and Node.js, which site:test holds.
   bunVersion = "1.4.2";
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
 
-  # flock, which nix:test's case of the places' compiler cache server's
-  # refresh, nix/tests/caches-refresh.sh, takes the places' lock with, as
-  # the refresh and rustc's wrapper of the set's logins do: nixpkgs'
-  # build, pinned by devenv.lock and asserted to be this version as git
-  # is.
   flockVersion = "0.4.0";
 
-  # clang-format, which treefmt.nix runs over the launcher's menu,
-  # nix/packages/launcher.m, the tree's one Objective-C file: nixpkgs'
-  # clang-tools, pinned by devenv.lock and asserted to be this version as
-  # git is. treefmt.nix's clang-format is the same package.
   clangFormatVersion = "21.1.8";
 
-  # Vale, which the shell's prose runs over the site's words
-  # (the-glossary-is-the-sites-one-vocabulary), from its own release, as
-  # boomdrive-web's shell took it: nixpkgs trails it (3.17.1 against
-  # 3.24.0). Bump the version and the four hashes from the release's
-  # checksums file.
+  # From its own release, since nixpkgs trails it. Bump the version and the
+  # four hashes from the release's checksums file.
   valeVersion = "3.24.0";
   valeAssets = {
     aarch64-darwin = {
@@ -164,19 +121,9 @@ let
       '';
     };
 
-  # macOS's /bin/sh, bash 3.2.57 in POSIX mode, which nix:mac-sh reads the
-  # scripts a Mac runs by /bin/sh with: nix/modules/activate.sh, which the
-  # nix-darwin module's activation runs as `/bin/sh activate.sh`, and
-  # nix/packages/launcher.sh, the launcher's script, run by its `#!/bin/sh`
-  # (the-gate-reads-each-mac-script-with-macos-bin-sh). Built from GNU's
-  # release of the version Apple's /bin/sh reports, since nixpkgs carries
-  # no bash 3 and a Linux host that runs the gate has no such /bin/sh of
-  # its own (tools-at-their-pinned-versions).
-  # Its parser is made again from parse.y by bison, since the release's
-  # y.tab.c predates its patches, and its C, of 2006, is compiled as C89
-  # with the warnings today's compilers make errors let pass. Given to
-  # nix:mac-sh by its path and on no PATH, so the shell's sh and bash stay
-  # nixpkgs' bash 5.
+  # macOS's /bin/sh, which reads the scripts a Mac runs. nixpkgs carries no
+  # bash 3. bison makes the parser again, since the release's y.tab.c predates
+  # its patches, and the C, of 2006, needs C89 and today's errors let pass.
   macShVersion = "3.2.57";
   macSh = pkgs.stdenv.mkDerivation {
     pname = "bash";
@@ -205,41 +152,21 @@ let
     meta.mainProgram = "bash";
   };
 
-  # The flake's inputs as flake.lock locks them, fetched by this shell
-  # outside the gate's sandbox.
+  # Fetched by this shell, since the gate's sandbox has no network.
   flakeInputs = import ./nix/inputs.nix { };
 
-  # The notes' tools
-  # (boomdrives-version-is-git-cliffs-from-its-conventional-commits):
-  # git-cliff, which renders the notes under cliff.toml, for root:releases
-  # and release-preview, and convco, which root:commits holds each commit
-  # to the convention with. The flake's nixpkgs' builds, pinned by
-  # flake.lock and asserted to be these versions as git is
-  # (tools-at-their-pinned-versions).
+  # The flake's nixpkgs' builds, pinned by flake.lock.
   gitCliffVersion = "2.14.2";
-  convcoVersion = "0.7.2";
-  # jq, which nix:test's cases of the activation's Claude Code step run,
-  # and whose version root:toolchain reads: the flake's nixpkgs' build
-  # (tools-at-their-pinned-versions).
   jqVersion = "1.8.2";
   flakePkgs = flakeInputs.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system};
 
-  # taplo, which the policies project's checks run: its format over the
-  # library's TOML, its type check of each policy against the JSON Schema
-  # of the format it names, and its reading of a policy as JSON. The
-  # flake's nixpkgs' build, asserted to be this version as jq is, and the
-  # package treefmt's taplo runs, so the root's format and the library's
-  # read TOML alike (tools-at-their-pinned-versions).
+  # treefmt runs this taplo, shellcheck and shfmt too, so the root's format and
+  # each project's checks agree.
   taploVersion = "0.10.0";
   taplo =
     assert flakePkgs.taplo.version == taploVersion;
     flakePkgs.taplo;
 
-  # shellcheck and shfmt, which the examples project's lint and format run
-  # over the family's example and its test: this shell's nixpkgs' builds,
-  # asserted to be these versions as taplo is, and the packages treefmt's
-  # shellcheck and shfmt run, so the root's format and the project's read
-  # each script alike (tools-at-their-pinned-versions).
   shellcheckVersion = "0.11.0";
   shellcheck =
     assert pkgs.shellcheck.version == shellcheckVersion;
@@ -249,8 +176,7 @@ let
     assert pkgs.shfmt.version == shfmtVersion;
     pkgs.shfmt;
 
-  # The flake's outputs, called with the lock's inputs as nix/tests calls
-  # them.
+  # The flake's outputs, called with the lock's inputs as nix/tests calls them.
   setOutputs =
     let
       outputs = (import ./flake.nix).outputs (flakeInputs.inputs // { inherit self; });
@@ -263,39 +189,29 @@ let
     in
     outputs;
 
-  # The set the runner's tests prove
-  # (the-gate-proves-the-flakes-set-with-its-own-binaries): the flake's own
-  # packages for this shell's system, so they are the paths the family's
-  # cache holds.
   set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
 
-  # The packages site/bun.lock locks, as bun's install cache holds them,
-  # fetched by this shell outside the gate's sandbox, from which
-  # site:install installs with no network. flume's function at the set's
-  # flume tag, flake.lock's input `flume`, which owns how a site's packages
-  # reach a sandboxed gate (flumes-site-installs-its-packages-with-no-network);
-  # a tag that changes its arguments fails this shell's evaluation in the
-  # change that moves it
-  # (the-gate-proves-the-flakes-set-with-its-own-binaries).
+  # The set's Flume's own write of an account's host.toml, compiled from
+  # the source flake.lock locks Flume at (nix/flume-attach.nix).
+  flumeAttach = import ./nix/flume-attach.nix {
+    inherit (flakeInputs.inputs.flume.packages.${pkgs.stdenv.hostPlatform.system}) flume;
+  };
+
+  # flume's function at the flake's flume tag, which fetches bun.lock's packages
+  # here, so that the gate installs them with no network.
   sitePackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
     inherit pkgs lib;
     lock = ./site/bun.lock;
     manifest = ./site/package.json;
   };
 
-  # The packages site-address/bun.lock locks, the Alchemy program's that
-  # declares the site's address, fetched by this shell outside the gate's
-  # sandbox by the same function at the same tag, from which
-  # site-address:install installs with no network, as site:install does.
   siteAddressPackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
     inherit pkgs lib;
     lock = ./site-address/bun.lock;
     manifest = ./site-address/package.json;
   };
 
-  # OpenSpec, which root:specs and root:changes validate with: flume's
-  # release, built as nixpkgs builds its older one. Bump the version, then
-  # each hash from the mismatch the build reports.
+  # Bump the version, then each hash from the mismatch the build reports.
   openspecVersion = "1.14.3";
   openspec = pkgs.openspec.overrideAttrs (
     finalAttrs: _: {
@@ -315,16 +231,14 @@ let
     }
   );
 
-  # devenv's own script that makes the files it declares, Claude Code's
-  # among them, run from the repository's root.
+  # devenv's own script that makes the files it declares.
   writeFiles = ''
     cd ${lib.escapeShellArg config.devenv.root} || exit
     ${config.tasks."devenv:files".exec}
   '';
 
-  # Allium's checker, run by models:typecheck over the design models
-  # (models/). From its own release: nixpkgs holds none. Bump the version
-  # and the four hashes from the release's assets' digests.
+  # From its own release, since nixpkgs holds none. Bump the version and the
+  # four hashes from the release's assets' digests.
   alliumVersion = "3.7.2";
   alliumAssets = {
     aarch64-darwin = {
@@ -357,16 +271,7 @@ let
   };
 in
 {
-  # The system tools are this file's, pinned by devenv.lock, and the
-  # release's flake.lock's; moon and Rust are .prototools', installed by
-  # the boomdrive:proto:install task on entering the shell and activated by
-  # enterShell. git, gh, recutils, OpenSpec, the nix project's tools, the
-  # release's, the policy library's taplo, the example's shellcheck and
-  # shfmt, the site's and clang-format are the releases pinned above, never
-  # the host's
-  # (tools-at-their-pinned-versions).
   packages = [
-    # Allium's checker (models:typecheck).
     allium
     (
       assert pkgs.git.version == gitVersion;
@@ -404,8 +309,6 @@ in
       assert pkgs.cargo-nextest.version == nextestVersion;
       pkgs.cargo-nextest
     )
-    # The license of each crate the workspace's build resolves
-    # (root:licenses; deny.toml).
     (
       assert pkgs.cargo-deny.version == cargoDenyVersion;
       pkgs.cargo-deny
@@ -426,7 +329,6 @@ in
       assert pkgs.flock.version == flockVersion;
       pkgs.flock
     )
-    # treefmt's clang-format, which lays out nix/packages/launcher.m.
     (
       assert pkgs.clang-tools.version == clangFormatVersion;
       pkgs.clang-tools
@@ -440,78 +342,48 @@ in
       assert flakePkgs.jq.version == jqVersion;
       flakePkgs.jq
     )
-    (
-      assert flakePkgs.convco.version == convcoVersion;
-      flakePkgs.convco
-    )
     taplo
     shellcheck
     shfmt
     proto
     openspec
+    inputs.plugin-openspec.packages.${pkgs.stdenv.hostPlatform.system}.check-openspec
   ];
 
-  # The flake's inputs as flake.lock locks them, fetched by this shell
-  # outside the gate's sandbox and given to the nix project's checks by
-  # their store paths, which they read with no network and no nix daemon.
   env.BOOMDRIVE_FLAKE_INPUTS = builtins.toJSON flakeInputs.paths;
 
-  # The site's packages, given to site:install by their store path
-  # (site/scripts/install.sh).
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
 
-  # The site's address's packages, given to site-address:install by their
-  # store path (site-address/scripts/install.sh).
   env.BOOMDRIVE_SITE_ADDRESS_PACKAGES = "${siteAddressPackages}";
 
-  # Alchemy's telemetry off wherever the shell runs it, as the cloud's
-  # shell turns it off: site-address/scripts/apply.sh refuses to run
-  # without it.
+  # site-address/scripts/apply.sh refuses to run without it.
   env.ALCHEMY_TELEMETRY_DISABLED = "1";
 
-  # crew's setup skill, from crew's tree at the tag devenv.yaml's input
-  # `crew` names, given to site:build by its store path: the build publishes
-  # this file, as it stands, at /start/setting-up-crew/SKILL.md at the root
-  # of boomdrive.dev (src/pages/start/setting-up-crew/SKILL.md.ts). A new
-  # skill reaches the site by moving the input's tag and running
+  # To take a new skill, move the tag of devenv.yaml's input `crew` and run
   # `devenv update crew`.
   env.BOOMDRIVE_CREW_SKILL = "${inputs.crew}/plugin/skills/setting-up-crew/SKILL.md";
 
-  # The set's Flume and sluice, given to the runner's tests by their paths
-  # (crates/boomdrive/tests/family.rs) and on no PATH, so a shell's `sluice
-  # exec` still runs the host's sluice. The shell substitutes them from the
-  # family's cache where the host's nix trusts it, and builds them where it
-  # does not. It pushes nothing: the cache's workflow alone pushes
-  # (the-set-reaches-a-host-from-the-familys-cache), until the user rules
-  # on devenv's own push.
+  # By path and on no PATH, so `sluice exec` here runs the host's sluice.
   env.BOOMDRIVE_SET_FLUME = lib.getExe set.flume;
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
 
-  # macOS's /bin/sh, given to nix:mac-sh by its path and on no PATH.
+  # The set's other tools that read an account's host.toml, and the set's
+  # Flume's own write of one with no cloud (nix/flume-attach.nix), given
+  # the same way to the runner's test that each tool reads the file its
+  # set's Flume writes (crates/boomdrive/tests/host_toml.rs).
+  env.BOOMDRIVE_SET_BOOM = lib.getExe set.boom;
+  env.BOOMDRIVE_SET_HEADWATER = lib.getExe set.headwater;
+  env.BOOMDRIVE_SET_MILLPOND = lib.getExe set.millpond;
+  env.BOOMDRIVE_SET_ROLLWAY = lib.getExe set.rollway;
+  env.BOOMDRIVE_SET_TIMBER = lib.getExe set.timber;
+  env.BOOMDRIVE_SET_FLUME_ATTACH = lib.getExe flumeAttach;
+
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;
   cachix.pull = [ "boomdrive" ];
 
-  # Claude Code's project files (boomdrives-devenv-declares-its-mcp-servers):
-  # .mcp.json from the servers below and .claude/settings.json, each a
-  # regular file devenv copies out of the store at every entry to the shell
-  # and git ignores. Never a link into the store: Claude Code watches a
-  # project's settings by their real path, so a link had every session
-  # watching all of /nix/store and reading it again at every change to the
-  # store, which on 2026-11-11 held a host's store behind its sessions and
-  # hung every program from it. The servers are hosted, need no sign-in and
-  # start no process on the host: devenv's, which searches packages and
-  # devenv's options, named here because a list of the repository's own
-  # replaces devenv's default; and Astro's documentation, astro-docs, for
-  # the Astro release site/package.json pins. Every server named is
-  # approved by name in the settings, so a session in a trusted folder, a
-  # place among them, starts them and asks nothing. OpenSpec's skills and
-  # commands under .claude/ are tracked, as the openspec pinned above
-  # writes them, and written again when that pin moves: `openspec init
-  # --tools claude --profile custom`, with the user's OpenSpec
-  # configuration naming sluice's ten workflows, propose, explore, new,
-  # continue, apply, ff, sync, archive, bulk-archive and verify.
   claude.code = {
     enable = true;
+    # Named, since a list of the repository's own replaces devenv's default.
     mcpServers."mcp.devenv.sh" = {
       type = "http";
       url = "https://mcp.devenv.sh";
@@ -521,26 +393,21 @@ in
       url = "https://mcp.docs.astro.build/mcp";
     };
   };
+  # Copies: Claude Code watches the store through a link.
   files.${config.claude.code.settingsPath} = {
     json.enabledMcpjsonServers = lib.attrNames config.claude.code.mcpServers;
     copyMode = "copy";
   };
   files.".mcp.json".copyMode = "copy";
 
-  # moon's task archives (.moon/cache/outputs) are a link into the git common
-  # dir, so every worktree shares them. The rest of .moon/cache records the
-  # checkout's absolute paths and stays its own.
   enterShell = ''
-    # devenv's files, Claude Code's above, made here as well as by devenv's
-    # own task: a place's readiness is sluice's equip, which sources this
-    # script from `devenv print-dev-env` and runs no task, and the agent
-    # started after it reads them as it starts
-    # (boomdrives-devenv-declares-its-mcp-servers). Its words go to no
-    # output a caller reads the environment from, and a working copy where
-    # they cannot be written still gets its shell.
+    # A place's readiness sources this script and runs no task, so devenv's
+    # files are made here too.
     if ! (${writeFiles}) >/dev/null; then
       echo "devenv.nix: Claude Code's files were not written in ${config.devenv.root}" >&2
     fi
+    # Every worktree shares moon's archives. The rest of .moon/cache records the
+    # checkout's own paths.
     if _moon_root="$(git rev-parse --show-toplevel 2>/dev/null)" &&
       _moon_common="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then
       _moon_cache="$_moon_root/.moon/cache"
@@ -550,33 +417,26 @@ in
         rm -rf "$_moon_cache/outputs"
         ln -s "$_moon_common/moon-outputs" "$_moon_cache/outputs"
       fi
-      # moon puts $MOON_HOME/bin on every task's PATH too: this repository's,
-      # beside proto's, so no moon of the user's runs in a task.
+      # moon puts $MOON_HOME/bin on every task's PATH, so no moon of the user's
+      # runs in a task.
       MOON_HOME="$_moon_common/moon-home"
       export MOON_HOME
     fi
     unset _moon_root _moon_common _moon_cache
-    # A sluice run is handed its share of the host's cores (SLUICE_JOBS):
-    # cargo builds and runs tests with that many, so the runs the host's
-    # bound lets go at once share its cores rather than each taking them
-    # all. A session's own shell, with no SLUICE_JOBS, keeps every core.
+    # A sluice run's share of the host's cores.
     if [ -n "''${SLUICE_JOBS:-}" ]; then
       CARGO_BUILD_JOBS="$SLUICE_JOBS"
       RUST_TEST_THREADS="$SLUICE_JOBS"
-      export CARGO_BUILD_JOBS RUST_TEST_THREADS
+      NEXTEST_TEST_THREADS="$SLUICE_JOBS"
+      export CARGO_BUILD_JOBS RUST_TEST_THREADS NEXTEST_TEST_THREADS
     fi
-    # Only activates: sluice sources this inside its executor, where
-    # nothing may be installed.
+    # Only activates: sluice sources this where nothing may be installed.
     ${activate}
   '';
 
-  # The versions .prototools lists, installed on entering the shell, before
-  # enterShell activates them and before devenv's own treefmt run formats
-  # with the pinned rustfmt. Rust is rustup's first, with the components
-  # rust-toolchain.toml names: proto's own install of it leaves them out.
-  # A task, not part of enterShell: the script `devenv print-dev-env` prints
-  # holds enterShell and none of the tasks, so a check run sourcing it never
-  # installs.
+  # A task and not enterShell, so a check run that sources the shell installs
+  # nothing. rustup goes first, since proto's install of Rust leaves out the
+  # components that rust-toolchain.toml names.
   tasks."boomdrive:proto:install" = {
     exec = ''
       cd "$(${lib.getExe pkgs.git} rev-parse --show-toplevel)"
@@ -590,9 +450,6 @@ in
     ];
   };
 
-  # The notes since the newest tag: git-cliff's, under cliff.toml, headed
-  # `Unreleased`, since timber's publish names each version, so the
-  # preview names none. It writes nothing.
   scripts.release-preview = {
     description = "The notes since the newest tag, git-cliff's under cliff.toml, headed Unreleased: timber's publish names the version";
     exec = ''
@@ -602,8 +459,6 @@ in
     '';
   };
 
-  # The site's scripts, each run in site/, each check the gate's own task
-  # but Vale, the writers' own.
   scripts.vocab = {
     description = "The glossary into Vale's vocabulary and terms: moon run site:vocab";
     exec = ''
@@ -611,10 +466,7 @@ in
       exec moon run site:vocab "$@"
     '';
   };
-  # Vale is the writers' check of their words and no task of the gate's
-  # (the-glossary-is-the-sites-one-vocabulary): prose writes the
-  # vocabulary, then runs Vale, and site-check runs it after the site's own
-  # tasks.
+  # The writers' own check, and no task of the gate's.
   scripts.prose = {
     description = "Vale over the site's words, after vocab: the writers' own, no task of the gate's";
     exec = ''
@@ -637,10 +489,8 @@ in
       exec bun run dev "$@"
     '';
   };
-  # The site served in a place, for a preview: run as `sluice exec <branch>
-  # -- site-serve`, on the port sluice holds for the worktree
-  # (.config/sluice.toml). devenv's process manager keeps it up once the
-  # command exits; `sluice release` runs site-stop.
+  # Run as `sluice exec <branch> -- site-serve`, which holds the port. The dev
+  # server stays up once the command exits, until `sluice release`.
   scripts.site-serve = {
     description = "The place's own site on its web port, for a preview";
     exec = ''
@@ -662,9 +512,7 @@ in
       exit 1
     '';
   };
-  # Nothing to do where nothing was served, which is every candidate's
-  # release. A port file left by a process manager that is gone (a reboot)
-  # is done once nothing answers on its port.
+  # A port file that a reboot left behind is done once nothing answers.
   scripts.site-stop = {
     description = "Stops the site site-serve served";
     exec = ''
@@ -676,7 +524,6 @@ in
     '';
   };
 
-  # The dev server site-serve starts, on the port it wrote for the place.
   processes.site.exec = ''
     cd "$DEVENV_ROOT/site"
     exec bun run dev --host 127.0.0.1 --port "$(cat "$DEVENV_STATE/site-port")"
@@ -687,8 +534,6 @@ in
     imports = [ ./treefmt.nix ];
     projectRootFile = "devenv.nix";
     programs.taplo.package = taplo;
-    # The shellcheck and shfmt on the shell's PATH, which the examples
-    # project's lint and format run (tools-at-their-pinned-versions).
     programs.shellcheck.package = shellcheck;
     programs.shfmt.package = shfmt;
   };

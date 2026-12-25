@@ -12,8 +12,8 @@ mod fakes;
 use boomdrive::flume::{Cli, HostVersion, Reply, Unrun};
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
-    ActSort, At, Carried, Command, CommandSort, ControlPlane, Hello, Id, Lease, Offer, Outcome,
-    Pulled, Report, Reported, Unread, Unsent, Want,
+    ActSort, At, Carried, Cause, Command, CommandSort, ControlPlane, Hello, Id, Lease, Offer,
+    Outcome, Pulled, Report, Reported, Unread, Unsent, Want,
 };
 use fakes::{act, fixture, offer, own_status, place_of, printed, Bench, Call, Stub, KEPT, PART};
 use serde_json::{json, Value};
@@ -1020,8 +1020,8 @@ struct Forgetting<'a> {
 }
 
 impl ControlPlane for Forgetting<'_> {
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread> {
-        self.plane.pull(hello, report)
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread> {
+        self.plane.pull(hello, report, cause)
     }
 
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent> {
@@ -1095,8 +1095,8 @@ struct Unlisting<'a> {
 }
 
 impl ControlPlane for Unlisting<'_> {
-    fn pull(&mut self, hello: &Hello, report: &Report) -> Result<Pulled, Unread> {
-        self.plane.pull(hello, report)
+    fn pull(&mut self, hello: &Hello, report: &Report, cause: Cause) -> Result<Pulled, Unread> {
+        self.plane.pull(hello, report, cause)
     }
 
     fn report(&mut self, report: &Report) -> Result<Reported, Unsent> {

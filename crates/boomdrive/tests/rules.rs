@@ -6,14 +6,15 @@
 //! protocol, only the binary's crate depends on it, and `planes.rs` is the
 //! one file of the binary's sources that names it. Every crate is a moon
 //! project of its own, its language declared, whose check-fast tasks
-//! format, lint, type-check and test it, one task per check, each taking
-//! the sources of every crate it builds (each-part-is-a-moon-project,
-//! one-task-per-check). Every branch's gate requires check-static, the
-//! tasks tagged so each project's format, lint and type check, and the
-//! count of a crew part's passes, the one test the gate runs, and
-//! `nix:set-lists` by its name, which evaluates the flake and builds
-//! nothing. No
-//! crate's source asks sluice for a branch. `no_listener.rs`, the test
+//! format, lint and test it, one task per check, its lint, Clippy, its type
+//! check too, each taking the sources of every crate it builds
+//! (each-part-is-a-moon-project, one-task-per-check). Every branch's gate
+//! requires check-static, the tasks tagged so each project's format, lint
+//! and type check, and the count of a crew part's passes, the one test the
+//! gate runs, check-openspec, the one task that checks the specs and the
+//! open changes, `nix:set-lists` by its name, which evaluates the flake
+//! and builds nothing, and the two tasks that make a version's files,
+//! which run in the pool. No crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
 //! these. No output but setup's question offers a product: of the crates'
@@ -287,10 +288,10 @@ fn only_setup_names_a_products_app() {
 /// `boomdrive-control` depends on no implementation; `boomdrive-crew` on
 /// `boomdrive-control`, weir-branch and weir-capture; `boomdrive-hosted`
 /// on `boomdrive-control` alone of the tree's crates; `boomdrive-versions`,
-/// the reader of a release's `versions.json`, on none of them; and the
-/// binary's crate on the interface and the implementations it lists.
-/// weir's crate
-/// `weir-bounded`, which runs a git call to a remote to the family's
+/// the reader of a release's `versions.json`, on none of them; the
+/// runner's library, `boomdrive`, on the interface and the implementations
+/// it lists; and the program's own package, `boomdrive-program`, on
+/// `boomdrive` alone. weir's crate `weir-bounded`, which runs a git call to a remote to the family's
 /// limit, is the binary's crate's and crew's implementation's, and no
 /// crate of the tree's own holds it
 /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds). weir's
@@ -315,6 +316,7 @@ fn the_crates_depend_as_decision_1_has_them() {
             ("boomdrive-control".to_string(), set(&[])),
             ("boomdrive-crew".to_string(), set(&["boomdrive-control"])),
             ("boomdrive-hosted".to_string(), set(&["boomdrive-control"])),
+            ("boomdrive-program".to_string(), set(&["boomdrive"])),
             ("boomdrive-versions".to_string(), set(&[])),
         ])
     );
@@ -432,15 +434,16 @@ fn every_crate_is_a_moon_project_of_its_own() {
     }
 }
 
-/// Each crate's check-fast tasks format, lint, type-check and test it,
-/// one task per check, each one command (one-task-per-check); its tests
-/// run under cargo-nextest (each-tools-tests-run-under-cargo-nextest).
+/// Each crate's check-fast tasks format, lint and test it, one task per
+/// check, each one command. Clippy runs the compiler's type check, so the
+/// lint is the type check too: it covers every target and every feature,
+/// and no task runs `cargo check` (one-task-per-check). The tests run under
+/// cargo-nextest (each-tools-tests-run-under-cargo-nextest).
 #[test]
 fn each_check_is_one_task() {
     let checks = [
         ("format", "cargo fmt --check -p"),
         ("lint", "cargo clippy -p"),
-        ("typecheck", "cargo check -p"),
         ("test", "cargo nextest run -p"),
     ];
     for name in crates() {
@@ -469,6 +472,17 @@ fn each_check_is_one_task() {
             assert!(
                 task.tags.iter().any(|tag| tag == "check-fast"),
                 "{name}:{check} is not in check-fast"
+            );
+        }
+        assert_eq!(
+            project.tasks["lint"].command,
+            format!("cargo clippy -p {package} --all-targets --all-features -- -D warnings"),
+            "{name}:lint is the crate's type check, over every target and feature"
+        );
+        for (check, task) in &project.tasks {
+            assert!(
+                !task.command.contains("cargo check"),
+                "{name}:{check} compiles again what {name}:lint type-checks"
             );
         }
     }
@@ -501,33 +515,55 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// Every branch's gate requires check-static, check-fast and the flake's
-/// lists: each branch `.config/sluice.toml` names requires
-/// `#check-static`, `#check-fast` and `nix:set-lists` and nothing else, so
-/// a bolt's gate requires what main's requires (the person, 2026-12-18:
+/// Every branch's gate requires check-static, check-fast, check-openspec,
+/// the flake's lists and a version's two files: each branch
+/// `.config/sluice.toml` names requires `#check-static`, `#check-fast`,
+/// `#check-openspec`, `nix:set-lists`, `root:release-install` and
+/// `nix:release-versions` and nothing else, so a bolt's gate requires what
+/// main's requires (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
 /// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
 /// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
 /// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
-/// `linux-x64`, and no `[place]`. Each branch trusts deneb's `sessions` and
-/// `forge` (the person, 2026-12-19: "all the open-source and public repo
-/// tools have their checks running in Sluice on the GitHub pool"), and its
-/// checks are of `macos-arm64`, deneb's one system, with no `systems_for`:
-/// every check runs in boomdrive's devenv shell, which no pool's setup
-/// gives, so every check a gate requires runs on a host
-/// (a-policy-lists-where-a-check-may-run;
-/// nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
-/// sluice-runs-in-a-workflow-by-its-own-action).
+/// `linux-x64` and whose setup is `nix` and then `proto`, since
+/// `versions.json` reads versions from the flake that no pin of
+/// `.prototools` gives
+/// (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names). Its
+/// `[place]` puts the two file tasks in the pool alone, whose job pushes
+/// their files to timber's store, and every other check on the hosts alone
+/// (a-policy-lists-where-a-check-may-run). Each branch trusts deneb's
+/// `sessions` and `forge`, its checks are of `macos-arm64`, deneb's one
+/// system, and its `systems_for` puts the two file tasks alone on
+/// `linux-x64` (sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
-fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
+fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let text =
         std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
     let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
-    assert!(
-        !policy.contains_key("place"),
-        "the policy names [place], so a check may run off the host"
+    let place: toml::Table = toml::from_str(
+        r##"
+        "#check-static" = ["hosts"]
+        "#check-fast" = ["hosts"]
+        "#check-openspec" = ["hosts"]
+        "nix:set-lists" = ["hosts"]
+        "root:release-install" = ["forge"]
+        "nix:release-versions" = ["forge"]
+        "##,
+    )
+    .expect("a table that reads");
+    assert_eq!(
+        policy.get("place").and_then(|place| place.as_table()),
+        Some(&place),
+        "[place] puts a version's two files in the pool, and every other check on the hosts"
     );
+    let files: toml::Table = toml::from_str(
+        r#"
+        "root:release-install" = ["linux-x64"]
+        "nix:release-versions" = ["linux-x64"]
+        "#,
+    )
+    .expect("a table that reads");
     let pools = policy["pools"].as_table().expect("a table of pools");
     assert_eq!(
         pools.keys().collect::<Vec<_>>(),
@@ -548,6 +584,11 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
         ["linux-x64"],
         "the pool forge's systems"
     );
+    assert_eq!(
+        pools["forge"]["setup"],
+        toml::Value::from(vec!["nix", "proto"]),
+        "the pool forge's setup"
+    );
     let systems = |table: &toml::Value, owner: &str| -> Vec<String> {
         table["systems"]
             .as_array()
@@ -567,7 +608,7 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
         "{branches:?}"
     );
     for (branch, rules) in branches {
-        let required: Vec<&str> = rules["required"]
+        let required: Vec<&str> = rules["require"]
             .as_array()
             .unwrap_or_else(|| panic!("{branch} requires no list"))
             .iter()
@@ -575,7 +616,14 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
             .collect();
         assert_eq!(
             required,
-            ["#check-static", "#check-fast", "nix:set-lists"],
+            [
+                "#check-static",
+                "#check-fast",
+                "#check-openspec",
+                "nix:set-lists",
+                "root:release-install",
+                "nix:release-versions",
+            ],
             "{branch}"
         );
         let trust: Vec<&str> = rules["trust"]
@@ -588,20 +636,19 @@ fn every_branch_requires_check_static_check_fast_and_the_flakes_lists() {
         assert_eq!(
             systems(rules, branch),
             ["macos-arm64"],
-            "{branch}'s checks may go to the pool"
+            "{branch}'s checks are of a system other than deneb's"
         );
-        assert!(
-            !rules
-                .as_table()
-                .is_some_and(|rules| rules.contains_key("systems_for")),
-            "{branch} puts a check on a system of its own"
+        assert_eq!(
+            rules.get("systems_for").and_then(|table| table.as_table()),
+            Some(&files),
+            "{branch} puts a version's two files, and no other check, on linux-x64"
         );
     }
 }
 
 /// The tasks tagged check-static are each project's format, lint and type
-/// check, the family's example's among them, `root:commits`, which holds
-/// every commit since the newest release tag to the convention
+/// check, the family's example's among them, a crate's lint being its type
+/// check too (one-task-per-check), `root:commits`, which holds every commit since the newest release tag to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
 /// part's passes (a-host-fetches-only-for-an-act-even-under-load), and no
@@ -638,7 +685,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     .map(|task| task.to_string())
     .collect();
     for name in crates() {
-        for check in ["format", "lint", "typecheck"] {
+        for check in ["format", "lint"] {
             expected.insert(format!("{name}:{check}"));
         }
     }
@@ -672,6 +719,30 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     assert_eq!(
         boomdrive.tasks["test"].command,
         "cargo nextest run -p boomdrive"
+    );
+}
+
+/// `root:openspec` alone is tagged `check-openspec`, and runs
+/// plugin-openspec's program of that name over the specs and the open
+/// changes (the-open-changes-check-is-one-plugins-check-that-sluice-runs,
+/// the-specs-check-is-one-plugins-check-that-sluice-runs).
+#[test]
+fn one_task_checks_the_specs_and_the_open_changes() {
+    let mut tagged = Vec::new();
+    for (name, path) in workspace_projects() {
+        for (check, task) in project_at(&path).tasks {
+            if task.tags.iter().any(|tag| tag == "check-openspec") {
+                tagged.push((format!("{name}:{check}"), task.command, task.tags));
+            }
+        }
+    }
+    assert_eq!(
+        tagged,
+        [(
+            "root:openspec".to_string(),
+            "check-openspec".to_string(),
+            vec!["check-openspec".to_string()]
+        )]
     );
 }
 
@@ -909,13 +980,112 @@ fn no_crate_names_a_multiplexer() {
     );
 }
 
+/// Only the program's own package holds its tree id, by weir's one call
+/// (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree,
+/// a-rule-two-tools-apply-has-one-owner): `crates/boomdrive-program` alone
+/// has a build script, `weir_git_tree::stamp` and nothing else; no file of
+/// another crate's `src` names a variable that it gives; and
+/// `weir-git-tree` is a build dependency of that crate alone, at a revision
+/// of weir's of its own, beside the one revision of every other crate of
+/// weir's.
+#[test]
+fn only_the_programs_package_holds_its_tree_id() {
+    let holder = "boomdrive-program";
+    let text = |path: &Path| std::fs::read_to_string(path).expect("a file of the tree");
+    for name in crates() {
+        let folder = root().join("crates").join(&name);
+        let manifest = manifest(&name);
+        let scripted =
+            folder.join("build.rs").exists() || manifest["package"].get("build").is_some();
+        assert_eq!(scripted, name == holder, "{name}'s build script");
+        for table in ["dependencies", "dev-dependencies", "build-dependencies"] {
+            let named = manifest
+                .get(table)
+                .and_then(|table| table.get("weir-git-tree"))
+                .is_some();
+            assert_eq!(
+                named,
+                name == holder && table == "build-dependencies",
+                "weir-git-tree in {name}'s {table}"
+            );
+        }
+        if name == holder {
+            continue;
+        }
+        for file in files(&folder.join("src")) {
+            let read = String::from_utf8_lossy(&std::fs::read(&file).expect("a file")).into_owned();
+            for variable in ["BOOMDRIVE_TREE", "BOOMDRIVE_BUILD"] {
+                assert!(
+                    !read.contains(variable),
+                    "{} names {variable}",
+                    file.display()
+                );
+            }
+        }
+    }
+
+    let script: String = text(&root().join("crates").join(holder).join("build.rs"))
+        .lines()
+        .filter(|line| !line.trim_start().starts_with("//"))
+        .flat_map(str::split_whitespace)
+        .collect();
+    assert_eq!(
+        script,
+        "fnmain(){weir_git_tree::stamp(\"BOOMDRIVE\",&[\"crates\",\"Cargo.toml\",\
+         \"Cargo.lock\",\"rust-toolchain.toml\",\".prototools\",],);}"
+    );
+
+    let table = |file: &str| -> toml::Table {
+        toml::from_str(&text(&root().join(file))).expect("a TOML file that reads")
+    };
+    let (workspace, lock) = (table("Cargo.toml"), table("Cargo.lock"));
+    let mut named = BTreeMap::new();
+    for (name, dependency) in workspace["workspace"]["dependencies"]
+        .as_table()
+        .expect("the workspace's dependencies")
+    {
+        if name.starts_with("weir-") {
+            let rev = dependency["rev"].as_str().expect("a revision of weir's");
+            named.insert(name.clone(), rev.to_string());
+        }
+    }
+    let mut locked = BTreeMap::new();
+    for package in lock["package"].as_array().expect("the locked packages") {
+        let name = package["name"].as_str().expect("a package's name");
+        if name.starts_with("weir-") {
+            let source = package["source"].as_str().expect("a source of weir's");
+            let (_, rev) = source.rsplit_once('#').expect("a source at a revision");
+            let twice = locked.insert(name.to_string(), rev.to_string());
+            assert_eq!(twice, None, "{name} is locked twice");
+        }
+    }
+    for (file, mut revisions) in [("Cargo.toml", named), ("Cargo.lock", locked)] {
+        let own = revisions
+            .remove("weir-git-tree")
+            .unwrap_or_else(|| panic!("{file} names no weir-git-tree"));
+        let others: BTreeSet<String> = revisions.into_values().collect();
+        assert_eq!(others.len(), 1, "{file}'s other crates of weir: {others:?}");
+        assert!(!others.contains(&own), "{file}: weir-git-tree is at {own}");
+    }
+}
+
+/// No gate builds the runner with Nix: `nix:tree`, which does, carries no
+/// layer's tag, so it is run by its name alone
+/// (the-flakes-merge-gate-builds-each-system-and-boots).
+#[test]
+fn no_gate_builds_the_runner_with_nix() {
+    let tree = &project_at("nix").tasks["tree"];
+    assert_eq!(tree.command, "sh nix/tree.sh");
+    assert!(tree.tags.is_empty(), "nix:tree is tagged {:?}", tree.tags);
+}
+
 /// The reader of moon's files reads this tree's own shapes.
 #[test]
 fn moons_files_are_read() {
     let project = project("boomdrive");
     assert_eq!(
         project.tasks.keys().collect::<Vec<_>>(),
-        ["count", "format", "lint", "test", "test-files", "typecheck"]
+        ["count", "examples", "format", "lint", "test", "test-files"]
     );
     assert!(project.tasks["test"]
         .inputs

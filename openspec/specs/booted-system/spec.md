@@ -88,12 +88,12 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 
 ### Requirement: The workflow boots the commit of each run
 
-The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow builds `.#checks.aarch64-linux.boot`, printing its log. No machine's deployer SHALL read its check, and no job SHALL wait on it: each machine takes the version that its channel names, and nothing of the boot (the-persons-machines-take-beta-and-other-peoples-take-stable).
+The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow that builds a release or a dispatched ref builds `.#checks.aarch64-linux.boot`, printing its log. No machine's deployer SHALL read its check, and no job SHALL wait on it: each machine takes the version that its channel names, and nothing of the boot (the-persons-machines-take-beta-and-other-peoples-take-stable).
 
 #### Scenario: The boot's job
 
 - **WHEN** the workflow is read
-- **THEN** its job `boot` is named `boot (aarch64-linux)`, runs on `ubuntu-24.04-arm`, has no `needs`, no `if` and no matrix, sets up the family's cache with `skipPush: true`, and runs `nix build --no-link --print-build-logs .#checks.aarch64-linux.boot`
+- **THEN** its job `boot` is named `boot (aarch64-linux)`, runs on `ubuntu-24.04-arm`, needs the job `release` alone and runs where it gives a ref, has no other `if` and no matrix, sets up the family's cache with `skipPush: true`, and runs `nix build --no-link --print-build-logs .#checks.aarch64-linux.boot`
 
 #### Scenario: The boot never on x86_64-linux
 
@@ -107,7 +107,7 @@ The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on
 
 ### Requirement: The boot reads no token and pushes nothing
 
-The job `boot` SHALL substitute what the family's cache holds, build the rest, and wait on no other job. It SHALL be given no environment and no secret but GitHub's own `GITHUB_TOKEN`, which install-nix-action takes to fetch the flake's inputs, and no token of the cache's. It SHALL push nothing (core.4, core.47).
+The job `boot` SHALL substitute what the family's cache holds, build the rest, and wait on no job but `release`, which names what is built. It SHALL be given no environment and no secret but GitHub's own `GITHUB_TOKEN`, which install-nix-action takes to fetch the flake's inputs, and no token of the cache's. It SHALL push nothing (core.4, core.47).
 
 #### Scenario: No token for the boot
 

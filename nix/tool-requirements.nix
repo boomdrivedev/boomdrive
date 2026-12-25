@@ -17,17 +17,23 @@
 # at that version. nix:test holds each range to be one the semver crate
 # reads and that holds the set's version, by boomdrive-versions
 # (nix/tests/versions.nix; nix/check.sh).
+#
+# The set's Flume writes each drive's `stores` into an account's host.toml,
+# and a tool built on a weir that does not know the key refuses the whole
+# file, so Flume's, sluice's, timber's, boom's, headwater's, millpond's and
+# Rollway's ranges each start at the tool's first release that reads it
+# (crates/boomdrive/tests/host_toml.rs).
 {
-  boom = ">=0.38.0, <0.46.0";
-  flume = ">=0.57.0, <0.61.0";
+  boom = ">=0.46.0, <0.48.0";
+  flume = ">=0.60.1, <0.63.0";
   ghostty = ">=1.4.0, <2.0.0";
-  headwater = ">=0.4.0, <0.7.0";
+  headwater = ">=0.6.1, <0.7.0";
   herdr = ">=0.9.5, <0.10.0";
-  millpond = ">=0.2.0, <0.4.0";
+  millpond = ">=0.3.0, <0.4.0";
   rex = ">=1.0.1, <2.0.0";
-  rollway = ">=0.3.1-pre.4, <0.4.0";
+  rollway = ">=0.3.2, <0.4.0";
   secretspec = ">=0.21.1, <0.22.0";
-  sluice = ">=0.115.3, <0.140.0";
-  timber = ">=0.15.0, <0.17.0";
+  sluice = ">=0.139.4, <0.142.0";
+  timber = ">=0.21.2, <0.25.0";
   worktrunk = ">=0.82.0, <0.86.0";
 }

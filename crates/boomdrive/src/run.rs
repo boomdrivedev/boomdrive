@@ -32,14 +32,15 @@ use crate::git::Git;
 use crate::given::{self, Given};
 use crate::locks::Locks;
 use crate::millpond::{self, Ticks};
-use crate::pass::{Keeper, Keeping, Outcome};
+use crate::pass::{HeldLists, Keeper, Keeping, Outcome};
 use crate::planes;
 use crate::registered::{self, Registered};
 use crate::report::{self, ReportFile};
 use crate::sluice::Sluice;
 use crate::terminal::Relays;
+use crate::version::Build;
 use crate::{clone, flume, hands, hello, sluice};
-use boomdrive_control::{ControlPlane, Part, Wake};
+use boomdrive_control::{Cause, ControlPlane, Part, Wake};
 use signal_hook::consts::{SIGINT, SIGTERM};
 use signal_hook::iterator::Signals;
 use std::collections::BTreeMap;
@@ -193,8 +194,10 @@ struct Rung {
 /// What a part's thread is told once it has waited.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Rang {
-    /// Its next pass is due by its timer, or it was woken.
-    Due,
+    /// Its next pass is due, and what made it so: a change of Flume's
+    /// status heard, or its timer or its own wake, which win over a change
+    /// heard.
+    Due(Cause),
     /// An answer of a command of the part's came back, which it takes
     /// and sends before its next pass is due.
     Answered,
@@ -281,8 +284,11 @@ impl Bell {
                     (true, None) => now,
                     (false, _) => due,
                 };
-                if rung.woken || now >= until {
-                    return Rang::Due;
+                if rung.woken || now >= due {
+                    return Rang::Due(Cause::Other);
+                }
+                if now >= until {
+                    return Rang::Due(Cause::Change);
                 }
                 if rung.answered {
                     rung.answered = false;
@@ -538,6 +544,9 @@ pub struct Making<'a> {
 /// A runner whose start's checks passed, holding the lock on its data
 /// directory until it is dropped.
 pub struct Runner {
+    /// The build of the program that runs, which each line and hello that
+    /// names the runner is given.
+    build: Build,
     git: Git,
     home: PathBuf,
     /// The managed layer's file.
@@ -602,6 +611,7 @@ pub struct Runner {
 /// What every part's thread carries its passes over: the host's own,
 /// shared by every part.
 struct Host<'a> {
+    build: Build,
     git: &'a Git,
     home: &'a Path,
     file: &'a Path,
@@ -680,22 +690,22 @@ impl Ticker {
 impl Runner {
     /// Starts a runner on the configuration `file` names, else the
     /// default one, with the local layer over it, in the environment
-    /// `var` gives, its git under the environment overlay `overlay`. The
-    /// start's checks run in this order, and the first that fails refuses
-    /// with why: `HOME` is set and the configuration reads, having touched
-    /// nothing; the data directory is there or can be made, and no other
-    /// runner holds it; then the runner owns its children on the data
-    /// directory, which sweeps each group a runner that ended left there
-    /// and makes `children/`; then git, run through the runner's children,
-    /// is 2.48 or later, a refusal leaving the data directory, its lock
-    /// and `children/` and nothing more. Then the control plane the
-    /// configuration names is opened as its parts; one that cannot be is
-    /// named by [`Runner::unopened`], and the runner keeps its repositories
-    /// all the same. The runner makes its halt, gives it to its halting
-    /// call, which its git and its control plane run each call to a
-    /// remote through, and keeps it for its stop, which sets it: a try of a
-    /// call to a remote in flight at the stop is ended there, and none
-    /// begins after it
+    /// `var` gives, its git under the environment overlay `overlay`, named
+    /// by `build` wherever it names itself. The start's checks run in this
+    /// order, and the first that fails refuses with why: `HOME` is set and
+    /// the configuration reads, having touched nothing; the data directory
+    /// is there or can be made, and no other runner holds it; then the
+    /// runner owns its children on the data directory, which sweeps each
+    /// group a runner that ended left there and makes `children/`; then
+    /// git, run through the runner's children, is 2.48 or later, a refusal
+    /// leaving the data directory, its lock and `children/` and nothing
+    /// more. Then the control plane the configuration names is opened as
+    /// its parts; one that cannot be is named by [`Runner::unopened`], and
+    /// the runner keeps its repositories all the same. The runner makes its
+    /// halt, gives it to its halting call, which its git and its control
+    /// plane run each call to a remote through, and keeps it for its stop,
+    /// which sets it: a try of a call to a remote in flight at the stop is
+    /// ended there, and none begins after it
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
     /// the-runners-processes-go-through-weir-residents-child-call).
     pub fn start(
@@ -703,12 +713,14 @@ impl Runner {
         var: impl Fn(&str) -> Option<OsString>,
         overlay: Vec<(OsString, OsString)>,
         edge: Edge,
+        build: Build,
     ) -> Result<Runner, String> {
-        Runner::start_with(file, var, overlay, edge, |making| {
+        Runner::start_with(file, var, overlay, edge, build, |making| {
             Box::new(Keeping {
                 git: making.git.clone(),
                 forge: Forge::for_runner(making.config, making.file, &making.calls.run),
                 data: making.data.to_path_buf(),
+                lists: HeldLists::default(),
             })
         })
     }
@@ -723,6 +735,7 @@ impl Runner {
         var: impl Fn(&str) -> Option<OsString>,
         overlay: Vec<(OsString, OsString)>,
         edge: Edge,
+        build: Build,
         keeper: impl FnOnce(&Making<'_>) -> Box<dyn Keeper>,
     ) -> Result<Runner, String> {
         let flume_socket = Where::from_env(&var);
@@ -776,6 +789,7 @@ impl Runner {
             on_edge.clone(),
         ));
         Ok(Runner {
+            build,
             git,
             home: env.home,
             file,
@@ -922,7 +936,7 @@ impl Runner {
     }
 
     /// The line the runner starts with: `boomdrive --version`'s words,
-    /// its revision and its build, then the repositories both layers
+    /// its root tree and its build, then the repositories both layers
     /// keep, its configuration file, data directory and repository root.
     pub fn started(&self) -> String {
         let kept = match self.config.repositories().count() {
@@ -931,7 +945,7 @@ impl Runner {
         };
         format!(
             "boomdrive {}: keeping {kept} from {}; data {}; repository root {}",
-            crate::version::LINE,
+            self.build,
             self.file.display(),
             self.data.display(),
             self.config.repository_root.display()
@@ -965,6 +979,7 @@ impl Runner {
     fn host(&self) -> Option<Host<'_>> {
         let control = self.control.as_ref()?;
         Some(Host {
+            build: self.build,
             git: &self.git,
             home: &self.home,
             file: &self.file,
@@ -1106,7 +1121,7 @@ impl Runner {
         let this = &*self;
         // One subscription to flume host for every part, held while the
         // runner carries any.
-        let subscription = Subscription::new(this.flume_socket.clone());
+        let subscription = Subscription::new(this.flume_socket.clone(), this.build);
         let carries = !parts.is_empty();
         let host = this.host().map(|host| Host {
             subscription: Some(&subscription),
@@ -1225,7 +1240,7 @@ impl Runner {
         let drives = given::drives(config);
         self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
             &drives,
-            &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives),
+            &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives, self.build),
             &mut |line| say(line),
         );
     }
@@ -1338,8 +1353,12 @@ impl Host<'_> {
     }
 
     /// Carries `part` on the thread this runs on until the runner stops:
-    /// a pass at once, then each when its timer or its wake, through
-    /// `bell`, says, its own reach, terminals, word of Flume's version
+    /// a pass at once, then each when its timer, its wake or a change
+    /// heard, through `bell`, says. A pass that a change alone made due
+    /// leaves the timer as it stands, and the timer's pass waits out the
+    /// part's floor after it, so no two of these begin within the floor
+    /// (a-host-fetches-only-for-an-act-even-under-load). It carries its
+    /// own reach, terminals, word of Flume's version
     /// and the places it did not launch kept across its passes, each pass
     /// followed by the ticks of each inbox. Each want's command runs on a
     /// thread of its own, kept across the part's passes, and each answer
@@ -1349,6 +1368,7 @@ impl Host<'_> {
     /// flight to end, taking and sending their answers.
     fn carry_on(&self, part: &mut Part, bell: &Bell, say: Say<'_>) {
         let relays = self.toolset.relays();
+        let floor = part.plane.status_wake_floor();
         let (reach, least, unattached, elsewhere) = (
             Reach::default(),
             Least::default(),
@@ -1363,6 +1383,9 @@ impl Host<'_> {
             &|wait| self.pause(wait),
             |underway| {
                 let mut due = self.edge.now();
+                // The start of the last pass that no change heard made
+                // due, which the part's timer is timed from.
+                let mut timed_from = due;
                 loop {
                     match bell.wait(self.edge, due) {
                         Rang::Stopped => break,
@@ -1380,11 +1403,10 @@ impl Host<'_> {
                                 },
                             );
                         }
-                        Rang::Due => {
+                        Rang::Due(cause) => {
                             let began = self.edge.now();
                             bell.begin_pass(began);
                             let read = self.read();
-                            let poll_interval = self.poll_interval;
                             let passed = self.carry(
                                 part,
                                 read,
@@ -1392,10 +1414,21 @@ impl Host<'_> {
                                 (&reach, &least, &unattached, &elsewhere),
                                 say,
                                 |carrier, plane| {
-                                    Some(carrier.carry_pass(plane, underway, &mut |line| say(line)))
+                                    let say = &mut |line| say(line);
+                                    Some(carrier.carry_pass(plane, underway, cause, say))
                                 },
                             );
-                            due = passed.next_due(began, self.edge.now(), poll_interval);
+                            if cause == Cause::Other {
+                                timed_from = began;
+                            }
+                            let timer = timed_from + self.poll_interval;
+                            // A pass a change made leaves the timer as it
+                            // stands, but for the floor from its start.
+                            let timer = match cause {
+                                Cause::Change => timer.max(began + floor),
+                                Cause::Other => timer,
+                            };
+                            due = passed.next_due(timer, self.edge.now());
                             // The control pass ends with the ticks of
                             // each inbox, no part of it, before the part
                             // waits.
@@ -1486,11 +1519,12 @@ impl Host<'_> {
         };
         let flume = self.toolset.flume_reading(match self.subscription {
             Some(subscription) => Source::Subscription(subscription),
-            None => Source::Ask(self.flume_socket),
+            None => Source::Ask(self.flume_socket, self.build),
         });
         let control_dir = report::control_dir(self.data);
         let pause = |wait| self.pause(wait);
         let carrier = Carrier {
+            build: self.build,
             label,
             flume: &*flume,
             sluice: self.toolset.sluice(),
@@ -1544,8 +1578,8 @@ fn lock(data: &Path) -> Result<File, String> {
 /// passes until SIGTERM or SIGINT stops it. Either way SIGTERM and SIGINT
 /// stop it, ending each try of a call to a remote in flight. Exits 2
 /// where the runner does not start, 1 where `once`'s passes failed or
-/// were stopped, and 0 otherwise.
-pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
+/// were stopped, and 0 otherwise. The runner names itself by `build`.
+pub fn main(file: Option<&Path>, once: bool, build: Build) -> ExitCode {
     // The edge's runtime: multi-thread, as `main` chooses it for a host,
     // its one worker driving the waits' timers and the children's owner
     // tasks, which tokio's child processes need its IO driver for (the
@@ -1563,8 +1597,8 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
         }
     };
     let edge = Edge::of(runtime.handle());
-    let started =
-        Runner::start(file, |name| std::env::var_os(name), Vec::new(), edge).and_then(|runner| {
+    let started = Runner::start(file, |name| std::env::var_os(name), Vec::new(), edge, build)
+        .and_then(|runner| {
             runner.stop_on_signals()?;
             Ok(runner)
         });
@@ -1597,6 +1631,7 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
 mod tests {
     use super::{next_pass, Bell, Bells, Edge, Event, Notices, Rang, Stopper, Ticker};
     use crate::carry::next_due;
+    use boomdrive_control::Cause;
     use std::fs;
     use std::os::unix::fs::PermissionsExt;
     use std::time::Duration;
@@ -1689,7 +1724,7 @@ mod tests {
         assert!(home.woken());
         assert!(!work.woken());
         let later = edge.now() + Duration::from_secs(3600);
-        assert_eq!(home.wait(&edge, later), Rang::Due);
+        assert_eq!(home.wait(&edge, later), Rang::Due(Cause::Other));
         home.begin_pass(edge.now());
         assert!(!home.woken());
     }
@@ -1760,14 +1795,13 @@ mod tests {
         let ten = Instant::now();
         let ended = ten + Duration::from_secs(5);
         let minute = Duration::from_secs(60);
-        let control = next_due(ten, ended, minute, None, true);
+        let control = next_due(ten + minute, ended, None, true);
         let keeping = next_pass(ten, 2 * minute, ended);
         assert_eq!(control, ten + minute);
         assert_eq!(keeping, ten + 2 * minute);
         let next_control = next_due(
-            control,
+            control + minute,
             control + Duration::from_secs(5),
-            minute,
             None,
             true,
         );

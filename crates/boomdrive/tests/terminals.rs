@@ -11,7 +11,7 @@ use boomdrive::flume;
 use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, FarEnd, Sent};
 use boomdrive_control::shared;
-use boomdrive_control::{ControlPlane, Id, Input, Offer, Outcome, Want};
+use boomdrive_control::{Cause, ControlPlane, Id, Input, Offer, Outcome, Want};
 use fakes::{offer, place_of, runs, Bench};
 use serde_json::json;
 use std::fs;
@@ -387,7 +387,7 @@ fn the_runner_stopped() {
     let report = bench.report();
     let far = plane.open_terminal(Id::new("t1"), Id::new("o1"), 1);
     let pulled = plane
-        .pull(&shared::hello(&report), &report)
+        .pull(&shared::hello(&report), &report, Cause::Other)
         .expect("a pull");
     let said = Arc::new(Mutex::new(Vec::new()));
     let lines = Arc::clone(&said);

@@ -1,8 +1,9 @@
 //! crew's records, read at one tip of a partition's drive branch, and each
 //! runner's branch beside it: `requests.rec`, `roles.rec`, `asks.rec` and
-//! `plan.rec` at `<label>/main`, through a bare cache by weir-branch's
-//! read; every `<label>/runner/*` the state repository lists; and each
-//! request for this host given as a want under the lease number 1.
+//! `plan.rec` at `<label>/main`, and every `<label>/runner/*`. One fetch of
+//! weir-branch's brings them all into the partition's copy, a bare cache,
+//! at each pass the part's timer makes, and every read is of that copy.
+//! Each request for this host is given as a want under the lease number 1.
 
 use crate::ids;
 use crate::records::{self, whole, Sets};
@@ -11,15 +12,10 @@ use boomdrive_control::{
     Previewed, Want,
 };
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 use std::path::PathBuf;
-use std::process::Command;
-use std::sync::Arc;
-use std::time::Duration;
-use weir_bounded::{Halt, Stopped};
-use weir_branch::{Branch, Tip};
+use weir_bounded::Halt;
+use weir_branch::{Branch, Remote, Tip};
 use weir_capture::rec::Record;
-use weir_resident::children::{Call, Run};
 
 /// Every want crew's implementation gives is under this lease: crew never
 /// moves work once a host's runner holds it.
@@ -28,32 +24,17 @@ pub const LEASE: Lease = Lease {
     expires: None,
 };
 
-/// One state repository, reached at its address through its bare cache.
+/// One state repository, reached at its address through its bare cache,
+/// the copy that every read is of.
+#[derive(Debug)]
 pub struct Store {
     pub cache: PathBuf,
     pub url: String,
-    /// How long one try of its listing may take: thirty seconds, or a
-    /// test's (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
-    pub try_for: Duration,
-    /// The halt every read and write of a branch it gives also ends at,
-    /// by weir-branch's own calls: the runner's, which the runner's stop
-    /// sets, or one never set
+    /// The halt its fetch and every write of a branch it gives also end
+    /// at, by weir-branch's own calls: the runner's, which the runner's
+    /// stop sets, or one never set
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub halt: Halt,
-    /// The child call its listing runs through: the runner's halting
-    /// call, which also ends it at the runner's halt
-    /// (the-runners-processes-go-through-weir-residents-child-call).
-    pub run: Arc<dyn Run>,
-}
-
-impl fmt::Debug for Store {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Store")
-            .field("cache", &self.cache)
-            .field("url", &self.url)
-            .field("try_for", &self.try_for)
-            .finish_non_exhaustive()
-    }
 }
 
 /// A partition's drive branch at one tip.
@@ -216,6 +197,14 @@ pub struct Runner {
 /// `unleased.rec`, each none where the tip lacks it.
 pub type RunnerFiles = BTreeMap<&'static str, Option<String>>;
 
+/// A runner's branch as the copy holds it: the commit it stands at, none
+/// where it does not exist, and its files there.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Standing {
+    pub commit: Option<String>,
+    pub files: RunnerFiles,
+}
+
 /// The runner's files a branch holds. Another runner's `repositories.rec`
 /// and `drive.rec` are read with its tip but read for nothing, since crew's
 /// implementation never needs where another runner keeps a kit or where
@@ -232,36 +221,61 @@ pub const FILES: [&str; 7] = [
 
 impl Store {
     /// The state repository at `url` through the bare cache `cache`, its
-    /// listing run through `run` and stopped at
-    /// [`weir_bounded::TRY_FOR`], the limit weir-branch stops each try of
-    /// its fetch and push at too, its halt never set: the runner's is
-    /// given by the part's crew
+    /// halt never set: the runner's is given by the part's crew
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
-    pub fn new(cache: PathBuf, url: String, run: Arc<dyn Run>) -> Store {
+    pub fn new(cache: PathBuf, url: String) -> Store {
         Store {
             cache,
             url,
-            try_for: weir_bounded::TRY_FOR,
             halt: Halt::default(),
-            run,
         }
     }
 
     /// The branch `name` of the state repository, carrying the store's
-    /// halt, so each try of weir-branch's fetch, listing and push of it,
-    /// for a read or a write, ends at the first of its limit and the halt,
+    /// halt, so each try of weir-branch's push of it, and of its fetch
+    /// after a refused push, ends at the first of its limit and the halt,
     /// and none begins once the halt is set
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
     pub fn branch(&self, name: &str) -> Branch {
-        Branch::remote(name, &self.cache, &self.url).with_halt(self.halt.clone())
+        self.remote().branch(name)
     }
 
-    /// `<label>/main` at its tip, or why it could not be read.
-    pub fn main(&self, label: &str) -> Result<Main, String> {
-        let name = format!("{label}/main");
-        let tip = weir_branch::read(&self.branch(&name))
-            .map_err(|failure| one_line(&failure.to_string()))?
+    /// The state repository and its bare cache as weir-branch takes them,
+    /// carrying the store's halt.
+    fn remote(&self) -> Remote {
+        Remote::new(&self.cache, &self.url).with_halt(self.halt.clone())
+    }
+
+    /// Brings `<label>/main` and every `<label>/runner/*` into the copy, in
+    /// one `git fetch` ended at weir-bounded's limit or the store's halt,
+    /// or gives why not: the one call that reads the state repository
+    /// (sluice-host-alone-fetches-and-only-when-an-act-asks;
+    /// no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds).
+    pub fn fetch(&self, label: &str) -> Result<(), String> {
+        self.remote()
+            .fetch(&[&main_branch(label)], &[&runner_branch(label, "")])
+            .map_err(|failure| one_line(&failure.to_string()))
+    }
+
+    /// The branch `name` at the tip the copy holds, none where it holds no
+    /// such branch, or why it could not be read, with no call to the state
+    /// repository
+    /// (weir-branch-reads-its-copy-and-a-write-fetches-only-after-a-refused-push).
+    pub fn tip(&self, name: &str) -> Result<Option<Tip>, String> {
+        weir_branch::read(&self.branch(name)).map_err(|failure| one_line(&failure.to_string()))
+    }
+
+    /// `<label>/main` as the copy holds it, or why it could not be read:
+    /// `held`, the reading before, where the branch still stands at its
+    /// tip, so only a moved branch's files are read.
+    pub fn main(&self, label: &str, held: Option<Main>) -> Result<Main, String> {
+        let name = main_branch(label);
+        let tip = self
+            .tip(&name)?
             .ok_or_else(|| format!("the state repository holds no {name}"))?;
+        if let Some(held) = held.filter(|held| held.tip == tip.commit()) {
+            return Ok(held);
+        }
         let file = |path: &str| -> Result<Sets, String> {
             let text = tip
                 .file(path)
@@ -311,114 +325,80 @@ impl Store {
         })
     }
 
-    /// The hosts whose runner's branch, `<label>/runner/<host>`, the state
-    /// repository lists, in name order, by `git ls-remote` through the
-    /// cache. The listing is a call to a remote: it runs through the
-    /// store's child call, in a process group of its own, `try_for` its
-    /// call's limit, and is stopped at its limit or the runner's halt,
-    /// whichever comes first, with everything it started, failing at its
-    /// limit with words that name `git ls-remote`, the state repository's
-    /// URL and the limit, and at the halt with words that name the two as
-    /// stopped as its caller asked, each after git's last line where git
-    /// wrote one; one begun with the halt set runs no git
-    /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
-    /// the-runners-processes-go-through-weir-residents-child-call).
+    /// The hosts whose runner's branch, `<label>/runner/<host>`, the copy
+    /// holds, in name order.
     pub fn hosts(&self, label: &str) -> Result<Vec<String>, String> {
-        let prefix = format!("refs/heads/{label}/runner/");
-        let mut command = Command::new("git");
-        command.arg("--git-dir").arg(&self.cache);
-        for name in REDIRECTS {
-            command.env_remove(name);
-        }
-        command
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .env("LC_ALL", "C")
-            .args(["ls-remote", "--", &self.url, &format!("{prefix}*")]);
-        let output = self
-            .run
-            .output(Call::new("git", command).with_limit(self.try_for))
-            .map_err(|error| format!("git could not be run: {error}"))?;
-        let said = String::from_utf8_lossy(&output.stderr);
-        let last = said.lines().rfind(|line| !line.trim().is_empty());
-        let stopped = match output.stopped {
-            Some(Stopped::AtLimit) => Some(weir_bounded::stopped(
-                "git ls-remote",
-                &self.url,
-                self.try_for,
-            )),
-            Some(Stopped::Halted) => Some(weir_bounded::halted("git ls-remote", &self.url)),
-            None => None,
-        };
-        if let Some(stopped) = stopped {
-            return Err(match last {
-                Some(line) => format!("{}; {stopped}", line.trim()),
-                None => stopped,
-            });
-        }
-        if !output.status.is_some_and(|status| status.success()) {
-            return Err(format!(
-                "git ls-remote failed: {}",
-                last.unwrap_or("it said nothing")
-            ));
-        }
-        let mut hosts: Vec<String> = String::from_utf8_lossy(&output.stdout)
-            .lines()
-            .filter_map(|line| line.split('\t').nth(1)?.strip_prefix(&prefix))
+        let prefix = runner_branch(label, "");
+        let branches = self
+            .remote()
+            .branches(&prefix)
+            .map_err(|failure| one_line(&failure.to_string()))?;
+        Ok(branches
+            .iter()
+            .filter_map(|name| name.strip_prefix(&prefix))
             .filter(|host| crate::config::is_name(host))
             .map(str::to_string)
-            .collect();
-        hosts.sort();
-        hosts.dedup();
-        Ok(hosts)
+            .collect())
     }
 
-    /// `<label>/runner/<host>` at its tip and its files, none where it
-    /// does not exist.
-    pub fn runner_files(
+    /// `<label>/runner/<host>` as the copy holds it, or why it could not
+    /// be read: `held`, the reading before, where the branch still stands
+    /// at its commit, so only a moved branch's files are read.
+    pub fn standing(
         &self,
         label: &str,
         host: &str,
-    ) -> Result<Option<(Tip, RunnerFiles)>, String> {
+        held: Option<Standing>,
+    ) -> Result<Standing, String> {
         let name = runner_branch(label, host);
-        let Some(tip) = weir_branch::read(&self.branch(&name))
-            .map_err(|failure| one_line(&failure.to_string()))?
-        else {
-            return Ok(None);
-        };
-        let mut files = RunnerFiles::new();
-        for path in FILES {
-            let text = tip
-                .file(path)
-                .map_err(|error| format!("{name} at {}: {error}", short(tip.commit())))?;
-            files.insert(path, text);
+        let tip = self.tip(&name)?;
+        let commit = tip.as_ref().map(Tip::commit);
+        if let Some(held) = held.filter(|held| held.commit.as_deref() == commit) {
+            return Ok(held);
         }
-        Ok(Some((tip, files)))
+        let files = files_at(tip.as_ref()).map_err(|error| match commit {
+            Some(commit) => format!("{name} at {}: {error}", short(commit)),
+            None => format!("{name}: {error}"),
+        })?;
+        Ok(Standing {
+            commit: commit.map(str::to_string),
+            files,
+        })
     }
+}
 
-    /// `<label>/runner/<host>` as crew reads it: none where it does not
-    /// exist, else its reading or why it can't be read.
+impl Standing {
+    /// The branch, `<label>/runner/<host>`, as crew reads it: none where it
+    /// does not exist, else its reading or why it can't be read.
     pub fn runner(&self, label: &str, host: &str) -> Result<Option<Runner>, String> {
-        let Some((tip, files)) = self.runner_files(label, host)? else {
+        let Some(commit) = &self.commit else {
             return Ok(None);
         };
-        let at = format!("{} at {}", runner_branch(label, host), short(tip.commit()));
-        host_read(host, &files)
+        let at = format!("{} at {}", runner_branch(label, host), short(commit));
+        host_read(host, &self.files)
             .map(Some)
             .map_err(|why| format!("{host}'s runner can't be read: {at}: {why}"))
     }
 }
 
-/// The variables that would send git to another repository than the one
-/// named, removed as weir-branch removes them.
-const REDIRECTS: [&str; 7] = [
-    "GIT_DIR",
-    "GIT_WORK_TREE",
-    "GIT_INDEX_FILE",
-    "GIT_OBJECT_DIRECTORY",
-    "GIT_ALTERNATE_OBJECT_DIRECTORIES",
-    "GIT_COMMON_DIR",
-    "GIT_QUARANTINE_PATH",
-];
+/// The runner's files at `tip`, none for a file it lacks and for each
+/// where there is no tip. A runner's branch holds the runner's files alone,
+/// so they are read whole, in one listing and one read.
+pub fn files_at(tip: Option<&Tip>) -> Result<RunnerFiles, String> {
+    let mut held = match tip {
+        Some(tip) => tip.files("").map_err(|error| error.to_string())?,
+        None => weir_branch::Files::new(),
+    };
+    Ok(FILES
+        .into_iter()
+        .map(|path| (path, held.remove(path)))
+        .collect())
+}
+
+/// The branch crew writes a partition's records on.
+fn main_branch(label: &str) -> String {
+    format!("{label}/main")
+}
 
 /// The branch a host's runner answers a partition's requests on.
 pub fn runner_branch(label: &str, host: &str) -> String {

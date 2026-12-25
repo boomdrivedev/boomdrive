@@ -23,7 +23,7 @@ use boomdrive::sluice::{self, Sluice};
 use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, Sent};
 use boomdrive_control::{
-    shared, Answer, At, Capacity, ControlPlane, Id, Launched, Lease, Report, ToolVersion,
+    shared, Answer, At, Capacity, Cause, ControlPlane, Id, Launched, Lease, Report, ToolVersion,
 };
 use common::{Resident, Scratch};
 use serde_json::Value;
@@ -459,7 +459,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         assert_eq!(reply, Ok(flume::Reply::Refused(reason)), "{argv:?}");
     }
 
-    let answered = flume_host::status(&family.flume_socket(), &[]);
+    let answered = flume_host::status(&family.flume_socket(), &[], common::BUILD);
     let Ok(flume_host::Answered {
         version: Some(named),
         ..
@@ -785,7 +785,7 @@ fn the_sets_flume_answers_a_relay() {
     let mut plane = Fake::holding(Vec::new());
     let far = plane.open_terminal(Id::new("t1"), Id::new("l-1"), 1);
     let pulled = plane
-        .pull(&shared::hello(&report), &report)
+        .pull(&shared::hello(&report), &report, Cause::Other)
         .expect("a pull");
     let relays = Relays::new(
         flume::Cli::new(family.set("flume"), family.children.run()),
@@ -827,9 +827,8 @@ const NOTE_PROMPT: &str = "Write the note {{name}} in {{place}}. To stop short: 
 
 /// The scratch host's `acct-1/host.toml`, in the accounts folder the
 /// runner reads, written by weir's own write, naming `drv-a` at a cloud
-/// origin where nothing answers. The store of `drv-a` asks its sync's
-/// token of the key kept under the scratch file's path, which no
-/// credential store keeps, so nothing leaves the host
+/// origin where nothing answers. The file lists no store of `drv-a`, so
+/// Flume syncs none, and nothing leaves the host
 /// (a-store-syncs-with-its-object-while-host-toml-names-its-drive).
 fn attach_drv_a(family: &Family) {
     let accounts = family.scratch.home.join(".config/flume/accounts");
@@ -845,6 +844,7 @@ fn attach_drv_a(family: &Family) {
             drives: vec![weir_attach::Drive {
                 id: "drv-a".into(),
                 name: None,
+                stores: Vec::new(),
             }],
             tools: toml::Table::new(),
         },
@@ -920,8 +920,12 @@ fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
     assert!(facts::launched(&answer).is_some(), "{answer}");
 
     let folder = container.to_str().expect("a path of words").to_string();
-    let status = flume_host::status(&family.flume_socket(), std::slice::from_ref(&folder))
-        .map(|answered| answered.reply);
+    let status = flume_host::status(
+        &family.flume_socket(),
+        std::slice::from_ref(&folder),
+        common::BUILD,
+    )
+    .map(|answered| answered.reply);
     let Ok(flume::Reply::Given(text)) = &status else {
         panic!("flume host's status: {status:?}");
     };
@@ -1054,10 +1058,10 @@ fn the_runners_link_to_the_sets_flume_host() {
             if facts::repositories(text).is_some_and(|items| items.contains_key(&folders[0])))
     };
 
-    let asked = flume_host::status(&socket, &folders).map(|answered| answered.reply);
+    let asked = flume_host::status(&socket, &folders, common::BUILD).map(|answered| answered.reply);
     assert!(names_the_folder(&asked), "the status ask: {asked:?}");
 
-    let subscription = Subscription::new(Where::At(socket));
+    let subscription = Subscription::new(Where::At(socket), common::BUILD);
     let stop = AtomicBool::new(false);
     // The runner's edge, on real time, whose pause ends at the stop.
     let runtime = tokio::runtime::Runtime::new().expect("a runtime");

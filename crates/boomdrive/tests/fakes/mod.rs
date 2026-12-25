@@ -26,6 +26,7 @@ use boomdrive::report::{self, ReportFile};
 use boomdrive::run::{Event, Notices};
 use boomdrive::sluice::{self, Sluice};
 use boomdrive::terminal::Relays;
+use boomdrive::version::Build;
 use boomdrive_control::fake::Fake;
 use boomdrive_control::{
     ActSort, AgentSetting, ControlPlane, Hold, Id, KeptRepository, Launch, Lease, Offer, Preview,
@@ -45,6 +46,13 @@ use std::sync::mpsc::{self, Receiver};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tempfile::TempDir;
+
+/// The build of the runner under test, which its hellos and its lines
+/// name.
+pub const BUILD: Build = Build {
+    tree: "0123456789abcdef0123456789abcdef01234567",
+    built_by: "rustc 1.2.3 for a-test",
+};
 
 /// The repository every bench keeps with its clone made.
 pub const KEPT: &str = "agentplot/flume";
@@ -1264,6 +1272,7 @@ impl Bench {
         control_dir: &'a Path,
     ) -> Carrier<'a> {
         Carrier {
+            build: BUILD,
             label,
             flume,
             sluice,
@@ -2514,6 +2523,7 @@ pub fn attach_with(
             .map(|(id, name)| weir_attach::Drive {
                 id: (*id).to_string(),
                 name: name.map(str::to_string),
+                stores: Vec::new(),
             })
             .collect(),
         tools,

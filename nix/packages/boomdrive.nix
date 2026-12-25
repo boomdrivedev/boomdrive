@@ -9,11 +9,14 @@
 # The gate runs its tests, so the build runs none. It names no version,
 # since no file of the tree carries one
 # (no-file-of-a-tree-carries-a-version), and gives its build
-# BOOMDRIVE_REVISION, the root tree of the flake's whole tracked source,
-# `source`, which git computes in the derivation `boomdrive-tree`, and
-# which the binary names with its build in place of a version. The build
-# takes no commit, dirty revision or date, so two commits that hold one
-# tree give one runner, and a change to any tracked file gives another
+# BOOMDRIVE_TREE, the root tree of the flake's whole tracked source,
+# `source`, which the program names with its build in place of a version.
+# The script of weir's crate weir-git-tree prints the id
+# (a-rule-two-tools-apply-has-one-owner): it lies in the crate that the
+# build vendors, so it comes from the revision that Cargo.lock names, as
+# the program's build script does. The build takes no commit, dirty
+# revision or date, so two commits that hold one tree give one runner, and
+# a change to any tracked file gives another
 # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
 {
   lib,
@@ -35,23 +38,6 @@ let
     ../../Cargo.lock
     ../../crates
   ];
-  # git's id of the root tree of the flake's whole source, its tracked
-  # files alone, so `--force` adds each, also one that .gitignore names.
-  # git's directory, home and configuration are the build's own scratch,
-  # so git writes nothing into the source and reads no configuration of
-  # the builder's.
-  tree =
-    runCommandLocal "boomdrive-tree"
-      {
-        nativeBuildInputs = [ gitMinimal ];
-        inherit source;
-      }
-      ''
-        export HOME="$TMPDIR" GIT_CONFIG_NOSYSTEM=1 GIT_DIR="$TMPDIR/git" GIT_WORK_TREE="$source"
-        git init --quiet
-        git add --all --force
-        git write-tree > "$out"
-      '';
 in
 rustPlatform.buildRustPackage {
   name = "boomdrive";
@@ -63,8 +49,10 @@ rustPlatform.buildRustPackage {
       cp -R ${path} "$out/${baseNameOf path}"
     '') paths
   );
-  preBuild = ''export BOOMDRIVE_REVISION="$(cat ${tree})"'';
-  passthru = { inherit tree; };
+  preBuild = ''
+    BOOMDRIVE_TREE=$(sh "$cargoDeps/weir-git-tree-0.0.0/source-tree.sh" ${source})
+    export BOOMDRIVE_TREE
+  '';
   cargoLock = {
     lockFile = ../../Cargo.lock;
     outputHashes = lib.mapAttrs (_: crate: crate.hash) (import ./git-crates.nix);
@@ -77,10 +65,14 @@ rustPlatform.buildRustPackage {
   # build. In the sandbox on Linux it finds no libclang without the hook;
   # on macOS it would take the host's own, from the Command Line Tools,
   # which a Mac without them does not have.
-  nativeBuildInputs = [ rustPlatform.bindgenHook ];
+  # weir's script runs git.
+  nativeBuildInputs = [
+    rustPlatform.bindgenHook
+    gitMinimal
+  ];
   cargoBuildFlags = [
     "-p"
-    "boomdrive"
+    "boomdrive-program"
   ];
   doCheck = false;
   meta = {

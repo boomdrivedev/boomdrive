@@ -4,10 +4,11 @@
 mod common;
 
 use boomdrive_control::{
-    Acted, Answer, At, Carried, ControlPlane, Id, Launched, Lease, Outcome, Previewed, Report,
-    Reported, Unleased,
+    Acted, Answer, At, Carried, Cause, ControlPlane, Id, Launched, Lease, Outcome, Previewed,
+    Report, Reported, Unleased,
 };
 use boomdrive_crew::read::{host_read, RunnerFiles};
+use common::calls::{count, Calls};
 use common::{act, file, hello, hello_of, launch, plan, pull, State, REQUESTS};
 use std::collections::BTreeSet;
 use std::io::Write as _;
@@ -569,6 +570,54 @@ fn nothing_changed() {
     crew.report(&report).expect("a report");
     assert_eq!(state.tip(BRANCH), tip);
     assert_eq!(state.commits(BRANCH), 1);
+}
+
+/// The runner's branch moved on the state repository since the part's last
+/// fetch: a pass that a change made pushes on the tip its copy holds,
+/// which is refused, fetches that branch once, and the report lands on the
+/// new tip, keeping what stands there.
+#[test]
+fn a_branch_moved_on_the_state_repository() {
+    let calls = Calls::counted();
+    let (state, mut crew) = pulled();
+    crew.report(&report_launched("code")).expect("a report");
+    let moved = state.commit(BRANCH, &[("note.txt", "moved by hand\n")]);
+    calls.read();
+
+    let hello = hello_of(&[("home", &[CREW, KIT]), ("work", &[APP])], "4");
+    let report = report_launched("verify");
+    crew.pull(&hello, &report, Cause::Change).expect("a pull");
+    crew.report(&report).expect("a report");
+
+    let made = calls.read();
+    assert_eq!(count(&made, "git push"), 2, "{made:?}");
+    assert_eq!(count(&made, "git fetch"), 1, "{made:?}");
+    let parent = common::git(&state.bare(), &["rev-parse", &format!("{BRANCH}~1")], None);
+    assert_eq!(parent.trim(), moved);
+    let places = state.file(BRANCH, "places.rec").expect("places.rec");
+    assert!(places.contains("Status: verify"), "{places}");
+    assert!(state.file(BRANCH, "note.txt").is_some());
+
+    // The branch held is the one that landed: a second report is equal.
+    calls.read();
+    crew.report(&report).expect("a report");
+    assert_eq!(calls.read(), [] as [String; 0]);
+}
+
+/// A write that failed leaves nothing held: once the state repository is
+/// reached again, the next report is written on the branch's tip.
+#[test]
+fn a_report_after_a_failed_write() {
+    let (state, mut crew) = pulled();
+    crew.report(&report_launched("code")).expect("a report");
+    let (bare, away) = (state.bare(), state.root.join("away.git"));
+    std::fs::rename(&bare, &away).expect("the state repository out of reach");
+    crew.report(&report_launched("verify"))
+        .expect_err("a report unsent");
+    std::fs::rename(&away, &bare).expect("the state repository in reach");
+    crew.report(&report_launched("verify")).expect("a report");
+    let places = state.file(BRANCH, "places.rec").expect("places.rec");
+    assert!(places.contains("Status: verify"), "{places}");
 }
 
 #[test]

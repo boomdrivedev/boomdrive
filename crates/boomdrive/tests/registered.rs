@@ -16,7 +16,7 @@ use boomdrive::clone::Found;
 use boomdrive::config::{Address, Config};
 use boomdrive::forge::Forge;
 use boomdrive::locks::Locks;
-use boomdrive::pass::{self, Between, Keeper, Keeping};
+use boomdrive::pass::{self, Between, HeldLists, Keeper, Keeping};
 use boomdrive::run::{Notices, Programs, Runner, Stopper};
 use common::Scratch;
 use fakes::{attach_registered, attach_with, Stub, StubHost};
@@ -102,16 +102,24 @@ fn runner(
     let edge = boomdrive::run::Edge::of(runtime.handle());
     let passes = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&passes);
-    let mut runner = Runner::start_with(None, var, scratch.overlay(), edge, move |making| {
-        Box::new(Counted {
-            keeping: Keeping {
-                git: making.git.clone(),
-                forge: Forge::for_runner(making.config, making.file, &making.calls.run),
-                data: making.data.to_path_buf(),
-            },
-            passes: counted,
-        })
-    })
+    let mut runner = Runner::start_with(
+        None,
+        var,
+        scratch.overlay(),
+        edge,
+        common::BUILD,
+        move |making| {
+            Box::new(Counted {
+                keeping: Keeping {
+                    git: making.git.clone(),
+                    forge: Forge::for_runner(making.config, making.file, &making.calls.run),
+                    data: making.data.to_path_buf(),
+                    lists: HeldLists::default(),
+                },
+                passes: counted,
+            })
+        },
+    )
     .expect("the runner starts");
     let flume = Stub::new();
     runner.tools(Programs {

@@ -1,16 +1,18 @@
-//! `boomdrive`, the runner on each host: its command line over the
-//! library. A usage error prints the usage on standard error and exits 2.
+//! The command line of `boomdrive`, the runner on each host, over the
+//! library: the program hands it its build, and exits as it says. A usage
+//! error prints the usage on standard error and exits 2.
 
-use boomdrive::forge_token::Operation;
+use crate::forge_token::Operation;
+use crate::version::Build;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
-use clap::{CommandFactory, Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 /// The runner on each host: keeps the clones of the repositories its
 /// configuration names, and carries its control plane's work into Flume.
 #[derive(Parser)]
-#[command(name = "boomdrive", version = boomdrive::version::LINE)]
+#[command(name = "boomdrive")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -149,20 +151,30 @@ enum Command {
     },
 }
 
-fn main() -> ExitCode {
-    let cli = Cli::try_parse().unwrap_or_else(|error| with_usage(error).exit());
+/// The command line's words, parsed: its `--version` and `-V` print
+/// `build`'s words after the name.
+fn parsed(build: Build) -> Result<Cli, clap::Error> {
+    let mut command = Cli::command().version(build.to_string());
+    let matches = command.try_get_matches_from_mut(std::env::args_os())?;
+    Cli::from_arg_matches(&matches).map_err(|error| error.format(&mut command))
+}
+
+/// Runs the process's command line for the program of `build`, and gives
+/// its exit code. A usage error, `--help` and `--version` end the process.
+pub fn main(build: Build) -> ExitCode {
+    let cli = parsed(build).unwrap_or_else(|error| with_usage(error).exit());
     match cli.command {
-        Command::Run { config, once } => boomdrive::run::main(config.as_deref(), once),
+        Command::Run { config, once } => crate::run::main(config.as_deref(), once, build),
         Command::Enroll {
             config,
             json,
             control_plane,
             drive,
             repositories,
-        } => boomdrive::enroll::main(
+        } => crate::enroll::main(
             config.as_deref(),
             json,
-            &boomdrive::enroll::Asked {
+            &crate::enroll::Asked {
                 control_plane,
                 drive,
                 repositories,
@@ -189,7 +201,7 @@ fn main() -> ExitCode {
                     .map(|pair| (pair[0].clone(), pair[1].clone()))
                     .collect()
             };
-            let flags = boomdrive::setup::Flags {
+            let flags = crate::setup::Flags {
                 account,
                 drive,
                 state_repository,
@@ -203,12 +215,12 @@ fn main() -> ExitCode {
                 cloud,
                 code,
             };
-            boomdrive::setup::main(&flags, json)
+            crate::setup::main(&flags, json)
         }
         Command::ForgeToken { config, operation } => {
-            boomdrive::forge_token::main(config.as_deref(), operation)
+            crate::forge_token::main(config.as_deref(), operation)
         }
-        Command::Status { json } => boomdrive::status::main(json),
+        Command::Status { json } => crate::status::main(json),
     }
 }
 

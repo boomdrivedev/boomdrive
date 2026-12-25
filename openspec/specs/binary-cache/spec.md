@@ -1,7 +1,7 @@
 # binary-cache Specification
 
 ## Purpose
-The family's binary cache, `boomdrive` on Cachix, through which the set reaches a host as binaries. It covers the flake's `nixConfig`, the workflow that builds every package of every system on GitHub's hosted runners and pushes it at each push to `main` and each tag, the push's token, loaded from 1Password, and what a host that trusts the cache, or does not, gets (core.47; record 0020).
+The family's binary cache, `boomdrive` on Cachix, through which the set reaches a host as binaries. It covers the flake's `nixConfig`, the workflow that builds every package of every system on GitHub's hosted runners and pushes it for each release, the push's token, loaded from 1Password, and what a host that trusts the cache, or does not, gets (core.47; record 0020).
 
 ## Requirements
 
@@ -21,17 +21,17 @@ The family's binary cache, `boomdrive` on Cachix, through which the set reaches 
 
 ### Requirement: The workflow builds and pushes every package of every system
 
-The workflow `cache` SHALL run when the workflow `publish` calls it with a release's tag, building that tag, and by hand, and on no push. For each system the flake gives, a job on GitHub's hosted runner of that system SHALL build every package the flake gives for it, the runner's among them, and push their store paths and runtime closures to the cache. A job whose build fails SHALL push nothing. Its one other job SHALL be the boot, `boot (aarch64-linux)`, which pushes nothing (booted-system).
+The workflow `cache` SHALL run at the end of a run of `timber` that published a release, on that release's tag, and by hand, and on no push (releases). For each system the flake gives, a job on GitHub's runner of that system SHALL build every package of it and push their store paths and runtime closures to the cache, or nothing where a build fails. Its other jobs SHALL be `release`, which finds the tag, and `boot (aarch64-linux)`, and SHALL push nothing (booted-system).
 
 #### Scenario: Each system has its job
 
 - **WHEN** the workflow is read beside the flake's packages
-- **THEN** its jobs are `build` and `boot` alone, and `build` has one job for each system the flake gives, `x86_64-linux` on `ubuntu-24.04`, `aarch64-linux` on `ubuntu-24.04-arm`, and `aarch64-darwin` on `macos-15`, and none for another
+- **THEN** its jobs are `release`, `build` and `boot` alone, and `build` has one job for each system the flake gives, `x86_64-linux` on `ubuntu-24.04`, `aarch64-linux` on `ubuntu-24.04-arm`, and `aarch64-darwin` on `macos-15`, and none for another
 
 #### Scenario: The runner is pushed with its tools
 
 - **WHEN** a commit lands on `main` and timber's publish names a release of it
-- **THEN** the workflow runs once, called with the release's tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `headwater`, `headwater-boomdrive-plugin`, `rollway`, `rollway-boomdrive-plugin`, `secretspec`, `herdr-plugins` and the three herdr plugins of the tag, and pushes them to the cache
+- **THEN** the workflow runs once, on the release's tag, and each system's job builds `boomdrive`, `boomdrive-launcher`, `boomdrive-claude-plugins`, `flume`, `sluice`, `herdr`, `rex`, `ghostty`, `worktrunk`, `timber`, `millpond`, `boom`, `boom-claude-plugin`, `headwater`, `headwater-boomdrive-plugin`, `rollway`, `rollway-boomdrive-plugin`, `secretspec`, `herdr-plugins` and the three herdr plugins of the tag, and pushes them to the cache
 
 #### Scenario: A package that does not build
 
@@ -46,7 +46,7 @@ The workflow `cache` SHALL run when the workflow `publish` calls it with a relea
 #### Scenario: A tag's push
 
 - **WHEN** the nix project's test reads the workflow's triggers
-- **THEN** they are `workflow_call`, with one required string input `tag`, and `workflow_dispatch`, and no `push`, and each job checks out the given tag, or the dispatched ref where none is given
+- **THEN** they are `workflow_run`, of `timber` completed on `main`, and `workflow_dispatch`, and no `push`, and the jobs `build` and `boot` check out the release's tag, or the dispatched ref where a person started the run
 
 ### Requirement: The push's token is the workflow's alone
 
@@ -93,20 +93,6 @@ The launcher the modules install SHALL be the flake's own `boomdrive-launcher`, 
 
 - **WHEN** a module is enabled, with the set's switch on, in a system whose `pkgs` carries an overlay of the host's own
 - **THEN** the installed launcher is the flake's own `boomdrive-launcher`, with the one entry `Default stream`, and on nix-darwin its compiled menu is the flake's own launcher's
-
-### Requirement: A caller passes the service account's token
-
-The workflow's `workflow_call` SHALL declare `OP_SERVICE_ACCOUNT_TOKEN` as its one secret, with `required: true`, since a called workflow gets no secret that its caller does not pass, an environment's among them. Each system's build job SHALL name the environment `cachix` and take the token's value from it, whether the workflow is called or run by hand. A caller that does not pass the token SHALL fail before any job runs.
-
-#### Scenario: The token is the call's one secret
-
-- **WHEN** the nix project's test reads the workflow's `workflow_call`
-- **THEN** its keys are `inputs` and `secrets`, its secrets are `OP_SERVICE_ACCOUNT_TOKEN` alone, with `required: true`, and the job `build` names `environment: cachix`
-
-#### Scenario: A caller that passes no service account token
-
-- **WHEN** a workflow calls `cache` and passes no `OP_SERVICE_ACCOUNT_TOKEN`
-- **THEN** actionlint fails the caller in the gate, and GitHub refuses the call before any job of `cache` runs
 
 ### Requirement: The flake lists each system's store paths
 

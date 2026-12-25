@@ -103,8 +103,8 @@ At each keeping pass and at each launch's turn, the runner SHALL link each confi
 
 #### Scenario: No drive of its name
 
-- **WHEN** the drive `willdan` names no `cloud_id`, and `acct-1/host.toml` names `drv-c` with the name `Willdan Innovation` alone
-- **THEN** `willdan` is linked to nothing, a launch in its repository names `--drive local`, and the runner says no line of it
+- **WHEN** the drive `example` names no `cloud_id`, and `acct-1/host.toml` names `drv-c` with the name `Example Innovation` alone
+- **THEN** `example` is linked to nothing, a launch in its repository names `--drive local`, and the runner says no line of it
 
 #### Scenario: A drive with no name in host.toml
 
@@ -113,8 +113,8 @@ At each keeping pass and at each launch's turn, the runner SHALL link each confi
 
 #### Scenario: A drive with a cloud id is not linked
 
-- **WHEN** the drive `willdan` says `cloud_id = "drv-c"`, and `acct-1/host.toml` names `drv-d` with the name `Willdan`
-- **THEN** `willdan` is linked to nothing, and a launch in its repository names `--drive drv-c` where an attachment names `drv-c`
+- **WHEN** the drive `example` says `cloud_id = "drv-c"`, and `acct-1/host.toml` names `drv-d` with the name `Example`
+- **THEN** `example` is linked to nothing, and a launch in its repository names `--drive drv-c` where an attachment names `drv-c`
 
 #### Scenario: An attachment made while the runner runs links at the next launch
 

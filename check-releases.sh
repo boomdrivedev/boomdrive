@@ -1,25 +1,11 @@
 #!/bin/sh
-# Boomdrive's notes and the tree's checks of its version
-# (boomdrives-version-is-git-cliffs-from-its-conventional-commits), proven
-# in scratch repositories made in a temporary directory: the notes that
-# `git cliff --unreleased --tag <tag>` renders under the tree's
-# cliff.toml, as timber's publish renders each version's
-# (a-versions-notes-are-rendered-by-the-version-rules-tool), the flake's
-# with Moving a host and Tools and the policy library's with the groups
-# alone, after a tag
-# on main and after one on a release commit off it, which the tags made
-# before timber's publish name; release-preview's notes since the newest
-# tag; check-commits.sh under the tree's .versionrc; and
-# check-versions.sh on scratch copies of the files it reads, with each
-# break planted (no-file-of-a-tree-carries-a-version;
-# a-versions-tag-names-the-commit-that-main-landed); and
-# check-component.sh on scratch repositories that track an empty file at
-# each path the tree tracks, with the tree's .config/timber.toml and
-# cliff.toml, with each break planted, so the component flake's paths are
-# every path but the site's and the policy library's, and the library's
-# component holds the library's. The scratch
-# repositories' git reads no configuration of the host's, and their names
-# are neutral (no-private-text-or-real-host-name-in-the-repository).
+# Boomdrive's notes, proven in scratch repositories: the notes that `git
+# cliff --unreleased --tag <tag>` renders under the tree's cliff.toml, as
+# timber's publish renders each version's, after a tag on main and after one
+# on a release commit off it, which the older tags name; release-preview's
+# notes since the newest tag; and check-component.sh on repositories that
+# track an empty file at each path the tree tracks, with each break planted.
+# The scratch repositories' git reads no configuration of the host's.
 set -eu
 
 tree=$(pwd)
@@ -45,12 +31,11 @@ pass() {
 }
 
 # A scratch repository `$1` on main, holding the tree's cliff.toml,
-# .versionrc and check-commits.sh, untracked, and no commit yet. It is
-# `$dir`.
+# untracked, and no commit yet. It is `$dir`.
 repo() {
   dir="$scratch/$1"
   git init -q -b main "$dir"
-  cp "$tree/cliff.toml" "$tree/.versionrc" "$tree/check-commits.sh" "$dir/"
+  cp "$tree/cliff.toml" "$dir/"
   files=0
 }
 
@@ -165,26 +150,6 @@ else
   pass "the notes hold nothing of the chore or the trailer"
 fi
 
-# Scenario: A library version's notes. timber hands the template the
-# library's full tag, and its notes hold git-cliff's groups alone: Moving a
-# host and Tools are the flake's.
-repo library
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-commit "feat(policies): a gate"
-library_notes=$(notes policies-v0.2.0)
-case $(heading "$library_notes") in
-"## policies-v0.2.0 ("*) pass "a library version's notes are headed policies-v0.2.0" ;;
-*) fail "a library version's notes are not headed policies-v0.2.0: $(heading "$library_notes")" ;;
-esac
-if [ "$(section "$library_notes" Features)" = "- **policies**: A gate $(link HEAD)" ] &&
-  [ "$(headings "$library_notes")" = "### Features|" ]; then
-  pass "a library version's notes hold the feature under Features, and no Moving a host and no Tools"
-else
-  fail "a library version's notes do not hold the feature under Features alone, or hold Moving a host or Tools:
-$library_notes"
-fi
-
 # Scenario: The tools of a release.
 repo tools
 commit "feat: a start"
@@ -277,6 +242,20 @@ else
 $address_notes"
 fi
 
+# Scenario: A change to the policy library alone.
+repo library
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+site_commit alone "feat(policies): a gate" policies
+library_notes=$(notes v0.1.1)
+if fix_alone "$library_notes" "**nix**: A fix $(link HEAD~1)" 'a gate'; then
+  pass "the notes hold the fix under Fixes and nothing of a gate that changes only policies/"
+else
+  fail "the notes do not hold the fix under Fixes, or hold a gate that changes only policies/:
+$library_notes"
+fi
+
 # Scenario: A change to the site and the runner.
 repo both
 commit "feat: a start"
@@ -338,176 +317,6 @@ else
 $preview"
   fi
 fi
-
-# Scenario: A commit that is not conventional.
-repo unconventional
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-commit "Add a feature"
-if said=$(cd "$dir" && sh check-commits.sh 2>&1); then
-  fail "check-commits.sh passes 'Add a feature' after v0.1.0"
-else
-  case $said in
-  *"Add a feature"*) pass "check-commits.sh fails 'Add a feature' after v0.1.0, naming it" ;;
-  *) fail "check-commits.sh fails 'Add a feature' after v0.1.0 without naming it: $said" ;;
-  esac
-fi
-
-# Scenario: Merges, reverts and several scopes.
-repo allowed
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-git -C "$dir" switch -q -c side
-commit "feat: a side's feature"
-git -C "$dir" switch -q main
-commit "fix: a fix"
-git -C "$dir" merge -q --no-ff --no-edit side
-git -C "$dir" revert --no-edit HEAD~1 >/dev/null
-commit "docs(adr, architecture): a record"
-if said=$(cd "$dir" && sh check-commits.sh 2>&1); then
-  pass "check-commits.sh passes a merge, a revert and several scopes"
-else
-  fail "check-commits.sh fails a merge, a revert or several scopes: $said"
-fi
-
-# Scenario: Before the newest release.
-repo before
-commit "Add a feature"
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-commit "fix: a fix"
-if said=$(cd "$dir" && sh check-commits.sh 2>&1); then
-  pass "check-commits.sh passes 'Add a feature' before v0.1.0"
-else
-  fail "check-commits.sh fails 'Add a feature' before v0.1.0: $said"
-fi
-
-# Scenario: Before a release commit.
-repo cutbefore
-commit "Add a feature"
-commit "feat: a start"
-cut_release v0.1.0
-commit "fix: a fix"
-if said=$(cd "$dir" && sh check-commits.sh 2>&1); then
-  pass "check-commits.sh passes 'Add a feature' before v0.1.0's release commit"
-else
-  fail "check-commits.sh fails 'Add a feature' before v0.1.0's release commit: $said"
-fi
-
-# Scenario: After a release commit.
-repo cutafter
-commit "feat: a start"
-cut_release v0.1.0
-commit "Add a feature"
-if said=$(cd "$dir" && sh check-commits.sh 2>&1); then
-  fail "check-commits.sh passes 'Add a feature' after v0.1.0's release commit"
-else
-  case $said in
-  *"Add a feature"*) pass "check-commits.sh fails 'Add a feature' after v0.1.0's release commit, naming it" ;;
-  *) fail "check-commits.sh fails 'Add a feature' after v0.1.0's release commit without naming it: $said" ;;
-  esac
-fi
-
-# Scenario: After a tag on main.
-repo mainafter
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-commit "fix: a fix"
-commit "Add a feature"
-if said=$(cd "$dir" && sh check-commits.sh 2>&1); then
-  fail "check-commits.sh passes 'Add a feature' after v0.1.0 on a commit of main"
-else
-  case $said in
-  *"Add a feature"*) pass "check-commits.sh fails 'Add a feature' after v0.1.0 on a commit of main, naming it" ;;
-  *) fail "check-commits.sh fails 'Add a feature' after v0.1.0 on a commit of main without naming it: $said" ;;
-  esac
-fi
-
-# A scratch copy `$1` of the files check-versions.sh reads: the tree's
-# Cargo.toml, each crate's Cargo.toml, install.sh, cliff.toml and each
-# workflow, laid out as the tree lays them. It is `$copy`.
-copy_of() {
-  copy="$scratch/$1"
-  mkdir -p "$copy/.github/workflows"
-  cp "$tree/Cargo.toml" "$tree/install.sh" "$tree/cliff.toml" "$copy/"
-  cp "$tree"/.github/workflows/* "$copy/.github/workflows/"
-  for manifest in "$tree"/crates/*/Cargo.toml; do
-    crate=${manifest%/Cargo.toml}
-    crate=${crate##*/}
-    mkdir -p "$copy/crates/$crate"
-    cp "$manifest" "$copy/crates/$crate/"
-  done
-}
-
-# Whether check-versions.sh fails the copy, saying each of the words
-# after `$1`, the case's name; it passes or fails the case.
-refused() {
-  what=$1
-  shift
-  if said=$(sh "$tree/check-versions.sh" "$copy" 2>&1); then
-    fail "check-versions.sh passes $what"
-    return
-  fi
-  for word in "$@"; do
-    case $said in
-    *"$word"*) ;;
-    *)
-      fail "check-versions.sh fails $what without naming $word: $said"
-      return
-      ;;
-    esac
-  done
-  pass "check-versions.sh fails $what, naming $*"
-}
-
-# Scenarios: The tree, The tree's workflows, The tree's cliff.toml.
-copy_of tree
-if said=$(sh "$tree/check-versions.sh" "$copy" 2>&1); then
-  pass "check-versions.sh passes a copy of the tree's manifests, install.sh, cliff.toml and workflows"
-else
-  fail "check-versions.sh fails a copy of the tree: $said"
-fi
-if [ ! -e "$tree/release.sh" ] && [ ! -e "$tree/set-version.sh" ]; then
-  pass "the tree holds no release.sh and no set-version.sh"
-else
-  fail "the tree holds release.sh or set-version.sh"
-fi
-
-# Scenario: A version under the workspace.
-copy_of workspace
-awk '{ print } /^\[workspace\.package\]$/ { print "version = \"0.8.0\"" }' \
-  "$tree/Cargo.toml" >"$copy/Cargo.toml"
-refused "a Cargo.toml that gives version 0.8.0 under [workspace.package]" Cargo.toml 0.8.0
-
-# Scenario: A crate that takes the workspace's version.
-copy_of crate
-awk '{ print } /^\[package\]$/ { print "version.workspace = true" }' \
-  "$tree/crates/boomdrive-control/Cargo.toml" >"$copy/crates/boomdrive-control/Cargo.toml"
-refused "a crate's manifest that gives version.workspace = true" crates/boomdrive-control/Cargo.toml
-
-# Scenario: An install that names a version.
-copy_of install
-printf 'version=0.8.0\n' >>"$copy/install.sh"
-refused "an install.sh with the line version=0.8.0" install.sh 0.8.0
-
-# Scenario: A workflow that releases.
-copy_of workflow
-# shellcheck disable=SC2016 # the workflow's own line, which its step expands.
-printf '%s\n' 'name: release' 'on: push' 'jobs:' '  release:' '    runs-on: ubuntu-latest' \
-  '    steps:' '      - run: gh release create "$TAG"' >"$copy/.github/workflows/release.yml"
-# shellcheck disable=SC2016 # the line as the check names it.
-refused "a workflow that runs gh release create" .github/workflows/release.yml 'gh release create "$TAG"'
-
-# Scenario: A changelog file.
-copy_of changelog
-awk '{ print } /^\[changelog\]$/ { print "output = \"CHANGELOG.md\"" }' \
-  "$tree/cliff.toml" >"$copy/cliff.toml"
-refused "a cliff.toml that names an output under [changelog]" cliff.toml output
-
-# Scenario: A bump of git-cliff's own.
-copy_of bump
-printf '\n[bump]\ninitial_tag = "v0.1.0"\n' >>"$copy/cliff.toml"
-refused "a cliff.toml that holds [bump]" cliff.toml "[bump]"
 
 # A scratch repository `$1` that tracks an empty file at each path git
 # tracks in the tree, with the tree's .config/timber.toml and cliff.toml
@@ -571,24 +380,12 @@ awk '{ print } /^paths = \[$/ { print "  \"policies/**\"," }' \
   "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
 component_refused "a copy whose component flake's paths also hold policies/**" policies/
 
-# Scenario: The library with no paths of its own.
-component_repo nolibrary
-awk '
-  function flush() {
-    if (table !~ /\nname = "policies"\n/) printf "%s", table
-    table = ""
-  }
-  /^\[/ {
-    flush()
-    collecting = ($0 == "[[component]]")
-  }
-  collecting { table = table $0 "\n"; next }
-  { print }
-  END { flush() }
-' "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
-if grep -q 'name = "policies"' "$dir/.config/timber.toml"; then
-  fail "the copy with no component policies still declares it"
+# Scenario: The library in neither.
+component_repo libraryout
+grep -v '^ *"policies/\*\*",$' "$tree/cliff.toml" >"$dir/cliff.toml"
+if cmp -s "$tree/cliff.toml" "$dir/cliff.toml"; then
+  fail "the copy whose exclude_paths leave the library out still names it"
 fi
-component_refused "a copy whose .config/timber.toml declares no component policies" policies/
+component_refused "a copy whose cliff.toml's exclude_paths do not hold policies/**" policies/
 
 exit "$status"

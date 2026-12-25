@@ -45,7 +45,7 @@ Flume's, sluice's and timber's herdr plugin packages SHALL each be its tool's `p
 #### Scenario: timber's plugin moves with timber
 
 - **WHEN** the lock names timber's tag `v0.6.0`
-- **THEN** `timber-herdr-plugin` is that tag's `plugins/herdr`, taken from the source of the set's `timber`, its version `0.6.0`, and nothing in it rewritten
+- **THEN** `timber-herdr-plugin` is that tag's `plugins/herdr`, taken from the flake's `timber` input, its version `0.6.0`, and nothing in it rewritten
 
 ### Requirement: herdr is the release Flume's terminal profile was checked against
 
@@ -103,28 +103,28 @@ The `herdr-plugins` package SHALL hold each of the set's herdr plugins at `share
 - **WHEN** the flake's `herdr-plugins` is evaluated for each of the three systems
 - **THEN** it holds `share/herdr/plugins/flume`, the system's `flume-herdr-plugin`, and `share/herdr/plugins/sluice`, the system's `sluice-herdr-plugin`, and no `bin`, and it gives no `version`
 
-### Requirement: timber's plugins say the set's timber's version
+### Requirement: timber's plugins name no version but the set's timber's
 
-The version of `timber-herdr-plugin`'s `herdr-plugin.toml` and of the marketplace's `timber` plugin's `.claude-plugin/plugin.json` SHALL each be the set's `timber`'s. The flake's test SHALL fail where one is not, naming the plugin and both versions.
+`timber-herdr-plugin`'s `herdr-plugin.toml` and the marketplace's `timber` plugin's `.claude-plugin/plugin.json` SHALL each name no version, the first by the word `unversioned`, since herdr requires one, or the set's `timber`'s. The flake's test SHALL fail where one names another, naming the plugin and both versions, and the marketplace's build SHALL fail where its own does.
 
-#### Scenario: timber's plugins say the set's timber
+#### Scenario: timber's plugins name no version
 
-- **WHEN** the flake is evaluated
-- **THEN** each system's `timber-herdr-plugin` manifest and the marketplace's `timber` plugin manifest say the version of that system's `timber`
+- **WHEN** the flake is evaluated, and timber's herdr manifest says `unversioned` and its Claude Code manifest names no version
+- **THEN** the flake's test passes, and `timber-herdr-plugin` and the marketplace's `timber` are each at the version of that system's `timber`
 
 #### Scenario: A timber plugin other than the set's timber
 
 - **WHEN** timber's herdr plugin says `0.5.3` and the set's timber is `0.6.0`
 - **THEN** the flake's test fails, naming the plugin, `0.5.3` and `0.6.0`
 
-### Requirement: timber's Claude Code plugin is its command's source's
+### Requirement: timber's Claude Code plugin is of timber's pin
 
-The marketplace's `timber` plugin SHALL be the `plugins/claude-code` folder of the source the set's `timber` is built from, copied whole.
+The marketplace's `timber` plugin SHALL be the `plugins/claude-code` folder of the tree the set's `timber` is built from, the flake's `timber` input, copied whole.
 
-#### Scenario: timber's Claude Code plugin from its command's source
+#### Scenario: timber's Claude Code plugin from timber's input
 
 - **WHEN** the flake's packages are evaluated
-- **THEN** the `timber` plugin is copied whole from the `plugins/claude-code` of the source the set's `timber` is built from
+- **THEN** the `timber` plugin is copied whole from `plugins/claude-code` of the flake's `timber` input
 
 ### Requirement: The set's marketplace lists every Claude Code plugin a tool of the set ships but boom's
 
@@ -170,8 +170,8 @@ The manifest of each of the marketplace's `flume`, `sluice`, `sluice-board` and 
 
 #### Scenario: Flume's plugin, which names no version
 
-- **WHEN** Flume's manifest names no version and the set's Flume is `0.60.4`
-- **THEN** the marketplace lists `flume` at `0.60.4` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.60.4`
+- **WHEN** Flume's manifest names no version and the set's Flume is `0.62.1`
+- **THEN** the marketplace lists `flume` at `0.62.1` and neither the flake's test nor the build fails; and where the manifest says `0.57.0`, the flake's test fails, naming `flume`, `0.57.0` and `0.62.1`
 
 ### Requirement: Rex is Rex's flake's own, at the release Flume's tree locks
 
@@ -291,6 +291,20 @@ On a scratch host whose attachment names a drive, a place the runner launches th
 - **WHEN** the scratch host has no attachment, and the runner launches a place there in the same way
 - **THEN** its `flume launch` names `--drive local`, the set's `flume store --json` holds the place in the store `flume_local` alone, and the runner's status ask gives the place with `drive` `local`
 
+### Requirement: Each tool of the set reads the host.toml that the set's Flume writes
+
+The runner's tests SHALL hold that this tree's runner and the set's own sluice, timber, headwater, Rollway, boom and millpond each find the drive in the `host.toml` that the set's Flume writes. The source of the set's Flume SHALL write the file, by its attach against a stand-in for the cloud and its write of a registered repository, never the test. The test of a tool that does not find the drive SHALL fail, naming the tool, with its words. The tests SHALL reach nothing outside the scratch host.
+
+#### Scenario: A drive that keeps stores, with a registered repository
+
+- **WHEN** the set's Flume attaches a scratch host to a stand-in for the cloud, whose answer names one drive, with the stores the cloud keeps for it where that Flume's version of the call gives them, and registers one repository to that drive
+- **THEN** the runner's `forge-token` serves that repository, sluice's daemon serves the drive's store, timber, millpond and boom each say that the drive's store syncs, and a write by headwater and by Rollway to that drive's store waits for the cloud, where the same write to a drive no file names ends
+
+#### Scenario: A tool that refuses the file
+
+- **WHEN** a tool of the set is built on a reader that refuses a key the set's Flume writes in the file
+- **THEN** that tool's test fails, naming the tool, with its words and the file
+
 ### Requirement: The runner's link to the set's flume host holds
 
 The runner's status ask and its subscription SHALL each take the set's flume host's answer to their hello, and read its document as Flume's status, naming the folder of the runner's clone.
@@ -384,7 +398,7 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and launcher's of this tree; Flume's, sluice's, herdr's, worktrunk's, timber's, boom's and Rollway's of their release tags, each through its own flake; and Ghostty's and SecretSpec's of the flake's nixpkgs. Each version but Ghostty's, SecretSpec's, Rollway's, headwater's and millpond's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice and boom, by `withVersion`.
+Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Ghostty's and SecretSpec's of the flake's nixpkgs; and each other tool's of its release tag, through its own flake. Each tool's version but Ghostty's, SecretSpec's, Rollway's, headwater's and millpond's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice, timber and boom, by `withVersion`.
 
 #### Scenario: Flume through its own flake
 
@@ -408,8 +422,8 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 #### Scenario: timber through its own flake
 
-- **WHEN** the lock names timber's tag `v0.6.0`, whose tree carries its version
-- **THEN** the `timber` package is timber's flake's own `default` for that system, unchanged, its program `timber` and its version `0.6.0`
+- **WHEN** the lock names a tag of timber's, whose flake's package names no version and gives `withVersion`
+- **THEN** the `timber` package is timber's flake's own `default` for that system given the tag's version without the `v` by its `withVersion`, its program `timber` and its version that one, with `bin/timber.version` beside its binary saying it (`a-tool-reads-its-version-from-the-package-that-installed-it`)
 
 #### Scenario: boom through its own flake
 
@@ -459,19 +473,19 @@ The set's `headwater-boomdrive-plugin` SHALL be headwater's Boomdrive plugin at 
 - **WHEN** the check runs on a plugin at `0.2.1` and a headwater at `0.3.0`
 - **THEN** it fails, naming `headwater-boomdrive-plugin`, `0.2.1` and `0.3.0`
 
-### Requirement: The runner's package names no version and gives its build the revision
+### Requirement: The runner's package names no version and gives its build the root tree
 
-The `boomdrive` package SHALL name no version and read nothing of `Cargo.toml`'s. It SHALL give its build `BOOMDRIVE_REVISION`, the root tree of the flake's whole tracked source: git's id of the tree of the source's files, which a derivation of that whole source computes with git. It SHALL give its build no version, commit, dirty revision, date or digest of a filtered source (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+The `boomdrive` package SHALL name no version and read nothing of `Cargo.toml`'s. It SHALL give its build `BOOMDRIVE_TREE`, the id that the script of weir's crate `weir-git-tree` prints for the flake's whole tracked source, and hold no git step of its own (`a-rule-two-tools-apply-has-one-owner`). It SHALL give its build no version, commit, dirty revision or date (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 
 #### Scenario: Every system's runner
 
 - **WHEN** the nix project's test evaluates the flake for each system it gives
-- **THEN** the `boomdrive` package is named `boomdrive`, gives no `version` and sets no `BOOMDRIVE_REVISION` while the flake evaluates, its `tree` is a derivation named `boomdrive-tree` of the flake's whole source, and its build gives `BOOMDRIVE_REVISION` the text of that `tree`
+- **THEN** the `boomdrive` package is named `boomdrive`, gives no `version` and no `tree`, sets no `BOOMDRIVE_TREE` while the flake evaluates, and its build gives `BOOMDRIVE_TREE` what the vendored `weir-git-tree-0.0.0/source-tree.sh` prints for the flake's whole source
 
 #### Scenario: The tree is git's
 
-- **WHEN** `nix:tree` builds the runner's `tree` at the commit that a scratch clone of the checkout is at, and at a commit of that clone that changes `README.md`
-- **THEN** each built tree is git's `rev-parse <commit>^{tree}` of its commit, and the two differ
+- **WHEN** `nix:tree` builds the runner at the commit that a scratch clone of the checkout is at
+- **THEN** the tree id that the built runner's `boomdrive --version` names is git's `rev-parse <commit>^{tree}` of that commit
 
 ### Requirement: The flake gives the tag that a lock pins an input at
 
@@ -637,9 +651,18 @@ The runner's store path SHALL be the same for two commits that hold one tree, an
 #### Scenario: Another source
 
 - **WHEN** the nix project's test evaluates the flake with a `self` over another source
-- **THEN** each system's `boomdrive` package and its `tree` each have another store path
+- **THEN** each system's `boomdrive` package has another store path
 
 #### Scenario: Built at two commits with one tree
 
 - **WHEN** `nix:tree` builds the runner for the host's system at the commit that a scratch clone of the checkout is at and at a second commit with the same tree, and evaluates it at a commit that changes `README.md`
 - **THEN** the two builds give one store path, the commit that changes `README.md` gives another, and the built runner's `boomdrive --version` names the clone's tree
+
+### Requirement: The task that builds the runner is in no gate
+
+`nix:tree`, which builds the runner's package with Nix, SHALL carry no layer's tag, so no gate runs it, since no gate builds a package of the flake (`the-flakes-merge-gate-builds-each-system-and-boots`). It SHALL be run by its name.
+
+#### Scenario: The task's tags
+
+- **WHEN** the boomdrive crate's rules test reads `nix/moon.yml`
+- **THEN** `nix:tree` runs `sh nix/tree.sh` and carries no tag

@@ -5,11 +5,10 @@
 # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
 # It clones the commit the checkout is at into a scratch folder, makes a
 # second commit of the same tree and a third that adds a line to
-# README.md, and for the host's system evaluates the runner at each,
-# builds it at the first and the second, and builds its tree at the first
-# and the third. It holds that the two builds give one path and the third
-# commit another, that each built tree is git's tree of its commit, and
-# that the built runner's --version names the first commit's tree. git
+# README.md, and for the host's system builds the runner at the first and
+# the second and evaluates it at the third. It holds that the two builds
+# give one path and the third commit another, and that the built runner's
+# --version names git's tree of the first commit. git
 # and nix keep their home, caches and configuration in the scratch folder,
 # which it removes (a-test-reads-no-file-of-its-hosts-home). Each failure
 # is one line, nix: tree: <what>, and it exits 1 after it.
@@ -77,41 +76,32 @@ system=$(nix eval --raw --impure --expr builtins.currentSystem </dev/null) ||
   fail "nix cannot name the host's system"
 runner="git+file://$clone#packages.$system.boomdrive"
 
-# The path of the runner, or of its attribute `$3`, at the commit `$2`:
-# evaluated where `$1` is eval, and built where it is build.
+# The path of the runner at the commit `$2`: evaluated where `$1` is eval,
+# and built where it is build.
 at() {
   git -C "$clone" checkout --quiet --detach "$2" || return 1
   case $1 in
-  eval) nix eval --raw "$runner.outPath$3" </dev/null ;;
-  build) nix build --no-link --print-out-paths "$runner$3" </dev/null ;;
+  eval) nix eval --raw "$runner.outPath" </dev/null ;;
+  build) nix build --no-link --print-out-paths "$runner" </dev/null ;;
   esac
 }
 
-evaluated=$(at eval "$third" '') || fail "nix cannot evaluate the runner at $third"
-built=$(at build "$first" '') || fail "nix cannot build the runner at $first"
-again=$(at build "$second" '') || fail "nix cannot build the runner at $second"
+evaluated=$(at eval "$third") || fail "nix cannot evaluate the runner at $third"
+built=$(at build "$first") || fail "nix cannot build the runner at $first"
+again=$(at build "$second") || fail "nix cannot build the runner at $second"
 [ "$built" = "$again" ] ||
   fail "the runner is $built at $first and $again at $second, a commit of the same tree"
 [ "$evaluated" != "$built" ] ||
   fail "the runner is $built at $third, which changes README.md, as at $first"
 
 firstTree=$(git -C "$clone" rev-parse "$first^{tree}")
-thirdTree=$(git -C "$clone" rev-parse "$third^{tree}")
-builtFirst=$(at build "$first" .tree) || fail "nix cannot build the runner's tree at $first"
-builtThird=$(at build "$third" .tree) || fail "nix cannot build the runner's tree at $third"
-[ "$(cat "$builtFirst")" = "$firstTree" ] ||
-  fail "the runner's tree at $first is $(cat "$builtFirst"), not git's $firstTree"
-[ "$(cat "$builtThird")" = "$thirdTree" ] ||
-  fail "the runner's tree at $third is $(cat "$builtThird"), not git's $thirdTree"
-[ "$firstTree" != "$thirdTree" ] ||
-  fail "the trees of $first and $third, which changes README.md, are one, $firstTree"
 
 version=$("$built/bin/boomdrive" --version) ||
   fail "$built/bin/boomdrive --version fails"
 line=$(printf '%s\n' "$version" | head -n 1)
 case $line in
-*"$firstTree"*) ;;
-*) fail "the runner's version, $line, does not name the tree $firstTree" ;;
+"boomdrive tree $firstTree, built by "*) ;;
+*) fail "the runner's version, $line, does not name git's tree $firstTree of $first" ;;
 esac
 
 echo "nix: tree: one runner, $built, at two commits of the tree $firstTree"

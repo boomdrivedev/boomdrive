@@ -1,54 +1,20 @@
-# timber's policy for the Boomdrive flake, which timber reads at a landed
-# revision of main (`the-policy-is-read-from-a-landed-revision`). timber's
-# publish names, tags and records each version of the flake from this
-# policy, and nothing of the tree or its workflows does
-# (`no-file-of-a-tree-carries-a-version`): each landing of main that
-# changes the flake is a version, which git-cliff names under the version
-# rule below and renders the notes of under cliff.toml, and timber tags
-# the landed commit `v<x.y.z>`
-# (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`;
-# `a-versions-tag-names-the-commit-that-main-landed`). The workflow
-# `publish`, .github/workflows/publish.yml, publishes each landing and
-# then follows it (`mains-ci-job-runs-timber-follow-after-its-publish`).
-# The person's own machines take the flake's beta through crew and the
-# repository that keeps them, which orders them, so the flake names none
-# of them here; another person's machine takes the flake's stable, which
-# only the person's approval moves
-# (`the-persons-machines-take-beta-and-other-peoples-take-stable`).
-# nix/tests/channels.nix, a case of nix:test, holds what this file says of
-# the flake's channels and installations, and nix/tests/publish.nix what
-# it says of the component, its outputs, its bump and its signer.
-
-# The flake, the first of two components, its name the one the
-# installation below and `the-flakes-github-release-follows-its-stable`
-# give. Its paths are every path of the tree but the site's, site/,
-# site-address/ and .github/workflows/pages.yml, so a landing that changes
-# only the site makes no version
-# (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`): the
-# same paths that cliff.toml's exclude_paths leaves out, which
-# root:component holds to the tracked tree; and but the policy library's,
-# policies/, the second component's. timber matches each pattern
-# with `*` matching `/` too, so each opens with a top-level name. Its
-# prefix carries on the tags from v0.1.0. Each version packs two outputs,
-# each a file of its own bytes by timber's `file` projection, under the
-# name a reader asks GitHub's latest release for: install.sh, the tree's
-# install, and versions.json, each tool of the set with its version and
-# its range (`each-release-names-each-tools-version-range`;
-# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 [[component]]
 name = "flake"
 outputs = ["install.sh", "versions.json"]
+# Every path but the site's and the policy library's, which cliff.toml's
+# exclude_paths leaves out; root:component holds the two to the tracked tree.
+# `*` matches `/` too, so each pattern opens with a top-level name.
 paths = [
   ".claude/**",
   ".config/**",
   ".github/workflows/cache.yml",
-  ".github/workflows/publish.yml",
   ".github/workflows/sluice-pr.yml",
   ".github/workflows/sluice.yml",
+  ".github/workflows/timber.yml",
   ".gitignore",
+  ".mcp.json",
   ".moon/**",
   ".prototools",
-  ".versionrc",
   "AGENTS.md",
   "CLAUDE.md",
   "CONTRIBUTING.md",
@@ -80,70 +46,42 @@ paths = [
 prefix = "v"
 projections = { "install.sh" = "file", "versions.json" = "file" }
 
-# The moon task that makes each output, which timber's publish runs once
-# in a checkout of the landed revision, packing the one file it declares:
-# root:release-install copies the tree's install.sh, and
-# nix:release-versions writes the flake's lib.versionsJson, each under the
-# ignored dist/ (`each-release-names-each-tools-version-range`;
-# `each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 [build.outputs."install.sh"]
 task = "root:release-install"
 
 [build.outputs."versions.json"]
 task = "nix:release-versions"
 
-# The policy library, the second component: the recommended policy and the
-# format every policy is written in, released apart from the flake, so a
-# landing that changes only the library is a version of the library alone
-# and one that changes only the flake makes none of it
-# (`a-policy-is-a-released-file-that-a-repository-extends`). Its versions
-# are tagged policies-v<x.y.z> under the repository's one version rule
-# below. Each policy is one output, packed as a file of its own bytes by
-# timber's `file` projection, so a reader takes one policy at one version
-# (`the-recommended-policy-gives-three-risk-tiers`). No file of the
-# library names the library's version: a policy names its format
-# (`no-file-of-a-tree-carries-a-version`;
-# `a-policy-names-its-format-and-every-released-format-stays-readable`).
-[[component]]
-name = "policies"
-outputs = ["recommended.toml"]
-paths = ["policies/**"]
-prefix = "policies-v"
-projections = { "recommended.toml" = "file" }
-
-# policies:release-recommended copies the tree's recommended.toml, the
-# bytes policies:typecheck read, under the ignored dist/.
-[build.outputs."recommended.toml"]
-task = "policies:release-recommended"
-
-# The flake's bump, which cliff.toml's [bump] gave every version from
-# v0.1.0: a feature bumps the minor version, and while the major version
-# is 0, a breaking change does too, where timber's given rule would make
-# the flake 1.0.0
-# (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
+# timber's own rule would make a breaking change 1.0.0.
 [version]
 features_always_bump_minor = true
 breaking_always_bump_major = false
 
-# main, the workflow identity of the job `publish` of publish.yml on main,
-# which signs each version's provenance and each promotion
-# (`timber-signs-in-a-ci-job-by-its-workflow-identity`). It is named by its
-# workflow, so no host's key moves the flake's stable.
+# The pool's workflow, as .config/sluice.toml's [signers.forge] names it.
+[signers.forge]
+workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main"
+kinds = ["verdict"]
+checks = ["root:release-install", "nix:release-versions"]
+
 [signers.main]
-workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/publish.yml@refs/heads/main"
+workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
 
-# A version of the flake counts only with a provenance main signed.
 [acceptance]
-require = [{ kind = "provenance", signers = ["main"] }]
+require = [
+  { kind = "provenance", signers = [
+    "main",
+  ] },
+  { kind = "verdict", check = "root:release-install", signers = [
+    "forge",
+  ] },
+  { kind = "verdict", check = "nix:release-versions", signers = [
+    "forge",
+  ] },
+]
 
-# The flake's GitHub release follows the flake's stable, so GitHub's latest
-# release, which serves install.sh to another person's Mac and
-# versions.json beside it, is a version stable held
-# (`the-flakes-github-release-follows-its-stable`;
-# `each-release-names-each-tools-version-range`). It attaches both outputs
-# of the version. The job that applies it is the one timber's setup writes
-# for GitHub Actions.
+# The credential is the job's own token, which .github/workflows/timber.yml passes
+# by this name.
 [installations.flake.github]
 channel = "stable"
 runs = { ci = "github-actions" }

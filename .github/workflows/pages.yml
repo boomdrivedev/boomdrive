@@ -1,18 +1,4 @@
-# The workflow `pages`: at each push to main that changes the site, this
-# workflow or devenv.lock, which pins crew's tree, the site built for the
-# root of boomdrive.dev and published to GitHub Pages, which serves it at
-# the root of boomdrive.dev, the custom domain that site-address/ declares.
-# The site is no Nix package, so the job installs no Nix and enters no
-# devenv shell
-# (nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages;
-# boomdrives-pages-job-takes-the-shells-bun-and-node-by-their-setup-actions-and-installs-no-nix).
-# It takes bun and Node.js by their setup actions at the versions
-# devenv.nix pins, installs bun.lock's packages from the registry, fetches
-# crew's setup skill from crew's tree at the revision devenv.lock pins, as
-# the devenv shell gives it, and builds with site:build's command. main
-# holds only what the gate passed, so it runs no check. site:workflow
-# lints this file, and site:test reads its trigger, its concurrency, its
-# pins, its crew step, its build and its deploy.
+# Builds the site and publishes it to GitHub Pages at boomdrive.dev.
 name: pages
 
 on:
@@ -30,8 +16,7 @@ permissions:
   pages: write
   id-token: write
 
-# One deployment at a time, none cancelled: a Pages deploy cut short can
-# leave the site half published.
+# A Pages deploy cut short can leave the site half published.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -48,10 +33,8 @@ jobs:
         with:
           persist-credentials: false
 
-      # bun and Node.js at devenv.nix's bunVersion and nodeVersion, the
-      # versions the devenv shell builds with, which site:test holds equal
-      # (tools-at-their-pinned-versions). bun runs Astro's bin with
-      # Node.js, as the shell's build does.
+      # The versions of devenv.nix's bunVersion and nodeVersion, which site:test
+      # holds equal.
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: 1.4.2
@@ -60,11 +43,8 @@ jobs:
         with:
           node-version: 24.20.0
 
-      # crew's setup skill, plugin/skills/setting-up-crew/SKILL.md of crew's
-      # tree at the owner, repository and revision devenv.lock pins for the
-      # input crew, the file the devenv shell gives as BOOMDRIVE_CREW_SKILL.
-      # crew's repository is public, so the fetch takes no token, and a
-      # revision that names no file fails the step.
+      # The file that the devenv shell gives as BOOMDRIVE_CREW_SKILL, at the
+      # revision devenv.lock pins.
       - id: crew
         name: Fetch crew's setup skill
         run: |
@@ -73,14 +53,10 @@ jobs:
           curl --fail --silent --show-error --location --retry 3 --create-dirs --output "$skill" "https://raw.githubusercontent.com/$tree/plugin/skills/setting-up-crew/SKILL.md"
           echo "skill=$skill" >>"$GITHUB_OUTPUT"
 
-      # bun.lock's packages, each fixed by its integrity, from the
-      # registry: the gate's site:install installs them with no network,
-      # and this runner is no gate.
       - name: Install the site's packages
         working-directory: site
         run: bun install --frozen-lockfile
 
-      # The site, built with site:build's command and variables.
       - name: Build the site
         working-directory: site
         run: bun run build
