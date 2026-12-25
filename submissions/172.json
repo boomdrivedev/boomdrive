@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 172,
+  "branch": "bolt/the-runners-package-names-its-whole-sources-tree",
+  "head": "a8e923855a932fbc4c65db021d4dcd8854f3eb62",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-22T17:02:55Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 17,
+  "state": "conflict",
+  "conflict": {
+    "paths": [
+      "nix/moon.yml"
+    ],
+    "with": []
+  },
+  "span": "00-13e52655504d35a704693db4e82b6558-6527255ccaaedb4c-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-22T17:04:02Z"
+  }
+}

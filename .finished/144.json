@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 144,
+  "branch": "bolt/the-runners-package-names-its-whole-sources-tree",
+  "head": "cc089cfe16497198871e50d71c24f35f63bc982b",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-19T18:27:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 7,
+  "state": "landed",
+  "tested": {
+    "combination": "4d3b5999e2439835213dd8307b9c9dadeaf8ce0c",
+    "on": "0a7c4f16336f32183cfa45071602901f10a6ac06",
+    "submissions": [
+      144
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a208c22c9bcb7eb40971b4897c91ffe5f27ce340",
+  "under_test_ms": 348000,
+  "span": "00-5cbb22dcbc23f8e61bcfa67168eb21da-001200d108318100-01"
+}

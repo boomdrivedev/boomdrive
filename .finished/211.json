@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 211,
+  "branch": "bolt/the-runners-package-names-its-whole-sources-tree",
+  "head": "bec1f74cd25401427150c0f100053c191f0b6e15",
+  "from": {
+    "agent": "change/the-runners-package-takes-its-tree-from-weir",
+    "worktree": "change/the-runners-package-takes-its-tree-from-weir",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/change--the-runners-package-takes-its-tree-from-weir",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-25T08:14:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "9083a70706e0654fe552c70e69d2bec2fbecf50e",
+    "on": "24d26c41a4fbcc8d1073429234c54fa3eaff92cf",
+    "submissions": [
+      211
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fc9f0a209f5da90f1ba5534225fa1c8da3535a6c",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 239000,
+  "span": "00-8e0a8fa503c89468fa69b764e1d089e6-bc22bbb0c7d2a653-01"
+}
