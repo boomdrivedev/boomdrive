@@ -19,8 +19,8 @@ use crate::protocol::spoken;
 use crate::protocol::v7::{self, MessageId};
 use crate::table::{self, Table};
 use boomdrive_control::{
-    Capacity, Carried, CommandSort, ControlPlane, Hello, Id, Launched, Part, Previewed, Pulled,
-    Report, Reported, RepositoryStatus, Unread, Unsent, Wake, Want,
+    Capacity, Carried, Cause, CommandSort, ControlPlane, Hello, Id, Launched, Part, Previewed,
+    Pulled, Report, Reported, RepositoryStatus, Unread, Unsent, Wake, Want,
 };
 use ed25519_dalek::SigningKey;
 use serde_json::value::RawValue;
@@ -433,7 +433,7 @@ impl Hosted {
 }
 
 impl ControlPlane for Hosted {
-    fn pull(&mut self, hello: &Hello, _report: &Report) -> Result<Pulled, Unread> {
+    fn pull(&mut self, hello: &Hello, _report: &Report, _cause: Cause) -> Result<Pulled, Unread> {
         let capacity = self.capacity(&hello.capacity);
         let statuses = self.repository_statuses(hello);
         for partition in &mut self.partitions {

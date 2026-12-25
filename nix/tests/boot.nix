@@ -148,19 +148,23 @@ let
     command = if name == "rex" then "rex version" else "${programOf name} --version";
     version = heldOf name;
   }) tools;
-  # The version a tool's answer holds: its package's, but millpond's,
-  # Rollway's and timber's, whose `--version` names the revision each was
-  # built from.
+  # The version a tool's answer holds: its package's, but flume's,
+  # headwater's, millpond's, Rollway's, sluice's and timber's, whose
+  # `--version` names the revision each was built from: the revision the
+  # set's lock pins its tag at.
   heldOf =
     name:
     if
       lib.elem name [
+        "flume"
+        "headwater"
         "millpond"
         "rollway"
+        "sluice"
         "timber"
       ]
     then
-      set.${name}.src.rev
+      t.lock.nodes.${t.lock.nodes.${t.lock.root}.inputs.${name}}.locked.rev
     else
       set.${name}.version;
   answers = boot.answers or [ ];
@@ -451,13 +455,39 @@ in
       t.expect (lib.elem (answerOf name) answers) "the set's ${name}, in the boot's system profile, has no answer"
     ) installed;
 
+  # flume's `--version` names the revision it was built from and its
+  # build, and no release, so its answer holds the revision of Flume's tag
+  # the set names, which the lock locks.
+  "flume's answer is its revision" =
+    let
+      flume = lib.findFirst (answer: answer.command == "flume --version") null answers;
+      locked = t.lock.nodes.${t.lock.nodes.${t.lock.root}.inputs.flume}.locked.rev;
+    in
+    t.expect (flume != null && flume.version == locked && set.flume.src.rev == locked)
+      "the boot's answer of flume is ${builtins.toJSON flume}, not `flume --version` holding ${locked}, the revision of Flume's tag the lock locks";
+
+  # The stand-in is built from Flume's flake's own aarch64-linux package,
+  # which compiles Flume, since the set's Flume, given its version by
+  # `withVersion`, copies files and compiles nothing: of the set's Flume's
+  # source, Flume's own crates, and no version (design Decision 6 of the
+  # change the-set-writes-flumes-inbox-and-sources-for-each-drive).
   "The wrapper" =
+    let
+      own = t.inputs.flume.packages.aarch64-linux.flume;
+    in
     t.expect (standIn != null && wrapper != null) "the boot passes no stand-in and no wrapper through"
+    ++
+      t.expect
+        (
+          standIn.pname or null == "flume-stand-in"
+          && toString (standIn.src or "") == toString set.flume.src
+          && !(standIn ? version)
+        )
+        "the stand-in is not flume-stand-in of the source of the flake's aarch64-linux Flume, with no version"
     ++ t.expect (
-      standIn.pname or null == "flume-stand-in"
-      && toString (standIn.src or "") == toString set.flume.src
-      && standIn.version or null == set.flume.version
-    ) "the stand-in is not flume-stand-in of the source and version of the flake's aarch64-linux Flume"
+      (standIn.cargoDeps.drvPath or null) == own.cargoDeps.drvPath
+      && (standIn.FLUME_REVISION or null) == own.FLUME_REVISION
+    ) "the stand-in is not built from Flume's flake's own aarch64-linux package"
     ++
       t.expect
         (

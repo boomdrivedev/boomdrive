@@ -17,7 +17,7 @@ use boomdrive::attached::{Attachments, Unattached};
 use boomdrive::carry::{
     Carrier, Clones, ConfiguredDrive, Elsewhere, Keeping, Least, Passed, Reach,
 };
-use boomdrive::flume::{self, Act, Flume, LaunchArgs, Reply, Unrun};
+use boomdrive::flume::{self, Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive::git::Git;
 use boomdrive::hello::Tools;
 use boomdrive::locks::Locks;
@@ -154,6 +154,10 @@ struct State {
     calls: Vec<Call>,
     /// What Flume does on its own while the next launch or act runs.
     meanwhile: Option<Meanwhile>,
+    /// What flume host names of its version in its answer to the runner's
+    /// hello, at each status read: Flume 1.0.0, as the fake tools print,
+    /// but where a test names another.
+    host_version: Option<HostVersion>,
     /// A launch, by its name, or an act, by its place, held until its
     /// condition reads the calls made so far as met, or [`HELD`] has
     /// passed.
@@ -191,6 +195,12 @@ impl FakeFlume {
         let flume = FakeFlume::default();
         flume.state().host = unbounded();
         flume
+    }
+
+    /// flume host names `version` of its version in its answer to the
+    /// runner's hello at each status read from now on, or none answers.
+    pub fn host_names(&self, version: HostVersion) {
+        self.state().host_version = Some(version);
     }
 
     /// Stands a place whose entry is `entry`.
@@ -656,6 +666,13 @@ impl Flume for FakeFlume {
             return reply.clone();
         }
         Ok(Reply::Given(printed(&self.listing_now(repositories))))
+    }
+
+    fn host_version(&self) -> HostVersion {
+        self.state()
+            .host_version
+            .clone()
+            .unwrap_or_else(|| HostVersion::Named("1.0.0".to_string()))
     }
 
     fn confirm(&self, recipient: &str, keys: &[String]) -> Result<Reply, Unrun> {
@@ -2291,6 +2308,45 @@ impl Drop for StubHost {
     }
 }
 
+/// Whether the process `pid` runs: it is there, and no zombie. It asks the
+/// system itself and runs no `ps`, which is setuid root on macOS and which
+/// a sandbox does not let a check run. A process the system will not tell
+/// of is there, as weir counts a group that may not be signalled.
+#[cfg(target_os = "macos")]
+pub fn runs(pid: u32) -> bool {
+    // SAFETY: proc_bsdinfo is plain integers and bytes, all zero valid.
+    let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
+    let size = std::mem::size_of::<libc::proc_bsdinfo>() as libc::c_int;
+    // SAFETY: proc_pidinfo writes at most `size` bytes into `info`; its
+    // argument of 1 finds a zombie too, whose status says so.
+    let read = unsafe {
+        libc::proc_pidinfo(
+            pid as libc::c_int,
+            libc::PROC_PIDTBSDINFO,
+            1,
+            (&mut info as *mut libc::proc_bsdinfo).cast(),
+            size,
+        )
+    };
+    if read == size {
+        return info.pbi_status != libc::SZOMB;
+    }
+    std::io::Error::last_os_error().raw_os_error() != Some(libc::ESRCH)
+}
+
+/// Whether the process `pid` runs: it is there, and no zombie, as its
+/// state in `/proc` says.
+#[cfg(not(target_os = "macos"))]
+pub fn runs(pid: u32) -> bool {
+    fs::read_to_string(format!("/proc/{pid}/stat"))
+        .ok()
+        .and_then(|stat| {
+            let (_, after) = stat.rsplit_once(')')?;
+            after.split_whitespace().next().map(str::to_string)
+        })
+        .is_some_and(|state| state != "Z" && state != "X")
+}
+
 /// The stub `flume`'s status answer in `answers`, as a document on one
 /// line: its answer where it exits 0, else Flume's refusal.
 fn document(answers: &Path) -> String {
@@ -2343,8 +2399,10 @@ fn serve(
     if reader.read_line(&mut line).is_err() || line.is_empty() {
         return;
     }
+    // Flume 1.0.0, as the fake tools print, at or above the least Flume
+    // the runner launches with, which it reads from this answer.
     let hello = format!(
-        r#"{{"version":"0.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
+        r#"{{"version":"1.0.0","protocol":{},"pid":1,"since":"2026-11-24T00:00:00Z"}}"#,
         boomdrive::flume_host::PROTOCOL
     );
     if writeln!(writer, "{hello}").is_err() {
@@ -2456,6 +2514,7 @@ pub fn attach_with(
             .map(|(id, name)| weir_attach::Drive {
                 id: (*id).to_string(),
                 name: name.map(str::to_string),
+                stores: Vec::new(),
             })
             .collect(),
         tools,

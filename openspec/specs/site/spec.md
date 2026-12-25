@@ -58,7 +58,7 @@ The workflow `pages` SHALL run on a push to `main` that changes `site/`, itself 
 
 ### Requirement: The content kind and a place's site are the repository's
 
-The repository's `.config/flume.toml` SHALL declare the `content` kind, each of its stages' prompts a file under `site/docs/prompts/`, resolved against the declaration's own folder. `.config/sluice.toml` SHALL hold a `web` port for every checkout and name `site-stop` as the command sluice runs at a release, which SHALL exit zero where nothing was served (site.5).
+The repository's `.config/flume.toml` SHALL declare the `content` kind, each of its stages' prompts a file under `site/docs/prompts/`, resolved against the declaration's own folder. `.config/sluice.toml` SHALL hold a `web` port for every checkout and run `site-stop` at a release where a site was served, and its release command SHALL exit zero where nothing was served, with the devenv shell or without it (site.5).
 
 #### Scenario: The kind's prompts
 

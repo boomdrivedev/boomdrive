@@ -35,6 +35,21 @@
 # Each run is ended at its bound, by interval.nix's lines on nix-darwin
 # and by systemd's own limit on NixOS
 # (each-interval-job-of-the-set-ends-a-run-at-its-bound).
+# Wherever the configuration is written and Flume is on, with the set's
+# switch or without, it gives Flume's managed configuration
+# `[host] inbox = "millpond"` and `[host] sources`, the drives `drives`
+# names, in order, by `services.flume.settings.host`, so flume host
+# records each standing follow of each drive the host ticks as a source of
+# the drive's settings, `headwater-follows`, through millpond
+# (a-drive-follows-releases-by-one-choice-and-one-yes;
+# the-module-gives-each-tool-the-settings-the-set-knows). Each is a
+# default, so a host's own `inbox` or `sources` wins whole: where two
+# hosts tick one drive, one of them names it, and the other gives its own
+# `sources` without it. Flume's module writes the file, and this module
+# writes none of Flume's
+# (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer;
+# design Decision 8 of the change
+# the-set-writes-flumes-inbox-and-sources-for-each-drive).
 { packages, platform }:
 {
   config,
@@ -187,6 +202,16 @@ in
         }
       ];
       environment.systemPackages = [ cfg.millpond.package ];
+    })
+
+    # Flume's inbox and the drives whose sources this host runs, the
+    # drives it ticks, where the configuration is written and Flume is on,
+    # each a default a host's own value wins whole.
+    (lib.mkIf (config.services.flume.enable && cfg.millpond.file != null) {
+      services.flume.settings.host = {
+        inbox = lib.mkDefault "millpond";
+        sources = lib.mkDefault drives;
+      };
     })
 
     # The tick of each drive, where the configuration is written. Each

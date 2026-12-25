@@ -5,8 +5,8 @@
 mod common;
 
 use boomdrive_control::{
-    Acted, Answer, At, Carried, ControlPlane, Hello, Id, Launched, Lease, Outcome, Previewed,
-    Report, Want,
+    Acted, Answer, At, Carried, Cause, ControlPlane, Hello, Id, Launched, Lease, Outcome,
+    Previewed, Report, Want,
 };
 use boomdrive_crew::Crew;
 use common::{act, file, hello, launch, plan, preview, rec, role, State, REQUESTS, ROLES};
@@ -104,7 +104,7 @@ fn report(listed: bool) -> Report {
 /// A pull of `crew`, handed `report`, then a report of it: the ids let
 /// go.
 fn let_go(crew: &mut Crew, report: &Report) -> Vec<String> {
-    crew.pull(&kept(), report).expect("a pull");
+    crew.pull(&kept(), report, Cause::Other).expect("a pull");
     let reported = crew.report(report).expect("a report");
     reported.let_go.iter().map(Id::to_string).collect()
 }
@@ -139,7 +139,9 @@ fn a_unit_landed_and_gone_from_the_plan() {
     assert!(!places.contains("Request:"), "{places}");
     // Let go, the runner's report holds it no more, and it is given no
     // more.
-    let pulled = crew.pull(&kept(), &Report::default()).expect("a pull");
+    let pulled = crew
+        .pull(&kept(), &Report::default(), Cause::Other)
+        .expect("a pull");
     assert!(pulled.wants.is_empty(), "{:?}", pulled.wants);
 }
 
@@ -211,7 +213,9 @@ fn a_unit_gone_from_the_plan_is_still_given_while_the_runner_holds_it() {
     let state = State::new();
     main_with(&state, "unit/u", &plan(&[], &[]), false);
     let (mut crew, _) = state.crew("host-a");
-    let given = crew.pull(&kept(), &report(true)).expect("a pull");
+    let given = crew
+        .pull(&kept(), &report(true), Cause::Other)
+        .expect("a pull");
     let ids: Vec<String> = given.wants.iter().map(|w| w.id().to_string()).collect();
     assert_eq!(ids, ["home/12", "home/13"]);
 }
@@ -395,7 +399,7 @@ fn a_preview_whose_work_has_left_the_plan() {
     report
         .previews
         .insert(Id::new("home/30"), previewed(Outcome::Done, false, None));
-    let pulled = crew.pull(&kept(), &report).expect("a pull");
+    let pulled = crew.pull(&kept(), &report, Cause::Other).expect("a pull");
     let ids: Vec<String> = pulled.wants.iter().map(|w| w.id().to_string()).collect();
     assert_eq!(ids, ["home/30", "home/31"]);
     assert!(matches!(pulled.wants[0], Want::Preview(_)));

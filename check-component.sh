@@ -1,18 +1,17 @@
 #!/bin/sh
 # shellcheck disable=SC2016 # awk programs name their own $fields.
 # The component flake and the notes leave out the same paths, the site's
-# (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
-# the flake leaves out the policy library's, which is a component of its
-# own (a-policy-is-a-released-file-that-a-repository-extends): each file
-# git tracks is held by exactly one of a pattern of the component flake's
-# paths in .config/timber.toml, one of the component policies' paths
-# there, each of which timber's publish versions, and one of cliff.toml's
-# exclude_paths under [git], which the notes leave out. So a landing that
-# changes only the site makes no version and is in no notes, one that
-# changes only the library is a version of the library alone, and every
-# other landing is read by timber's publish and git-cliff alike. It
-# fails, with one line for each file that none holds and each that two
-# or more hold, naming it. Each pattern is tested with
+# (boomdrives-version-is-git-cliffs-from-its-conventional-commits) and
+# the policy library's, which boomdrive publishes no version of
+# (the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own):
+# each file git tracks is held by exactly one of a pattern of the
+# component flake's paths in .config/timber.toml, which timber's publish
+# versions, and one of cliff.toml's exclude_paths under [git], which the
+# notes leave out. So a landing that changes only the site or the library
+# makes no version and is in no notes, and every other landing is read by
+# timber's publish and git-cliff alike. It
+# fails, with one line for each file that neither holds and each that
+# both hold, naming it. Each pattern is tested with
 # the shell's case, whose `*` matches `/` too, as timber's and
 # git-cliff's glob matching do. root:component runs it on the tree, and
 # root:releases on scratch repositories with each break planted.
@@ -72,12 +71,9 @@ strings() {
 }
 
 paths=$(strings paths flake <"$root/.config/timber.toml") || exit 1
-library=$(strings paths policies <"$root/.config/timber.toml") || exit 1
 excluded=$(strings exclude_paths git <"$root/cliff.toml") || exit 1
 [ -n "$paths" ] ||
   fail ".config/timber.toml declares no [[component]] flake with paths"
-[ -n "$library" ] ||
-  fail ".config/timber.toml declares no [[component]] policies with paths"
 [ -n "$excluded" ] ||
   fail "cliff.toml gives no exclude_paths under [git]"
 
@@ -101,19 +97,18 @@ files=$(git -C "$root" -c core.quotepath=off ls-files) || {
   exit 1
 }
 
-# Each tracked file that none holds or two or more hold, a line each.
+# Each tracked file that neither holds or both hold, a line each.
 found=$(printf '%s\n' "$files" | while IFS= read -r file; do
   [ -n "$file" ] || continue
   held=
   holds "$file" "$paths" && held="$held, the component flake's paths"
-  holds "$file" "$library" && held="$held, the component policies' paths"
   holds "$file" "$excluded" && held="$held, cliff.toml's exclude_paths"
   case $held in
   '')
-    echo "$file is in none of the component flake's paths and the component policies' paths in .config/timber.toml and cliff.toml's exclude_paths"
+    echo "$file is in neither the component flake's paths in .config/timber.toml nor cliff.toml's exclude_paths"
     ;;
   ', '*', '*)
-    echo "$file is in more than one of${held#,}"
+    echo "$file is in both of${held#,}"
     ;;
   esac
 done)
@@ -125,6 +120,6 @@ if [ -n "$found" ]; then
 fi
 
 if [ "$status" -eq 0 ]; then
-  echo "component: the component flake's paths, the component policies' paths and cliff.toml's exclude_paths hold each tracked file, each file in one"
+  echo "component: the component flake's paths and cliff.toml's exclude_paths hold each tracked file, each file in one"
 fi
 exit "$status"

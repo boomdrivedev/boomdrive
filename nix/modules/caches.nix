@@ -17,7 +17,8 @@
 # darwin.nix runs as a launchd user agent and nixos.nix as a systemd user
 # service on a timer of its own, every `refreshSeconds`, each run ended at
 # `refreshBound` (interval.nix). With the caches
-# on, the module adds sluice's two `[[caches]]` entries, `entriesOf`'s, to
+# on, the module adds sluice's three `[[caches]]` entries, `entriesOf`'s,
+# the compiler cache's, moon's and Nix's, to
 # `services.sluice.settings.caches` at the module's normal priority, so a
 # host's own entries merge beside them, and fails evaluation where
 # another entry sets a variable that the set's entries set, naming the
@@ -174,12 +175,26 @@ let
 
   # sluice's entries, which every run of sluice, a candidate's or a
   # session's, gets exactly as written, so every such run reads and writes
-  # both caches: the compiler cache through the queue's server, and moon's
-  # shared worktree cache in moon's `read-write` mode. Each names every
-  # variable that the login lines set, so whatever environment a run starts
-  # from, these decide where its caches are and that it writes them. moon's
-  # `dir` is moon's own store where a toolchain leaves moon's home where it
-  # is; sluice opens moon's store wherever moon finds it.
+  # the three caches: the compiler cache through the queue's server, moon's
+  # shared worktree cache in moon's `read-write` mode, and Nix's. The first
+  # two name every variable that the login lines set, so whatever
+  # environment a run starts from, these decide where its caches are and
+  # that it writes them. moon's `dir` is moon's own store where a toolchain
+  # leaves moon's home where it is; sluice opens moon's store wherever moon
+  # finds it.
+  #
+  # Nix's entry is its cache folder, which nix writes before it builds, the
+  # fetcher cache among it, and the nix daemon's socket, through which nix
+  # builds and fetches, so a check that runs nix in sluice's sandbox
+  # builds: beyond its checkout and scratch, sluice's sandbox lets a run
+  # write only the caches' `dir`s and reach only their `socket`s, wherever
+  # each lies. It sets no variable, so nix finds both where it always does,
+  # and a place's login reads and writes the folder as it always has. The
+  # folder holds no check's result: its entries are Nix's own records of
+  # what it fetched and evaluated, each by the content it names, and the
+  # store, which only the daemon writes, holds what a build makes, so no
+  # result of a place reaches a gate through it
+  # (a-places-checks-share-the-hosts-caches-with-the-merge-queue).
   entriesOf =
     { caches, home }:
     let
@@ -203,7 +218,15 @@ let
           MOON_CACHE = "read-write";
         };
       }
+      {
+        dir = "${home}/.cache/nix";
+        socket = nixDaemonSocket;
+      }
     ];
+
+  # The nix daemon's socket, where Nix's own configuration puts it on
+  # nix-darwin and on NixOS alike, outside Nix's cache folder.
+  nixDaemonSocket = "/nix/var/nix/daemon-socket/socket";
 
   # Each variable that sluice's entries and the login lines set, by the
   # cache whose entry sets it.
@@ -258,9 +281,16 @@ let
         inherit home;
       };
 
-      # The host's own entries: each of sluice's caches but the set's two,
-      # as sluice's module merges them, `socket` null where unset.
-      set = map (entry: { socket = null; } // entry) entries;
+      # The host's own entries: each of sluice's caches but the set's, as
+      # sluice's module merges them, `socket` and `env` null where unset.
+      set = map (
+        entry:
+        {
+          socket = null;
+          env = null;
+        }
+        // entry
+      ) entries;
       own = lib.filter (
         entry:
         !builtins.elem {
@@ -293,9 +323,10 @@ let
             servers over one compiler cache, `<dir>/sccache`, run by the
             host's service manager as the set's user, the merge queue's,
             which reads and writes it, and the places', which only reads
-            it; sluice's `[[caches]]` entries for that cache and for moon's,
-            through `services.sluice.settings.caches`, which every run of
-            sluice writes; and lines in every login's environment, which
+            it; sluice's `[[caches]]` entries for that cache, for moon's and
+            for Nix's, `~/.cache/nix` with the nix daemon's socket, through
+            `services.sluice.settings.caches`, which every run of sluice
+            writes; and lines in every login's environment, which
             point the checks run outside sluice at both caches to read and
             write none of them. On by default with the set's switch and sluice's
             module on with a package. Set it `false` to keep the host's

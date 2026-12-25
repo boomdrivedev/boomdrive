@@ -17,7 +17,7 @@
 
 **GitHub's arm runner,** as read on 2026-11-14. actions/runner-images#14062, "Please support KVM on ARM runners", was closed on 2026-08-20: "the ARM64 hosted fleet doesn't surface a nested KVM device ... the only path to a KVM-accelerated arm64 guest is a self-hosted ARM64 runner on bare-metal". community/discussions#160591 gives arm64 nothing as of 2026-10-01. A public repository's `ubuntu-24.04-arm` runner has 4 vCPUs and 16 GB. Its `/` leaves about 106 GiB free, on which the set already builds (the change cache-x86-build-has-room).
 
-**The boxes.** `chuck-herdr-alpha` (`r8g.4xlarge`) and `chuck-sluice-alpha` (`c8gd.4xlarge`) are EC2 Graviton virtual machines of `aarch64-linux`, in Willdan's account, with no KVM (afterthought/swancloud `lib/workspace-boxes.nix`).
+**The boxes.** `chuck-herdr-alpha` (`r8g.4xlarge`) and `chuck-sluice-alpha` (`c8gd.4xlarge`) are EC2 Graviton virtual machines of `aarch64-linux`, in a client's account, with no KVM (afterthought/swancloud `lib/workspace-boxes.nix`).
 
 **nixpkgs at the lock** (`1d060086`):
 

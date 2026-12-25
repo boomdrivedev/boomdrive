@@ -56,6 +56,11 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 - **WHEN** the system profile of the boot's machine is read
 - **THEN** each package of it that is one of the flake's `aarch64-linux` packages of a tool has an answer
 
+#### Scenario: flume's answer is its revision
+
+- **WHEN** the booted system's flume is asked `flume --version`
+- **THEN** its answer holds the revision of Flume's tag the set names, since flume's `--version` names the revision it was built from and its build, and no release
+
 #### Scenario: millpond's answer is its revision
 
 - **WHEN** the booted system's millpond is asked `millpond --version`
@@ -71,14 +76,24 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 - **WHEN** the booted system's Rollway is asked `rollway --version`
 - **THEN** its answer holds the revision of Rollway's tag the set names, since Rollway's `--version` names the revision it was built from and its build, and no release
 
+#### Scenario: sluice's answer is its revision
+
+- **WHEN** the booted system's sluice is asked `sluice --version`
+- **THEN** its answer holds the revision of sluice's tag the set names, since sluice's `--version` names the revision it was built from and its build, and no release
+
+#### Scenario: headwater's answer is its revision
+
+- **WHEN** the booted system's headwater is asked `headwater --version`
+- **THEN** its answer holds the revision of headwater's tag the set names, since headwater's `--version` names the revision it was built from and its build, and no release
+
 ### Requirement: The workflow boots the commit of each run
 
-The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow builds `.#checks.aarch64-linux.boot`, printing its log. No machine's deployer SHALL read its check, and no job SHALL wait on it: each machine takes the version that its channel names, and nothing of the boot (the-persons-machines-take-beta-and-other-peoples-take-stable).
+The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on `ubuntu-24.04-arm` and no other runner, which at every run of the workflow that builds a release or a dispatched ref builds `.#checks.aarch64-linux.boot`, printing its log. No machine's deployer SHALL read its check, and no job SHALL wait on it: each machine takes the version that its channel names, and nothing of the boot (the-persons-machines-take-beta-and-other-peoples-take-stable).
 
 #### Scenario: The boot's job
 
 - **WHEN** the workflow is read
-- **THEN** its job `boot` is named `boot (aarch64-linux)`, runs on `ubuntu-24.04-arm`, has no `needs`, no `if` and no matrix, sets up the family's cache with `skipPush: true`, and runs `nix build --no-link --print-build-logs .#checks.aarch64-linux.boot`
+- **THEN** its job `boot` is named `boot (aarch64-linux)`, runs on `ubuntu-24.04-arm`, needs the job `release` alone and runs where it gives a ref, has no other `if` and no matrix, sets up the family's cache with `skipPush: true`, and runs `nix build --no-link --print-build-logs .#checks.aarch64-linux.boot`
 
 #### Scenario: The boot never on x86_64-linux
 
@@ -92,7 +107,7 @@ The workflow `cache` SHALL have the job `boot`, named `boot (aarch64-linux)`, on
 
 ### Requirement: The boot reads no token and pushes nothing
 
-The job `boot` SHALL substitute what the family's cache holds, build the rest, and wait on no other job. It SHALL be given no environment and no secret but GitHub's own `GITHUB_TOKEN`, which install-nix-action takes to fetch the flake's inputs, and no token of the cache's. It SHALL push nothing (core.4, core.47).
+The job `boot` SHALL substitute what the family's cache holds, build the rest, and wait on no job but `release`, which names what is built. It SHALL be given no environment and no secret but GitHub's own `GITHUB_TOKEN`, which install-nix-action takes to fetch the flake's inputs, and no token of the cache's. It SHALL push nothing (core.4, core.47).
 
 #### Scenario: No token for the boot
 
@@ -119,12 +134,12 @@ The boot's Flume SHALL have the host's pool alone, of one account whose program 
 
 ### Requirement: The stand-in is a Nix wrapper of Flume's stand-in for Claude Code
 
-The account's program SHALL be a Nix wrapper of Flume's stand-in for Claude Code, as nixpkgs wraps Claude Code on Linux: `bin/claude` running `bin/.claude-wrapped` beside it. The stand-in SHALL be built from the set's Flume, its source and version, with Flume's feature `tools`. The wrapper SHALL be no package of the flake.
+The account's program SHALL be a Nix wrapper of Flume's stand-in for Claude Code, as nixpkgs wraps Claude Code on Linux: `bin/claude` running `bin/.claude-wrapped` beside it. The stand-in SHALL be built from Flume's flake's own package, of the set's Flume's source, which names no version, with Flume's feature `tools`. The wrapper SHALL be no package of the flake.
 
 #### Scenario: The wrapper
 
 - **WHEN** the boot's machine is evaluated
-- **THEN** the wrapper's `bin/claude` is nixpkgs' wrapper of `bin/.claude-wrapped`, which is the stand-in built from the source and version of the flake's `aarch64-linux` Flume with `--features tools` and the binary `flume-stand-in`, and neither the wrapper nor the stand-in is among the flake's packages
+- **THEN** the wrapper's `bin/claude` is nixpkgs' wrapper of `bin/.claude-wrapped`, which is the stand-in built from Flume's flake's own `aarch64-linux` package, of the source of the flake's `aarch64-linux` Flume, with `--features tools` and the binary `flume-stand-in`, and neither the wrapper nor the stand-in is among the flake's packages
 
 #### Scenario: The stand-in's acts
 

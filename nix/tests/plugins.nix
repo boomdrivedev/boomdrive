@@ -2,8 +2,8 @@
 # marketplace (plugins-come-from-the-tools-flake), for each system the
 # flake gives: each tool's plugins from its tool's pin, each tool's
 # plugins say its tool's version, a plugin other than its tool, and
-# worktrunk's plugin, which names no version. Each reads a manifest from a
-# tool's source and builds nothing.
+# Flume's, sluice's and worktrunk's plugins, which name no version. Each
+# reads a manifest from a tool's source and builds nothing.
 t:
 let
   inherit (t) inputs lib outputs;
@@ -18,25 +18,30 @@ let
   # at. `from` is the folder the marketplace copies whole, of the input the
   # set builds the tool from. `manifest` is the plugin's manifest in that
   # input, and `named` is false where the manifest names no version, as
-  # worktrunk's, so the marketplace's entry gives it.
+  # Flume's, sluice's and worktrunk's, so the marketplace's entry gives it (design
+  # Decision 4 of the change
+  # the-set-writes-flumes-inbox-and-sources-for-each-drive).
   shipped = [
     {
       name = "flume";
       tool = "flume";
       from = "${inputs.flume}/plugins/claude";
       manifest = "${inputs.flume}/plugins/claude/.claude-plugin/plugin.json";
+      named = false;
     }
     {
       name = "sluice";
       tool = "sluice";
       from = "${inputs.sluice}/plugins/sluice";
       manifest = "${inputs.sluice}/plugins/sluice/.claude-plugin/plugin.json";
+      named = false;
     }
     {
       name = "sluice-board";
       tool = "sluice";
       from = "${inputs.sluice}/plugins/sluice-board";
       manifest = "${inputs.sluice}/plugins/sluice-board/.claude-plugin/plugin.json";
+      named = false;
     }
     {
       name = "worktrunk";
@@ -91,9 +96,6 @@ in
     in
     t.expect (bare (toString packages.flume.src) == bare (toString inputs.flume))
       "packages.${system}.flume is built from ${toString packages.flume.src}, not the flake's flume input"
-    ++
-      t.expect (bare (toString packages.sluice.src) == bare (toString inputs.sluice))
-        "packages.${system}.sluice is built from ${toString packages.sluice.src}, not the flake's sluice input"
     ++ lib.concatMap (
       plugin:
       let
@@ -155,10 +157,10 @@ in
           named = false;
         };
       };
-      flume = versionsHeld {
-        flume = {
+      sluice = versionsHeld {
+        sluice = {
           said = null;
-          version = "0.29.0";
+          version = "0.94.8";
         };
       };
     in
@@ -175,8 +177,35 @@ in
         )
         "a worktrunk plugin saying 0.79.0 beside the set's worktrunk 0.80.0 gives ${builtins.toJSON other}"
     ++ t.expect (
-      builtins.length flume == 1 && lib.hasInfix "no version" (builtins.head flume)
-    ) "a Flume plugin naming no version gives ${builtins.toJSON flume}";
+      builtins.length sluice == 1 && lib.hasInfix "no version" (builtins.head sluice)
+    ) "a sluice plugin naming no version gives ${builtins.toJSON sluice}";
+
+  "Flume's plugin, which names no version" =
+    let
+      unnamed = versionsHeld {
+        flume = {
+          said = null;
+          version = "0.62.1";
+          named = false;
+        };
+      };
+      other = versionsHeld {
+        flume = {
+          said = "0.57.0";
+          version = "0.62.1";
+          named = false;
+        };
+      };
+    in
+    t.expect (unnamed == [ ]) "a Flume plugin naming no version gives ${builtins.toJSON unnamed}"
+    ++ t.expect (
+      builtins.length other == 1
+      && builtins.all (word: lib.hasInfix word (builtins.head other)) [
+        "flume"
+        "0.57.0"
+        "0.62.1"
+      ]
+    ) "a Flume plugin saying 0.57.0 beside the set's Flume 0.62.1 gives ${builtins.toJSON other}";
 
   # Every plugin a tool of the set ships, each at its tool's version, in
   # the marketplace `boomdrive` (plugins-come-from-the-tools-flake).

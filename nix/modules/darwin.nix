@@ -58,7 +58,10 @@
 # keeps a copy of the package's flume at
 # `/Library/Application Support/Boomdrive/flume` signed with the host's
 # own code-signing identity, `Boomdrive runner`, so a person's grant of
-# macOS privacy access to `flume host` holds for every later build, and
+# macOS privacy access to `flume host` holds for every later build, with
+# the package's `flume.version` beside it, so the copy gives the version
+# its package installed
+# (a-tool-reads-its-version-from-the-package-that-installed-it), and
 # the agent runs that copy where it is of the agent's own package, and the
 # package's own flume where it is not; every other key of the agent is
 # Flume's module's (on-macos-flume-hosts-service-runs-a-signed-copy).
@@ -129,7 +132,9 @@ let
   # Flume's agent, which Flume's module declares where Flume is on with a
   # package, and its copy signed with the host's own identity, in a folder
   # only root writes, made before the agents load
-  # (on-macos-flume-hosts-service-runs-a-signed-copy).
+  # (on-macos-flume-hosts-service-runs-a-signed-copy), with the package's
+  # `flume.version` beside it, which the copy reads for its version
+  # (a-tool-reads-its-version-from-the-package-that-installed-it).
   flume = config.services.flume;
   hosting = flume.enable && flume.package != null;
   program = lib.getExe' flume.package "flume";
@@ -232,8 +237,12 @@ in
     # module's own, wherever that module declares it. The copy is signed as
     # root before nix-darwin loads its agents, so a new build's agent
     # starts from it, with the operating system's own security, codesign
-    # and openssl; a copy that cannot be signed says why and stops nothing,
-    # the agent running the package's own flume.
+    # and openssl, and keeps the package's `flume.version` beside it, so it
+    # gives the version its package installed
+    # (a-tool-reads-its-version-from-the-package-that-installed-it); a
+    # copy that cannot be signed, or whose version file cannot be kept,
+    # says why and stops nothing, the agent running the package's own
+    # flume.
     (lib.mkIf hosting {
       launchd.user.agents.flume-host.serviceConfig.ProgramArguments = lib.mkForce [
         "/bin/sh"

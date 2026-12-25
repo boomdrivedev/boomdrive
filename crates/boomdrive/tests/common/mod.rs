@@ -14,7 +14,7 @@ pub mod stand;
 use boomdrive::forge::Forge;
 use boomdrive::git::Git;
 use boomdrive::locks::Locks;
-use boomdrive::pass::Outcome;
+use boomdrive::pass::{HeldLists, Outcome};
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -374,6 +374,12 @@ impl Scratch {
         self.pass_with(&self.runner_git(), text)
     }
 
+    /// One pass as [`Scratch::pass`] makes it, by a runner that keeps
+    /// `lists` from its passes before.
+    pub fn pass_after(&self, text: &str, lists: &HeldLists) -> (Outcome, Vec<String>) {
+        self.pass_by(&self.runner_git(), &Forge::new(), lists, text)
+    }
+
     /// One pass as [`Scratch::pass`] makes it, whose git stops a call to
     /// a remote at `limit`.
     pub fn pass_trying_for(&self, text: &str, limit: Duration) -> (Outcome, Vec<String>) {
@@ -383,19 +389,25 @@ impl Scratch {
     /// One pass as [`Scratch::pass`] makes it, each fetch given what
     /// `forge` gives under the configuration's `[forge]`.
     pub fn pass_with_forge(&self, text: &str, forge: &Forge) -> (Outcome, Vec<String>) {
-        self.pass_by(&self.runner_git(), forge, text)
+        self.pass_by(&self.runner_git(), forge, &HeldLists::default(), text)
     }
 
     /// One pass in-process by `git` over the configuration `text`, with a
     /// forge that calls GitHub's API, which a configuration naming no
     /// `[forge]` never asks.
     fn pass_with(&self, git: &Git, text: &str) -> (Outcome, Vec<String>) {
-        self.pass_by(git, &Forge::new(), text)
+        self.pass_by(git, &Forge::new(), &HeldLists::default(), text)
     }
 
     /// One pass in-process by `git` over the configuration `text`, each
-    /// fetch given what `forge` gives.
-    fn pass_by(&self, git: &Git, forge: &Forge, text: &str) -> (Outcome, Vec<String>) {
+    /// fetch given what `forge` gives, over the `lists` last written.
+    fn pass_by(
+        &self,
+        git: &Git,
+        forge: &Forge,
+        lists: &HeldLists,
+        text: &str,
+    ) -> (Outcome, Vec<String>) {
         let config = boomdrive::config::parse(text, &self.config_file(), &self.home)
             .expect("a configuration");
         let mut lines = Vec::new();
@@ -405,6 +417,7 @@ impl Scratch {
             &self.data(),
             &config,
             &Locks::new(),
+            lists,
             &AtomicBool::new(false),
             &mut || false,
             &mut |line| lines.push(line),

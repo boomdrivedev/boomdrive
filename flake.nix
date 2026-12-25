@@ -1,8 +1,9 @@
 # The family's host tools, pinned together and built from source: Flume,
 # sluice, timber, boom, herdr, worktrunk, millpond, headwater and Rollway
-# each at a release tag through its own flake, and timber's herdr plugin,
-# boom's Claude Code plugin and headwater's Boomdrive plugin each from its
-# tool's same tag (boomdrive-is-the-familys-distribution,
+# each at a version tag, through its own flake, and
+# timber's herdr plugin, boom's Claude Code plugin and headwater's
+# Boomdrive plugin each from its tool's same tag
+# (boomdrive-is-the-familys-distribution,
 # the-flakes-set-is-each-tool-at-a-release-tag). Rex, which publishes no
 # source, is its own flake's package of its release binary, at the release
 # Flume's tree locks. Ghostty and SecretSpec are the flake's nixpkgs'. The set's marketplace holds every Claude Code plugin
@@ -43,9 +44,9 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.133.0: sluice host records each worktree's claim in its
+    # sluice at v0.141.2: sluice host records each worktree's claim in its
     # store of the host, `sluice_host`, which belongs to no drive and never
-    # syncs, each store speaking versions 1 to 5, and takes a claimed
+    # syncs, each store speaking versions 1 to 5 and 7, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
     # it answers a change, it sends its client a `stderr` line every ten
     # seconds, which Flume's submit passes over, and a submit asked again
@@ -67,27 +68,91 @@
     # Its early check of each worktree with work against its branch runs
     # where `[conflicts]` is unset. A held run fetches its locked
     # dependencies first. On nix-darwin its agent waits at a Mac's first
-    # switch until the switch has put sluice in place. Its settings are
-    # v0.126.0's and `[clones]` and `[conflicts]`, which the set leaves
+    # switch until the switch has put sluice in place.
+    # From v0.134.0 to v0.138.8: a branch's gate quarantines a flaky test
+    # by the policy's `[quarantine]`, and the quarantine's events are its
+    # store's version 7 (v0.134.0); its package names no version, and its
+    # flake's `withVersion` writes bin/sluice.version beside the binaries,
+    # which a running sluice reads, a sluice of none counting older than
+    # every version, and `sluice --version` names the revision and the
+    # build (v0.135.0); a pool's jobs on GitHub are steps of sluice's own
+    # action, entering the setup the pool names (v0.136.0 to v0.138.0); a
+    # policy's `[costs]` declares what each check costs a host and
+    # `[place]` where each check may run, a run holds the cores and memory
+    # its checks declare, status and the overview give each host's cores
+    # and memory held of its allocation, and telemetry sends
+    # `sluice.host.cores.*` and `sluice.host.memory.*` in place of
+    # `sluice.host.bound` (v0.138.0); a run given another cache or socket
+    # is another grant (v0.138.1); a take into a fresh bolt waits for its
+    # turn (v0.138.5); a refused write of a branch's state fetches every
+    # signer's runs with it, so a round judges a pool's run on runs as new
+    # as its end (v0.138.6); and on NixOS its unit sets
+    # `OOMPolicy=continue` and delegates the memory controller, so a memory
+    # kill ends only the run that caused it (v0.138.7).
+    # From v0.138.9 to v0.138.10: a room's reserve keeps cores for the
+    # queue's runs only while they hold less than it, so once they hold it
+    # the room that frees goes by the turn, and the sessions' runs wait no
+    # longer for ever (#197); and `sluice exec` holds only the checks the
+    # gate may run on its host's own system, saying `left out: <check>
+    # runs only on <systems>` of a check the gate requires only on
+    # another, and recording nothing of it (#198), both at v0.138.9.
+    # v0.138.10 changes only sluice's own policy and release check.
+    # From v0.138.11 to v0.139.1: a check's toolchain is sourced by the
+    # first bash on the run's PATH of version 4 or later, by its path, and
+    # a PATH with none is refused, naming each bash on it (#203, at
+    # v0.138.11); a candidate lands only with a result for every check the
+    # gate in force requires, so one behind a landing that adds a check
+    # runs that check first (#205), and each run's nix builds take its
+    # cores, one build at a time, by `NIX_CONFIG`, `DEVENV_CORES` and
+    # `DEVENV_MAX_JOBS`, which a `[[caches]]` entry's `env` may no longer
+    # set (#206), both at v0.138.12; the release's macOS archive links only
+    # the system's libraries (#208, at v0.138.13); the install lines of
+    # sluice's plugins name the tag of the sluice they run beside (#211, at
+    # v0.138.14); a branch's submission to the base it follows is refused
+    # while a take of that base into the branch is open, naming the take,
+    # unless the base's queue holds the branch's own submission already
+    # (#217, at v0.139.0); and a pool's run that its record ends with no
+    # outcome counts toward the runs in a row, so a pool whose job hands
+    # over nothing is not dispatched for ever (#218, at v0.139.1).
+    # From v0.139.2 to v0.141.2: sluice host answers a read once the state
+    # of the changes before it is read, waiting for no pass (#223, at
+    # v0.139.2); a pull request keeps the priority it was sent with (#226,
+    # at v0.139.3); sluice takes weir d9d6029e, which reads each drive's
+    # `stores` in an account's host.toml, so a drive's store syncs with the
+    # cloud only where the file lists `sluice` among the drive's stores
+    # (#228, at v0.139.4); a run of a pull request's head holds only the
+    # checks the gate asks of the run's system (#239, at v0.139.5);
+    # `sluice drain` closes a host before a restart and cuts no check, and
+    # `sluice undrain` opens it (#246, at v0.140.0); sluice host serves each
+    # repository that the host's drives register, and a policy's
+    # `[pools.<name>]` of the kind `hosts` keeps a check to named hosts, by
+    # `[runs_on]`, once `[place]` (at v0.141.0); a landed branch that holds
+    # only takes of its base beyond its own landing takes its base no more,
+    # and `sluice branch delete` removes it (#250), and a pool's claim names
+    # one run of one combination (#251), both at v0.141.1; and a run that
+    # ended with no outcome is never read as a pass (at v0.141.2). Its
+    # store's versions are v0.138.10's. Its settings are v0.126.0's,
+    # `[clones]`, `[conflicts]` and `[runs] memory`, which the set leaves
     # unset.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.133.0";
+      url = "github:boomdrivedev/sluice/v0.141.2";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
         nix-darwin.follows = "nix-darwin";
       };
     };
-    # Flume at v0.55.0: flume host claims each place's worktree in sluice
+    # Flume at v0.62.1: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
     # command, so it is each place's one submitter; its guard acts only in
     # a place's own session; and a submit reads its base's records first,
     # so a landed place is never submitted again. Each host delivers its
-    # ends as events of its drive's store, which it speaks at versions 1, 2
-    # and 4, and declines an offer of the cloud's, at version 5, only to a
-    # store that speaks it; each agent's processes end with the agent, held
-    # on Linux in a systemd user scope of its own, under the PATH a start
-    # with no hold has; `flume confirm` takes every key `flume inbox` gives;
+    # ends as events of its drive's store, which it writes at versions 1,
+    # 2, 4 and 5 and never 3, committing each event, a delivery or a
+    # decline of an offer of the cloud's, only to a store that speaks its
+    # version; each agent's processes end with the agent, held on Linux in
+    # a systemd user scope of its own, under the PATH a start with no hold
+    # has; `flume confirm` takes every key `flume inbox` gives;
     # and a stage that proposes waits on the person's round in Boom, by the
     # claims profile `boom`, which needs boom 0.38.0 or later. Status
     # names an agent's own work, each background task Claude Code holds
@@ -104,8 +169,68 @@
     # Claude Code's own installer puts `claude`. Its settings are v0.48.0's,
     # `[host] clones`, the root of the host's clones, and
     # `[streams.<stream>] threshold`, which the set leaves unset.
+    # From v0.56.0 to v0.57.2: its package names no version and gives
+    # `withVersion`, the same files with `bin/flume.version` beside the
+    # binary, which flume reads for its version; `flume --version` names
+    # the revision it was built from and its build; each hello flume host
+    # answers names its version, its revision and its build; it writes
+    # version 5 of its drive's store; its managed layer takes
+    # `[host] inbox` and `[host] sources`, which millpond's module gives;
+    # and flume host records each standing follow of each drive
+    # `[host] sources` names as the drive's source `headwater-follows`,
+    # through the inbox `[host] inbox` names. A take on a stop-short's
+    # answer names the host and the command that took it, shows in status
+    # while it holds, and is settled once that command ends (#176, at
+    # v0.57.1). A retry, by `flume retry` or by the answer to a decision,
+    # first ends each agent that runs in the place, as a stop ends one,
+    # so a place runs one stage entry's agents at a time, a statechart
+    # stage's sessions still side by side (#177, at v0.57.2).
+    # From v0.58.0 to v0.59.1: `flume clone <owner>/<name>` prints where
+    # the host's clone of a repository is and each remote copy's last
+    # fetch, fetching nothing (#180, at v0.58.0); the drive profile names
+    # each event of the store it reads by its generated type, the events
+    # and the schema unchanged (#182, at v0.59.0); and on NixOS a memory
+    # kill of a process in flume host's unit leaves flume host running,
+    # and status says why where Linux made no scope for a start (#186, at
+    # v0.59.1).
+    # At v0.60.0 (#192): flume host keeps a main checkout of each
+    # repository that a drive of the accounts' host.toml keeps, at
+    # `<main_checkouts>/<owner>/<name>`, detached at origin's default
+    # branch, and each drive's VS Code workspace beside them where the
+    # host's own host.toml asks with `[workspaces] vscode = true`, at its
+    # start and each minute. It reads each clone under `[host] clones` as
+    # the host's fetcher last fetched it, fetching nothing, records where
+    # it left each checkout in the clone, as the runner's views do, names a
+    # checkout it leaves with what holds it, and removes the checkout of a
+    # repository no drive keeps once it holds nothing the forge lacks. The
+    # managed layer's `[host] main_checkouts`, its module's
+    # `host.main_checkouts`, names their root, and a host whose
+    # configuration names none, or no `[host] clones`, keeps none.
+    # From v0.60.1 to v0.60.4: `flume host attach` writes each drive's
+    # stores into the account's host.toml as the cloud's answer to
+    # `/host/v3/attach` gives them, `stores = []` for a drive that holds
+    # none, and a drive's store syncs with the cloud only where host.toml
+    # lists it among the drive's stores (#198, at v0.60.1). A weir that does
+    # not know `stores` refuses the whole file, so the runner and each tool
+    # of the set that reads it are built on one that does, and move with
+    # Flume (crates/boomdrive/tests/host_toml.rs). flume host asks sluice
+    # host on its socket to confirm an outcome and to read its inbox (#199,
+    # at v0.60.2); each pending place settles in a task of its own, no more
+    # at once than `[host] max_settles`, 8 where unset (#200, at v0.60.3);
+    # and a settle whose tick fired settles the place again in the same
+    # command (#202, at v0.60.4).
+    # From v0.61.0 to v0.62.1: flume reads each tool's version as SemVer
+    # reads it, a prerelease among them, and a flume older than the newest
+    # that ran as flume host on the host starts none (#224, at v0.61.0); the
+    # managed layer's `[set]`, which the set's modules write, is an option
+    # of Flume's module, and flume host tells the cloud the set's version
+    # and each tool's where the cloud speaks version 5 of its socket (at
+    # v0.62.0); and status and a settle read what a store owes in one pass
+    # (#247, at v0.62.1). Its settings are v0.57.2's, `[host]
+    # main_checkouts` and `[host] max_settles`, which the set leaves unset,
+    # and `[set]`; its plugins are v0.57.2's.
     flume = {
-      url = "github:boomdrivedev/flume/v0.55.0";
+      url = "github:boomdrivedev/flume/v0.62.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -127,13 +252,22 @@
     # which moves with Flume's pin.
     # Its flake packages Rex's release binary, as Rex publishes no source.
     rex = {
-      url = "https://pkgs.superlogical.com/rex/nix/preview/0.1.0-preview.14.tar.gz";
+      url = "https://pkgs.superlogical.com/rex/nix/stable/1.0.1.tar.gz";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # The worktrunk sluice's tree pins at its tag, which sluice's worktree
-    # driver was checked against.
+    # driver was checked against: v0.85.1 from sluice v0.135.0. From
+    # v0.83.0 to v0.85.1: JSON Schemas for its config files, and a
+    # removal that refuses a worktree checked out inside the one removed
+    # (v0.83.0); `gh` picks the forge host, so `[forge] hostname` is
+    # removed and warns until `wt config update` deletes it, a remote with
+    # several URLs is read by its first, which re-keys its
+    # `[projects."…"]` user config and asks its hook approvals again, and
+    # switch history moves out of `.git/config`, so `wt switch -` starts
+    # over (v0.84.0); and `wt step prune` follows `[remove] delete-branch`,
+    # and `wt remove --reap` spares a tmux or Zellij server (v0.85.1).
     worktrunk = {
-      url = "github:max-sixty/worktrunk/v0.82.0";
+      url = "github:max-sixty/worktrunk/v0.85.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -141,18 +275,28 @@
     };
     # timber through its own flake at its release tag, its CLI, its module
     # and both its plugins, herdr's and Claude Code's, from this one pin
-    # (plugins-come-from-the-tools-flake). At v0.16.0 timber keeps its
+    # (plugins-come-from-the-tools-flake). Its package names no version and
+    # gives `withVersion`, the same files with bin/timber.version beside the
+    # binary, which timber reads for its version, and its plugins' manifests
+    # name none (v0.20.0). At v0.24.4 timber keeps its
     # records in its store for each drive, which it speaks at version 1 as
     # the cloud's pin has it from boomdrive-cloud's main 3ac9db7, naming
     # what follows a channel an installation; a repository's policy
     # declares `[installations]`, and a person's move counts only through
     # a member's signature. Its module fails evaluation on a host's
-    # `settings.gate` or `settings.ledger`, which bind nothing. Its flake's
+    # `settings.gate` or `settings.ledger`, which bind nothing. From
+    # v0.16.0 to v0.24.4: github_release and nix_cache are definitions that
+    # timber ships, a `nix_cache` table naming `build`, `list` and
+    # `credentials` (v0.21.0, v0.23.0); a job on GitHub binds the registry
+    # its sign-in names for the drive's account, and the file's `[store]` is
+    # for the drives of no account (v0.24.0); a signature waits 30 seconds
+    # for the signing log (v0.24.4); and it reads each drive's `stores` in
+    # an account's host.toml. Its flake's
     # `sluice`, sluice's source for timber's own gate, which none of its
     # outputs reads, follows the set's sluice, so the lock holds no second
     # sluice.
     timber = {
-      url = "github:boomdrivedev/timber/v0.16.0";
+      url = "github:boomdrivedev/timber/v0.24.4";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -160,17 +304,32 @@
         sluice.follows = "sluice";
       };
     };
-    # boom through its own flake at its release tag, boom and its Claude
-    # Code plugin from this one pin at one version, following the set's
+    # boom through its own flake at its version tag, boom and its Claude
+    # Code plugin from this one pin at one revision, following the set's
     # nixpkgs, rust-overlay and nix-darwin, so the paths are the ones the
     # family's cache holds (the-flakes-set-is-each-tool-at-a-release-tag;
-    # plugins-come-from-the-tools-flake). At v0.39.0 boom speaks version 1
-    # of its store as the cloud's pin has it, which v0.40.0 changes and
-    # v0.41.0 joins with a version 2 no cloud speaks yet, and gives
-    # `boom sends`, which millpond reads, and the person's round that
-    # Flume's claims profile `boom` waits on.
+    # plugins-come-from-the-tools-flake). At v0.47.0 boom opens each store
+    # speaking versions 1, 5, 6 and 7, and gives `boom sends`, which
+    # millpond reads, and the person's round that Flume's claims profile
+    # `boom` waits on. From v0.40.0 to v0.45.2: a person signs an act on boom's page with
+    # a passkey or a security key (v0.40.0), through weir's signer
+    # (v0.43.2); a command that holds the store alone answers the reads of
+    # others, and a session starts where it cannot read the store
+    # (v0.43.0); each drive, one that no account holds among them, keeps
+    # its files in its own files.sqlite; its packages name no version and
+    # carry their revision, its plugin's manifest names none, and
+    # `boom --version` names the revision and the build (v0.44.0); a drive
+    # with no store is offered no other drive's ledger (v0.45.1); and its
+    # flake's `withVersion` writes bin/boom.version beside the binary,
+    # which a running boom reads, so a command of a newer version asks an
+    # older `boom host` to end, and an older command uses a newer one as it
+    # is (v0.45.2). From v0.46.0 to v0.47.0: boom takes weir d9d6029e, which
+    # reads each drive's `stores` in an account's host.toml, and
+    # `withVersion` takes a prerelease (v0.46.0); and boom keeps no list of
+    # private names, `boom private-names` gone, and `boom log` gives the
+    # signed part of every entry (v0.47.0).
     boom = {
-      url = "github:boomdrivedev/boom/v0.39.0";
+      url = "github:boomdrivedev/boom/v0.47.0";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -179,37 +338,81 @@
     };
     # millpond through its own flake at its release tag, whose tick the
     # service manager runs each minute for each drive the host names
-    # (the-service-manager-ticks-millpond). At v0.2.0 a drive's inbox is
-    # millpond's store for the drive, which it speaks at version 1, and its
-    # host configuration names no inbox.
+    # (the-service-manager-ticks-millpond). A drive's inbox is millpond's
+    # store for the drive, and its host configuration names no inbox. Its
+    # package names no version and its flake gives no `withVersion`, and
+    # `millpond --version` names the revision it was built from and its
+    # build, so the set takes millpond's version from the tag this pin
+    # names, as it takes headwater's and Rollway's (#14;
+    # rollway-is-released-as-millpond-is). From v0.2.0 to v0.3.1: a tick
+    # finds a send's landing on any branch, by `sluice overview` and each
+    # branch's `sluice status` (#9, at v0.2.1); millpond commits versions 1
+    # and 5 of its store, writing a take as `v5.CaptureTaken`, each tick
+    # takes the waiting `v5.CaptureOffered`, words a member offers through
+    # the cloud, which `millpond status` shows, and `millpond items --json`
+    # gives each capture marked as a new intent, `new_intents` (#26, at
+    # v0.3.0); and it takes weir d9d6029e, so its store for the drive syncs
+    # with the cloud only where host.toml lists `millpond` among the drive's
+    # stores (v0.3.1). Its host configuration's keys are v0.2.0's.
     millpond = {
-      url = "github:boomdrivedev/millpond/v0.2.0";
+      url = "github:boomdrivedev/millpond/v0.3.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # headwater through its own flake at its first release tag whose
-    # Boomdrive plugin holds the kind `bump`, headwater and that plugin from
-    # this one pin at one version, following the set's nixpkgs and
+    # headwater through its own flake at its release tag, headwater and its
+    # Boomdrive plugin from this one pin, following the set's nixpkgs and
     # rust-overlay (the-flakes-set-is-each-tool-at-a-release-tag;
-    # plugins-come-from-the-tools-flake).
+    # plugins-come-from-the-tools-flake). Its package names no version and
+    # its flake gives no `withVersion`, and `headwater --version` names the
+    # revision it was built from and its build, so the set takes
+    # headwater's version, and its plugin's, from the tag this pin names,
+    # as it takes Rollway's (#21). From v0.4.0 to v0.6.0, each change at
+    # v0.5.0: headwater keeps each repository's held state, the repository
+    # named by its origin's owner and name, in its store for the drive,
+    # which it speaks at version 1, and no longer in the clone's git
+    # directory, the drive `--drive`, else HEADWATER_DRIVE, else `local`,
+    # and `headwater ack` keeps a person's word on one release, which each
+    # report applies (#15); `headwater check` holds each pin to its
+    # dependency channel's head, and the bump holds each move to it (#20),
+    # a pin on a branch to the branch's head (#24), and the check fails a
+    # declaration in its scope that it cannot read (#41); the capture
+    # adapter's configuration names the drive's checkouts, `repositories`,
+    # beside `repository`, and the drive, `drive`, and gives one capture of
+    # each release, offered to each repository that takes it, and a
+    # repository's `[updates] ignore` names the packages it takes no update
+    # of (#28); and a tool's archive input moves with its address's tag
+    # (#38). At v0.6.1 it takes weir d9d6029e, which reads each drive's
+    # `stores` in an account's host.toml. Its plugin's kind is `bump@1`, as
+    # at v0.4.0.
     headwater = {
-      url = "github:boomdrivedev/headwater/v0.4.0";
+      url = "github:boomdrivedev/headwater/v0.6.1";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # Rollway through its own flake at its release tag, its one package,
+    # Rollway through its own flake at its release tag, its package
     # `rollway`, following the set's nixpkgs and rust-overlay, so its paths
     # are the ones the family's cache holds. Its binary names the revision
-    # it was built from and never a version, so the set takes Rollway's
-    # version from the tag this pin names
+    # it was built from and never a version, and its package names none, so
+    # the set takes Rollway's version from the tag this pin names
     # (the-flakes-set-is-each-tool-at-a-release-tag;
-    # rollway-is-released-as-millpond-is).
+    # rollway-is-released-as-millpond-is). At v0.3.2 it writes versions 1,
+    # 2, 4 and 5 of its store, a write's events committed together or
+    # none; a proposal comes in parts, one for each owner, and the plan
+    # changes once every part has a yes; each bolt has an owner and a
+    # promotion policy, `auto` or `manual`, set by `rollway bolt policy`
+    # (v0.3.0). From v0.3.1-pre.4 to v0.3.1, its WebAssembly rules'
+    # reading `proposed`, which the cloud's proposals table reads, gives
+    # each proposal's repositories and state beside its changes, bolts and
+    # units (#39). At v0.3.2 it takes weir d9d6029e, which reads each
+    # drive's `stores` in an account's host.toml. Its Boomdrive plugin's kind `plan` is v0.2.2's. Its flake
+    # also gives `rollway-claude-plugin`, which the set's marketplace does
+    # not list.
     rollway = {
-      url = "github:boomdrivedev/rollway/v0.2.2";
+      url = "github:boomdrivedev/rollway/v0.3.2";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -266,20 +469,46 @@
               platforms = systems;
               source = inputs.self.outPath;
             };
-            # Flume's own flake's package, unchanged. The set takes Flume's
-            # version from the tag its pin names, never from the package
+            # Flume's own flake's package, which names no version, given by
+            # its `withVersion` the tag the set's lock pins Flume at,
+            # without its `v`, as rollway-boomdrive-plugin reads Rollway's:
+            # the same files, with bin/flume.version beside the binary,
+            # which flume reads for its version, so every installer of the
+            # set's Flume installs its version
+            # (a-tool-reads-its-version-from-the-package-that-installed-it;
+            # design Decision 2 of the change
+            # the-set-writes-flumes-inbox-and-sources-for-each-drive). The
+            # set's own versions read the same tag
             # (the-set-gives-flume-its-versions-in-host-set).
-            flume = inputs.flume.packages.${system}.flume;
-            # timber's own flake's package, unchanged. The set takes timber's
-            # version from the tag its pin names, never from the package
-            # (the-set-gives-flume-its-versions-in-host-set).
-            timber = inputs.timber.packages.${system}.default;
-            # boom's own flake's packages, unchanged: its tagged tree
-            # carries its version, and its plugin is of the same tree at
-            # boom's version (the-flakes-set-is-each-tool-at-a-release-tag;
-            # plugins-come-from-the-tools-flake).
-            inherit (inputs.boom.packages.${system}) boom boom-claude-plugin;
-            # Rollway's own flake's package, unchanged, as boom's is: its
+            flume = inputs.flume.packages.${system}.flume.withVersion (
+              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "flume")
+            );
+            # timber's own flake's package, which names no version, given by
+            # its `withVersion` the tag the set's lock pins timber at,
+            # without its `v`, as Flume's is: the same files, copied, with
+            # bin/timber.version beside the binary, which timber reads for
+            # its version
+            # (a-tool-reads-its-version-from-the-package-that-installed-it;
+            # the-set-gives-flume-its-versions-in-host-set). It has no source
+            # of its own, so timber's plugins are of timber's input.
+            timber = inputs.timber.packages.${system}.default.withVersion (
+              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "timber")
+            );
+            # boom's own flake's package, which names no version, given by
+            # its `withVersion` the tag the set's lock pins boom at, without
+            # its `v`, as Flume's and sluice's are: the same files, with
+            # bin/boom.version beside the binary, which boom reads for its
+            # version, and the package's revision
+            # (a-tool-reads-its-version-from-the-package-that-installed-it;
+            # the-set-gives-flume-its-versions-in-host-set). Its plugin is
+            # boom's flake's own, unchanged, of the same tree at boom's
+            # revision, which services.boom holds to the package's
+            # (plugins-come-from-the-tools-flake).
+            boom = inputs.boom.packages.${system}.boom.withVersion (
+              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "boom")
+            );
+            inherit (inputs.boom.packages.${system}) boom-claude-plugin;
+            # Rollway's own flake's package, unchanged: its
             # flake fetches each git crate by the hash Rollway's own tree
             # holds, and nothing while Nix evaluates, so the set holds no
             # hashes of Rollway's of its own
@@ -287,26 +516,39 @@
             # set takes Rollway's version from the tag its pin names, never
             # from the package (the-set-gives-flume-its-versions-in-host-set).
             inherit (inputs.rollway.packages.${system}) rollway;
-            # millpond's own flake's package, its tagged tree carrying its
-            # version, its git crates fetched by their hashes
-            # (nix/packages/with-git-crates.nix).
+            # millpond's own flake's package, which names no version, its
+            # git crates fetched by their hashes
+            # (nix/packages/with-git-crates.nix). The set takes millpond's
+            # version from the tag its pin names, never from the package,
+            # as it takes headwater's and Rollway's
+            # (the-set-gives-flume-its-versions-in-host-set).
             millpond = pkgs.callPackage ./nix/packages/with-git-crates.nix {
               package = inputs.millpond.packages.${system}.millpond;
               src = inputs.millpond;
               crates = import ./nix/packages/millpond-git-crates.nix;
             };
-            # headwater's own flake's package, its tagged tree carrying its
-            # version, its git crates fetched by their hashes, as millpond's
-            # are (nix/packages/with-git-crates.nix).
+            # headwater's own flake's package, which names no version, its
+            # git crates fetched by their hashes, as millpond's are
+            # (nix/packages/with-git-crates.nix). The set takes headwater's
+            # version from the tag its pin names, never from the package,
+            # as it takes Rollway's
+            # (the-set-gives-flume-its-versions-in-host-set).
             headwater = pkgs.callPackage ./nix/packages/with-git-crates.nix {
               package = inputs.headwater.packages.${system}.headwater;
               src = inputs.headwater;
               crates = import ./nix/packages/headwater-git-crates.nix;
             };
-            # sluice's own flake's package, unchanged. The set takes sluice's
-            # version from the tag its pin names, never from the package
-            # (the-set-gives-flume-its-versions-in-host-set).
-            sluice = inputs.sluice.packages.${system}.default;
+            # sluice's own flake's package, which names no version, given by
+            # its `withVersion` the tag the set's lock pins sluice at,
+            # without its `v`, as Flume's is: the same binaries, copied, with
+            # bin/sluice.version beside them, which sluice reads for its
+            # version
+            # (a-tool-reads-its-version-from-the-package-that-installed-it;
+            # the-set-gives-flume-its-versions-in-host-set). It has no source
+            # of its own, so sluice's plugins are of sluice's input.
+            sluice = inputs.sluice.packages.${system}.default.withVersion (
+              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "sluice")
+            );
             inherit (inputs.herdr.packages.${system}) herdr;
             # Rex's own flake's package, unchanged: Rex's release binary at
             # the release Flume's Rex profile was checked against, its
@@ -330,10 +572,18 @@
             # (secretspec-reads-each-key-a-host-holds-for-a-reader-or-an-mcp-server).
             inherit (pkgs) secretspec;
           };
-          pluginOf = tool: pkgs.callPackage ./nix/packages/herdr-plugin.nix { inherit tool; };
+          # A tool's herdr plugin, of its input at its tag, since the set's
+          # sluice and timber, each given its version by `withVersion`, have
+          # no source of their own.
+          pluginOf =
+            name:
+            pkgs.callPackage ./nix/packages/herdr-plugin.nix {
+              tool = tools.${name};
+              source = inputs.${name};
+            };
           plugins = {
-            flume-herdr-plugin = pluginOf tools.flume;
-            sluice-herdr-plugin = pluginOf tools.sluice;
+            flume-herdr-plugin = pluginOf "flume";
+            sluice-herdr-plugin = pluginOf "sluice";
           };
         in
         tools
@@ -351,8 +601,10 @@
           # the plugins of the tools the host installs. boom's own module
           # loads boom's plugin, so the marketplace does not list it
           # (the-set-installs-its-plugins-into-claude-code-only-by-claude-codes-own-commands).
-          # worktrunk's plugin is of its tree at its tag, as its package's
-          # source holds only what its build compiles.
+          # timber's, sluice's and worktrunk's plugins are each of its tree
+          # at its tag: the set's timber and sluice have no source of their
+          # own, and worktrunk's package's source holds only what its build
+          # compiles.
           boomdrive-claude-plugins = pkgs.callPackage ./nix/packages/claude-plugins.nix {
             inherit (tools)
               timber
@@ -360,17 +612,23 @@
               sluice
               worktrunk
               ;
+            timberSource = inputs.timber;
+            sluiceSource = inputs.sluice;
             worktrunkSource = inputs.worktrunk;
           };
           # timber's plugins/herdr at its tag, as Flume's and sluice's are,
           # outside `plugins`, so `herdr-plugins` stays theirs.
-          timber-herdr-plugin = pluginOf tools.timber;
+          timber-herdr-plugin = pluginOf "timber";
           # headwater's Boomdrive plugin, plugins/boomdrive of headwater's
-          # tree at its tag, at headwater's version, which headwater's flake
-          # gives no package of (plugins-come-from-the-tools-flake;
+          # tree at its tag, which headwater's flake gives no package of.
+          # headwater's package names its revision and no version, so the
+          # plugin's version is the tag the set's lock pins headwater at,
+          # without its `v`, as Rollway's plugin's is
+          # (plugins-come-from-the-tools-flake;
           # a-boomdrive-plugin-is-one-flake-across-the-tools).
           headwater-boomdrive-plugin = pkgs.callPackage ./nix/packages/headwater-plugin.nix {
-            inherit (tools) headwater;
+            src = inputs.headwater;
+            version = lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "headwater");
           };
           # Rollway's Boomdrive plugin, plugins/boomdrive of Rollway's tree
           # at its tag, which Rollway's flake gives no package of at the
@@ -439,7 +697,7 @@
 
       # The flake's library: each tool's versions, the text of each
       # release's versions.json, each system's list of the flake's store
-      # paths, and the release tag a lock pins.
+      # paths, and the version tag a lock pins.
       lib = {
         # Each tool's version in the set and the range of its versions the set
         # runs with, for each system: `version` the tag the set's lock pins
@@ -491,7 +749,8 @@
             throw "lib.setLists: the tree holds changes that no commit holds, and a list is kept under its commit"
         );
 
-        # The release tag a lock pins an input at, or null: a flake that
+        # The version tag a lock pins an input at, a beta's with its
+        # prerelease, or null: a flake that
         # pins the set fills `services.boomdrive.version` with it from its
         # own lock, and nix/versions.nix reads each tool's tag from the
         # set's lock with it (the-set-gives-flume-its-versions-in-host-set;
@@ -502,10 +761,24 @@
       # The boot: a NixOS system with the module, booted on aarch64-linux,
       # the system the boxes run, and on no other system
       # (the-boot-starts-a-place-before-a-set-reaches-a-box; nix/boot.nix).
+      # Beside the set it takes Flume's own aarch64-linux package, which
+      # compiles Flume, for its stand-in for Claude Code (design Decision 6
+      # of the change the-set-writes-flumes-inbox-and-sources-for-each-drive),
+      # and the revision the lock pins each tool at whose `--version` names
+      # its revision.
       checks.aarch64-linux.boot = import ./nix/boot.nix {
         pkgs = pkgsOf "aarch64-linux";
         module = nixosModules.default;
         set = packages.aarch64-linux;
+        inherit (inputs.flume.packages.aarch64-linux) flume;
+        revisions = lib.genAttrs [
+          "flume"
+          "headwater"
+          "millpond"
+          "rollway"
+          "sluice"
+          "timber"
+        ] (tool: inputs.${tool}.rev);
       };
 
       # A host's way in: the set on PATH, starting herdr on entering. The

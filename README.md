@@ -278,7 +278,8 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
 - lets go of each repository the configuration no longer names. It is
   never fetched again, and its clone and view are removed once neither
   holds work the forge lacks and no place the runner launched there is
-  left to end; until then they are left, and named at every pass. While
+  left to end; until then they are left, and what holds them is named at
+  the runner's first pass and whenever it changes. While
   the runner's report holds a launch at a place there whose status, as
   last carried, Flume still lists and has not read tidied or gone, the
   repository is drained: nothing more is launched in it, and its place
@@ -322,17 +323,16 @@ The runner says each thing it does or names as one line on standard
 error, `<owner>/<name>: <words>`. A pass in which nothing changed says
 nothing. Told of a landing, it keeps that one repository at once,
 between passes or between two repositories of a pass. Sent SIGTERM or
-SIGINT, it ends each call to a remote it has in flight, a fetch, crew's
-listing, or weir-branch's read or write of a state repository, as the
-call's limit would, asking it to end and killing it two seconds later
-with everything it started, and begins none after. The repository is
-named not fetched, or not cloned with nothing left, or the partition
-unread or its report unsent, with the words `<call> with <remote> was
-stopped as its caller asked`, and the next start fetches or pulls it
-again. The runner then stops before the next repository it would keep
-or pack, lets each part of its control plane end the pass it has in
-hand, and exits 0. It opens no listening socket: every connection it
-makes is outgoing.
+SIGINT, it ends each call to a remote it has in flight, a clone's fetch,
+or weir-branch's fetch or push of a state repository, as the call's
+limit would, asking it to end and killing it two seconds later with
+everything it started, and begins none after. The repository is named
+not fetched, or not cloned with nothing left, or the partition unread or
+its report unsent, with the words `<call> with <remote> was stopped as
+its caller asked`, and the next start fetches or pulls it again. The
+runner then stops before the next repository it would keep or pack, lets
+each part of its control plane end the pass it has in hand, and exits 0.
+It opens no listening socket: every connection it makes is outgoing.
 
 Every process the runner starts, git, Flume, sluice, millpond, crew,
 each tool's `--version` and the host's credential store among them, runs
@@ -634,7 +634,12 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
 
 - Flume and sluice, each at a release tag through its own flake, and
   Flume's and sluice's herdr plugins from their tags; `default` is
-  Flume, the set's resident;
+  Flume, the set's resident. Neither's own package names a version, so
+  the set's Flume and sluice are each that package given its tag's
+  version by its `withVersion`, with `flume.version` or
+  `sluice.version` beside its binary, which the tool reads for its
+  version
+  (`a-tool-reads-its-version-from-the-package-that-installed-it`);
 - herdr, through its own flake at the release Flume's tag pins, which
   Flume's terminal profile was checked against, and `herdr-plugins`,
   Flume's and sluice's herdr plugins in one package;
@@ -645,18 +650,21 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   with the set's Flume;
 - worktrunk, through its own flake at the release sluice's tag pins,
   which sluice's worktree driver was checked against;
-- timber, through its own flake at its release tag, which delivers what
-  the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
+- timber, through its own flake at its release tag, given its tag's
+  version by its `withVersion`, as Flume and sluice are, which delivers
+  what the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
   from the same tag;
 - boom, the ledger of the claims a project makes about itself, through
-  its own flake at its release tag, with its Claude Code plugin,
-  `boom-claude-plugin`, from the same tag at boom's version;
+  its own flake at its release tag, given its tag's version by its
+  `withVersion`, as Flume and sluice are, with its Claude Code plugin,
+  `boom-claude-plugin`, from the same tag at boom's revision;
 - millpond, through its own flake at its release tag;
 - headwater, which sees each release newer than what a repository pins,
-  through its own flake at its release tag, with its Boomdrive plugin,
-  `headwater-boomdrive-plugin`, `plugins/boomdrive` of the same tag at
-  headwater's version: millpond's adapter `headwater` and Flume's kind
-  `headwater/bump`;
+  through its own flake at its release tag, that flake's own package,
+  which names no version, its git crates fetched by their hashes, with
+  its Boomdrive plugin, `headwater-boomdrive-plugin`, `plugins/boomdrive`
+  of the same tag at the tag's version, as Rollway's is: millpond's
+  adapter `headwater` and Flume's kind `headwater/bump`;
 - Rollway, the family's planning tool, which runs on each host as a
   command line, through its own flake at its release tag, `rollway`
   that flake's own package, unchanged, with its Boomdrive plugin,
@@ -743,20 +751,21 @@ is the one exception: such a host downloads Rex's release binary from
 where Rex's flake names.
 
 The flake at `main` moves with each change that lands. On each landing
-of `main`, the workflow `publish` runs timber's publish, which names and
+of `main`, the workflow `timber`, whose one step is timber's action, runs
+timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named. timber's policy declares two
-components. The flake, `flake`, is every path of the tree but the
-site's, `site/`, `site-address/` and `.github/workflows/pages.yml`, so a
-landing that changes only the site makes no version and is in no notes,
-and but the policy library's. The policy library, `policies`, is
-`policies/`: the recommended policy and the format every policy is
-written in, released apart from the flake, each version tagged
-`policies-v<version>` and carrying `recommended.toml`, which a
-repository's policy extends by name and exact version
-(`policies/README.md`). No file of the tree names a version
+follow of each version it named. The two files of a version, `install.sh`
+and `versions.json`, are built by the checks of the merge, on GitHub, and
+the publish takes them from timber's store.
+timber's policy declares one component, the flake,
+`flake`: every path of the tree but the site's, `site/`, `site-address/`
+and `.github/workflows/pages.yml`, and the policy library's,
+`policies/`, so a landing that changes only those makes no version and
+is in no notes. The policy library is the recommended policy and the
+format every policy is written in (`policies/README.md`), and no version
+of it is published from here. No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): a build of the runner names its
 revision and its build, as `cargo run -p boomdrive -- --version` prints
 them, and the flake's runner names the root tree of the flake's whole
@@ -765,18 +774,20 @@ tracked source, so two commits with one tree give one runner, which
 (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 A flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
-family's cache through the workflow `cache`, which `publish` calls with the
-release's tag, so the cache is built once for it; a prerelease, and a
+family's cache through the workflow `cache`, which starts once the run of
+`timber` that published the release passed, so the cache is built once for
+it; a prerelease, and a
 landing that makes no version, builds nothing.
 `devenv shell -- release-preview` shows the notes of the commits since
 the newest tag, headed `Unreleased`, since timber's publish names the
 version. To stay on one set, pin a tag,
-`github:boomdrivedev/boomdrive/<tag>`, whose run of `publish` passed,
-its call of `cache` among it:
+`github:boomdrivedev/boomdrive/<tag>`, each of whose `cache` jobs passed
+in the run of `cache` named for its commit, which prints `success` for each
+of them:
 
-    gh run list --repo boomdrivedev/boomdrive --workflow publish.yml --commit "$(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)" --json conclusion --jq '.[0].conclusion'
+    gh run view --repo boomdrivedev/boomdrive "$(gh run list --repo boomdrivedev/boomdrive --workflow cache.yml --limit 200 --json databaseId,displayTitle --jq "map(select(.displayTitle == \"cache $(gh api repos/boomdrivedev/boomdrive/commits/<tag> --jq .sha)\"))[0].databaseId")" --json jobs --jq '.jobs[] | "\(.name): \(.conclusion)"'
 
-That run's job `cache / boot (aarch64-linux)` boots a NixOS system with
+That run's job `boot (aarch64-linux)` boots a NixOS system with
 the module on `aarch64-linux`, its guest emulated on GitHub's arm runner:
 the set's user lingers, the user units of `flume host` and sluice's
 daemon start with no login and stay up, and each tool of the set
@@ -801,11 +812,11 @@ the set and its `requires`, the range of the tool's versions that the
 set runs with, in Cargo's version-requirement syntax, and names no
 runner:
 
-    {"boom":{"requires":">=0.38.0, <0.40.0","version":"0.39.0"},"flume":{"requires":">=0.48.0, <0.56.0","version":"0.55.0"},...}
+    {"boom":{"requires":">=0.46.0, <0.48.0","version":"0.47.0"},"flume":{"requires":">=0.60.1, <0.63.0","version":"0.62.1"},...}
 
 A reader takes a range with a SemVer library, as the `semver` crate
-reads it, and parses none by hand: a host's boom 0.38.2 is in boom's
-range above, and its flume 0.56.0 is not. The flake's `lib.versionsJson`
+reads it, and parses none by hand: a host's boom 0.46.1 is in boom's
+range above, and its flume 0.60.0 is not. The flake's `lib.versionsJson`
 makes the file from `lib.versions`, only where every system gives each
 tool a version and a range, and the same ones, and fails otherwise,
 naming the tool, so no one writes it by hand; `nix:test` gives it to
@@ -912,12 +923,16 @@ On nix-darwin, each switch signs a copy of flume at
 `/Library/Application Support/Boomdrive/flume`, as root and before
 nix-darwin loads its agents, with a code-signing identity the host makes
 once, `Boomdrive runner`, kept in its System keychain, and names the
-build it was made from in `flume.source` beside it. `flume host`'s
+build it was made from in `flume.source` beside it. It keeps
+`flume.version` beside the copy, the same bytes as the one beside the
+package's flume, so the copy gives the version its package installed
+(`a-tool-reads-its-version-from-the-package-that-installed-it`), and on
+the same build it writes that file alone where it differs. `flume host`'s
 agent runs that copy where it is of the agent's own package, so macOS
 asks once for what `flume host` reads, and a later build asks nothing
 again (`on-macos-flume-hosts-service-runs-a-signed-copy`). Where the
-copy could not be signed, the agent runs the package's own flume and the
-switch says why. Every other key of the agent is Flume's module's own.
+copy could not be signed, or its version file not kept, the agent runs
+the package's own flume and the switch says why. Every other key of the agent is Flume's module's own.
 A host that holds the identity from an earlier release keeps it, and the
 runner's old copy, `/Library/Application Support/Boomdrive/boomdrive`,
 stays where it is.
@@ -963,7 +978,7 @@ Wherever the set installs Flume, with the set's switch or without, the
 set gives Flume's configuration `[set]`, by `services.flume.settings.set`:
 `version`, the set's version, such as `0.55.9` for the release
 `v0.55.9`, and `[set.tools]`, one key for each tool the set carries,
-each that tool's version, such as `boom = "0.39.0"`. No file of the tree
+each that tool's version, such as `boom = "0.47.0"`. No file of the tree
 names a version (`no-file-of-a-tree-carries-a-version`), and a flake
 knows its revision but never its tag, so the set's version comes from
 the flake that pins the set: it fills `services.boomdrive.version` with
@@ -1102,7 +1117,16 @@ switch gets every one of them, and a way to see its agents:
   names `headwater`, starts the one the host installs. A tick millpond
   refuses is said in one line, naming the drive and millpond's words,
   and stops no tick after it. A tick that runs past 600 seconds is
-  ended, as each interval job of the set's is, below.
+  ended, as each interval job of the set's is, below. Where Flume is on
+  and `services.boomdrive.millpond.drives` names a drive, the module
+  gives Flume's managed configuration `[host] inbox = "millpond"` and
+  `[host] sources`, those drives, so flume host records each standing
+  follow of each as the drive's source `headwater-follows`
+  (`a-drive-follows-releases-by-one-choice-and-one-yes`). Each is a
+  default, which a host's own `services.flume.settings.host.inbox` or
+  `services.flume.settings.host.sources` wins: where two hosts tick one
+  drive, one of them names it, and the other gives its own `sources`
+  without it.
 - It installs headwater, `services.boomdrive.headwater.package`, and
   gives its plugin, `services.boomdrive.headwater.plugin`, to millpond
   and to Flume: millpond's `declarations` name the plugin's
@@ -1494,16 +1518,23 @@ refresh and 10 for the tick. The lines run only macOS's own programs, so
 a hang of a program from the Nix store, such as macOS's scan holding
 one before it runs, never holds them.
 
-With the caches on, the modules add two entries to sluice's
+With the caches on, the modules add three entries to sluice's
 `[[caches]]`, through `services.sluice.settings.caches`, and every run of
 sluice, a candidate's or a session's through `sluice exec`, takes each
-entry's `env` exactly as written, so it reads and writes both caches:
-the compiler cache, `<dir>/sccache`, through the queue's server, with
-`RUSTC_WRAPPER` the package's `sccache`, `SCCACHE_DIR`,
+entry's `env` exactly as written, so it reads and writes the three
+caches: the compiler cache, `<dir>/sccache`, through the queue's server,
+with `RUSTC_WRAPPER` the package's `sccache`, `SCCACHE_DIR`,
 `SCCACHE_SERVER_UDS` the queue's socket and
-`SCCACHE_LOCAL_RW_MODE=READ_WRITE`; and moon's shared worktree cache,
+`SCCACHE_LOCAL_RW_MODE=READ_WRITE`; moon's shared worktree cache,
 `~/.moon/cache/shared`, with `MOON_CACHE_SHARED_WORKTREE_CACHE=true` and
-`MOON_CACHE=read-write`. A host's own entries merge beside the set's. A
+`MOON_CACHE=read-write`; and Nix's cache, `~/.cache/nix`, with the nix
+daemon's socket, `/nix/var/nix/daemon-socket/socket`, and no variable.
+Beyond its checkout and scratch, sluice's sandbox lets a run write only
+the caches' folders and reach only their sockets, so with Nix's entry a
+check that runs nix, `nix build` among them, writes Nix's fetcher and
+evaluation caches and builds through the daemon. Nix's cache holds no
+check's result, and only the daemon writes the store. A host's own
+entries merge beside the set's. A
 host that keeps a larger compiler cache, and keeps one cache of its own
 beside the set's:
 
@@ -1649,8 +1680,9 @@ only crew's agents need them. Then, in order, it:
 2. makes the state repository private with `gh repo create`, where `gh
    repo view` finds none;
 3. names the drive in crew's file, `~/.config/crew/teams.json`, by `crew
-   drive set <drive>`, with each role's `--runs` and the drive's
-   `--review`, never `--flume`, and the Mac's own values: this host, a
+   drive set <drive>`, with each role's `--runs`, the drive's `--review`
+   and `--unit-kind change`, the kind crew launches each new unit of the
+   drive as, never `--flume`, and the Mac's own values: this host, a
    session named for the drive, the repository root as its folder, the
    account for each role, and the runner's clone and view of each
    repository;
@@ -1758,14 +1790,17 @@ lease, its status as Flume's listing printed it. A plane acts on none of
 the places it did not lease.
 
 A control pass runs after the first keeping pass, then each
-`poll_interval` after the start of the one before, sooner, after a pass
-that reported, where a lease not yet lapsed would lapse first, at
-once when the control plane wakes the runner, and when Flume's status
-changes, once the part's floor has passed since its last pass began: a
-crew part's is 15 seconds, so a burst of changes makes one of its
-passes, which reads the last change, and a hosted part's is none. The
-runner says once that its control plane could not be read, and once
-that it is read again.
+`poll_interval` after the start of the last that no change of Flume's
+status made, sooner, after a pass that reported, where a lease not yet
+lapsed would lapse first, at once when the control plane wakes the
+runner, and when Flume's status changes, once the part's floor has
+passed since its last pass began: a crew part's is 15 seconds, so a
+burst of changes makes one of its passes, which reads the last change,
+and a hosted part's is none. A pass that a change makes leaves the timer as it stands: the timer's
+next pass still comes `poll_interval` after the last pass that no
+change made, and where that is sooner than the part's floor after a
+pass a change made, it waits out the floor. The runner says once that
+its control plane could not be read, and once that it is read again.
 
 While it carries a control plane's parts, the runner holds one
 subscription to flume host, Flume's resident, on its socket,
@@ -1933,10 +1968,14 @@ runner nothing of it.
 
 The runner runs with Flume 0.46.0 or later, the first that numbers each
 end in the host's feed, its flume host's socket speaking protocol number
-4. Where
-`flume --version` names an older version, or none, no offer is launched
-and nothing is confirmed, and the runner says so once until Flume's
-version changes; acts and statuses go on.
+4. It reads Flume's version from flume host's answer to its hello, which
+names the version Flume's package installed
+(`a-tool-reads-its-version-from-the-package-that-installed-it`), and
+not from `flume --version`, which names none from Flume 0.56.0. Where
+flume host's answer names an older version, or none, no offer is
+launched and nothing is confirmed, and the runner says so once until
+what flume host names changes; acts and statuses go on. Where no flume
+host answers, a launch is tried.
 
 Each launch, act and preview is carried out once, and each command
 answered once, across a restart: the runner's report is kept at
@@ -1949,19 +1988,19 @@ crew's table names `host`, this host as crew's hosts file names it, and
 each partition served: its `label`, and its `state_repository` as
 `owner/name`, reached over https through the host's own git credential
 helper. crew's implementation reads `requests.rec`, `roles.rec`,
-`asks.rec` and `plan.rec` at `<label>/main`, keeping its caches under
-`<data>/control/crew/`, and lists the runner branches,
-`<label>/runner/*`, by `git ls-remote`. A listing still going at thirty
-seconds is stopped with everything it started, as a fetch is, and the
-partition is named unread and pulled again at the next pull. weir-branch,
-which reads each branch and writes the runner's, stops each try of its
-fetch, listing and push at the same limit: a stopped read leaves the
-partition unread, and a stopped write its report unsent, as any read or
-write that fails. The listing, and each try of weir-branch's, also ends
-at the runner's stop as at its limit, and none begins after it: a
-listing or a read so ended leaves the partition unread, and a write its
-report unsent. It answers
-on the runner's branch, `<label>/runner/<host>`, in crew's formats:
+`asks.rec` and `plan.rec` at `<label>/main`, and every runner's branch,
+`<label>/runner/*`, from a copy of its own for each partition, a bare
+cache under `<data>/control/crew/`. At each pass that the part's timer
+makes, one fetch brings `<label>/main` and the runner branches into the
+copy. A pass that a change of Flume's status makes fetches nothing: it
+reads the copy, and pushes the runner's branch only where its report
+changed, so a request crew writes is taken at the timer's next pass.
+weir-branch, which makes the fetch and writes the runner's branch, stops
+each try of its fetch and push still going at thirty seconds, with
+everything it started, and at the runner's stop, after which none begins.
+A fetch that fails, or is so stopped or halted, leaves the partition
+unread until the timer's next pass, and a write its report unsent. It
+answers on the runner's branch, `<label>/runner/<host>`, in crew's formats:
 `runner.rec`, `answers.rec`, `places.rec` and `repositories.rec`, and,
 once a preview is answered there, `previews.rec`,
 under the descriptor this repository proposes for crew to hold. At
@@ -1995,8 +2034,10 @@ the done put away; or once its work has left crew's plan and it is no
 longer up, a bolt's work leaving with its `Bolt` record. A preview
 request names the host that brings it up, and one naming no host is
 given nothing. It pushes no other ref, and never with force. A
-kit's launch that names no host is claimed on that branch, and taken
-once no other runner's branch answers it. A launch a drop names no
+kit's launch that names no host is claimed on that branch at one pass
+of the timer, and taken at the timer's next, whose fetch shows whether
+another runner's branch answers it: where one does, the claim is
+withdrawn. A launch a drop names no
 longer stands, as crew reads it: crew's implementation offers and
 claims no such launch unless the runner launched it, and lets go one
 the runner holds unlaunched. A drop is given to the runner that holds
@@ -2152,13 +2193,16 @@ The rules and decisions every change keeps are claims in Boom, which
 in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
 `.config/sluice.toml`, requires of every branch the tasks tagged
 `check-static`, each project's format, lint and type check, the
-policy library's among them,
+policy library's among them, a crate's lint, Clippy, being its type
+check too,
 `root:licenses`, which reads the license of each crate the workspace's
 build resolves with cargo-deny against `deny.toml`, and
 `boomdrive:count`, the count of a crew part's passes on a paused clock,
-the one test it runs, and `nix:set-lists` by its name, which evaluates
-the flake, writes each system's list of its store paths and builds
-nothing. Each crate
+the tasks tagged `check-fast`, each project's tests and the tree's fast
+checks, `root:openspec`, tagged `check-openspec`, which runs
+plugin-openspec's `check-openspec` over the specs and each open change,
+and `nix:set-lists` by its name, which evaluates the flake,
+writes each system's list of its store paths and builds nothing. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,

@@ -196,6 +196,19 @@ let
     t.expect (read == "v0.56.0")
       "a ${platform} system given lib.pinnedTag of a lock that pins the set at v0.56.0 gives services.boomdrive.version ${builtins.toJSON read}";
 
+  # The tag of a beta, with its prerelease, which lib.pinnedTag reads from
+  # a lock that pins the set's beta.
+  betaTag =
+    platform:
+    { bare, ... }:
+    let
+      read = optionOf (bare {
+        services.boomdrive.version = t.outputs.lib.pinnedTag ./files/pinned-tag/at-a-beta.lock "boomdrive";
+      });
+    in
+    t.expect (read == "v0.65.3-pre.5")
+      "a ${platform} system given lib.pinnedTag of a lock that pins the set at v0.65.3-pre.5 gives services.boomdrive.version ${builtins.toJSON read}";
+
   pinsVersion =
     platform:
     { system, ... }:
@@ -322,6 +335,7 @@ in
 onEach "The option's default" optionsDefault
 // onEach "A value that is no release tag" noTag
 // onEach "The tag of a pinning flake's lock" pinnedTag
+// onEach "The tag of a beta's pinning flake's lock" betaTag
 // onEach "The set's versions with the set's switch" withSwitch
 // onEach "The set's versions without the set's switch" withoutSwitch
 // onEach "The set's version is its pin's" pinsVersion

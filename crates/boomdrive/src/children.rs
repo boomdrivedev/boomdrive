@@ -382,6 +382,19 @@ mod tests {
         }
     }
 
+    /// Holds the paused clock while the process `pid` is there, as weir's
+    /// kit holds it while a child of its own runs: a task on the blocking
+    /// pool keeps tokio from moving the clock by itself, so the owner's
+    /// grace and its wait after a kill, measured on that clock, never pass
+    /// while the child is still ending.
+    fn clock_held_while_there(pid: u32) {
+        tokio::task::spawn_blocking(move || {
+            while there(pid) {
+                std::thread::sleep(Duration::from_millis(1));
+            }
+        });
+    }
+
     /// The records in `children`'s folder.
     fn records(children: &Children) -> Vec<PathBuf> {
         fs::read_dir(children.folder())
@@ -390,9 +403,22 @@ mod tests {
             .collect()
     }
 
-    /// Waits until `children`'s folder holds a record.
-    async fn recorded(children: &Children) {
-        while records(children).is_empty() {
+    /// A call of the class `git` whose shell writes `half` and
+    /// `fatal: half`, starts a sleep, writes its pid, and never ends. It
+    /// writes 300 ms after it starts, later than its record, the order a
+    /// loaded host runs it in (code-behaves-correctly-under-load), and
+    /// makes the file `said` once it has written all of it.
+    fn half_said(said: &Path) -> Call {
+        let script = "sleep 0.3; echo half; echo 'fatal: half' >&2; \
+                      sleep 600 & echo $!; : > \"$SAID\"; wait";
+        let mut command = Command::new("sh");
+        command.args(["-c", script]).env("SAID", said);
+        Call::new("git", command)
+    }
+
+    /// Waits until a call of [`half_said`] has written all it writes.
+    async fn written(said: &Path) {
+        while !said.exists() {
             pause().await;
         }
     }
@@ -508,21 +534,20 @@ mod tests {
     }
 
     /// A fetch in flight at the halt: a call under a limit of 60 seconds,
-    /// whose program never ends, has the halt set 200 ms in, and ends
-    /// through weir's end of a child, stopped as halted, its group ended
-    /// and its record gone.
+    /// whose program never ends, has the halt set once the program has
+    /// written its words, and ends through weir's end of a child, stopped
+    /// as halted, its group ended and its record gone.
     #[test]
     fn a_call_in_flight_ends_at_the_halt() {
         kit::run(Setup::default(), |kit| async move {
             let children = owned(&kit, kit.tasks(), CHILDREN).await;
             let halt = Halt::default();
             let run = halting_over(&children, kit.tasks(), &halt);
-            let call = sh("git", "sleep 600 & echo $!; wait").with_limit(Duration::from_secs(60));
+            let said = kit.state().join("said");
+            let call = half_said(&said).with_limit(Duration::from_secs(60));
             let calling = in_flight(kit.tasks(), run, call);
-            recorded(&children).await;
-            tokio::task::spawn_blocking(|| std::thread::sleep(Duration::from_millis(200)))
-                .await
-                .unwrap();
+            written(&said).await;
+            assert_eq!(records(&children).len(), 1);
             halt.halt();
             let ended = calling.await.unwrap().expect("the halted call");
             assert_eq!(ended.stopped, Some(Stopped::Halted), "{ended:?}");
@@ -530,12 +555,9 @@ mod tests {
                 ended.status.and_then(|status| status.signal()),
                 Some(libc::SIGTERM)
             );
-            let sleep: u32 = String::from_utf8(ended.stdout)
-                .unwrap()
-                .trim()
-                .parse()
-                .expect("the sleep's pid");
-            gone(sleep).await;
+            let stdout = String::from_utf8(ended.stdout).unwrap();
+            let (_, sleep) = stdout.split_once('\n').expect("two lines");
+            gone(sleep.trim().parse().expect("the sleep's pid")).await;
             assert!(records(&children).is_empty());
         });
     }
@@ -545,19 +567,16 @@ mod tests {
     /// ends. At the limit both are ended, the call is stopped at its limit
     /// with what each file held, and its record is gone. The test moves
     /// the paused clock, which stands still while the call runs on the
-    /// blocking pool.
+    /// blocking pool, only once the call has written its words.
     #[test]
     fn a_call_to_a_remote_ends_with_its_whole_group_at_its_limit() {
         kit::run(Setup::default(), |kit| async move {
             let children = owned(&kit, kit.tasks(), CHILDREN).await;
             let run = halting_over(&children, kit.tasks(), &Halt::default());
-            let call = sh(
-                "git",
-                "echo half; echo 'fatal: half' >&2; sleep 600 & echo $!; wait",
-            )
-            .with_limit(Duration::from_millis(300));
+            let said = kit.state().join("said");
+            let call = half_said(&said).with_limit(Duration::from_millis(300));
             let calling = in_flight(kit.tasks(), run, call);
-            recorded(&children).await;
+            written(&said).await;
             while !calling.is_finished() {
                 tokio::time::advance(Duration::from_millis(100)).await;
                 pause().await;
@@ -577,13 +596,24 @@ mod tests {
     /// with a bound of 1 hold one child. A second call through the halting
     /// call, waiting for a place, starts no process when the halt is set,
     /// and gives the halted end. The same call through the plain children
-    /// fails, saying the runner stops, once the runner's tasks stop.
+    /// fails, saying the runner stops, once the runner's tasks stop. The
+    /// child that holds the place ends 300 ms after it is asked to, the
+    /// order a loaded host runs a child's end in
+    /// (code-behaves-correctly-under-load), and the stop gives it its
+    /// grace: it ends by its own exit, stopped as halted.
     #[test]
     fn a_call_waiting_for_a_place_at_the_stop_starts_nothing() {
         kit::run(Setup::default(), |kit| async move {
             let tasks = kit.tasks().scope();
             let children = owned(&kit, &tasks, 1).await;
-            let mut holding = children.start(reader()).await.unwrap();
+            let mut holding = children
+                .start(sh(
+                    "holder",
+                    "trap 'sleep 0.3; exit 0' TERM; while :; do sleep 0.01; done",
+                ))
+                .await
+                .unwrap();
+            clock_held_while_there(holding.pid());
             let halt = Halt::default();
             let run = halting_over(&children, &tasks, &halt);
             let ran = kit.state().join("ran");
@@ -620,6 +650,7 @@ mod tests {
             assert!(!ran.exists(), "the refused call's program ran");
             let exit = holding.wait().await.unwrap();
             assert_eq!(exit.stopped, Some(Stopped::Halted));
+            assert_eq!(exit.status.code(), Some(0), "{exit:?}");
             assert!(records(&children).is_empty());
         });
     }
@@ -632,7 +663,10 @@ mod tests {
     /// of a process group of its own, and `children/` holds no record once
     /// it has ended. The call is the one `Keychain` makes, as
     /// `Call::new("security", …)` with the key's line on
-    /// `Call::with_input`.
+    /// `Call::with_input`. The stand-in finds its group by the shell's own
+    /// `kill`, since a group whose id is the stand-in's pid stands only
+    /// where the stand-in leads it, and runs no `ps`, which is setuid root
+    /// on macOS and which a sandbox does not let a check run.
     #[test]
     fn a_command_keeps_a_key_through_its_child_call() {
         let scratch = tempfile::tempdir().expect("a scratch folder");
@@ -645,7 +679,7 @@ mod tests {
              [ \"$1\" = -i ] || exit 2\n\
              cat > \"$dir/line\"\n\
              echo $$ > \"$dir/pid\"\n\
-             ps -o pgid= -p $$ | tr -d ' ' > \"$dir/pgid\"\n",
+             if kill -s 0 -- -$$; then echo yes; else echo no; fi > \"$dir/leads\"\n",
         )
         .unwrap();
         use std::os::unix::fs::PermissionsExt;
@@ -671,12 +705,12 @@ mod tests {
         };
         assert_eq!(read("line"), line.trim());
         assert_eq!(
-            read("pgid"),
-            read("pid"),
+            read("leads"),
+            "yes",
             "the stand-in leads no group of its own"
         );
         assert_ne!(
-            read("pgid"),
+            read("pid"),
             // SAFETY: getpgrp(2) has no preconditions.
             unsafe { libc::getpgrp() }.to_string(),
             "the stand-in is in the command's own group"

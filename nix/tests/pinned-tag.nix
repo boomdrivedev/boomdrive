@@ -1,4 +1,4 @@
-# The cases on lib.pinnedTag, the release tag a lock pins an input at
+# The cases on lib.pinnedTag, the version tag a lock pins an input at
 # (the-set-gives-flume-its-versions-in-host-set; nix/pinned-tag.nix). Each
 # lock is a file under files/pinned-tag that pins the input `boomdrive` as
 # its name says, beside `nixpkgs`, pinned at a tag, and `follower`, which
@@ -18,6 +18,14 @@ in
       found = pinnedTag (lockOf "at-a-tag") "boomdrive";
     in
     t.expect (found == "v0.56.0") "a lock pinning boomdrive at v0.56.0 gives ${shown found}";
+
+  "An input pinned at a beta's tag" =
+    let
+      found = pinnedTag (lockOf "at-a-beta") "boomdrive";
+    in
+    t.expect (
+      found == "v0.65.3-pre.5"
+    ) "a lock pinning boomdrive at v0.65.3-pre.5 gives ${shown found}";
 
   "An input pinned by a branch or a revision" =
     lib.concatMap

@@ -13,8 +13,9 @@ mod common;
 
 use boomdrive_control::ControlPlane;
 use boomdrive_control::{
-    ActSort, Answer, At, Capacity, Carried, Hello, HostPart, Id, KeptRepository, Launched, Lease,
-    Outcome, Part, Previewed, Report, RepositoryStatus, ToolVersion, Want, INTERFACE_VERSION,
+    ActSort, Answer, At, Capacity, Carried, Cause, Hello, HostPart, Id, KeptRepository, Launched,
+    Lease, Outcome, Part, Previewed, Report, RepositoryStatus, ToolVersion, Want,
+    INTERFACE_VERSION,
 };
 use boomdrive_hosted::connection::NO_TERMINAL;
 use boomdrive_hosted::key::{Memory, Store};
@@ -305,7 +306,7 @@ fn the_hosted_ids_by_partition() {
     for label in ["home", "work"] {
         let pulled = parts
             .part(label)
-            .pull(&hello(&report), &report)
+            .pull(&hello(&report), &report, Cause::Other)
             .expect("read");
         assert_eq!(ids(&pulled.wants), [format!("{label}/l-1")]);
     }
@@ -329,7 +330,7 @@ fn ids_under_their_partition() {
     let report = Report::default();
     let home = parts
         .part("home")
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect("read");
     assert_eq!(ids(&home.wants), ["home/l-0", "home/l-1"]);
     let Want::Offer(after) = &home.wants[1] else {
@@ -339,7 +340,7 @@ fn ids_under_their_partition() {
     assert!(home.terminals.is_empty());
     let work = parts
         .part("work")
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect("read");
     assert_eq!(ids(&work.wants), ["work/l-1"]);
 }
@@ -361,7 +362,7 @@ fn home_pulls(fake: &Fake, wants: Value) -> (Vec<Want>, bool) {
     let report = Report::default();
     let pulled = parts
         .part("home")
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect("read");
     let refused = sent(&fake.taken(), "home", "message_refused");
     (pulled.wants, refused)
@@ -520,7 +521,7 @@ fn one_partition_unreachable() {
     let began = Instant::now();
     let pulled = parts
         .part("home")
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect("home's part read");
     assert_eq!(ids(&pulled.wants), ["home/l-1"]);
     assert!(
@@ -530,7 +531,7 @@ fn one_partition_unreachable() {
     );
     let unread = parts
         .part("work")
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect_err("work's part unread");
     assert!(!unread.0.starts_with("work"), "{unread}");
     let home = parts.lines("home");
@@ -546,7 +547,7 @@ fn no_partition_read_is_unread_naming_each() {
     let report = Report::default();
     let unread = plane
         .hosted
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect_err("no partition read");
     assert!(
         unread.0.contains("home: ") && unread.0.contains("work: "),
@@ -564,7 +565,7 @@ fn woken() {
     for label in ["home", "work"] {
         parts
             .part(label)
-            .pull(&hello(&report), &report)
+            .pull(&hello(&report), &report, Cause::Other)
             .expect("read");
     }
     let deadline = Instant::now() + PATIENCE;
@@ -583,7 +584,7 @@ fn woken() {
     assert_eq!(parts.woken("work"), work, "work's wake is not called");
     let pulled = parts
         .part("home")
-        .pull(&hello(&report), &report)
+        .pull(&hello(&report), &report, Cause::Other)
         .expect("read");
     assert_eq!(ids(&pulled.wants), ["home/l-1"]);
 }
@@ -593,7 +594,10 @@ fn each_hello_its_own() {
     let fake = Fake::start();
     let mut plane = Plane::open(&fake);
     let report = launched(&["home/l-1", "work/l-2"]);
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let taken = fake.taken();
     let hello_of = |partition: &str| {
         messages(&taken, partition)
@@ -657,7 +661,10 @@ fn each_repositorys_status_goes_up_in_its_own_partitions_hello() {
             RepositoryStatus::Missing("flume host gave no status of the repository".to_string()),
         ),
     ]);
-    plane.hosted.pull(&hello, &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello, &report, Cause::Other)
+        .expect("read");
     let taken = fake.taken();
     let hello_of = |partition: &str| {
         messages(&taken, partition)
@@ -713,8 +720,14 @@ fn a_repositorys_status_whose_copy_fails_goes_up_missing() {
         "example/app".to_string(),
         RepositoryStatus::Printed(status.to_string()),
     )]);
-    plane.hosted.pull(&hello, &report).expect("read");
-    plane.hosted.pull(&hello, &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello, &report, Cause::Other)
+        .expect("read");
+    plane
+        .hosted
+        .pull(&hello, &report, Cause::Other)
+        .expect("read");
     let taken = fake.taken();
     let work = messages(&taken, "work")
         .into_iter()
@@ -756,7 +769,10 @@ fn no_drive_or_folder_goes_up() {
             container_dir: "/data/repositories/example/app".to_string(),
         }],
     )]);
-    parts.part("home").pull(&hello, &report).expect("read");
+    parts
+        .part("home")
+        .pull(&hello, &report, Cause::Other)
+        .expect("read");
     let taken = fake.taken();
     let first = messages(&taken, "home")
         .into_iter()
@@ -786,7 +802,10 @@ fn a_repository_draining_goes_up_in_no_hello() {
     let mut hello = hello(&report);
     hello.repositories = vec!["example/service".to_string()];
     hello.draining = vec!["example/app".to_string()];
-    plane.hosted.pull(&hello, &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello, &report, Cause::Other)
+        .expect("read");
     plane.hosted.report(&report).expect("answered");
     let taken = fake.taken();
     let body = |partition: &str, of: &str| {
@@ -814,7 +833,10 @@ fn each_report_its_own() {
     let fake = Fake::start();
     let mut plane = Plane::open(&fake);
     let report = launched(&["home/l-1", "work/l-2", "garden/l-3"]);
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     plane.hosted.report(&report).expect("answered");
     let taken = fake.taken();
     let launches = |partition: &str| {
@@ -862,7 +884,10 @@ fn unleased_places_by_partition() {
             },
         );
     }
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     plane.hosted.report(&report).expect("answered");
     let taken = fake.taken();
     let unleased = |partition: &str| {
@@ -891,7 +916,10 @@ fn unleased_places_by_partition() {
     let fake = Fake::start();
     let mut plane = Plane::open(&fake);
     let report = launched(&["home/l-1"]);
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     plane.hosted.report(&report).expect("answered");
     let report = messages(&fake.taken(), "home")
         .into_iter()
@@ -981,7 +1009,10 @@ fn a_preview_of_a_repository_not_served() {
     let mut plane = Plane::open(&fake);
     let report = Report::default();
     for _ in 0..2 {
-        let pulled = plane.hosted.pull(&hello(&report), &report).expect("read");
+        let pulled = plane
+            .hosted
+            .pull(&hello(&report), &report, Cause::Other)
+            .expect("read");
         assert_eq!(ids(&pulled.wants), ["home/preview-1"]);
     }
     let named: Vec<String> = plane
@@ -1009,7 +1040,10 @@ fn another_partitions_repository() {
     let mut plane = Plane::open(&fake);
     let report = Report::default();
     for _ in 0..2 {
-        let pulled = plane.hosted.pull(&hello(&report), &report).expect("read");
+        let pulled = plane
+            .hosted
+            .pull(&hello(&report), &report, Cause::Other)
+            .expect("read");
         assert_eq!(ids(&pulled.wants), ["home/l-1"]);
     }
     let named: Vec<String> = plane
@@ -1031,7 +1065,8 @@ fn a_lease_refused() {
     let mut parts = Parts::open(&fake);
     let report = launched(&["home/l-1"]);
     let home = parts.part("home");
-    home.pull(&hello(&report), &report).expect("read");
+    home.pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let reported = home.report(&report).expect("answered");
     assert_eq!(
         reported.refused,
@@ -1049,7 +1084,8 @@ fn a_report_resent() {
     let mut parts = Parts::open(&fake);
     let report = launched(&["home/l-1"]);
     let home = parts.part("home");
-    home.pull(&hello(&report), &report).expect("read");
+    home.pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     fake.withhold_reported("home", true);
     let reported = std::thread::scope(|scope| {
         scope.spawn(|| {
@@ -1081,7 +1117,7 @@ fn a_report_unanswered_by_another_partition() {
     for label in ["home", "work"] {
         parts
             .part(label)
-            .pull(&hello(&report), &report)
+            .pull(&hello(&report), &report, Cause::Other)
             .expect("read");
     }
     fake.withhold_reported("work", true);
@@ -1117,7 +1153,10 @@ fn a_report_taken_back_holds_no_status() {
     fake.set_report("home", held);
     let mut plane = Plane::open(&fake);
     let report = Report::default();
-    let pulled = plane.hosted.pull(&hello(&report), &report).expect("read");
+    let pulled = plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let back = pulled
         .report
         .expect("the report home's control plane holds");
@@ -1130,7 +1169,10 @@ fn a_terminal_opened() {
     let fake = Fake::start();
     let mut plane = Plane::open(&fake);
     let report = launched(&["home/l-1"]);
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let input = json!({ "terminal": "terminal-9", "offset": 0, "sealed": "AAAA" });
     fake.send_body("home", "terminal_input", input)
         .expect("a live connection");
@@ -1155,7 +1197,10 @@ fn a_terminal_opened() {
         !NO_TERMINAL.to_lowercase().contains("flume"),
         "{NO_TERMINAL}"
     );
-    let pulled = plane.hosted.pull(&hello(&report), &report).expect("read");
+    let pulled = plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     assert!(pulled.terminals.is_empty());
 }
 
@@ -1217,7 +1262,10 @@ fn a_value_flume_adds() {
         at: At::parse("2026-11-01T10:01:00Z").expect("a time"),
         listed: true,
     });
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     for _ in 0..2 {
         let reported = plane.hosted.report(&report).expect("answered");
         assert!(
@@ -1323,7 +1371,10 @@ fn an_end_flume_adds() {
     let fake = Fake::start();
     let mut plane = Plane::open(&fake);
     let report = carrying(status_with_ends(ends_flume_adds()));
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     for _ in 0..2 {
         plane.hosted.report(&report).expect("answered");
     }
@@ -1395,7 +1446,10 @@ fn a_status_that_passes_goes_up_as_its_copy() {
         at: At::parse("2026-11-01T10:01:00Z").expect("a time"),
         listed: true,
     });
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let reported = plane.hosted.report(&report).expect("answered");
     assert_eq!(
         reported.statuses_taken,
@@ -1424,7 +1478,10 @@ fn a_status_with_an_end_by_its_delivery_alone() {
     let mut moved = passing.clone();
     moved["of"] = json!("moved");
     let report = carrying(status_with_ends(json!([moved, passing])));
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     for _ in 0..2 {
         let reported = plane.hosted.report(&report).expect("answered");
         assert!(
@@ -1456,7 +1513,10 @@ fn a_drop_held_for_the_runner() {
     let printed: Value = serde_json::from_str(&text).expect("JSON");
     let flumes = &printed["status"]["places"][0]["ends"][0];
     let report = carrying(text.clone());
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let reported = plane.hosted.report(&report).expect("answered");
     assert_eq!(
         reported.statuses_taken,
@@ -1500,7 +1560,7 @@ fn a_report_that_fails_version_3_is_not_sent() {
         .number = 0;
     plane
         .hosted
-        .pull(&hello(&Report::default()), &report)
+        .pull(&hello(&Report::default()), &report, Cause::Other)
         .expect("read");
     let unsent = plane
         .hosted
@@ -1649,7 +1709,10 @@ fn previews_go_up_as_their_copies() {
         Id::new("home/preview-3"),
         previewed(false, Outcome::Refused, None, Some(&words), None),
     );
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     plane.hosted.report(&report).expect("answered");
 
     let sent = reports_sent(&fake);
@@ -1711,7 +1774,10 @@ fn a_previews_copy_that_fails() {
             Some(carried_of(&row, PREVIEW_FIELDS)),
         ),
     );
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     for _ in 0..2 {
         plane.hosted.report(&report).expect("answered");
     }
@@ -1750,7 +1816,10 @@ fn a_launch_and_a_preview_of_one_id_both_failing() {
     report
         .previews
         .insert(Id::new("home/l-1"), a_preview_whose_status_fails());
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     for _ in 0..2 {
         let reported = plane.hosted.report(&report).expect("answered");
         assert!(
@@ -1803,7 +1872,10 @@ fn a_previews_failing_copy_keeps_no_launchs_status_of_its_id_from_being_taken() 
     report
         .previews
         .insert(Id::new("home/l-1"), a_preview_whose_status_fails());
-    plane.hosted.pull(&hello(&report), &report).expect("read");
+    plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let reported = plane.hosted.report(&report).expect("answered");
     assert_eq!(
         reported.statuses_taken,
@@ -1854,7 +1926,10 @@ fn a_report_taken_back_holds_its_previews() {
     fake.set_report("home", held);
     let mut plane = Plane::open(&fake);
     let report = Report::default();
-    let pulled = plane.hosted.pull(&hello(&report), &report).expect("read");
+    let pulled = plane
+        .hosted
+        .pull(&hello(&report), &report, Cause::Other)
+        .expect("read");
     let back = pulled
         .report
         .expect("the report home's control plane holds");

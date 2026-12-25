@@ -13,7 +13,7 @@ use boomdrive::carry::{Carrier, Passed};
 use boomdrive::flume::Act;
 use boomdrive::hands::{self, Underway};
 use boomdrive_control::fake::Fake;
-use boomdrive_control::{ActSort, Id, Outcome, Report, Want};
+use boomdrive_control::{ActSort, Cause, Id, Outcome, Report, Want};
 use fakes::{act, offer, place_of, Bench, Call, PART};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver};
@@ -71,7 +71,9 @@ impl Part<'_> {
         let mut lines = Vec::new();
         let passed = self
             .carrier
-            .carry_pass(plane, self.underway, &mut |line| lines.push(line));
+            .carry_pass(plane, self.underway, Cause::Other, &mut |line| {
+                lines.push(line)
+            });
         (passed, lines)
     }
 

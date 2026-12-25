@@ -1,7 +1,7 @@
 //! Each part of the control plane carried on its own by the runner's loop,
 //! on its edge's paused clock: its control passes on a timer of their own,
 //! one at once when its implementation wakes it and the timer kept from
-//! the woken pass, a quiet pass saying nothing, a part's reach said once
+//! the woken pass, the timer left alone by a pass that a change made, a quiet pass saying nothing, a part's reach said once
 //! each way
 //! (a-tool-says-one-line-when-the-cloud-goes-and-one-when-it-returns), a
 //! slow or a failing part delaying no other
@@ -26,7 +26,7 @@ mod held;
 
 use boomdrive::report;
 use boomdrive_control::fake::Fake;
-use boomdrive_control::{At, Id, Outcome};
+use boomdrive_control::{At, Cause, Id, Outcome};
 use boomdrive_crew::STATUS_WAKE_FLOOR;
 use fakes::{FakeFlume, KEPT};
 use held::{
@@ -688,5 +688,155 @@ fn the_control_planes_wake_and_a_part_with_no_floor_pass_at_once() {
         home_held,
         [] as [Duration; 0],
         "home's change within its floor"
+    );
+}
+
+/// Each pull is told what made its pass due: `home`, with crew's floor,
+/// passes first, then for a change heard, 15 seconds in, then at its
+/// implementation's wake.
+#[test]
+fn each_pull_is_told_what_made_its_pass_due() {
+    let clock = Clock::paused();
+    let crews = Fake::owning("home/").keeping_a_floor(STATUS_WAKE_FLOOR);
+    let (home, heard) = told(&clock, crews, 0);
+    let running = Running::carrying(clock, "1m", vec![("home", home)], FakeFlume::new());
+    let first = heard.pull();
+    heard.report();
+
+    running.change_heard();
+    running.advance(STATUS_WAKE_FLOOR);
+    let changed = heard.pull();
+    heard.report();
+    running.wake("home");
+    let woken = heard.pull();
+    heard.report();
+    running.stop();
+
+    assert_eq!(changed - first, STATUS_WAKE_FLOOR);
+    assert_eq!(woken, changed, "the implementation's wake at once");
+    let causes: Vec<Cause> = heard.causes.try_iter().collect();
+    assert_eq!(causes, [Cause::Other, Cause::Change, Cause::Other]);
+}
+
+/// A change heard as the timer comes due is the timer's pass: `home`'s
+/// floor is its `poll_interval`, a minute, so a change heard after its
+/// first pass and its timer make its next due at one instant. One pass
+/// runs, its pull told of no change, and none follows it.
+#[test]
+fn a_change_heard_as_the_timer_comes_due_is_the_timers_pass() {
+    let clock = Clock::paused();
+    let minute = 60 * SECOND;
+    let floored = Fake::owning("home/").keeping_a_floor(minute);
+    let (home, heard) = told(&clock, floored, 0);
+    let running = Running::carrying(clock, "1m", vec![("home", home)], FakeFlume::new());
+    let first = heard.pull();
+    heard.report();
+
+    running.change_heard();
+    running.advance(minute);
+    let next = heard.pull();
+    heard.report();
+    let after = pulls_while_the_clock_stands(&heard, first);
+    running.stop();
+
+    assert_eq!(next - first, minute);
+    assert_eq!(after, [] as [Duration; 0], "a second pass for the change");
+    let causes: Vec<Cause> = heard.causes.try_iter().collect();
+    assert_eq!(causes, [Cause::Other, Cause::Other]);
+}
+
+/// Changes heard all through two minutes leave the timer: with crew's
+/// floor and `poll_interval` a minute, a change heard at each second of
+/// two minutes makes a pass at each floor, the timer makes its own one
+/// minute after the first pass and one minute after that, and no two
+/// passes begin within the floor of each other. The clock moves on only
+/// once the pass due at that second has reported, so each pull's time is
+/// its pass's start.
+#[test]
+fn changes_all_through_two_minutes_leave_the_timer() {
+    let clock = Clock::paused();
+    let crews = Fake::owning("home/").keeping_a_floor(STATUS_WAKE_FLOOR);
+    let (home, heard) = told(&clock, crews, 0);
+    let running = Running::carrying(clock, "1m", vec![("home", home)], FakeFlume::new());
+    let first = heard.pull();
+    heard.report();
+
+    let mut passes = vec![(Duration::ZERO, heard.causes.recv().expect("its cause"))];
+    for second in 1..=120 {
+        running.change_heard();
+        running.advance(SECOND);
+        if second % STATUS_WAKE_FLOOR.as_secs() == 0 {
+            let at = heard.pull() - first;
+            passes.push((at, heard.causes.recv().expect("its cause")));
+            heard.report();
+        }
+    }
+    let after = pulls_while_the_clock_stands(&heard, first);
+    running.stop();
+
+    let expected: Vec<(Duration, Cause)> = (0..=8)
+        .map(|n| {
+            let cause = if n % 4 == 0 {
+                Cause::Other
+            } else {
+                Cause::Change
+            };
+            (n * STATUS_WAKE_FLOOR, cause)
+        })
+        .collect();
+    assert_eq!(passes, expected);
+    assert_eq!(after, [] as [Duration; 0], "a pass within the floor");
+}
+
+/// The passes of `home`, its floor `floor` and `poll_interval` a minute,
+/// after its first pass began: a change is heard 50 seconds in, then the
+/// clock moves on a second at a time to `until`. Each as its offset from
+/// the first and what made it due.
+fn passes_after_a_change_at_fifty_seconds(floor: Duration, until: u64) -> Vec<(u64, Cause)> {
+    let clock = Clock::paused();
+    let (home, heard) = told(&clock, Fake::owning("home/").keeping_a_floor(floor), 0);
+    let running = Running::carrying(clock, "1m", vec![("home", home)], FakeFlume::new());
+    let first = heard.pull();
+    heard.report();
+    heard.causes.recv().expect("its cause");
+
+    let mut passes = Vec::new();
+    for second in 1..=until {
+        running.advance(SECOND);
+        if second == 50 {
+            running.change_heard();
+        }
+        if second >= 50 {
+            while let Ok(at) = heard.pulls.recv_timeout(QUIET) {
+                let cause = heard.causes.recv().expect("its cause");
+                passes.push(((at - first).as_secs(), cause));
+                heard.report();
+            }
+        }
+    }
+    running.stop();
+    passes
+}
+
+/// The timer comes due within the floor of a woken pass: a change heard 50
+/// seconds after the first pass makes its pass then, the timer's waits out
+/// crew's 15 seconds from it, to 65, and the timer's next comes a minute
+/// after that.
+#[test]
+fn the_timer_waits_out_the_floor_of_a_woken_pass() {
+    assert_eq!(
+        passes_after_a_change_at_fifty_seconds(STATUS_WAKE_FLOOR, 125),
+        [(50, Cause::Change), (65, Cause::Other), (125, Cause::Other)]
+    );
+}
+
+/// A part with no floor keeps its timer: a change heard 50 seconds after
+/// the first pass makes its pass then, and the timer's comes at the
+/// minute.
+#[test]
+fn a_part_with_no_floor_keeps_its_timer() {
+    assert_eq!(
+        passes_after_a_change_at_fifty_seconds(Duration::ZERO, 60),
+        [(50, Cause::Change), (60, Cause::Other)]
     );
 }

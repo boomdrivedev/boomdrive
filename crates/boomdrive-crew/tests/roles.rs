@@ -6,8 +6,8 @@
 mod common;
 
 use boomdrive_control::{
-    Act, ActSort, AgentSetting, Answer, At, Carried, ControlPlane, Hello, Id, Launch, Launched,
-    Lease, Offer, Outcome, Report, Want,
+    Act, ActSort, AgentSetting, Answer, At, Carried, Cause, ControlPlane, Hello, Id, Launch,
+    Launched, Lease, Offer, Outcome, Report, Want,
 };
 use boomdrive_crew::write;
 use common::{
@@ -145,7 +145,9 @@ fn run(k: u64, outcome: Outcome, place: Option<&str>, status: Option<&str>) -> R
 
 fn wants(state: &State, report: &Report) -> Vec<Want> {
     let (mut crew, _) = state.crew("host-a");
-    crew.pull(&kept(), report).expect("a pull").wants
+    crew.pull(&kept(), report, Cause::Other)
+        .expect("a pull")
+        .wants
 }
 
 #[test]
@@ -485,7 +487,7 @@ fn a_run_waiting_for_room_keeps_its_id() {
     ))).launches);
     let (mut crew, _) = state.crew("host-a");
     let offered = |crew: &mut boomdrive_crew::Crew, report: &Report| {
-        let pulled = crew.pull(&kept(), report).expect("a pull");
+        let pulled = crew.pull(&kept(), report, Cause::Other).expect("a pull");
         ids(&pulled)
     };
     // Left untaken for want of room: the report is as it was, and the
@@ -502,7 +504,7 @@ fn a_run_waiting_for_room_keeps_its_id() {
     report
         .launches
         .extend(run(3, Outcome::Refused, None, None).launches);
-    let pulled = crew.pull(&kept(), &report).expect("a pull");
+    let pulled = crew.pull(&kept(), &report, Cause::Other).expect("a pull");
     assert_eq!(want(&pulled, "home/planner/4"), &planner(4));
 }
 
@@ -525,7 +527,7 @@ fn a_dones_refusal_is_the_runs_words() {
         },
     );
     let (mut crew, _) = state.crew("host-a");
-    crew.pull(&kept(), &report).expect("a pull");
+    crew.pull(&kept(), &report, Cause::Other).expect("a pull");
     crew.report(&report).expect("a report");
     let places = state.file("home/runner/host-a", "places.rec").unwrap();
     let run = places.split("%rec: Run").nth(1).unwrap();

@@ -11,8 +11,8 @@ use boomdrive::flume;
 use boomdrive::terminal::Relays;
 use boomdrive_control::fake::{Fake, FarEnd, Sent};
 use boomdrive_control::shared;
-use boomdrive_control::{ControlPlane, Id, Input, Offer, Outcome, Want};
-use fakes::{offer, place_of, Bench};
+use boomdrive_control::{Cause, ControlPlane, Id, Input, Offer, Outcome, Want};
+use fakes::{offer, place_of, runs, Bench};
 use serde_json::json;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -288,17 +288,6 @@ fn the_link_closed() {
     )));
 }
 
-/// Whether the process `pid` runs: it is there, and no zombie.
-fn runs(pid: u32) -> bool {
-    let status = std::process::Command::new("ps")
-        .args(["-o", "stat=", "-p", &pid.to_string()])
-        .output()
-        .expect("ps runs");
-    let stat = String::from_utf8_lossy(&status.stdout);
-    let stat = stat.trim();
-    !stat.is_empty() && !stat.starts_with('Z')
-}
-
 /// A terminal that closes ends its relay's group: Flume's relay runs
 /// through the runner's children, in a process group of its own with its
 /// record, and a stand-in relay that starts a process of its own has that
@@ -398,7 +387,7 @@ fn the_runner_stopped() {
     let report = bench.report();
     let far = plane.open_terminal(Id::new("t1"), Id::new("o1"), 1);
     let pulled = plane
-        .pull(&shared::hello(&report), &report)
+        .pull(&shared::hello(&report), &report, Cause::Other)
         .expect("a pull");
     let said = Arc::new(Mutex::new(Vec::new()));
     let lines = Arc::clone(&said);

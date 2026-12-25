@@ -3,13 +3,17 @@
 # files, never a link into the store, from which Claude Code's own
 # commands install each plugin. Nothing is compiled. Each plugin,
 # `copied` below, is copied whole from the source the set builds the tool
-# from: timber's `plugins/claude-code`, its guard's mode
-# kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
-# `plugins/sluice-board`, and worktrunk's `plugins/worktrunk` of the tree
-# at its tag, `worktrunkSource`, since its package's source holds only
-# what its build compiles. The marketplace lists each at its tool's
-# version, and the build fails where a manifest says another; worktrunk's
-# names none, so Claude Code reads the marketplace's.
+# from: timber's `plugins/claude-code` of the tree at its tag,
+# `timberSource`, its guard's mode kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
+# `plugins/sluice-board` of the tree at its tag, `sluiceSource`, since the
+# set's timber and sluice, each given its version by `withVersion`, have no
+# source of their own, and worktrunk's `plugins/worktrunk` of the tree at its tag,
+# `worktrunkSource`, since its package's source holds only what its build
+# compiles. The marketplace lists each at its tool's version, and the
+# build fails where a manifest says another. No plugin's manifest names a
+# version, so the marketplace's entry gives
+# each its tool's, which Claude Code reads (design Decision 4 of the change
+# the-set-writes-flumes-inbox-and-sources-for-each-drive).
 #
 # boom's plugin is the one plugin of the set's tools it does not list:
 # boom's own module links it in the system profile and puts it on each
@@ -26,8 +30,10 @@
   writeText,
   jq,
   timber,
+  timberSource,
   flume,
   sluice,
+  sluiceSource,
   worktrunk,
   worktrunkSource,
 }:
@@ -40,25 +46,29 @@ let
     {
       name = "timber";
       tool = timber;
-      from = "${timber.src}/plugins/claude-code";
+      from = "${timberSource}/plugins/claude-code";
+      named = false;
       description = "timber: an ecosystem's own publish command refused in a timber repository, naming timber publish";
     }
     {
       name = "flume";
       tool = flume;
       from = "${flume.src}/plugins/claude";
+      named = false;
       description = "Flume: its hooks for the agents it starts, /launch to start a place, and its status over MCP";
     }
     {
       name = "sluice";
       tool = sluice;
-      from = "${sluice.src}/plugins/sluice";
+      from = "${sluiceSource}/plugins/sluice";
+      named = false;
       description = "sluice: set it up in a repository, submit work and read verdicts, and run tests and previews";
     }
     {
       name = "sluice-board";
       tool = sluice;
-      from = "${sluice.src}/plugins/sluice-board";
+      from = "${sluiceSource}/plugins/sluice-board";
+      named = false;
       description = "sluice's board: the queue in a session, a band above the prompt, a /sluice pane and a status line";
     }
     {

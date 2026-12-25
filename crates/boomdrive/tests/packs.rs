@@ -9,7 +9,7 @@ mod common;
 use boomdrive::config::{Address, Config};
 use boomdrive::forge::Forge;
 use boomdrive::locks::Locks;
-use boomdrive::pass::Outcome;
+use boomdrive::pass::{HeldLists, Outcome};
 use common::{keeping, Scratch};
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -460,6 +460,7 @@ fn a_landing_told_while_the_pass_packs() {
         &scratch.data(),
         &config,
         &locks,
+        &HeldLists::default(),
         &AtomicBool::new(false),
         &mut || {
             if landed.is_some() || !says_packed(&lines.borrow(), "agentplot/flume") {
@@ -519,6 +520,7 @@ fn a_stop_while_the_pass_packs() {
         &scratch.data(),
         &config,
         &Locks::new(),
+        &HeldLists::default(),
         &stop,
         &mut || {
             if says_packed(&lines.borrow(), "agentplot/flume") {
