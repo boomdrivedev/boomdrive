@@ -6,6 +6,7 @@
 use crate::clone;
 use crate::git::{At, Git, Words};
 use crate::view;
+use std::collections::BTreeSet;
 use std::fmt;
 use std::path::{Path, PathBuf};
 
@@ -155,16 +156,7 @@ fn counted(name: &str) -> bool {
 /// clone's worktree, as an old view's replaced by a folder of the
 /// user's, loses nothing and is never touched.
 pub fn read(git: &Git, bare: &Path, view: Option<&Path>) -> Result<Facts, Words> {
-    let at = At::GitDir(bare);
-    let mut refs = Vec::new();
-    for name in git
-        .run(at, ["for-each-ref", "--format=%(refname)"])?
-        .lines()
-    {
-        if counted(name) {
-            refs.push((name.to_string(), ahead(git, at, name)?));
-        }
-    }
+    let refs = read_refs(git, At::GitDir(bare))?;
     let container = bare
         .parent()
         .map(|container| container.canonicalize().unwrap_or(container.to_path_buf()));
@@ -189,6 +181,66 @@ pub fn read(git: &Git, bare: &Path, view: Option<&Path>) -> Result<Facts, Words>
         worktrees,
         view,
     })
+}
+
+/// How `for-each-ref` gives a ref: its name, its object and that object's
+/// type, and, for an annotated tag, the object it is taken down to and that
+/// one's type.
+const REF: &str = "--format=%(refname) %(objectname) %(objecttype) %(*objectname) %(*objecttype)";
+
+/// Each counted ref of the clone at `at` with how many commits it holds
+/// that origin's refs do not reach. git is asked once, for every ref
+/// together, which commits those are, and once more only for each ref that
+/// may hold one.
+fn read_refs(git: &Git, at: At) -> Result<Vec<(String, u32)>, Words> {
+    let listed = git.run(at, ["for-each-ref", REF])?;
+    let refs: Vec<(&str, Option<&str>)> = listed
+        .lines()
+        .map(read_ref)
+        .filter(|(name, _)| counted(name))
+        .collect();
+    let lacked = lacked(git, at, refs.iter().filter_map(|(_, tip)| *tip).collect())?;
+    refs.into_iter()
+        .map(|(name, tip)| {
+            // A wrong 0 loses work, so only a commit that git left out is 0 unasked.
+            let ahead = match tip {
+                Some(tip) if !lacked.contains(tip) => 0,
+                _ => ahead(git, at, name)?,
+            };
+            Ok((name.to_string(), ahead))
+        })
+        .collect()
+}
+
+/// The ref a `line` of [`REF`]'s form gives, and the commit at its tip:
+/// none where git does not say that its object, or the one its tag is
+/// taken down to, is a commit.
+fn read_ref(line: &str) -> (&str, Option<&str>) {
+    let mut fields = line.split(' ');
+    let mut next = || fields.next().unwrap_or("");
+    let (name, object, kind, tagged, tagged_kind) = (next(), next(), next(), next(), next());
+    let tip = match (kind, tagged_kind) {
+        ("commit", _) => Some(object),
+        ("tag", "commit") => Some(tagged),
+        _ => None,
+    };
+    (name, tip.filter(|tip| !tip.is_empty()))
+}
+
+/// Every commit that `tips` reach at `at` and origin's refs do not, by one
+/// call, which starts no git where there is no tip. The tips go on git's
+/// standard input, since a clone may hold more than a command line takes.
+fn lacked(git: &Git, at: At, tips: BTreeSet<&str>) -> Result<BTreeSet<String>, Words> {
+    if tips.is_empty() {
+        return Ok(BTreeSet::new());
+    }
+    let mut asked = String::new();
+    for line in tips.into_iter().chain(["--not", "--remotes=origin"]) {
+        asked.push_str(line);
+        asked.push('\n');
+    }
+    let said = git.run_given(at, ["rev-list", "--stdin"], asked)?;
+    Ok(said.lines().map(str::to_string).collect())
 }
 
 /// Reads what the view at `path`, a worktree of the clone, holds.
@@ -232,6 +284,79 @@ fn ahead(git: &Git, at: At, rev: &str) -> Result<u32, Words> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Arc;
+    use weir_resident::kit::{Answer, Scripted};
+
+    /// A clone whose every ref origin reaches, but for `lacking` of them,
+    /// asks git for its refs in two calls, and in one more for each ref
+    /// that the forge lacks, however many it has.
+    #[test]
+    fn a_clones_refs_take_two_calls_and_one_for_each_the_forge_lacks() {
+        const REFS: usize = 500;
+        for lacking in [0, 3] {
+            let scripted = Scripted::default();
+            let script = |args: &[&str], said: String| {
+                let args = [&["--git-dir", "/d/r.git"], args].concat();
+                scripted.script("git", &args, Answer::code(0).stdout(said));
+            };
+            let name = |n: usize| format!("refs/tags/v{n:03}");
+            let tip = |n: usize| format!("{n:040x}");
+            let ahead = |n: usize| u32::from(n < lacking);
+            script(
+                &["for-each-ref", REF],
+                (0..REFS)
+                    .map(|n| format!("{} {} commit  \n", name(n), tip(n)))
+                    .collect(),
+            );
+            script(
+                &["rev-list", "--stdin"],
+                (0..lacking).map(|n| tip(n) + "\n").collect(),
+            );
+            for n in 0..REFS {
+                script(
+                    &[
+                        "rev-list",
+                        "--count",
+                        &name(n),
+                        "--not",
+                        "--remotes=origin",
+                        "--",
+                    ],
+                    format!("{}\n", ahead(n)),
+                );
+            }
+            script(&["worktree", "list", "--porcelain", "-z"], String::new());
+            let git = Git::new(Arc::new(scripted.clone()), Vec::new());
+
+            let facts = read(&git, Path::new("/d/r.git"), None).expect("the clone read");
+
+            let expected: Vec<_> = (0..REFS).map(|n| (name(n), ahead(n))).collect();
+            assert_eq!(facts.refs, expected);
+            let calls = scripted.calls();
+            let of_refs = calls
+                .iter()
+                .filter(|call| call.arguments[2] != "worktree")
+                .count();
+            assert_eq!(of_refs, 2 + lacking);
+        }
+    }
+
+    /// Only a tip that git calls a commit is taken from the one answer.
+    #[test]
+    fn a_tip_is_only_what_git_calls_a_commit() {
+        for (line, tip) in [
+            ("refs/heads/main c1 commit  ", Some("c1")),
+            ("refs/tags/v1 a1 tag c1 commit", Some("c1")),
+            ("refs/tags/nested a2 tag a1 tag", None),
+            ("refs/tags/files a3 tag t1 tree", None),
+            ("refs/tags/tree t1 tree  ", None),
+            ("refs/tags/blob b1 blob  ", None),
+            ("refs/tags/untold a4 tag  ", None),
+        ] {
+            let name = line.split(' ').next().expect("a name");
+            assert_eq!(read_ref(line), (name, tip), "{line}");
+        }
+    }
 
     fn refs(refs: &[(&str, u32)]) -> Facts {
         Facts {
