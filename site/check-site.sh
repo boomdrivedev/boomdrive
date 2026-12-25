@@ -1,6 +1,6 @@
 #!/bin/sh
-# site:test, the site's tests: the built site's links, the workflow
-# pages, the content kind, the quick start, the masthead's links to the
+# site:test, the site's tests: the built site's links, its archive, its
+# Worker, the content kind, the quick start, the masthead's links to the
 # app's pricing and sign-up, and site-stop. It runs in site/, once
 # site:build has built dist.
 set -eu
@@ -63,128 +63,129 @@ else
   echo "check-site: $(printf '%s\n' "$sources" | wc -l | tr -d ' ') .astro files under src/, none writing a bare root path, each linking through url()"
 fi
 
-# The workflow's trigger, The workflow's build, No Nix in the workflow,
-# The skill at devenv.lock's revision: the workflow pages read line by
-# line, as yamlfmt lays it out.
-workflow=../.github/workflows/pages.yml
-# The lines of the top-level block `$1`, less the empty ones and comments.
-block() {
-  awk -v key="$1:" '
-    $0 == key { inside = 1; next }
-    inside && /^[^ #]/ { exit }
-    inside && !/^ *(#|$)/ { print }
-  ' "$workflow"
-}
-on=$(block on)
-want_on="  push:
-    branches:
-      - main
-    paths:
-      - site/**
-      - .github/workflows/pages.yml
-      - devenv.lock
-  workflow_dispatch:"
-if [ "$on" = "$want_on" ]; then
-  echo "check-site: the workflow pages runs on a push to main that changes the site, the workflow or devenv.lock, and when dispatched"
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/check-site.XXXXXX")
+
+# No workflow of the site's own: timber publishes and deploys it
+# (every-merge-and-each-deploy-runs-one-timber-workflow).
+if [ -e ../.github/workflows/pages.yml ] || grep -rn 'actions/deploy-pages' ../.github/workflows; then
+  fail ".github/workflows/ holds a workflow that deploys the site, which timber's alone does"
 else
-  fail "the workflow pages runs on more or less than a push to main that changes the site, the workflow or devenv.lock, and a dispatch:
-$on"
+  echo "check-site: .github/workflows/ holds no pages.yml, and names no actions/deploy-pages"
 fi
-concurrency=$(block concurrency)
-want_concurrency="  group: pages
-  cancel-in-progress: false"
-if [ "$concurrency" = "$want_concurrency" ]; then
-  echo "check-site: the workflow pages runs one at a time, none cancelled"
-else
-  fail "the workflow pages is not one run at a time, none cancelled:
-$concurrency"
-fi
-# Each line `$1` matches, as a basic regular expression, once.
-once() {
-  [ "$(grep -c -e "$1" "$workflow")" -eq 1 ]
-}
-if once '^        run: bun install --frozen-lockfile$' &&
-  once '^        run: bun run build$' &&
-  [ "$(grep -c -e '^        working-directory: site$' "$workflow")" -eq 2 ] &&
-  once "^          ASTRO_TELEMETRY_DISABLED: '1'\$" &&
-  once '^          BOOMDRIVE_CREW_SKILL: [$]{{ steps\.crew\.outputs\.skill }}$' &&
-  once '^      - uses: actions/upload-pages-artifact@[0-9a-f]\{40\} # v' &&
-  once '^          path: site/dist$' &&
-  once '^      name: github-pages$' &&
-  once '^        uses: actions/deploy-pages@[0-9a-f]\{40\} # v'; then
-  echo "check-site: the workflow pages installs bun.lock's packages and builds the site in site/ with site:build's command, Astro's telemetry off and crew's skill from its crew step, uploads site/dist and deploys it to github-pages"
-else
-  fail "the workflow pages does not install bun.lock's packages, build the site in site/ with site:build's command, Astro's telemetry off and crew's skill from its crew step, upload site/dist and deploy it to github-pages"
-fi
-if grep -n -E 'run: .*(site-check|site:(check|prose|test|workflow)|moon run :|sluice)' "$workflow"; then
-  fail "the workflow pages runs a check"
-else
-  echo "check-site: the workflow pages runs no check"
-fi
-# The workflow's lines, each comment left out and each line kept where it
-# stands, so a line's number is the file's.
-code=$(sed -e 's/^ *#.*$//' -e 's/ # .*$//' "$workflow")
-# No Nix (nix-is-installed-on-a-github-hosted-runner-only-to-build-nix-packages):
-# no line names cachix or runs nix or devenv as a command, which the file
-# devenv.lock, followed by its dot, is not.
-nix=$(printf '%s\n' "$code" | grep -n -E 'cachix|(^|[^[:alnum:]_./-])(nix|devenv)( |$)' || true)
-if [ -z "$nix" ]; then
-  echo "check-site: the workflow pages installs no Nix: no line but a comment names cachix or runs nix or devenv"
-else
-  fail "the workflow pages installs Nix or runs nix or devenv:
-$nix"
-fi
-# Each line `$1` and `$2` both match, as extended regular expressions,
-# once among the workflow's lines with comments left out.
-code_once() {
-  [ "$(printf '%s\n' "$code" | grep -E -e "$1" | grep -c -E -e "$2")" -eq 1 ]
-}
-if code_once '^      - id: crew$' '' &&
-  code_once '\.nodes\.crew\.locked' 'devenv\.lock' &&
-  code_once 'https://raw\.githubusercontent\.com/' '(^|[[:space:]])--fail([[:space:]]|$)' &&
-  code_once 'plugin/skills/setting-up-crew/SKILL\.md' ''; then
-  echo "check-site: the workflow pages's step crew reads the input crew's locked tree from devenv.lock and fetches its plugin/skills/setting-up-crew/SKILL.md from raw.githubusercontent.com with --fail"
-else
-  fail "the workflow pages has no step crew that reads the input crew's locked tree from devenv.lock and fetches its plugin/skills/setting-up-crew/SKILL.md from raw.githubusercontent.com with --fail"
-fi
-# The shell's bun and Node.js, A pin that moved in one file
-# (tools-at-their-pinned-versions): pins prints one line for each of bun
-# and Node.js whose version in the workflow `$1` differs from devenv.nix's,
-# naming the tool, the workflow's version and devenv.nix's, and one for
-# each whose setup action is not pinned by a commit.
-pins() {
-  printf '%s\n' \
-    'bun bun-version bunVersion oven-sh/setup-bun' \
-    'Node.js node-version nodeVersion actions/setup-node' |
-    while read -r tool key pin action; do
-      ours=$(sed -n -E "s/^ *$pin = \"([^\"]*)\";.*\$/\\1/p" ../devenv.nix)
-      theirs=$(sed -n -E "s/^ *$key: *['\"]?([^'\" ]*)['\"]? *\$/\\1/p" "$1")
-      if [ -z "$ours" ] || [ "$theirs" != "$ours" ]; then
-        echo "$tool: the workflow's $key is ${theirs:-none}, and devenv.nix's $pin is ${ours:-none}"
-      fi
-      grep -q -E "^ *- uses: $action@[0-9a-f]{40}( |\$)" "$1" ||
-        echo "$tool: the workflow's $action is not pinned by a commit of forty hexadecimal digits"
-    done
-}
+
+# One bun (tools-at-their-pinned-versions): the pool builds the archive with
+# .prototools' and the shell checks the site with devenv.nix's.
 bun_pin=$(sed -n -E 's/^ *bunVersion = "([^"]*)";.*$/\1/p' ../devenv.nix)
-node_pin=$(sed -n -E 's/^ *nodeVersion = "([^"]*)";.*$/\1/p' ../devenv.nix)
-moved=$(pins "$workflow")
+bun_moved() {
+  theirs=$(sed -n -E 's/^bun = "([^"]*)"$/\1/p' "$1")
+  if [ -z "$bun_pin" ] || [ "$theirs" != "$bun_pin" ]; then
+    echo "bun: .prototools pins ${theirs:-none}, and devenv.nix's bunVersion is ${bun_pin:-none}"
+  fi
+}
+moved=$(bun_moved ../.prototools)
 if [ -z "$moved" ]; then
-  echo "check-site: the workflow pages takes bun at devenv.nix's bunVersion, $bun_pin, and Node.js at its nodeVersion, $node_pin, each by its setup action pinned by a commit"
+  echo "check-site: .prototools pins bun at devenv.nix's bunVersion, $bun_pin"
 else
-  fail "the workflow pages's pins and devenv.nix's differ:
-$moved"
+  fail "$moved"
 fi
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/check-site-pins.XXXXXX")
-sed -E 's/^( *bun-version:).*$/\1 0.0.0/' "$workflow" >"$scratch/pages.yml"
-moved=$(pins "$scratch/pages.yml")
-want_moved="bun: the workflow's bun-version is 0.0.0, and devenv.nix's bunVersion is $bun_pin"
-if [ "$moved" = "$want_moved" ]; then
-  echo "check-site: a workflow pages whose bun-version is 0.0.0 fails, naming bun, 0.0.0 and devenv.nix's bunVersion, $bun_pin"
+sed -E 's/^bun = .*$/bun = "0.0.0"/' ../.prototools >"$scratch/prototools"
+if [ "$(bun_moved "$scratch/prototools")" = "bun: .prototools pins 0.0.0, and devenv.nix's bunVersion is $bun_pin" ]; then
+  echo "check-site: a .prototools whose bun is 0.0.0 fails, naming bun, 0.0.0 and $bun_pin"
 else
-  fail "a workflow pages whose bun-version is 0.0.0 does not fail naming bun, 0.0.0 and devenv.nix's bunVersion, $bun_pin, alone:
-${moved:-nothing}"
+  fail "a .prototools whose bun is 0.0.0 does not fail naming bun, 0.0.0 and $bun_pin"
 fi
+
+# The archive holds the whole site: the built site packed as site:archive packs
+# it, then copies that lack a file or hold it empty.
+tar -czf "$scratch/site.tar.gz" -C dist .
+bun scripts/archive-holds.ts "$scratch/site.tar.gz" || status=1
+# lacks <what the reading names> <command run in a copy of dist>
+lacks() {
+  rm -rf "$scratch/dist"
+  cp -R dist "$scratch/dist"
+  (cd "$scratch/dist" && sh -c "$2")
+  tar -czf "$scratch/lacks.tar.gz" -C "$scratch/dist" .
+  if said=$(bun scripts/archive-holds.ts "$scratch/lacks.tar.gz" 2>&1); then
+    fail "an archive after \`$2\` passes, where the reading names $1"
+  elif [ "$said" = "archive-holds: $scratch/lacks.tar.gz lacks, or holds empty: $1" ]; then
+    echo "check-site: an archive after \`$2\` fails, naming $1 alone"
+  else
+    fail "an archive after \`$2\` does not fail naming $1 alone: $said"
+  fi
+}
+lacks about/index.html 'rm about/index.html'
+lacks diagrams/one-shell.svg 'rm diagrams/one-shell.svg'
+lacks 404.html ': >404.html'
+lacks start/setting-up-crew/SKILL.md ': >start/setting-up-crew/SKILL.md'
+lacks 'fleet/[id]' 'rm -r fleet/*/'
+
+# The archive's task, the skill's fetch, with a fetch of the test's own, and the
+# Worker's configuration.
+archive=$(
+  cat <<'CHECK'
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { parse } from "yaml";
+import { crewSkill } from "./scripts/crew-skill.ts";
+
+const scratch = process.env.SCRATCH as string;
+let failed = false;
+const holds = (words: string, held: boolean, got?: unknown) => {
+  if (held) return console.log(`check-site: ${words}`);
+  console.error(`check-site: not so: ${words}${got === undefined ? "" : `: ${JSON.stringify(got)}`}`);
+  failed = true;
+};
+
+const task = parse(readFileSync("moon.yml", "utf8")).tasks.archive ?? {};
+holds("site:archive writes /dist/boomdrive-site.tar.gz alone", isDeepStrictEqual(task.outputs, ["/dist/boomdrive-site.tar.gz"]), task.outputs);
+const inputs: string[] = task.inputs ?? [];
+const read = inputs.filter((input) => !input.startsWith("!"));
+holds("site:archive reads the component site's paths", isDeepStrictEqual(read, ["/site/**/*", "/.prototools", "/devenv.lock"]), read);
+const left = inputs.filter((input) => input.startsWith("!"));
+holds("site:archive leaves out what git ignores in site/", isDeepStrictEqual(left, ["!/site/node_modules/**/*", "!/site/dist/**/*", "!/site/.astro/**/*", "!/site/.wrangler/**/*"]), left);
+holds("site:archive is in no layer", task.tags === undefined, task.tags);
+
+const lock = `${scratch}/devenv.lock`;
+const file = `${scratch}/skill/SKILL.md`;
+const address = "https://raw.githubusercontent.com/o/r/abc/plugin/skills/setting-up-crew/SKILL.md";
+const asked: string[] = [];
+const answers = (answer: Response) => async (to: string) => {
+  asked.push(to);
+  return answer;
+};
+const refusal = (get: (to: string) => Promise<Response>) =>
+  crewSkill(lock, file, get).then(() => "", (error: Error) => error.message);
+
+writeFileSync(lock, JSON.stringify({ nodes: { root: {} } }));
+const unpinned = await refusal(answers(new Response("skill")));
+holds("a lock with no crew fails, naming crew, and asks for nothing", /\bcrew\b/.test(unpinned) && asked.length === 0, unpinned);
+
+writeFileSync(lock, JSON.stringify({ nodes: { crew: { locked: { owner: "o", repo: "r", rev: "abc" } } } }));
+for (const [what, answer] of [["a 404", new Response("no", { status: 404 })], ["an empty answer", new Response("")]] as const) {
+  const said = await refusal(answers(answer));
+  holds(`${what} fails, naming the skill's address, and leaves no file`, said.includes(address) && !existsSync(file), said);
+}
+asked.length = 0;
+const bytes = new Uint8Array([35, 32, 0xe2, 0x80, 0x94, 13, 10]);
+await crewSkill(lock, file, answers(new Response(bytes)));
+holds("the skill is asked for at the lock's revision", isDeepStrictEqual(asked, [address]), asked);
+holds("the skill's bytes are written as they stand", Buffer.from(bytes).equals(readFileSync(file)));
+
+const { default: worker } = await import(`${process.cwd()}/wrangler.jsonc`);
+const domains = ["boomdrive.dev", "www.boomdrive.dev"].map((pattern) => ({ pattern, custom_domain: true }));
+holds("the Worker is boomdrive-site", worker.name === "boomdrive-site", worker.name);
+holds("the Worker's routes are the two names alone, each a custom domain", isDeepStrictEqual(worker.routes, domains) && worker.route === undefined, worker.routes);
+holds("the Worker's configuration names no account", !("account_id" in worker));
+const pinned = JSON.parse(readFileSync("package.json", "utf8")).devDependencies?.wrangler ?? "none";
+holds("package.json pins wrangler at an exact version", /^\d+\.\d+\.\d+$/.test(pinned), pinned);
+
+process.exit(failed ? 1 : 0);
+CHECK
+)
+SCRATCH=$scratch bun -e "$archive" || status=1
+
+# What the Worker answers at each name, on Node.js, which wrangler asks for.
+XDG_CONFIG_HOME="$scratch/config" WRANGLER_SEND_METRICS=false node check-worker.mjs || status=1
 rm -rf "$scratch"
 
 # The kind's prompts (a-change-to-what-the-site-shows-is-content-work):

@@ -1,0 +1,21 @@
+// The Worker that serves the site: the files of each version's archive, which
+// timber hands wrangler by --assets, behind the script worker/www.ts. Each
+// custom domain's record and certificate is Cloudflare's to write. It names no
+// account: the installation's credential reaches the one that holds the zone.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "boomdrive-site",
+  "main": "worker/www.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [
+    { "pattern": "boomdrive.dev", "custom_domain": true },
+    { "pattern": "www.boomdrive.dev", "custom_domain": true }
+  ],
+  "assets": {
+    "binding": "ASSETS",
+    // The files alone would answer at www too: a _redirects file takes no rule
+    // for a host.
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  }
+}

@@ -15,7 +15,7 @@ tasks:
     command: 'bun run check'
     env:
       ASTRO_TELEMETRY_DISABLED: '1'
-    inputs: ['src/**/*', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    inputs: ['src/**/*', 'scripts/**/*', 'worker/**/*', 'check-worker.mjs', 'astro.config.mjs', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:install']
     tags: [check-fast, check-static]
     options: {mutex: 'astro'}
@@ -36,10 +36,16 @@ tasks:
     options: {mutex: 'astro'}
   test:
     script: 'sh check-site.sh'
-    inputs: ['dist/**/*', 'check-site.sh', 'src/**/*', 'public/**/*', 'src/content/contexts/contexts.yaml', 'package.json', 'bun.lock', '/.config/flume.toml', '/.config/sluice.toml', '/.github/workflows/pages.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    inputs: ['dist/**/*', 'check-site.sh', 'check-worker.mjs', 'moon.yml', 'scripts/**/*', 'worker/**/*', 'wrangler.jsonc', 'src/**/*', 'public/**/*', 'src/content/contexts/contexts.yaml', 'package.json', 'bun.lock', '/.config/flume.toml', '/.config/sluice.toml', '/.github/workflows/**/*', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:build']
     tags: [check-fast]
-  workflow:
-    command: 'actionlint ../.github/workflows/pages.yml'
-    inputs: ['/.github/workflows/pages.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+  # In no layer: each branch's gate requires it by its name, in the pool, and
+  # timber's publish packs its file as the output boomdrive-site.tar.gz. The pool
+  # has proto's bun and no devenv shell. devenv.lock pins the crew whose skill it
+  # fetches.
+  archive:
+    command: 'sh scripts/archive.sh'
+    inputs: ['/site/**/*', '!/site/node_modules/**/*', '!/site/dist/**/*', '!/site/.astro/**/*', '!/site/.wrangler/**/*', '/.prototools', '/devenv.lock']
+    outputs: ['/dist/boomdrive-site.tar.gz']
+    toolchains: ['system']
+    options: {mutex: 'astro'}
