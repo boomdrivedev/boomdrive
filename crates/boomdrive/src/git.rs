@@ -250,6 +250,24 @@ impl Git {
         output(&*self.run, self.command(at, args))
     }
 
+    /// git's standard output from `args` at `at`, given `input` on its
+    /// standard input, or its words where it failed. The input is handed
+    /// over from an unnamed temporary file, never a pipe, which a large one
+    /// fills while git's own answer waits to be read.
+    pub fn run_given<I, S>(
+        &self,
+        at: At,
+        args: I,
+        input: impl Into<Vec<u8>>,
+    ) -> Result<String, Words>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
+        let call = Call::new("git", self.command(at, args)).with_input(input);
+        said(spawn(&*self.run, call)?)
+    }
+
     /// git's standard output from `args` at `at`, the bytes as git wrote
     /// them, or its words where it failed.
     pub fn bytes<I, S>(&self, at: At, args: I) -> Result<Vec<u8>, Words>
@@ -257,7 +275,7 @@ impl Git {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
-        let output = spawn(&*self.run, self.command(at, args))?;
+        let output = spawn(&*self.run, Call::new("git", self.command(at, args)))?;
         if output.status.success() {
             return Ok(output.stdout);
         }
@@ -317,7 +335,11 @@ impl Git {
 /// `command`'s standard output through `run`, or its words where it
 /// failed.
 fn output(run: &dyn Run, command: Command) -> Result<String, Words> {
-    let output = spawn(run, command)?;
+    said(spawn(run, Call::new("git", command))?)
+}
+
+/// The standard output of a call that ended, or its words where it failed.
+fn said(output: Output) -> Result<String, Words> {
     if output.status.success() {
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
@@ -327,7 +349,7 @@ fn output(run: &dyn Run, command: Command) -> Result<String, Words> {
 /// `command`'s standard output through `run` where it exits 0, none where
 /// it exits 1, or its words where it failed otherwise.
 fn answer(run: &dyn Run, command: Command) -> Result<Option<String>, Words> {
-    let output = spawn(run, command)?;
+    let output = spawn(run, Call::new("git", command))?;
     match output.status.code() {
         Some(0) => Ok(Some(String::from_utf8_lossy(&output.stdout).into_owned())),
         Some(1) => Ok(None),
@@ -369,18 +391,14 @@ fn bounded(
             "git could not run: {call} with {remote} gave no exit"
         )));
     };
-    let output = output_of(status, ended.stdout, ended.stderr);
-    if output.status.success() {
-        return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
-    }
-    Err(failure(&output))
+    said(output_of(status, ended.stdout, ended.stderr))
 }
 
-/// `command` run through `run` to its end, with no limit, or why it could
-/// not run.
-fn spawn(run: &dyn Run, command: Command) -> Result<Output, Words> {
+/// `call` run through `run` to its end, with no limit, or why it could not
+/// run.
+fn spawn(run: &dyn Run, call: Call) -> Result<Output, Words> {
     let ended = run
-        .output(Call::new("git", command))
+        .output(call)
         .map_err(|error| Words(format!("git could not run: {error}")))?;
     let status = ended
         .status
@@ -709,9 +727,10 @@ mod tests {
         assert_eq!(scripted().trying_for(short).try_for, short);
     }
 
-    /// A local call goes through the child call: each of `run`, `bytes`,
-    /// `ask` and `check_version` runs `git` as the child call's child
-    /// `git`, with its arguments, and with no limit.
+    /// A local call goes through the child call: each of `run`,
+    /// `run_given`, `bytes`, `ask` and `check_version` runs `git` as the
+    /// child call's child `git`, with its arguments, its input where it is
+    /// given one, and with no limit.
     #[test]
     fn a_local_call_goes_through_the_child_call() {
         let limits = Arc::new(Limits::default());
@@ -727,6 +746,11 @@ mod tests {
         );
         scripted.script(
             "git",
+            &["--git-dir", "/d/r.git", "rev-list"],
+            Answer::code(0).stdout("c1\n"),
+        );
+        scripted.script(
+            "git",
             &["--git-dir", "/d/r.git", "cat-file"],
             Answer::code(0).stdout("bytes"),
         );
@@ -738,6 +762,10 @@ mod tests {
         );
         let git = Git::new(limits.clone(), Vec::new());
         assert_eq!(git.run(At::GitDir(dir), ["status"]), Ok("clean\n".into()));
+        assert_eq!(
+            git.run_given(At::GitDir(dir), ["rev-list"], "c1\n"),
+            Ok("c1\n".into())
+        );
         assert_eq!(
             git.bytes(At::GitDir(dir), ["cat-file"]),
             Ok(b"bytes".to_vec())
@@ -754,13 +782,17 @@ mod tests {
             scripted.calls(),
             [
                 called(at("status")),
+                Called {
+                    input: Some(b"c1\n".to_vec()),
+                    ..called(at("rev-list"))
+                },
                 called(at("cat-file")),
                 called(at("config")),
                 called(vec!["--version".into()]),
             ]
         );
         let kept = limits.kept.lock().unwrap().clone();
-        assert_eq!(kept.len(), 4);
+        assert_eq!(kept.len(), 5);
         assert!(kept.iter().all(|(limit, _)| limit.is_none()), "{kept:?}");
     }
 

@@ -6,11 +6,15 @@
 
 mod common;
 
-use boomdrive::pass::Outcome;
+use boomdrive::config::Address;
+use boomdrive::forge::Forge;
+use boomdrive::locks::Locks;
+use boomdrive::pass::{HeldLists, Keeper, Keeping, Outcome};
 use boomdrive_control::{Answer, At, Carried, Id, Launched, Lease, Outcome as Answered, Report};
 use common::{keeping, Scratch};
 use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
 
 /// The names of the entries in `dir`, sorted; none where it is missing.
 fn entries(dir: &Path) -> Vec<String> {
@@ -218,6 +222,131 @@ fn a_branch_the_forge_lacks() {
     assert_eq!(outcome, Outcome::Kept);
     assert_eq!(lines, [REMOVED], "a branch the forge reaches holds it");
     assert_gone(&scratch);
+}
+
+/// The list of what holds a dropped clone is written at the runner's first
+/// pass and whole at each change of it, never again while it stands. A pass
+/// with no memory, as a person runs one, writes it each time.
+#[test]
+fn a_dropped_clones_list_is_written_when_it_changes() {
+    let scratch = Scratch::new();
+    let view = kept(&scratch);
+    wip(&scratch, &view);
+    let runner = HeldLists::default();
+    let said = |lists: &HeldLists| {
+        let (outcome, lines) = scratch.pass_after(&keeping(&[]), lists);
+        assert_eq!(outcome, Outcome::Kept);
+        lines
+    };
+
+    assert_eq!(said(&runner), [HELD_BY_WIP]);
+    assert_eq!(said(&runner), [] as [&str; 0]);
+
+    scratch.git(&view, &["branch", "--quiet", "wip-too", "wip"]);
+    let both = [
+        HELD_BY_WIP,
+        "agentplot/flume: left: held by branch wip-too, 1 commit the forge lacks",
+    ];
+    assert_eq!(said(&runner), both);
+    assert_eq!(said(&runner), [] as [&str; 0]);
+
+    report_holding(&scratch, PLACE, json!("live"), true);
+    let all = [both[0], both[1], HELD_BY_THE_PLACE];
+    assert_eq!(said(&runner), all);
+    assert_eq!(said(&runner), [] as [&str; 0]);
+
+    for _ in 0..2 {
+        assert_eq!(said(&HeldLists::default()), all);
+    }
+
+    scratch.git(&view, &["branch", "--quiet", "-D", "wip-too"]);
+    report_holding(&scratch, PLACE, json!("live"), false);
+    assert_eq!(said(&runner), [HELD_BY_WIP]);
+}
+
+/// A repository named again and dropped again has its list written again,
+/// though it is the same list: named again by a pass, or by a landing kept
+/// between two passes.
+#[test]
+fn a_repository_dropped_again_is_named_again() {
+    let scratch = Scratch::new();
+    let view = kept(&scratch);
+    wip(&scratch, &view);
+    let named = keeping(&["agentplot/flume"]);
+    let keeper = Keeping {
+        git: scratch.runner_git(),
+        forge: Forge::new(),
+        data: scratch.data(),
+        lists: HeldLists::default(),
+    };
+    let config = |text: &str| {
+        boomdrive::config::parse(text, &scratch.config_file(), &scratch.home)
+            .expect("a configuration")
+    };
+    let pass = |text: &str| {
+        let mut lines = Vec::new();
+        let outcome = keeper.pass(
+            &config(text),
+            &Locks::new(),
+            &AtomicBool::new(false),
+            &mut || false,
+            &mut |line| lines.push(line),
+        );
+        assert_eq!(outcome, Outcome::Kept);
+        lines
+    };
+    let dropped = keeping(&[]);
+    assert_eq!(pass(&dropped), [HELD_BY_WIP]);
+    assert_eq!(pass(&dropped), [] as [&str; 0]);
+
+    assert_eq!(pass(&named), [] as [&str; 0]);
+    assert_eq!(pass(&dropped), [HELD_BY_WIP]);
+    assert_eq!(pass(&dropped), [] as [&str; 0]);
+
+    let flume = Address::parse("agentplot/flume").expect("an address");
+    let landed = keeper.keep_one(&config(&named), &Locks::new(), &flume, &mut |line| {
+        panic!("said {line}")
+    });
+    assert_eq!(landed, Outcome::Kept);
+    assert_eq!(pass(&dropped), [HELD_BY_WIP]);
+}
+
+/// A clone that cannot be read, or a report that cannot be, is named at
+/// every pass, and the list is written again after it.
+#[test]
+fn a_dropped_clones_list_is_written_again_after_a_failure() {
+    let scratch = Scratch::new();
+    let view = kept(&scratch);
+    wip(&scratch, &view);
+    let runner = HeldLists::default();
+    let pass = || scratch.pass_after(&keeping(&[]), &runner);
+    let held = (Outcome::Kept, vec![HELD_BY_WIP.to_string()]);
+    assert_eq!(pass(), held);
+
+    // A branch at a commit the clone does not hold.
+    let missing = scratch
+        .clone_of("agentplot/flume")
+        .join("refs/heads/missing");
+    let report = report_file(&scratch);
+    std::fs::create_dir_all(report.parent().unwrap()).unwrap();
+    for (file, text) in [
+        (&missing, format!("{}\n", "1".repeat(40))),
+        (&report, "{\"launches\": 7}".to_string()),
+    ] {
+        std::fs::write(file, text).expect("the fault");
+        for _ in 0..2 {
+            let (outcome, lines) = pass();
+            assert_eq!(outcome, Outcome::Failed);
+            assert_eq!(lines.len(), 1, "{lines:?}");
+            assert!(
+                lines[0].starts_with("agentplot/flume: not let go: "),
+                "{lines:?}"
+            );
+        }
+        std::fs::remove_file(file).expect("the fault removed");
+        assert_eq!(pass(), held);
+        assert_eq!(pass(), (Outcome::Kept, Vec::new()));
+    }
 }
 
 #[test]

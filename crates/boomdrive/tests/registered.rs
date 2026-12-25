@@ -16,7 +16,7 @@ use boomdrive::clone::Found;
 use boomdrive::config::{Address, Config};
 use boomdrive::forge::Forge;
 use boomdrive::locks::Locks;
-use boomdrive::pass::{self, Between, Keeper, Keeping};
+use boomdrive::pass::{self, Between, HeldLists, Keeper, Keeping};
 use boomdrive::run::{Notices, Programs, Runner, Stopper};
 use common::Scratch;
 use fakes::{attach_registered, attach_with, Stub, StubHost};
@@ -108,6 +108,7 @@ fn runner(
                 git: making.git.clone(),
                 forge: Forge::for_runner(making.config, making.file, &making.calls.run),
                 data: making.data.to_path_buf(),
+                lists: HeldLists::default(),
             },
             passes: counted,
         })
