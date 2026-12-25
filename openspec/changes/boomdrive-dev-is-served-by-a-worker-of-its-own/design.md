@@ -83,7 +83,7 @@ Not taken: an archive made from `site:build`. That task installs from a cache th
 
 ### D4. bun is pinned in `.prototools`
 
-`bun = "1.4.2"`, `devenv.nix`'s `bunVersion`. The pool's setup and the installation's both install it. The shell keeps nixpkgs' bun, and `site:test` holds the two versions equal, as it held the workflow's.
+`bun = "1.4.2"`, `devenv.nix`'s `bunVersion`. The pool's setup and the installation's both install it. `site:test` holds the two versions equal, as it held the workflow's. In the shell, proto then puts `~/.bun/bin`, a person's own global tools, before the pinned ones, so `devenv.nix` drops that folder from `PATH` again, as Headwater's does.
 
 ### D5. The Worker, and how `www` leads to the apex
 
