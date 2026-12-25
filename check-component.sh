@@ -7,9 +7,9 @@
 # each file git tracks is held by exactly one of a pattern of the
 # component flake's paths in .config/timber.toml, which timber's publish
 # versions, and one of cliff.toml's exclude_paths under [git], which the
-# notes leave out. So a landing that changes only the site or the library
-# makes no version and is in no notes, and every other landing is read by
-# timber's publish and git-cliff alike. It
+# flake's notes leave out. So a landing that changes only the site or the
+# library makes no version of the flake and is in none of its notes, and
+# every other landing is read by timber's publish and git-cliff alike. It
 # fails, with one line for each file that neither holds and each that
 # both hold, naming it. Each pattern is tested with
 # the shell's case, whose `*` matches `/` too, as timber's and

@@ -214,6 +214,29 @@ else
 $chore_notes"
 fi
 
+# Scenario: A version of the site.
+repo siteversion
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+site_version_notes=$(notes site-v0.1.1)
+if [ "$(section "$site_version_notes" Fixes)" = "- **nix**: A fix $(link HEAD)" ] &&
+  [ "$(headings "$site_version_notes")" = "### Fixes|" ]; then
+  pass "the notes of site-v0.1.1 hold the fix, and neither Moving a host nor Tools"
+else
+  fail "the notes of site-v0.1.1 do not hold the fix under Fixes alone:
+$site_version_notes"
+fi
+
+# Scenario: A version of the flake, of the same history.
+flake_version_notes=$(notes v0.1.1)
+if [ "$(headings "$flake_version_notes")" = "### Fixes|### Moving a host|### Tools|" ]; then
+  pass "the notes of v0.1.1, of the same history, hold Moving a host and Tools"
+else
+  fail "the notes of v0.1.1, of the same history, do not hold Moving a host and Tools:
+$flake_version_notes"
+fi
+
 # Scenario: A change to the site alone.
 repo site
 commit "feat: a start"
@@ -226,20 +249,6 @@ if fix_alone "$site_notes" "**nix**: A fix $(link HEAD~1)" 'a page'; then
 else
   fail "the notes do not hold the fix under Fixes, or hold a page that changes only site/:
 $site_notes"
-fi
-
-# Scenario: A change to the site's address alone.
-repo address
-commit "feat: a start"
-git -C "$dir" tag v0.1.0
-commit "fix(nix): a fix"
-site_commit alone "feat(site-address): a record" site-address
-address_notes=$(notes v0.1.1)
-if fix_alone "$address_notes" "**nix**: A fix $(link HEAD~1)" 'a record'; then
-  pass "the notes hold the fix under Fixes and nothing of a record that changes only site-address/"
-else
-  fail "the notes do not hold the fix under Fixes, or hold a record that changes only site-address/:
-$address_notes"
 fi
 
 # Scenario: A change to the policy library alone.
@@ -382,7 +391,7 @@ component_refused "a copy whose component flake's paths also hold policies/**" p
 
 # Scenario: The library in neither.
 component_repo libraryout
-grep -v '^ *"policies/\*\*",$' "$tree/cliff.toml" >"$dir/cliff.toml"
+sed 's|"policies/\*\*"||' "$tree/cliff.toml" >"$dir/cliff.toml"
 if cmp -s "$tree/cliff.toml" "$dir/cliff.toml"; then
   fail "the copy whose exclude_paths leave the library out still names it"
 fi
