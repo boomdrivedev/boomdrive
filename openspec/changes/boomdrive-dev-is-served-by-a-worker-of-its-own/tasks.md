@@ -37,3 +37,7 @@ Each check runs in the devenv shell, as `devenv shell -- <command>`. No task dep
 - [x] 6.1 `CLAUDE.md` and `README.md` say that the policy declares two components, that the pool builds three files, that `cache` is the one workflow beside `timber.yml` that departs from the rule, that the site is a Worker that timber deploys from `beta`, and that a landing of the site alone makes a version of the site and none of the flake. They name neither `site-address` nor `pages.yml`, and `CLAUDE.md`'s table of layers and list of projects lose both. Check: `! grep -nE 'site-address|pages\.yml|site:workflow' CLAUDE.md README.md`.
 - [x] 6.2 `site/CLAUDE.md`, `site/README.md`, the decision "Served at `boomdrive.dev`" and the line above it in `site/docs/site-design.md`, and the site's paragraph in `openspec/config.yaml` say the same. Check: `! grep -nE 'site-address|pages\.yml|workflow .?pages|GitHub Pages' site/CLAUDE.md site/README.md site/docs/site-design.md openspec/config.yaml`.
 - [x] 6.3 The Purpose of `openspec/specs/site/spec.md` says that the site is served at `https://boomdrive.dev` from a Worker of its own that timber deploys, and names no old address and no workflow `pages`. No requirement of the file is edited, since the archive writes those. Check: `sluice exec main -- check-openspec`.
+
+## 7. The whole gate
+
+- [ ] 7.1 The bolt's whole gate passes on the change. Check: `sluice exec bolt/boomdrives-site-is-served-from-cloudflare`.
