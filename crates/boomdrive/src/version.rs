@@ -1,28 +1,29 @@
-//! What the runner says of itself: the revision its binary was built
-//! from and the build that made it, in place of any version
-//! (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`,
-//! `timbers-binary-names-its-revision-and-its-build`). `build.rs` gives
-//! both. This file is boomdrivedev/flume's `crates/flume/src/version.rs`
-//! at `b3eee8ab`, named for boomdrive.
+//! What the runner says of itself, in place of any version: the root tree
+//! its program was built from and the build that made it
+//! (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+//! The library names no build of its own: the program hands it a [`Build`],
+//! and each place that names the runner is given that value.
 
-/// The revision this binary was built from: the build's
-/// `BOOMDRIVE_REVISION` where it was given one, else the commit its
-/// checkout was at, else `unknown`. A host holding two builds tells them
-/// apart by it.
-pub const REVISION: &str = env!("BOOMDRIVE_REVISION");
+use std::fmt;
 
-/// The build that made these bytes: the compiler's `rustc -V` and the
-/// target.
-pub const BUILD: &str = env!("BOOMDRIVE_BUILD");
+/// The build of the program that runs, as the program hands it to the
+/// library. It prints as what `boomdrive --version` prints after the name:
+/// `tree <id>, built by <build>`, and no version.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Build {
+    /// git's id of the root tree the program was built from, or `unknown`.
+    /// A host holding two builds tells them apart by it.
+    pub tree: &'static str,
+    /// The build that made the program's bytes: the compiler's `rustc -V`
+    /// and the target.
+    pub built_by: &'static str,
+}
 
-/// What `boomdrive --version` prints after the name: the revision the
-/// binary was built from and the build that made it, and no version.
-pub const LINE: &str = concat!(
-    "revision ",
-    env!("BOOMDRIVE_REVISION"),
-    ", built by ",
-    env!("BOOMDRIVE_BUILD")
-);
+impl fmt::Display for Build {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "tree {}, built by {}", self.tree, self.built_by)
+    }
+}
 
 /// The build script's reading of a checkout's revision, which the tests
 /// run: included at the file's level, as a `#[path]` inside `tests`

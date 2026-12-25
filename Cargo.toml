@@ -29,8 +29,8 @@ edition = "2021"
 license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
-# The command line.
-clap = { version = "4", features = ["derive"] }
+# The command line, whose `--version` is made as the program runs.
+clap = { version = "4", features = ["derive", "string"] }
 # The configuration, read from TOML.
 serde = { version = "1", features = ["derive"] }
 toml = "1"

@@ -15,6 +15,7 @@ use boomdrive::forge::Forge;
 use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{HeldLists, Outcome};
+use boomdrive::version::Build;
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -24,6 +25,12 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use tempfile::TempDir;
+
+/// The build of the program that the tests start.
+pub const BUILD: Build = Build {
+    tree: env!("BOOMDRIVE_REVISION"),
+    built_by: env!("BOOMDRIVE_BUILD"),
+};
 
 /// A configuration keeping `addresses`, in order, in the account `own`'s
 /// drive `home`, with every other setting its default. Its keys are

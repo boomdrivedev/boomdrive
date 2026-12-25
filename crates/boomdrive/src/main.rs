@@ -2,15 +2,16 @@
 //! library. A usage error prints the usage on standard error and exits 2.
 
 use boomdrive::forge_token::Operation;
+use boomdrive::version::Build;
 use clap::error::{ContextKind, ContextValue, ErrorKind};
-use clap::{CommandFactory, Parser, Subcommand};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use std::path::PathBuf;
 use std::process::ExitCode;
 
 /// The runner on each host: keeps the clones of the repositories its
 /// configuration names, and carries its control plane's work into Flume.
 #[derive(Parser)]
-#[command(name = "boomdrive", version = boomdrive::version::LINE)]
+#[command(name = "boomdrive")]
 struct Cli {
     #[command(subcommand)]
     command: Command,
@@ -149,10 +150,22 @@ enum Command {
     },
 }
 
+/// The command line's words, parsed: its `--version` and `-V` print
+/// `build`'s words after the name.
+fn parsed(build: Build) -> Result<Cli, clap::Error> {
+    let mut command = Cli::command().version(build.to_string());
+    let matches = command.try_get_matches_from_mut(std::env::args_os())?;
+    Cli::from_arg_matches(&matches).map_err(|error| error.format(&mut command))
+}
+
 fn main() -> ExitCode {
-    let cli = Cli::try_parse().unwrap_or_else(|error| with_usage(error).exit());
+    let build = Build {
+        tree: env!("BOOMDRIVE_REVISION"),
+        built_by: env!("BOOMDRIVE_BUILD"),
+    };
+    let cli = parsed(build).unwrap_or_else(|error| with_usage(error).exit());
     match cli.command {
-        Command::Run { config, once } => boomdrive::run::main(config.as_deref(), once),
+        Command::Run { config, once } => boomdrive::run::main(config.as_deref(), once, build),
         Command::Enroll {
             config,
             json,

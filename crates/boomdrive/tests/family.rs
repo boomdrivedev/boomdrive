@@ -459,7 +459,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         assert_eq!(reply, Ok(flume::Reply::Refused(reason)), "{argv:?}");
     }
 
-    let answered = flume_host::status(&family.flume_socket(), &[]);
+    let answered = flume_host::status(&family.flume_socket(), &[], common::BUILD);
     let Ok(flume_host::Answered {
         version: Some(named),
         ..
@@ -920,8 +920,12 @@ fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
     assert!(facts::launched(&answer).is_some(), "{answer}");
 
     let folder = container.to_str().expect("a path of words").to_string();
-    let status = flume_host::status(&family.flume_socket(), std::slice::from_ref(&folder))
-        .map(|answered| answered.reply);
+    let status = flume_host::status(
+        &family.flume_socket(),
+        std::slice::from_ref(&folder),
+        common::BUILD,
+    )
+    .map(|answered| answered.reply);
     let Ok(flume::Reply::Given(text)) = &status else {
         panic!("flume host's status: {status:?}");
     };
@@ -1054,10 +1058,10 @@ fn the_runners_link_to_the_sets_flume_host() {
             if facts::repositories(text).is_some_and(|items| items.contains_key(&folders[0])))
     };
 
-    let asked = flume_host::status(&socket, &folders).map(|answered| answered.reply);
+    let asked = flume_host::status(&socket, &folders, common::BUILD).map(|answered| answered.reply);
     assert!(names_the_folder(&asked), "the status ask: {asked:?}");
 
-    let subscription = Subscription::new(Where::At(socket));
+    let subscription = Subscription::new(Where::At(socket), common::BUILD);
     let stop = AtomicBool::new(false);
     // The runner's edge, on real time, whose pause ends at the stop.
     let runtime = tokio::runtime::Runtime::new().expect("a runtime");
