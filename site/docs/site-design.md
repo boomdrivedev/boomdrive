@@ -6,18 +6,19 @@ content in git and built with Astro.
 
 ## Decisions
 
-Plain Astro with content as Markdown and YAML in git, served by GitHub Pages
-at `boomdrive.dev`, the domain's records in Cloudflare.
+Plain Astro with content as Markdown and YAML in git, served by a
+Cloudflare Worker at `boomdrive.dev`.
 
 - **The site is Boomdrive.** The name of the Method's home, of the fleet it
   measures and of the ecosystem (record 0040).
   MadSwan is the company and stays on the commercial side, and a personal
   name would make this a blog (record 0039).
-- **Served at `boomdrive.dev`.** GitHub Pages serves the site at the domain's
-  apex, over HTTPS, and leads `www.boomdrive.dev` and the old
-  `github.io` address to it. Cloudflare holds the domain's records, which the
-  program in `site-address/` declares with the Pages site's custom domain
-  (`boomdrive-dev-serves-the-site-at-its-apex-and-each-live-stage-at-a-name-under-it`).
+- **Served at `boomdrive.dev`.** A Cloudflare Worker of the site's own serves
+  it at the domain's apex, over HTTPS, and leads `www.boomdrive.dev` to it.
+  Cloudflare writes the two names' records from the Worker's configuration,
+  `wrangler.jsonc`, and timber deploys each version that lands on `main`
+  (`boomdrive-dev-serves-the-site-at-its-apex-and-production-at-app`;
+  `boomdrives-own-sites-deploy-to-cloudflare-workers-through-timber`).
 - **Content in git** because the writers are us and our agents: a note is a
   pull request, reviewed at the gate, versioned with the Method.
 - **Typed content collections** give every page type a schema; a broken

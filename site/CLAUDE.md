@@ -54,11 +54,11 @@ Working here:
   7.3.5's dev server stops finishing responses after one.
 - Conventional Commits; stage by explicit paths. `main` moves only through
   sluice (`.config/sluice.toml` at the repository's root), whose gate runs the
-  repository's static checks, the site's type check and workflow lint among
-  them, as moon tasks tagged `check-static`; nothing is pushed to it by hand. The workflow `pages`
-  (`.github/workflows/pages.yml`) publishes `main`'s site at each push that
-  changes it. A commit that changes only the site is in no release's notes
-  and bumps no version.
+  repository's static checks, the site's type check among them, as moon tasks
+  tagged `check-static`; nothing is pushed to it by hand. timber deploys
+  `main`'s site to its Worker, `wrangler.jsonc`, at each landing that changes
+  it: `site:archive` builds what goes live. Such a landing makes a version of
+  the site, `site-v<version>`, and none of the flake.
 
 A change to what the site shows (a diagram, a page's words, a figure, a tools
 strip) is content work: it reads `docs/content-brief.md` whole and a one-line

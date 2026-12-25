@@ -10,7 +10,6 @@ projects:
   nix: 'nix'
   policies: 'policies'
   site: 'site'
-  site-address: 'site-address'
   models: 'models'
   root: '.'
 

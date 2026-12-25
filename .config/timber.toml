@@ -2,7 +2,7 @@
 name = "flake"
 outputs = ["install.sh", "versions.json"]
 # Every path but the site's and the policy library's, which cliff.toml's
-# exclude_paths leaves out; root:component holds the two to the tracked tree.
+# exclude_paths holds; root:component holds the two to the tracked tree.
 # `*` matches `/` too, so each pattern opens with a top-level name.
 paths = [
   ".claude/**",
@@ -46,11 +46,24 @@ paths = [
 prefix = "v"
 projections = { "install.sh" = "file", "versions.json" = "file" }
 
+# The paths that site:archive reads: devenv.lock pins the crew whose setup skill
+# the site serves. The file is named for boomdrive, since the drive's
+# repositories share one name space in the registry.
+[[component]]
+name = "site"
+outputs = ["boomdrive-site.tar.gz"]
+paths = ["site/**", ".prototools", "devenv.lock"]
+prefix = "site-v"
+projections = { "boomdrive-site.tar.gz" = "file" }
+
 [build.outputs."install.sh"]
 task = "root:release-install"
 
 [build.outputs."versions.json"]
 task = "nix:release-versions"
+
+[build.outputs."boomdrive-site.tar.gz"]
+task = "site:archive"
 
 # timber's own rule would make a breaking change 1.0.0.
 [version]
@@ -61,7 +74,7 @@ breaking_always_bump_major = false
 [signers.forge]
 workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main"
 kinds = ["verdict"]
-checks = ["root:release-install", "nix:release-versions"]
+checks = ["root:release-install", "nix:release-versions", "site:archive"]
 
 [signers.main]
 workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main"
@@ -78,6 +91,9 @@ require = [
   { kind = "verdict", check = "nix:release-versions", signers = [
     "forge",
   ] },
+  { kind = "verdict", check = "site:archive", signers = [
+    "forge",
+  ] },
 ]
 
 # The credential is the job's own token, which .github/workflows/timber.yml passes
@@ -89,3 +105,16 @@ runs = { ci = "github-actions" }
 [installations.flake.github.target.github_release]
 credential = "boomdrive-releases"
 assets = ["install.sh", "versions.json"]
+
+# The Worker boomdrive-site, as site/wrangler.jsonc gives it. The GitHub
+# environment live holds the credential, a line of its secret TIMBER_CREDENTIALS
+# (boomdrives-own-sites-deploy-to-cloudflare-workers-through-timber).
+[installations.site.live]
+channel = "beta"
+runs = { ci = "github-actions" }
+setup = "proto"
+
+[installations.site.live.target.cloudflare_workers]
+folder = "site"
+archive = "boomdrive-site.tar.gz"
+credentials = { CLOUDFLARE_API_TOKEN = "cloudflare-sites" }

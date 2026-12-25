@@ -515,10 +515,10 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
 }
 
 /// Every branch's gate requires check-static, check-fast, check-openspec,
-/// the flake's lists and a version's two files: each branch
+/// the flake's lists and the versions' three files: each branch
 /// `.config/sluice.toml` names requires `#check-static`, `#check-fast`,
-/// `#check-openspec`, `nix:set-lists`, `root:release-install` and
-/// `nix:release-versions` and nothing else, so a bolt's gate requires what
+/// `#check-openspec`, `nix:set-lists`, `root:release-install`,
+/// `nix:release-versions` and `site:archive` and nothing else, so a bolt's gate requires what
 /// main's requires (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
@@ -529,11 +529,11 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
 /// `versions.json` reads versions from the flake that no pin of
 /// `.prototools` gives
 /// (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names). Its
-/// `[place]` puts the two file tasks in the pool alone, whose job pushes
+/// `[place]` puts the three file tasks in the pool alone, whose job pushes
 /// their files to timber's store, and every other check on the hosts alone
 /// (a-policy-lists-where-a-check-may-run). Each branch trusts deneb's
 /// `sessions` and `forge`, its checks are of `macos-arm64`, deneb's one
-/// system, and its `systems_for` puts the two file tasks alone on
+/// system, and its `systems_for` puts the three file tasks alone on
 /// `linux-x64` (sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
 fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
@@ -548,18 +548,20 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         "nix:set-lists" = ["hosts"]
         "root:release-install" = ["forge"]
         "nix:release-versions" = ["forge"]
+        "site:archive" = ["forge"]
         "##,
     )
     .expect("a table that reads");
     assert_eq!(
         policy.get("place").and_then(|place| place.as_table()),
         Some(&place),
-        "[place] puts a version's two files in the pool, and every other check on the hosts"
+        "[place] puts the versions' three files in the pool, and every other check on the hosts"
     );
     let files: toml::Table = toml::from_str(
         r#"
         "root:release-install" = ["linux-x64"]
         "nix:release-versions" = ["linux-x64"]
+        "site:archive" = ["linux-x64"]
         "#,
     )
     .expect("a table that reads");
@@ -622,6 +624,7 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
                 "nix:set-lists",
                 "root:release-install",
                 "nix:release-versions",
+                "site:archive",
             ],
             "{branch}"
         );
@@ -640,7 +643,7 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         assert_eq!(
             rules.get("systems_for").and_then(|table| table.as_table()),
             Some(&files),
-            "{branch} puts a version's two files, and no other check, on linux-x64"
+            "{branch} puts the versions' three files, and no other check, on linux-x64"
         );
     }
 }
@@ -668,10 +671,6 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "nix:lint",
         "nix:typecheck",
         "site:check",
-        "site:workflow",
-        "site-address:format",
-        "site-address:lint",
-        "site-address:typecheck",
         "models:typecheck",
         "policies:format",
         "policies:lint",

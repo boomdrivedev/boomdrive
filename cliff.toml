@@ -2,7 +2,8 @@
 # and `release-preview` previews, and root:commits' rule for a commit's message.
 # 
 # A commit names each step a host takes by hand in a footer, `Host-move: <the
-# step>`, which `Moving a host` lists.
+# step>`, which `Moving a host` lists. A version of the site, `site-v*`, moves no
+# host and holds no tool, so its notes end with its groups.
 [changelog]
 header = ""
 body = """
@@ -21,6 +22,7 @@ body = """
 {% endfor %}
 {% endif %}\
 {% endfor %}
+{% if not version or not version is starting_with("site-v") %}\
 ### Moving a host
 {% set_global moves = 0 %}\
 {% for commit in commits %}\
@@ -38,6 +40,7 @@ A host takes no step by hand to move to this release.
 ### Tools
 
 Each tool of the set, its version in the set and the SemVer range of its versions that the set runs with are in `versions.json`, beside `install.sh`.\
+{% endif %}\
 """
 footer = ""
 trim = true
@@ -51,13 +54,8 @@ conventional_commits = true
 # parser below skips fails git-cliff.
 require_conventional = true
 filter_unconventional = true
-# The paths that no component in .config/timber.toml versions.
-exclude_paths = [
-  "site/**",
-  "site-address/**",
-  ".github/workflows/pages.yml",
-  "policies/**",
-]
+# The paths that the component flake in .config/timber.toml does not version.
+exclude_paths = ["site/**", "policies/**"]
 split_commits = false
 protect_breaking_commits = true
 filter_commits = false

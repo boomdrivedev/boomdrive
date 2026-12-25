@@ -39,7 +39,7 @@ runners = { linux-x64 = "ubuntu-24.04" }
 # them (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names).
 setup = ["nix", "proto"]
 
-# A key names a check as a branch requires it. The two files of each version are
+# A key names a check as a branch requires it. The files of each version are
 # built in the pool, whose job pushes them to timber's store, and no host does.
 [place]
 "#check-static" = ["hosts"]
@@ -48,9 +48,11 @@ setup = ["nix", "proto"]
 "nix:set-lists" = ["hosts"]
 "root:release-install" = ["forge"]
 "nix:release-versions" = ["forge"]
+"site:archive" = ["forge"]
 
-# The pool runs root:release-install and nix:release-versions, which make
-# install.sh and versions.json with nix and proto's tools alone. Every other check
+# The pool runs root:release-install, nix:release-versions and site:archive, which
+# make install.sh, versions.json and the site's archive with nix and proto's tools
+# alone. Every other check
 # needs the devenv shell, which the pool does not set up, so deneb runs each. A
 # bolt requires what main does, so its versions carry the same files
 # (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
@@ -62,6 +64,7 @@ require = [
   "nix:set-lists",
   "root:release-install",
   "nix:release-versions",
+  "site:archive",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
@@ -79,6 +82,7 @@ require = [
   "nix:set-lists",
   "root:release-install",
   "nix:release-versions",
+  "site:archive",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
@@ -95,7 +99,9 @@ reviews = 0
 [branches."bolt/*".systems_for]
 "root:release-install" = ["linux-x64"]
 "nix:release-versions" = ["linux-x64"]
+"site:archive" = ["linux-x64"]
 
 [branches.main.systems_for]
 "root:release-install" = ["linux-x64"]
 "nix:release-versions" = ["linux-x64"]
+"site:archive" = ["linux-x64"]

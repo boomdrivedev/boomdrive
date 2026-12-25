@@ -7,25 +7,25 @@ The gate sluice holds each candidate to as it lands on `main` or into a bolt: wh
 
 ### Requirement: Every branch's gate requires the layers, the flake's lists and a version's files
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists`, `root:release-install` and `nix:release-versions` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18). So no slow tier runs in any gate, and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists`, `root:release-install`, `nix:release-versions` and `site:archive` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18). So no slow tier runs in any gate, and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
 
 #### Scenario: boomdrive's policy
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those six checks and nothing else
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those seven checks and nothing else
 
 ### Requirement: The pool runs the checks that make a version's files, and the hosts run every other
 
-`[pools.forge]`, sluice's one pool, on GitHub, SHALL name the setup `nix` and then `proto`, since `versions.json` reads the versions of ghostty, secretspec and rex from the flake, and no pin of `.prototools` gives them (`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`). `root:release-install` and `nix:release-versions` SHALL run in the pool alone, and every other check on the hosts alone.
+`[pools.forge]`, sluice's one pool, on GitHub, SHALL name the setup `nix` and then `proto`, since `versions.json` reads the versions of ghostty, secretspec and rex from the flake, and no pin of `.prototools` gives them (`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`). `root:release-install`, `nix:release-versions` and `site:archive` SHALL run in the pool alone, and every other check on the hosts alone.
 
 #### Scenario: Where each check runs
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** it names one pool, `forge`, whose workflow is `.github/workflows/sluice.yml`, whose one system is `linux-x64` and whose setup is `["nix", "proto"]`, `[place]` gives `forge` for the two tasks that make a version's files and `hosts` for each other required check, and each branch's checks are of `macos-arm64` but for those two, which its `systems_for` puts on `linux-x64`
+- **THEN** it names one pool, `forge`, whose workflow is `.github/workflows/sluice.yml`, whose one system is `linux-x64` and whose setup is `["nix", "proto"]`, `[place]` gives `forge` for the three tasks that make a version's files and `hosts` for each other required check, and each branch's checks are of `macos-arm64` but for those three, which its `systems_for` puts on `linux-x64`
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
 
 #### Scenario: A crate's lint is its type check
 

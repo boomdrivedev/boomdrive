@@ -1,0 +1,10 @@
+---
+// The Worker's answer to an address with no page (wrangler.jsonc).
+import Base from "../layouts/Base.astro";
+import { url } from "../lib/url";
+---
+
+<Base title="No page here">
+  <h1>No page here</h1>
+  <p>There is no page at this address. <a href={url("/")}>Start from the home page</a>.</p>
+</Base>
