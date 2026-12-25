@@ -756,14 +756,15 @@ timber's publish, which names and
 tags each version of the set, `v<version>`, from the Conventional
 Commits since the newest tag, on the commit of `main` that landed
 (`a-versions-tag-names-the-commit-that-main-landed`), and then timber's
-follow of each version it named. The two files of a version, `install.sh`
+follow of each version it named. The two files of a version of the set, `install.sh`
 and `versions.json`, are built by the checks of the merge, on GitHub, and
 the publish takes them from timber's store.
-timber's policy declares one component, the flake,
-`flake`: every path of the tree but the site's, `site/`, `site-address/`
-and `.github/workflows/pages.yml`, and the policy library's,
-`policies/`, so a landing that changes only those makes no version and
-is in no notes. The policy library is the recommended policy and the
+timber's policy declares two components. The flake, `flake`, is
+every path of the tree but the site's, `site/`, and the policy library's,
+`policies/`, so a landing that changes only those makes no version of the
+set and is in none of its notes. The site, `site`, has versions of its
+own, `site-v<version>`, and timber deploys each to the site's Worker as it
+lands. The policy library is the recommended policy and the
 format every policy is written in (`policies/README.md`), and no version
 of it is published from here. No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): a build of the runner names its
@@ -2203,8 +2204,8 @@ is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew` and `boomdrive-hosted`, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
-`site`, which holds the site, `site/`, and the workflow that publishes
-it, and `root`, which holds what spans the tree. The site's working rules
+`site`, which holds the site, `site/`, and the configuration of the Worker
+that serves it, and `root`, which holds what spans the tree. The site's working rules
 are `site/CLAUDE.md`.
 
 ## License
