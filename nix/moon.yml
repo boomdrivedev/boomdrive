@@ -50,19 +50,19 @@ tasks:
     outputs: ['/dist/set-x86_64-linux', '/dist/set-aarch64-linux', '/dist/set-aarch64-darwin']
     toolchains: ['system']
     options: {runFromWorkspaceRoot: true}
-  # The runner built at two commits with one tree, nix/tree.sh: one path
-  # at both, another at a commit that changes README.md, each built tree
-  # git's own, and the built runner's --version naming the tree
+  # In no layer: it is run by its name. Every branch's gate requires
+  # check-fast, and no gate builds a package of the flake
+  # (the-flakes-merge-gate-builds-each-system-and-boots), which this task
+  # does: nix/tree.sh builds the runner at two commits with one tree, and
+  # holds one path at both, another at a commit that changes README.md, and
+  # the built runner's --version naming git's tree
   # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
   # It checks the commit the checkout is at, so its env gives it moon's
-  # $vcsRevision, and its inputs are set-lists'. It builds the runner,
-  # and no nix build runs in a gate, so it is in the fast layer alone,
-  # which agents and people run by hand; moon's system toolchain alone
-  # runs it, as set-lists.
+  # $vcsRevision, and its inputs are set-lists'. moon's system toolchain
+  # alone runs it, as set-lists.
   tree:
     command: 'sh nix/tree.sh'
     env: {BOOMDRIVE_TREE_REVISION: '$vcsRevision'}
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']
-    tags: [check-fast]
     toolchains: ['system']
     options: {runFromWorkspaceRoot: true}

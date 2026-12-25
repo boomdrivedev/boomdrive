@@ -250,39 +250,32 @@ in
 
   # The runner names no version, since no file of the tree carries one
   # (no-file-of-a-tree-carries-a-version), and its build is given the
-  # root tree of the flake's whole source, which the derivation
-  # boomdrive-tree computes with git from `self`'s path, and nothing that
-  # names a commit, so the flake sets no BOOMDRIVE_REVISION while it
-  # evaluates (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
+  # root tree of the flake's whole source, which the script of the vendored
+  # weir-git-tree prints from `self`'s path, and nothing that names a
+  # commit, so the flake sets no BOOMDRIVE_TREE while it evaluates
+  # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
   "The runner names no version and is given its tree" = each (
     system: packages:
     let
       name = "packages.${system}.boomdrive";
       runner = packages.boomdrive;
-      tree = runner.tree or null;
-      reads = builtins.unsafeDiscardStringContext ''export BOOMDRIVE_REVISION="$(cat ${tree})"'';
+      gives = builtins.unsafeDiscardStringContext ''
+        BOOMDRIVE_TREE=$(sh "$cargoDeps/weir-git-tree-0.0.0/source-tree.sh" ${self.outPath})
+        export BOOMDRIVE_TREE
+      '';
+      preBuild = builtins.unsafeDiscardStringContext (runner.drvAttrs.preBuild or "");
     in
     t.expect (runner.name == "boomdrive") "${name} is named ${runner.name}, not boomdrive"
     ++ t.expect (!(runner ? version)) "${name} gives the version ${runner.version or ""}"
+    ++ t.expect (!(runner ? tree)) "${name} gives a tree of its own"
     ++
-      t.expect (!(runner.drvAttrs ? BOOMDRIVE_REVISION))
-        "${name} sets BOOMDRIVE_REVISION ${
-          builtins.toJSON runner.drvAttrs.BOOMDRIVE_REVISION or null
+      t.expect (!(runner.drvAttrs ? BOOMDRIVE_TREE))
+        "${name} sets BOOMDRIVE_TREE ${
+          builtins.toJSON runner.drvAttrs.BOOMDRIVE_TREE or null
         } while the flake evaluates"
-    ++ (
-      if tree == null then
-        [ "${name} gives no tree" ]
-      else
-        t.expect (tree.name == "boomdrive-tree") "${name}'s tree is named ${tree.name}, not boomdrive-tree"
-        ++
-          t.expect ((tree.drvAttrs.source or null) == self.outPath)
-            "${name}'s tree is of ${
-              builtins.toJSON tree.drvAttrs.source or null
-            }, not the flake's source ${self.outPath}"
-        ++ t.expect (lib.hasInfix reads (
-          builtins.unsafeDiscardStringContext (runner.drvAttrs.preBuild or "")
-        )) "${name}'s build does not give BOOMDRIVE_REVISION the text of its tree"
-    )
+    ++
+      t.expect (preBuild == gives)
+        "${name}'s build does not give BOOMDRIVE_TREE what weir's script prints for the flake's source ${self.outPath}, but runs ${preBuild}"
   );
 
   # Two commits that hold one tree give one runner: the flake called with
@@ -318,9 +311,8 @@ in
         "packages.${system}.boomdrive is ${one} at one commit and ${other} at another over the same source"
     ) systems;
 
-  # Another source gives another runner and another tree: the flake called
-  # with two `self`s that differ in their source alone gives two paths of
-  # each for each system
+  # Another source gives another runner: the flake called with two `self`s
+  # that differ in their source alone gives two paths for each system
   # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
   "Another source gives another runner" =
     let
@@ -330,15 +322,10 @@ in
     lib.concatMap (
       system:
       let
-        one = first.packages.${system}.boomdrive;
-        other = second.packages.${system}.boomdrive;
+        one = first.packages.${system}.boomdrive.outPath;
+        other = second.packages.${system}.boomdrive.outPath;
       in
-      t.expect (
-        one.outPath != other.outPath
-      ) "packages.${system}.boomdrive is ${one.outPath} over two sources"
-      ++ t.expect (
-        one.tree.outPath != other.tree.outPath
-      ) "packages.${system}.boomdrive.tree is ${one.tree.outPath} over two sources"
+      t.expect (one != other) "packages.${system}.boomdrive is ${one} over two sources"
     ) systems;
 
   "The runner's git crates" = gitCrates "nix/packages/git-crates.nix" runnerLock runnerCrates;
