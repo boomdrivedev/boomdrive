@@ -16,10 +16,8 @@ devenv.local.nix
 
 /.claude/settings.local.json
 
-# The site's packages, its build and Astro's own files (site/)
+# The site's packages, its build, and Astro's and wrangler's own files (site/)
 site/node_modules/
 site/dist/
 site/.astro/
-
-# The site's address's packages (site-address/)
-site-address/node_modules/
+site/.wrangler/

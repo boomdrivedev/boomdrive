@@ -48,9 +48,13 @@ let
     PROTO_HOME="$(${lib.getExe pkgs.git} rev-parse --path-format=absolute --git-common-dir)/proto"
     export PROTO_HOME
   '';
+  # proto puts ~/.bun/bin, the user's own global tools, before the pinned ones
+  # once .prototools names bun, so it is dropped again.
   activate = ''
     ${protoHome}
     eval "$(${proto}/bin/proto activate bash --export --no-bin --config-mode upwards 2>/dev/null)"
+    PATH="$(printf '%s' "$PATH" | ${pkgs.gawk}/bin/awk -v RS=: -v ORS=: -v off="$HOME/.bun/bin" '$0 != off' | ${pkgs.gnused}/bin/sed 's/:$//')"
+    export PATH
   '';
 
   # Each version below is asserted of the package where it goes on PATH, so it
@@ -71,7 +75,7 @@ let
 
   cargoDenyVersion = "0.20.2";
 
-  # The workflow pages takes the same bun and Node.js, which site:test holds.
+  # .prototools gives the pool and timber's job the same bun, which site:test holds.
   bunVersion = "1.4.2";
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
@@ -203,12 +207,6 @@ let
     inherit pkgs lib;
     lock = ./site/bun.lock;
     manifest = ./site/package.json;
-  };
-
-  siteAddressPackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
-    inherit pkgs lib;
-    lock = ./site-address/bun.lock;
-    manifest = ./site-address/package.json;
   };
 
   # Bump the version, then each hash from the mismatch the build reports.
@@ -353,11 +351,6 @@ in
   env.BOOMDRIVE_FLAKE_INPUTS = builtins.toJSON flakeInputs.paths;
 
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
-
-  env.BOOMDRIVE_SITE_ADDRESS_PACKAGES = "${siteAddressPackages}";
-
-  # site-address/scripts/apply.sh refuses to run without it.
-  env.ALCHEMY_TELEMETRY_DISABLED = "1";
 
   # To take a new skill, move the tag of devenv.yaml's input `crew` and run
   # `devenv update crew`.
