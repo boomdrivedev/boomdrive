@@ -414,11 +414,12 @@ repository, as much as a passing gate.
 When to run tests:
 
 - Not after each edit. Finish a piece that can work, then test it once.
-- Before you commit the piece: `sluice exec main -- moon run :test :lint
-  --affected`. It runs only what your uncommitted edits touch. After a
-  commit it finds nothing, so then add `--base origin/main`.
+- Commit the piece, then run `sluice exec <branch>`, the branch your
+  work lands on, and change nothing until it ends. It asks Moon for what
+  your change affects, saves each pass, and the merge reuses it. A
+  `moon run` by hand saves nothing, and the merge runs it again.
 - After a failure, run the failed test alone until it passes.
-- Then submit. The merge runs what is left; don't run it yourself first.
+- Then submit.
 - Start tests through Moon, not `cargo test`: a run past Moon reuses
   nothing and saves nothing. One test while you debug is the exception.
 
@@ -453,12 +454,9 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
-its bound. Run only the tasks of each project you changed, with
-`sluice exec main -- moon run <project>:<task>`, then submit. The merge
-queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec`,
-`nix:set-lists` and, in the pool, `root:release-install` and
-`nix:release-versions`, one time. Do not run
-`sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
+its bound. The merge queue runs the gate, `#check-static`,
+`#check-fast`, `#check-openspec`, `nix:set-lists` and, in the pool, `root:release-install` and
+`nix:release-versions`, one time. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-program`
