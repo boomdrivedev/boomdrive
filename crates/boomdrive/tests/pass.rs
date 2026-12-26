@@ -170,6 +170,7 @@ impl Host {
         let report = ReportFile::new(&control_dir);
         let locks = Locks::new();
         let carrier = Carrier {
+            build: fakes::BUILD,
             label: "home",
             flume: &flume,
             sluice: &sluice,

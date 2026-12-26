@@ -14,7 +14,8 @@ pub mod stand;
 use boomdrive::forge::Forge;
 use boomdrive::git::Git;
 use boomdrive::locks::Locks;
-use boomdrive::pass::Outcome;
+use boomdrive::pass::{HeldLists, Outcome};
+use boomdrive::version::Build;
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -24,6 +25,33 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use tempfile::TempDir;
+
+/// The build that the example `examples/boomdrive.rs` names, the program
+/// that the tests start.
+pub const BUILD: Build = Build {
+    tree: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    built_by: "rustc 0.0.0 for a-test",
+};
+
+/// The program that the tests start: the example `examples/boomdrive.rs`,
+/// in the folder `examples` beside the tests' own. A run narrowed to one
+/// test file builds no example, so where it is not built, this fails and
+/// names the file.
+pub fn program() -> PathBuf {
+    let test = std::env::current_exe().expect("the test's own program");
+    let file = test
+        .parent()
+        .and_then(Path::parent)
+        .expect("the folder of the tests' own")
+        .join("examples/boomdrive");
+    assert!(
+        file.is_file(),
+        "{} is not built: `cargo build -p boomdrive --examples` builds it, as the task \
+         boomdrive:test-files does first",
+        file.display()
+    );
+    file
+}
 
 /// A configuration keeping `addresses`, in order, in the account `own`'s
 /// drive `home`, with every other setting its default. Its keys are
@@ -206,7 +234,7 @@ impl Scratch {
         command
     }
 
-    /// The runner's binary under the scratch environment, the stub
+    /// The runner's program under the scratch environment, the stub
     /// `flume` first on its `PATH`, so it runs no Flume of the host's. A test that sets `PATH` itself puts its own stubs first.
     pub fn boomdrive(&self) -> Command {
         let mut path = OsString::from(&self.bin);
@@ -214,7 +242,7 @@ impl Scratch {
             path.push(":");
             path.push(own);
         }
-        let mut command = self.command(env!("CARGO_BIN_EXE_boomdrive"));
+        let mut command = self.command(program());
         command.env("PATH", path);
         command
     }
@@ -374,6 +402,12 @@ impl Scratch {
         self.pass_with(&self.runner_git(), text)
     }
 
+    /// One pass as [`Scratch::pass`] makes it, by a runner that keeps
+    /// `lists` from its passes before.
+    pub fn pass_after(&self, text: &str, lists: &HeldLists) -> (Outcome, Vec<String>) {
+        self.pass_by(&self.runner_git(), &Forge::new(), lists, text)
+    }
+
     /// One pass as [`Scratch::pass`] makes it, whose git stops a call to
     /// a remote at `limit`.
     pub fn pass_trying_for(&self, text: &str, limit: Duration) -> (Outcome, Vec<String>) {
@@ -383,19 +417,25 @@ impl Scratch {
     /// One pass as [`Scratch::pass`] makes it, each fetch given what
     /// `forge` gives under the configuration's `[forge]`.
     pub fn pass_with_forge(&self, text: &str, forge: &Forge) -> (Outcome, Vec<String>) {
-        self.pass_by(&self.runner_git(), forge, text)
+        self.pass_by(&self.runner_git(), forge, &HeldLists::default(), text)
     }
 
     /// One pass in-process by `git` over the configuration `text`, with a
     /// forge that calls GitHub's API, which a configuration naming no
     /// `[forge]` never asks.
     fn pass_with(&self, git: &Git, text: &str) -> (Outcome, Vec<String>) {
-        self.pass_by(git, &Forge::new(), text)
+        self.pass_by(git, &Forge::new(), &HeldLists::default(), text)
     }
 
     /// One pass in-process by `git` over the configuration `text`, each
-    /// fetch given what `forge` gives.
-    fn pass_by(&self, git: &Git, forge: &Forge, text: &str) -> (Outcome, Vec<String>) {
+    /// fetch given what `forge` gives, over the `lists` last written.
+    fn pass_by(
+        &self,
+        git: &Git,
+        forge: &Forge,
+        lists: &HeldLists,
+        text: &str,
+    ) -> (Outcome, Vec<String>) {
         let config = boomdrive::config::parse(text, &self.config_file(), &self.home)
             .expect("a configuration");
         let mut lines = Vec::new();
@@ -405,6 +445,7 @@ impl Scratch {
             &self.data(),
             &config,
             &Locks::new(),
+            lists,
             &AtomicBool::new(false),
             &mut || false,
             &mut |line| lines.push(line),

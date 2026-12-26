@@ -11,7 +11,7 @@ outgoing WebSocket for each partition the host is enrolled in, and holds
 the runner's protocol with it, one JSON Schema per version under
 `protocol/`. From this tree:
 
-    devenv shell -- cargo run -p boomdrive -- --version
+    devenv shell -- cargo run -p boomdrive-program -- --version
 
 [The family's example](examples/README.md) shows the set's tools at work
 together: one script that you run by hand takes a claim that boom keeps,
@@ -278,7 +278,8 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
 - lets go of each repository the configuration no longer names. It is
   never fetched again, and its clone and view are removed once neither
   holds work the forge lacks and no place the runner launched there is
-  left to end; until then they are left, and named at every pass. While
+  left to end; until then they are left, and what holds them is named at
+  the runner's first pass and whenever it changes. While
   the runner's report holds a launch at a place there whose status, as
   last carried, Flume still lists and has not read tidied or gone, the
   repository is drained: nothing more is launched in it, and its place
@@ -631,14 +632,19 @@ The flake at this repository's root, `github:boomdrivedev/boomdrive`,
 gives the family's host tools pinned together, for `aarch64-darwin`,
 `aarch64-linux` and `x86_64-linux`:
 
-- Flume and sluice, each at a release tag through its own flake, and
-  Flume's and sluice's herdr plugins from their tags; `default` is
-  Flume, the set's resident. Neither's own package names a version, so
-  the set's Flume and sluice are each that package given its tag's
-  version by its `withVersion`, with `flume.version` or
-  `sluice.version` beside its binary, which the tool reads for its
-  version
+- Flume, at a release tag through its own flake, with its herdr plugin
+  from its tag; `default` is Flume, the set's resident. Its own package
+  names no version, so the set's Flume is that package given its tag's
+  version by its `withVersion`, with `flume.version` beside its binary,
+  which Flume reads for its version
   (`a-tool-reads-its-version-from-the-package-that-installed-it`);
+- sluice, the finished file of its release on GitHub for the computer's
+  system, an input that the flake's lock names by its hash, compiled
+  nowhere here
+  (`the-flakes-set-is-each-tool-at-a-release-tag`), with
+  `sluice.version` beside its programs. Its module and its plugins come
+  from its source at the same version, and the flake's test fails where
+  the file and the source name two;
 - herdr, through its own flake at the release Flume's tag pins, which
   Flume's terminal profile was checked against, and `herdr-plugins`,
   Flume's and sluice's herdr plugins in one package;
@@ -649,13 +655,13 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   with the set's Flume;
 - worktrunk, through its own flake at the release sluice's tag pins,
   which sluice's worktree driver was checked against;
-- timber, through its own flake at its release tag, given its tag's
-  version by its `withVersion`, as Flume and sluice are, which delivers
-  what the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
-  from the same tag;
+- timber, which delivers what the merge queue lands, the finished file
+  of its release, as sluice is, with `timber.version` beside its binary,
+  and its module and its herdr plugin, `timber-herdr-plugin`, from its
+  source at the same version;
 - boom, the ledger of the claims a project makes about itself, through
   its own flake at its release tag, given its tag's version by its
-  `withVersion`, as Flume and sluice are, with its Claude Code plugin,
+  `withVersion`, as Flume is, with its Claude Code plugin,
   `boom-claude-plugin`, from the same tag at boom's revision;
 - millpond, through its own flake at its release tag;
 - headwater, which sees each release newer than what a repository pins,
@@ -745,9 +751,11 @@ changes every one of them, and builds them all.
 A host that trusts no cache, or declines nix's question, gets the same
 packages, built from the source the flake's lock names, at the same
 store paths. So does a host whose path the cache no longer holds.
-Distrust costs only the time to build. Rex, which publishes no source,
-is the one exception: such a host downloads Rex's release binary from
-where Rex's flake names.
+Distrust costs only the time to build. Three tools are never built:
+such a host downloads sluice's and timber's files from their releases on
+GitHub, each checked against the hash the flake's lock names, and Rex,
+which publishes no source, as its release binary from where Rex's flake
+names.
 
 The flake at `main` moves with each change that lands. On each landing
 of `main`, the workflow `timber`, whose one step is timber's action, runs
@@ -765,9 +773,14 @@ and `.github/workflows/pages.yml`, and the policy library's,
 is in no notes. The policy library is the recommended policy and the
 format every policy is written in (`policies/README.md`), and no version
 of it is published from here. No file of the tree names a version
-(`no-file-of-a-tree-carries-a-version`): a build of the runner names its
-revision and its build, as `cargo run -p boomdrive -- --version` prints
-them, and a flake that pins the set gives the set's modules its tag with
+(`no-file-of-a-tree-carries-a-version`): every build of the runner, by
+cargo or by the flake, names its root tree and its build, by weir's crate
+`weir-git-tree`, as `cargo run -p boomdrive-program -- --version` prints
+them, and never a commit. So two commits with one tree give one runner,
+which the task `nix:tree`, in no gate and run by its name, builds at two
+such commits
+(`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+A flake that pins the set gives the set's modules its tag with
 `lib.pinnedTag`. Each release has its notes, and each release of the flake reaches the
 family's cache through the workflow `cache`, which starts once the run of
 `timber` that published the release passed, so the cache is built once for
@@ -2199,7 +2212,8 @@ plugin-openspec's `check-openspec` over the specs and each open change,
 and `nix:set-lists` by its name, which evaluates the flake,
 writes each system's list of its store paths and builds nothing. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
-`boomdrive-crew` and `boomdrive-hosted`, beside
+`boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
+which alone holds its tree id, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
 `site`, which holds the site, `site/`, and the workflow that publishes

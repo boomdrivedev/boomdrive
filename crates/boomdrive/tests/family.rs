@@ -117,21 +117,35 @@ fn locked_revision(tool: &str) -> String {
 }
 
 /// Each tool's version as the set gives it, read as the hello reads it:
-/// Flume's and sluice's first line of `--version` names the revision
-/// flake.lock locks for it, and its build, and no version, and the
-/// `<tool>.version` beside the set's program, resolved through its links,
-/// says its tag, as each tool's own package gives it by `withVersion`
-/// (a-tool-reads-its-version-from-the-package-that-installed-it).
+/// Flume's first line of `--version` names the revision flake.lock locks
+/// for it, and its build, and no version. sluice's names a revision and its
+/// build too, but the set's sluice is the file its merge checks built, so
+/// the revision is the one those checks ran on, not its tag's. The
+/// `<tool>.version` beside each program, resolved through its links, says
+/// the version the lock pins the tool's source at, as the set's package
+/// writes it (a-tool-reads-its-version-from-the-package-that-installed-it).
 fn holds_each_tools_version(tools: &hello::Cli) {
     for (tool, _) in SET {
         let version = tools.version(tool);
-        let revision = locked_revision(tool);
-        assert!(
-            matches!(&version, ToolVersion::Printed(line)
-                if line.starts_with(&format!("{tool} revision {revision}, built by "))),
-            "the set's {tool} at {} says {version:?}, not its locked revision {revision}",
-            set_program(tool).display()
-        );
+        let ToolVersion::Printed(line) = &version else {
+            panic!(
+                "the set's {tool} at {} says {version:?}",
+                set_program(tool).display()
+            );
+        };
+        let revision = line
+            .strip_prefix(&format!("{tool} revision "))
+            .and_then(|rest| rest.split_once(", built by "))
+            .map(|(revision, _)| revision)
+            .unwrap_or_else(|| panic!("the set's {tool} names no revision: {line}"));
+        if tool == "sluice" {
+            assert!(
+                revision.len() == 40 && revision.bytes().all(|b| b.is_ascii_hexdigit()),
+                "the set's sluice names {revision}, which is no commit"
+            );
+        } else {
+            assert_eq!(revision, locked_revision(tool), "the set's {tool}: {line}");
+        }
         let resolved = fs::canonicalize(set_program(tool))
             .unwrap_or_else(|e| panic!("the set's {tool} resolves: {e}"));
         let beside = resolved.with_file_name(format!("{tool}.version"));
@@ -332,10 +346,10 @@ impl Family {
     }
 }
 
-/// Each tool's version: Flume's and sluice's first line of `--version`,
-/// read as the hello reads it, names the revision flake.lock locks for
-/// it, and the `<tool>.version` beside each of the set's programs says its
-/// tag ([`holds_each_tools_version`]).
+/// Each tool's version: the first line of `--version`, read as the hello
+/// reads it, names the revision flake.lock locks for Flume, and the one
+/// its file was built from for sluice, and the `<tool>.version` beside each
+/// of the set's programs says its tag ([`holds_each_tools_version`]).
 #[test]
 fn each_tools_version_is_its_tags() {
     let family = Family::new();
@@ -459,7 +473,7 @@ fn the_sets_flume_takes_the_runner_as_a_recipient() {
         assert_eq!(reply, Ok(flume::Reply::Refused(reason)), "{argv:?}");
     }
 
-    let answered = flume_host::status(&family.flume_socket(), &[]);
+    let answered = flume_host::status(&family.flume_socket(), &[], common::BUILD);
     let Ok(flume_host::Answered {
         version: Some(named),
         ..
@@ -920,8 +934,12 @@ fn launch_note(family: &Family, container: &Path) -> (String, Value, Value) {
     assert!(facts::launched(&answer).is_some(), "{answer}");
 
     let folder = container.to_str().expect("a path of words").to_string();
-    let status = flume_host::status(&family.flume_socket(), std::slice::from_ref(&folder))
-        .map(|answered| answered.reply);
+    let status = flume_host::status(
+        &family.flume_socket(),
+        std::slice::from_ref(&folder),
+        common::BUILD,
+    )
+    .map(|answered| answered.reply);
     let Ok(flume::Reply::Given(text)) = &status else {
         panic!("flume host's status: {status:?}");
     };
@@ -1054,10 +1072,10 @@ fn the_runners_link_to_the_sets_flume_host() {
             if facts::repositories(text).is_some_and(|items| items.contains_key(&folders[0])))
     };
 
-    let asked = flume_host::status(&socket, &folders).map(|answered| answered.reply);
+    let asked = flume_host::status(&socket, &folders, common::BUILD).map(|answered| answered.reply);
     assert!(names_the_folder(&asked), "the status ask: {asked:?}");
 
-    let subscription = Subscription::new(Where::At(socket));
+    let subscription = Subscription::new(Where::At(socket), common::BUILD);
     let stop = AtomicBool::new(false);
     // The runner's edge, on real time, whose pause ends at the stop.
     let runtime = tokio::runtime::Runtime::new().expect("a runtime");

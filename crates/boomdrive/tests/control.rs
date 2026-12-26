@@ -602,8 +602,8 @@ impl Running {
         };
         let runtime = tokio::runtime::Runtime::new().expect("the edge's runtime");
         let edge = boomdrive::run::Edge::of(runtime.handle());
-        let mut runner =
-            Runner::start(None, var, scratch.overlay(), edge).expect("the runner starts");
+        let mut runner = Runner::start(None, var, scratch.overlay(), edge, common::BUILD)
+            .expect("the runner starts");
         let host = StubHost::new(tools.flume.dir.path());
         runner.flume_socket(host.socket.clone());
         runner.tools(tools.programs());

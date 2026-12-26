@@ -1,7 +1,7 @@
 # family-packages Specification
 
 ## Purpose
-The flake's package set: the runner at this tree, and Flume, sluice and their herdr plugins at release tags, each a derivation of the source the flake's lock names by its hash, for `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. It covers what the set holds, how each package is made and versioned, the runner's git crates' hashes, how a set is proven by the runner's tests with the set's own binaries, and how a host overrides a tool (core.44, core.45; record 0020).
+The flake's package set: the runner at this tree, and Flume, sluice and their herdr plugins at release tags, each a derivation of the source the flake's lock names by its hash, or, for sluice's and timber's command lines, the file of the tool's release that the lock names by its hash, for `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. It covers what the set holds, how each package is made and versioned, the runner's git crates' hashes, how a set is proven by the runner's tests with the set's own binaries, and how a host overrides a tool (core.44, core.45; record 0020).
 
 ## Requirements
 
@@ -35,7 +35,7 @@ Each git package of `Cargo.lock` SHALL have one entry among the runner's package
 
 ### Requirement: A tool's herdr plugin is the tool's, at the tool's tag
 
-Flume's, sluice's and timber's herdr plugin packages SHALL each be its tool's `plugins/herdr` folder, taken from the tool's input at the tag the lock pins, the source the tool's package is built from, as the tool ships it, with the tool's version.
+Flume's, sluice's and timber's herdr plugin packages SHALL each be its tool's `plugins/herdr` folder, taken from the tool's input at the tag the lock pins, as the tool ships it, with the tool's version.
 
 #### Scenario: Flume's plugin moves with Flume
 
@@ -119,7 +119,7 @@ The `herdr-plugins` package SHALL hold each of the set's herdr plugins at `share
 
 ### Requirement: timber's Claude Code plugin is of timber's pin
 
-The marketplace's `timber` plugin SHALL be the `plugins/claude-code` folder of the tree the set's `timber` is built from, the flake's `timber` input, copied whole.
+The marketplace's `timber` plugin SHALL be the `plugins/claude-code` folder of the flake's `timber` input, timber's source at the version of the set's `timber`, copied whole.
 
 #### Scenario: timber's Claude Code plugin from timber's input
 
@@ -142,7 +142,7 @@ The marketplace's `timber` plugin SHALL be the `plugins/claude-code` folder of t
 
 ### Requirement: Each tool's Claude Code plugins are of its tool's pin
 
-The marketplace's `flume` plugin SHALL be the `plugins/claude` of the tree the set's Flume is built from, its `sluice` and `sluice-board` the `plugins/sluice` and `plugins/sluice-board` of the tree the set's sluice is built from, and its `worktrunk` the `plugins/worktrunk` of the tree at the tag `flake.nix` names for worktrunk, each copied whole.
+The marketplace's `flume` plugin SHALL be the `plugins/claude` of the tree the set's Flume is built from, its `sluice` and `sluice-board` the `plugins/sluice` and `plugins/sluice-board` of the flake's `sluice` input, sluice's source at the version of the set's sluice, and its `worktrunk` the `plugins/worktrunk` of the tree at the tag `flake.nix` names for worktrunk, each copied whole.
 
 #### Scenario: Each tool's plugins from its tool's pin
 
@@ -213,12 +213,12 @@ The set's millpond SHALL be millpond's own flake's package at the release tag `f
 
 ### Requirement: The runner's tests pass with the set's own tools
 
-The runner's tests SHALL run the set's own Flume and sluice, the flake's packages of its lock, given to the runner's tests by their paths. Those tests SHALL check each program's version against its tag, and read the answers a scratch host gives with the runner's own readers. No test of the set SHALL run a Flume or a sluice found on the host's `PATH`.
+The runner's tests SHALL run the set's own Flume and sluice, the flake's packages of its lock, given to the runner's tests by their paths. Those tests SHALL check the version beside each program against its tag, and read the answers a scratch host gives with the runner's own readers. No test of the set SHALL run a Flume or a sluice found on the host's `PATH`.
 
 #### Scenario: Each tool's version
 
 - **WHEN** the runner's tests run
-- **THEN** the set's Flume's `flume.version` beside its binary says Flume's tag without the `v`, its `--version` names the revision of Flume's tag, its flume host names that version in its answer to the runner's hello, and the set's sluice's `sluice.version` beside its binary says sluice's tag without the `v` and its `--version` names the revision of sluice's tag
+- **THEN** the set's Flume's `flume.version` beside its binary says Flume's tag without the `v`, its `--version` names the revision of Flume's tag, its flume host names that version in its answer to the runner's hello, and the set's sluice's `sluice.version` beside its binary says sluice's tag without the `v` and its `--version` names a revision, the one its release's file was built from
 
 #### Scenario: Flume's status of a scratch host
 
@@ -396,19 +396,51 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 - **WHEN** `flake.nix` and its lock are read
 - **THEN** neither names an input `crew`, `pendingyou`, `llm-agents`, `herdr-pendingyou`, `herdr-annotate` or `portless`
 
+### Requirement: The lock holds each address that the flake names
+
+The lock SHALL hold, for each input that `flake.nix` names by an address, that same address. One that the lock does not hold SHALL fail the flake's type check, naming the input and both addresses.
+
+#### Scenario: A file's address moved without the lock
+
+- **WHEN** `flake.nix` names an address for `sluice-aarch64-darwin` that the lock does not hold for it
+- **THEN** the flake's type check fails, naming `sluice-aarch64-darwin` and both addresses
+
+### Requirement: sluice and timber are the files of their releases
+
+The `sluice` and `timber` packages SHALL each hold the programs of the archive that the tool's release on GitHub carries for the package's system, the flake's input `<tool>-<system>`, which is no flake and which the lock names by its hash, and SHALL compile nothing (`the-flakes-set-is-each-tool-at-a-release-tag`). The programs SHALL keep the archive's bytes, so the signature of a Mac's program stands. Beside them `bin/<tool>.version` SHALL say the version.
+
+#### Scenario: sluice is its release's file
+
+- **WHEN** the lock names sluice's tag `v0.146.3`
+- **THEN** each system's `sluice` is made of `sluice-<system>.tar.gz` of sluice's GitHub release `v0.146.3` alone, its program `sluice`, its version `0.146.3`, with `wt-submit` and a `bin/sluice.version` saying `0.146.3` beside it
+
+#### Scenario: timber is its release's file
+
+- **WHEN** the lock names timber's tag `v0.24.4`
+- **THEN** each system's `timber` is made of `timber-<system>.tar.gz` of timber's GitHub release `v0.24.4` alone, its program `timber`, its version `0.24.4`, with a `bin/timber.version` saying `0.24.4` beside it
+
+### Requirement: A tool's file and its source are of one version
+
+The `sluice` and `timber` packages SHALL each take their version from the address the lock holds for the tool's file. For each system that version SHALL be the tag's, without the `v`, that the lock pins the tool's source at, from which its module and plugins come. The flake's test SHALL read both from the lock alone, and SHALL fail where a file and the source name two versions, naming the tool and both.
+
+#### Scenario: A file of another version than the tool's source
+
+- **WHEN** sluice's file is of `0.141.2` and the lock pins sluice's source at `v0.146.3`
+- **THEN** the flake's test fails, naming sluice, `0.141.2` and `0.146.3`
+
+#### Scenario: A tool's files of two versions
+
+- **WHEN** sluice's file for `aarch64-linux` is of `0.141.2`, and its other two files and its source are of `0.146.3`
+- **THEN** the flake's test fails, naming `sluice-aarch64-linux`, `0.141.2` and `0.146.3`
+
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 
-Each package but Rex's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Ghostty's and SecretSpec's of the flake's nixpkgs; and each other tool's of its release tag, through its own flake. Each tool's version but Ghostty's, SecretSpec's, Rollway's, headwater's and millpond's SHALL be its tag's without the `v`, from its tagged tree or, for Flume, sluice, timber and boom, by `withVersion`.
+Each package but Rex's, sluice's and timber's SHALL be a derivation of the source the lock names by its hash: the runner's and the launcher's of this tree; Ghostty's and SecretSpec's of the flake's nixpkgs; and each other tool's of its release tag, through its own flake. Each tool's version but Ghostty's, SecretSpec's, Rollway's, headwater's and millpond's SHALL be its tag's without the `v`, from its tagged tree or, for Flume and boom, by `withVersion`.
 
 #### Scenario: Flume through its own flake
 
 - **WHEN** the lock names a tag of Flume's, whose flake's package names no version and gives `withVersion`
 - **THEN** the `flume` package is Flume's flake's own package for that system given the tag's version without the `v` by its `withVersion`, its version that one, with `bin/flume.version` beside its binary saying it (`a-tool-reads-its-version-from-the-package-that-installed-it@d44b4debc5ef`)
-
-#### Scenario: sluice through its own flake
-
-- **WHEN** the lock names a tag of sluice's, whose flake's package names no version and gives `withVersion`
-- **THEN** the `sluice` package is sluice's flake's own `default` for that system given the tag's version without the `v` by its `withVersion`, its program `sluice` and its version that one, with `bin/sluice.version` beside its binaries saying it (`a-tool-reads-its-version-from-the-package-that-installed-it`)
 
 #### Scenario: herdr through its own flake
 
@@ -419,11 +451,6 @@ Each package but Rex's SHALL be a derivation of the source the lock names by its
 
 - **WHEN** the lock names worktrunk's tag `v0.80.0`
 - **THEN** the `worktrunk` package is worktrunk's flake's own `worktrunk` for that system, its source and dependencies unchanged, its program `wt` and its version `0.80.0`, and its build is given `v0.80.0` as its `git describe`, as worktrunk's release build gets it
-
-#### Scenario: timber through its own flake
-
-- **WHEN** the lock names a tag of timber's, whose flake's package names no version and gives `withVersion`
-- **THEN** the `timber` package is timber's flake's own `default` for that system given the tag's version without the `v` by its `withVersion`, its program `timber` and its version that one, with `bin/timber.version` beside its binary saying it (`a-tool-reads-its-version-from-the-package-that-installed-it`)
 
 #### Scenario: boom through its own flake
 
@@ -473,14 +500,19 @@ The set's `headwater-boomdrive-plugin` SHALL be headwater's Boomdrive plugin at 
 - **WHEN** the check runs on a plugin at `0.2.1` and a headwater at `0.3.0`
 - **THEN** it fails, naming `headwater-boomdrive-plugin`, `0.2.1` and `0.3.0`
 
-### Requirement: The runner's package names no version and gives its build the revision
+### Requirement: The runner's package names no version and gives its build the root tree
 
-The `boomdrive` package SHALL name no version and read nothing of `Cargo.toml`'s. It SHALL give its build `BOOMDRIVE_REVISION`, the flake's revision, else its dirty revision for a tree with changes, else `unknown`, and no version (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+The `boomdrive` package SHALL name no version and read nothing of `Cargo.toml`'s. It SHALL give its build `BOOMDRIVE_TREE`, the id that the script of weir's crate `weir-git-tree` prints for the flake's whole tracked source, and hold no git step of its own (`a-rule-two-tools-apply-has-one-owner`). It SHALL give its build no version, commit, dirty revision or date (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 
 #### Scenario: Every system's runner
 
-- **WHEN** the flake is evaluated for each system it gives
-- **THEN** the `boomdrive` package is named `boomdrive`, gives no `version`, and gives its build `BOOMDRIVE_REVISION`, the tested flake's `rev`, else its `dirtyRev`, else `unknown`
+- **WHEN** the nix project's test evaluates the flake for each system it gives
+- **THEN** the `boomdrive` package is named `boomdrive`, gives no `version` and no `tree`, sets no `BOOMDRIVE_TREE` while the flake evaluates, and its build gives `BOOMDRIVE_TREE` what the vendored `weir-git-tree-0.0.0/source-tree.sh` prints for the flake's whole source
+
+#### Scenario: The tree is git's
+
+- **WHEN** `nix:tree` builds the runner at the commit that a scratch clone of the checkout is at
+- **THEN** the tree id that the built runner's `boomdrive --version` names is git's `rev-parse <commit>^{tree}` of that commit
 
 ### Requirement: The flake gives the tag that a lock pins an input at
 
@@ -633,3 +665,31 @@ The set's `rollway-boomdrive-plugin` SHALL be `plugins/boomdrive` of Rollway's t
 
 - **WHEN** the check runs on a plugin at `0.2.1` and a Rollway at `0.2.2`
 - **THEN** it fails, naming `rollway-boomdrive-plugin`, `0.2.1` and `0.2.2`
+
+### Requirement: Two commits with one tree give one runner
+
+The runner's store path SHALL be the same for two commits that hold one tree, and SHALL differ where any tracked file differs, in `crates/` or outside it. So the runner that the gate's list names at the tested commit is the cache's build of the landed commit (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
+
+#### Scenario: Two commits over one source
+
+- **WHEN** the nix project's test evaluates the flake with a `self` that names one commit, and with a `self` that names another commit, another dirty revision and another date over the same source
+- **THEN** each system's `boomdrive` package has one store path for both
+
+#### Scenario: Another source
+
+- **WHEN** the nix project's test evaluates the flake with a `self` over another source
+- **THEN** each system's `boomdrive` package has another store path
+
+#### Scenario: Built at two commits with one tree
+
+- **WHEN** `nix:tree` builds the runner for the host's system at the commit that a scratch clone of the checkout is at and at a second commit with the same tree, and evaluates it at a commit that changes `README.md`
+- **THEN** the two builds give one store path, the commit that changes `README.md` gives another, and the built runner's `boomdrive --version` names the clone's tree
+
+### Requirement: The task that builds the runner is in no gate
+
+`nix:tree`, which builds the runner's package with Nix, SHALL carry no layer's tag, so no gate runs it, since no gate builds a package of the flake (`the-flakes-merge-gate-builds-each-system-and-boots`). It SHALL be run by its name.
+
+#### Scenario: The task's tags
+
+- **WHEN** the boomdrive crate's rules test reads `nix/moon.yml`
+- **THEN** `nix:tree` runs `sh nix/tree.sh` and carries no tag

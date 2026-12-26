@@ -64,7 +64,7 @@ The workflow SHALL read the cache's auth token only from 1Password, through a se
 
 ### Requirement: A host substitutes the set, or builds the same paths
 
-The modules' default packages SHALL be the flake's own, made with its locked nixpkgs whatever the host's `pkgs`, so they are the store paths the cache holds: the runner's, each tool's module's, and those of the modules' own options, the herdr plugins among them. A host whose nix trusts the cache SHALL substitute them, and one that does not SHALL build the same paths from the source the lock names. The modules SHALL add no substituter or key to a host's nix settings.
+The modules' default packages SHALL be the flake's own, made with its locked nixpkgs whatever the host's `pkgs`, so they are the store paths the cache holds: the runner's, each tool's module's, and those of the modules' own options, the herdr plugins among them. A host whose nix trusts the cache SHALL substitute them, and one that does not SHALL make the same paths from what the flake locks. The modules SHALL add no substituter or key to a host's nix settings.
 
 #### Scenario: A host's own nixpkgs
 
@@ -101,7 +101,7 @@ The flake's `lib.setLists` SHALL give, for each system that the flake gives, one
 #### Scenario: Each system's list
 
 - **WHEN** the nix project's test evaluates `lib.setLists` of the flake called with a `self` that names a commit
-- **THEN** its names are the flake's three systems, and each system's text is `nix/set-list.nix`'s list of that system's packages, sorted, one to a line and ended by a newline, each line a path of an output of a package, `default` adding no line beside Flume's, and its runner's line is that system's `boomdrive` built at that commit
+- **THEN** its names are the flake's three systems, and each system's text is `nix/set-list.nix`'s list of that system's packages, sorted, one to a line and ended by a newline, each line a path of an output of a package, `default` adding no line beside Flume's, and its runner's line is that system's `boomdrive` of that `self`'s tree, the line that a `self` that names another commit over the same source also gives
 
 #### Scenario: A package of several default outputs
 
@@ -115,7 +115,7 @@ The flake's `lib.setLists` SHALL give, for each system that the flake gives, one
 
 ### Requirement: A tree with no commit has no list
 
-The evaluation of each system's text of `lib.setLists` SHALL fail where the flake's `self` names no commit, as for a tree that holds uncommitted changes, since the runner's store path names its commit, so a list names a path of one commit alone (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`; `a-gate-check-fails-what-it-cannot-read`).
+The evaluation of each system's text of `lib.setLists` SHALL fail where the flake's `self` names no commit, as for a tree that holds uncommitted changes. A list belongs to a commit, which can become a version that the cache builds, and `nix:set-lists` keys its lists on the commit, so no list of uncommitted files is kept under a commit that does not hold them (`a-gate-check-fails-what-it-cannot-read`).
 
 #### Scenario: No commit
 
