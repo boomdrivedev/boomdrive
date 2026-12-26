@@ -1,0 +1,23 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-site-is-served-from-cloudflare",
+  "log": "sluice/log@1",
+  "base": "f305d4e2b45bab6064714919f7597625a34b70e1",
+  "verified": false,
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "f305d4e2b45bab6064714919f7597625a34b70e1",
+  "made_from": "main",
+  "kept": "2026-12-26T02:28:49Z",
+  "pool_starts": {
+    "forge": [
+      4
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 216,
+  "branch": "bolt/boomdrives-site-is-served-from-cloudflare",
+  "head": "ed97995dfa4c2b39e7d33ed908bab73bc4b6032a",
+  "from": {
+    "agent": "main",
+    "worktree": "main",
+    "head": "main",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-26T01:15:33Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "conflict",
+  "conflict": {
+    "paths": [
+      "CLAUDE.md"
+    ],
+    "with": []
+  },
+  "span": "00-10cf91b24d3ca2bf4ce7bf9c2b50a920-540ef914955ac716-01",
+  "sent_back": {
+    "name": "conflicting",
+    "at": "2026-12-26T01:15:49Z"
+  }
+}
