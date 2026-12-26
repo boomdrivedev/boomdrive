@@ -13,6 +13,7 @@ let
   gitCrates = import ./git-crates.nix { inherit lib; };
   libclang = import ./libclang.nix { inherit lib; };
   tags = import ./tags.nix { inherit lib; };
+  fileVersion = import ../file-version.nix;
   runnerCrates = import ../packages/git-crates.nix;
   runnerLock = builtins.fromTOML (builtins.readFile ../../Cargo.lock);
 
@@ -217,6 +218,71 @@ let
     "portless"
   ];
 
+  # Each system's file of a tool against the tool's source, read from the
+  # lock `lock` alone: the address of the input `<tool>-<system>` is that
+  # system's file of the tool's release at the version the lock pins the
+  # tool's source at. One failure for each system whose file is another, or
+  # that has none, naming the tool, both versions and both addresses.
+  filesHeld =
+    lock: tool:
+    let
+      roots = lock.nodes.${lock.root}.inputs;
+      source = lib.removePrefix "v" lock.nodes.${roots.${tool}}.original.ref;
+      held =
+        system:
+        let
+          name = "${tool}-${system}";
+          url = lock.nodes.${roots.${name}}.original.url or "no address";
+          named = builtins.tryEval (fileVersion lock name);
+          version = if named.success then named.value else "no version";
+          wanted = "https://github.com/boomdrivedev/${tool}/releases/download/v${source}/${name}.tar.gz";
+        in
+        if !(roots ? ${name}) then
+          [ "the lock holds no input ${name}, ${tool}'s file for ${system}" ]
+        else
+          t.expect (version == source && url == wanted)
+            "the input ${name} is of ${tool} ${version}, ${url}, and the lock pins ${tool}'s source at ${source}, whose file is ${wanted}";
+    in
+    lib.concatMap held systems;
+
+  # The tree's lock with sluice's file for each system of `versions` at the
+  # version it gives.
+  sluicesFilesAt =
+    versions:
+    t.lock
+    // {
+      nodes =
+        t.lock.nodes
+        // lib.mapAttrs' (system: version: {
+          name = t.lock.nodes.${t.lock.root}.inputs."sluice-${system}";
+          value = {
+            original.url = "https://github.com/boomdrivedev/sluice/releases/download/v${version}/sluice-${system}.tar.gz";
+          };
+        }) versions;
+    };
+
+  # A tool's package: made of its system's input alone, by one command.
+  fileOf =
+    tool: system: package:
+    let
+      name = "packages.${system}.${tool}";
+      v = t.lockedVersion tool;
+      version = package.version or "none";
+      program = package.meta.mainProgram or "none";
+      builds = lib.filter (line: line != "") (lib.splitString "\n" (package.buildCommand or ""));
+      wanted = [
+        "mkdir -p \"$out/bin\""
+        "cp ${inputs."${tool}-${system}"}/* \"$out/bin/\""
+        "test -x \"$out/bin/${tool}\""
+        "printf '%s\\n' '${v}' > \"$out/bin/${tool}.version\""
+      ];
+    in
+    t.expect (version == v) "${name} says ${version}, and the lock pins ${tool}'s source at ${v}"
+    ++ t.expect (
+      builds == wanted
+    ) "${name}'s build is ${builtins.toJSON builds}, not ${builtins.toJSON wanted}"
+    ++ t.expect (program == tool) "${name}'s program is ${program}, not ${tool}";
+
   # Each of the set's herdr plugins' floors, from its manifest.
   floorsOf =
     packages:
@@ -414,30 +480,78 @@ in
         "packages.${system}.flume says ${toString (flume.version or null)}, not Flume's locked ${v}"
   );
 
-  # sluice's flake builds sluice's tagged tree, and its package names no
-  # version: the set's sluice is its flake's `default` given its pin's tag,
-  # without the `v`, by sluice's own `withVersion`, which copies the same
-  # binaries and writes bin/sluice.version beside them, as Flume's is
-  # (a-tool-reads-its-version-from-the-package-that-installed-it).
-  # versions.nix's case "A tool's package names no version but its pin's"
-  # holds the same tag (the-set-gives-flume-its-versions-in-host-set).
-  "sluice through its own flake" = each (
-    system: packages:
+  # sluice's and timber's command lines are each the file of its release
+  # for the system, an input that the lock names by its hash, at the
+  # version the lock pins the tool's source at, and compiled nowhere: the
+  # build is one command that copies the unpacked file's programs and writes
+  # the version beside them, and runs no fixup, which would strip or patch
+  # them (the-flakes-set-is-each-tool-at-a-release-tag;
+  # a-tool-reads-its-version-from-the-package-that-installed-it).
+  "sluice is its release's file" = each (system: packages: fileOf "sluice" system packages.sluice);
+  "timber is its release's file" = each (system: packages: fileOf "timber" system packages.timber);
+
+  # Each tool's three files and its source are of one version, by the lock.
+  "A tool's files are of its source's version" = lib.concatMap (filesHeld t.lock) [
+    "sluice"
+    "timber"
+  ];
+
+  # A tool whose files and whose source name two versions fails for each
+  # system, naming the tool and both.
+  "Files of another version than the tool's source" =
     let
-      inherit (packages) sluice;
-      v = t.lockedVersion "sluice";
-      own = inputs.sluice.packages.${system}.default.withVersion v;
-      name = "packages.${system}.sluice";
-      program = sluice.meta.mainProgram or "none";
+      source = t.lockedVersion "sluice";
+      found = filesHeld (sluicesFilesAt (lib.genAttrs systems (_: "0.141.2"))) "sluice";
     in
     t.expect (
-      sluice.drvPath == own.drvPath
-    ) "${name} is not sluice's flake's packages.${system}.default.withVersion ${v}"
-    ++
-      t.expect ((sluice.version or null) == v)
-        "${name} says ${toString (sluice.version or null)}, not sluice's locked ${v}"
-    ++ t.expect (program == "sluice") "${name}'s program is ${program}, not sluice"
-  );
+      builtins.length found == builtins.length systems
+      && builtins.all (
+        line:
+        builtins.all (word: lib.hasInfix word line) [
+          "sluice"
+          source
+          "0.141.2"
+        ]
+      ) found
+    ) "sluice's files of 0.141.2 beside sluice's source at ${source} give ${builtins.toJSON found}";
+
+  # A tool whose three files name two versions fails, naming the system
+  # whose file is the other one.
+  "One file of another version than the tool's others" =
+    let
+      found = filesHeld (sluicesFilesAt { aarch64-linux = "0.141.2"; }) "sluice";
+    in
+    t.expect (
+      builtins.length found == 1
+      && builtins.all (word: lib.hasInfix word (builtins.head found)) [
+        "sluice-aarch64-linux"
+        "0.141.2"
+        (t.lockedVersion "sluice")
+      ]
+    ) "sluice's aarch64-linux file of 0.141.2 beside its others gives ${builtins.toJSON found}";
+
+  # A file's address moved in flake.nix and not in the lock fails, naming
+  # the input and both addresses.
+  "A file's address moved without the lock" =
+    let
+      moved = "https://github.com/boomdrivedev/sluice/releases/download/v0.141.2/sluice-aarch64-darwin.tar.gz";
+      found = tags (
+        flake.inputs
+        // {
+          sluice-aarch64-darwin = flake.inputs.sluice-aarch64-darwin // {
+            url = moved;
+          };
+        }
+      ) t.lock;
+    in
+    t.expect (
+      builtins.length found == 1
+      && builtins.all (word: lib.hasInfix word (builtins.head found)) [
+        "sluice-aarch64-darwin"
+        moved
+        flake.inputs.sluice-aarch64-darwin.url
+      ]
+    ) "flake.nix's sluice-aarch64-darwin at ${moved} gives ${builtins.toJSON found}";
 
   # herdr's own flake's package, unchanged, its version its pin's tag, as
   # versions.nix's cases hold.
@@ -480,36 +594,11 @@ in
     ) "${name}'s build is given VERGEN_GIT_DESCRIBE ${given}, not its tag v${version}"
   );
 
-  # timber's flake builds timber's tagged tree, and its package names no
-  # version: the set's timber is its flake's `default` given its pin's tag,
-  # without the `v`, by timber's own `withVersion`, which copies the same
-  # files and writes bin/timber.version beside the binary, as Flume's is
-  # (a-tool-reads-its-version-from-the-package-that-installed-it).
-  # versions.nix's case "A tool's package names no version but its pin's"
-  # holds the same tag (the-set-gives-flume-its-versions-in-host-set).
-  "timber through its own flake" = each (
-    system: packages:
-    let
-      inherit (packages) timber;
-      v = t.lockedVersion "timber";
-      own = inputs.timber.packages.${system}.default.withVersion v;
-      name = "packages.${system}.timber";
-      program = timber.meta.mainProgram or "none";
-    in
-    t.expect (
-      timber.drvPath == own.drvPath
-    ) "${name} is not timber's flake's packages.${system}.default.withVersion ${v}"
-    ++
-      t.expect ((timber.version or null) == v)
-        "${name} says ${toString (timber.version or null)}, not timber's locked ${v}"
-    ++ t.expect (program == "timber") "${name}'s program is ${program}, not timber"
-  );
-
   # boom's flake builds boom's tagged tree, and its package names no
   # version: the set's boom is its flake's `boom` given its pin's tag,
   # without the `v`, by boom's own `withVersion`, which copies the same
-  # files and writes bin/boom.version beside the binary, as Flume's and
-  # sluice's are (the-flakes-set-is-each-tool-at-a-release-tag;
+  # files and writes bin/boom.version beside the binary, as Flume's is
+  # (the-flakes-set-is-each-tool-at-a-release-tag;
   # a-tool-reads-its-version-from-the-package-that-installed-it).
   # versions.nix's case "A tool's package names no version but its pin's"
   # holds the same tag (the-set-gives-flume-its-versions-in-host-set).

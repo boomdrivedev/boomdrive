@@ -64,7 +64,7 @@ The workflow SHALL read the cache's auth token only from 1Password, through a se
 
 ### Requirement: A host substitutes the set, or builds the same paths
 
-The modules' default packages SHALL be the flake's own, made with its locked nixpkgs whatever the host's `pkgs`, so they are the store paths the cache holds: the runner's, each tool's module's, and those of the modules' own options, the herdr plugins among them. A host whose nix trusts the cache SHALL substitute them, and one that does not SHALL build the same paths from the source the lock names. The modules SHALL add no substituter or key to a host's nix settings.
+The modules' default packages SHALL be the flake's own, made with its locked nixpkgs whatever the host's `pkgs`, so they are the store paths the cache holds: the runner's, each tool's module's, and those of the modules' own options, the herdr plugins among them. A host whose nix trusts the cache SHALL substitute them, and one that does not SHALL make the same paths from what the flake locks. The modules SHALL add no substituter or key to a host's nix settings.
 
 #### Scenario: A host's own nixpkgs
 

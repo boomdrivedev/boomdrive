@@ -632,14 +632,19 @@ The flake at this repository's root, `github:boomdrivedev/boomdrive`,
 gives the family's host tools pinned together, for `aarch64-darwin`,
 `aarch64-linux` and `x86_64-linux`:
 
-- Flume and sluice, each at a release tag through its own flake, and
-  Flume's and sluice's herdr plugins from their tags; `default` is
-  Flume, the set's resident. Neither's own package names a version, so
-  the set's Flume and sluice are each that package given its tag's
-  version by its `withVersion`, with `flume.version` or
-  `sluice.version` beside its binary, which the tool reads for its
-  version
+- Flume, at a release tag through its own flake, with its herdr plugin
+  from its tag; `default` is Flume, the set's resident. Its own package
+  names no version, so the set's Flume is that package given its tag's
+  version by its `withVersion`, with `flume.version` beside its binary,
+  which Flume reads for its version
   (`a-tool-reads-its-version-from-the-package-that-installed-it`);
+- sluice, the finished file of its release on GitHub for the computer's
+  system, an input that the flake's lock names by its hash, compiled
+  nowhere here
+  (`the-flakes-set-is-each-tool-at-a-release-tag`), with
+  `sluice.version` beside its programs. Its module and its plugins come
+  from its source at the same version, and the flake's test fails where
+  the file and the source name two;
 - herdr, through its own flake at the release Flume's tag pins, which
   Flume's terminal profile was checked against, and `herdr-plugins`,
   Flume's and sluice's herdr plugins in one package;
@@ -650,13 +655,13 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   with the set's Flume;
 - worktrunk, through its own flake at the release sluice's tag pins,
   which sluice's worktree driver was checked against;
-- timber, through its own flake at its release tag, given its tag's
-  version by its `withVersion`, as Flume and sluice are, which delivers
-  what the merge queue lands, with its herdr plugin, `timber-herdr-plugin`,
-  from the same tag;
+- timber, which delivers what the merge queue lands, the finished file
+  of its release, as sluice is, with `timber.version` beside its binary,
+  and its module and its herdr plugin, `timber-herdr-plugin`, from its
+  source at the same version;
 - boom, the ledger of the claims a project makes about itself, through
   its own flake at its release tag, given its tag's version by its
-  `withVersion`, as Flume and sluice are, with its Claude Code plugin,
+  `withVersion`, as Flume is, with its Claude Code plugin,
   `boom-claude-plugin`, from the same tag at boom's revision;
 - millpond, through its own flake at its release tag;
 - headwater, which sees each release newer than what a repository pins,
@@ -746,9 +751,11 @@ changes every one of them, and builds them all.
 A host that trusts no cache, or declines nix's question, gets the same
 packages, built from the source the flake's lock names, at the same
 store paths. So does a host whose path the cache no longer holds.
-Distrust costs only the time to build. Rex, which publishes no source,
-is the one exception: such a host downloads Rex's release binary from
-where Rex's flake names.
+Distrust costs only the time to build. Three tools are never built:
+such a host downloads sluice's and timber's files from their releases on
+GitHub, each checked against the hash the flake's lock names, and Rex,
+which publishes no source, as its release binary from where Rex's flake
+names.
 
 The flake at `main` moves with each change that lands. On each landing
 of `main`, the workflow `timber`, whose one step is timber's action, runs
