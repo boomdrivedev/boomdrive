@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 157,
+  "branch": "main",
+  "head": "8015f903ae820933d73e6d7880ea82240a8b7441",
+  "from": {
+    "agent": "bolt/boomdrives-tree-holds-no-dead-tooling",
+    "worktree": "pull/318",
+    "head": "bolt/boomdrives-tree-holds-no-dead-tooling"
+  },
+  "submitted": "2026-12-22T08:05:30Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6a89d0259f3b4c158300e11493c938c361b0acd2",
+    "on": "9bee90aa4ee67c0bc82a2437f7dce0e98ca9acbd",
+    "submissions": [
+      157
+    ]
+  },
+  "result": "passed",
+  "landed_as": "004b82256e5d4788f06ab16468554402c0b187a7",
+  "subject": "bolt/boomdrives-tree-holds-no-dead-tooling",
+  "under_test_ms": 237000,
+  "span": "00-1759fefcf3eed1ad64e439df9d86905c-0015c617011594c4-01"
+}

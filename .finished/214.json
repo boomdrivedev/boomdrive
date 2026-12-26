@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 214,
+  "branch": "main",
+  "head": "9cb10529db219c8d36783cf49bd60d626dc28a73",
+  "from": {
+    "agent": "boomdrive-ops",
+    "worktree": "pull/335",
+    "head": "chore/moon-reuses-a-pass-from-any-folder"
+  },
+  "submitted": "2026-12-26T01:06:18Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "cafb74de20c6cf7d802d806e152596cbc2c85036",
+    "on": "760f9663ad700cfbbf41d44b9d2b456b6df8b996",
+    "submissions": [
+      214
+    ]
+  },
+  "result": "passed",
+  "landed_as": "ed97995dfa4c2b39e7d33ed908bab73bc4b6032a",
+  "subject": "An edit of a crate runs no Nix check that never reads it",
+  "under_test_ms": 506000,
+  "span": "00-95ee25a77fe2b5b4808e2e589a579cac-334e810e271a6a70-01"
+}

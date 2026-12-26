@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 142,
+  "branch": "main",
+  "head": "41a232821d42370f26a674638f1d40187213caf5",
+  "from": {
+    "agent": "fix/main--the-set-takes-the-trains-betas-in-one-commit",
+    "worktree": "pull/311",
+    "head": "fix/main--the-set-takes-the-trains-betas-in-one-commit"
+  },
+  "submitted": "2026-12-19T18:26:29Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "0a59a2e300203c0391d6427af3c39c89bbc8d7c6",
+    "on": "c352d081d284284153bc827348aab0036bc20982",
+    "submissions": [
+      142
+    ]
+  },
+  "result": "passed",
+  "landed_as": "cc089cfe16497198871e50d71c24f35f63bc982b",
+  "subject": "fix/main--the-set-takes-the-trains-betas-in-one-commit",
+  "under_test_ms": 57000,
+  "span": "00-6bc2226e6dae6eda4168cea35bca2470-a7e31fb4b05f33cc-01"
+}

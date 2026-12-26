@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 9,
+  "branch": "main",
+  "head": "a1b1c325f77f4fce1c8ecb48639baa80e2302c3a",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/231",
+    "head": "design/reset-empties-state-folders"
+  },
+  "submitted": "2026-12-04T20:53:49Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "0269bccace2e4ac1425b245f6fb593aceb1633de",
+    "on": "185c2b1c7b88b40d3c26da4d78edf14aba3b02fc",
+    "submissions": [
+      9
+    ]
+  },
+  "result": "passed",
+  "landed_as": "fc9f8aa8ad1fd2b0272bec73a0cbee48d13b56e5",
+  "subject": "design/reset-empties-state-folders",
+  "under_test_ms": 30000
+}

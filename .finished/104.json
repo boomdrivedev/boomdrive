@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 104,
+  "branch": "main",
+  "head": "7cc4d1107ed0e96878a926f5eb58cfdff614b79c",
+  "from": {
+    "agent": "fix/main--the-publish-job-asks-timber-whether-the-head-landed",
+    "worktree": "pull/297",
+    "head": "fix/main--the-publish-job-asks-timber-whether-the-head-landed"
+  },
+  "submitted": "2026-12-15T04:01:55Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7d54fbdcbaccd04b3c55092358305f1ce09b0395",
+    "on": "801f25b78084654cb78ad661ea5af3a98c07810c",
+    "submissions": [
+      104
+    ]
+  },
+  "result": "passed",
+  "landed_as": "b6f8f1a7259732e0ea7771707c5985af6ae71e3e",
+  "subject": "fix/main--the-publish-job-asks-timber-whether-the-head-landed",
+  "under_test_ms": 48000,
+  "span": "00-d362143d4471af8247e3cdbd3b3885f1-c5019c1fc93fa285-01"
+}

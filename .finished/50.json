@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 50,
+  "branch": "main",
+  "head": "165359b628a348b72f62b317b67ad5aecf20385a",
+  "from": {
+    "agent": "fix/main--the-backoff-test-waits-for-the-first-try",
+    "worktree": "pull/264",
+    "head": "fix/main--the-backoff-test-waits-for-the-first-try"
+  },
+  "submitted": "2026-12-09T16:32:39Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "75319b0deecec317dffb180b7c0feced714560d8",
+    "on": "073c353af3932a20af20aca502319314367f23cd",
+    "submissions": [
+      50
+    ]
+  },
+  "result": "passed",
+  "landed_as": "1968855eb86fef3add02a84f9896fa3e749a40de",
+  "subject": "fix/main--the-backoff-test-waits-for-the-first-try",
+  "under_test_ms": 73000
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 196,
+  "branch": "main",
+  "head": "06876d2aebcb7e4cda27cb7bc5f1ad0c3ccc0fc2",
+  "from": {
+    "agent": "bolt/boomdrive-publishes-through-timbers-own-action",
+    "worktree": "pull/328",
+    "head": "bolt/boomdrive-publishes-through-timbers-own-action"
+  },
+  "submitted": "2026-12-23T01:30:40Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "191671d546852a93c080272ebd8959ef2cba3893",
+    "on": "1fd6b0cadb06d20b3cf566a0315e455b85d7623a",
+    "submissions": [
+      196
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e2f43a2d9f449edc29e8e764528e1609243d0556",
+  "subject": "bolt/boomdrive-publishes-through-timbers-own-action",
+  "under_test_ms": 609000,
+  "span": "00-c65b8e001b4a76e6f218ac597067e0cf-5f188289d0b11db0-01"
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 182,
+  "branch": "main",
+  "head": "420bc661612dd8414ac9cbfacee571622febe62d",
+  "from": {
+    "agent": "bolt/the-runner-reads-each-drives-stores",
+    "worktree": "pull/321",
+    "head": "bolt/the-runner-reads-each-drives-stores"
+  },
+  "submitted": "2026-12-22T19:39:21Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "0f835d2864192a88517d58865a592f25bb4a0929",
+    "on": "e3a8142c9ef9a4489bfddcc0ebec3349baa63304",
+    "submissions": [
+      182
+    ]
+  },
+  "result": "passed",
+  "landed_as": "42b2a3560e665f4c1139c2418ab7f099c5ccf3bf",
+  "subject": "bolt/the-runner-reads-each-drives-stores",
+  "under_test_ms": 702000,
+  "span": "00-892b57f7a7851d720cd99d9be1b324dc-55dd1ec43cb98989-01"
+}

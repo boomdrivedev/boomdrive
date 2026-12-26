@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 218,
+  "branch": "main",
+  "head": "9cca1fea40febf0e08605beaee29db3c9464fd75",
+  "from": {
+    "agent": "bolt/boomdrives-flake-takes-sluice-and-timber-as-files",
+    "worktree": "pull/337",
+    "head": "bolt/boomdrives-flake-takes-sluice-and-timber-as-files"
+  },
+  "submitted": "2026-12-26T01:37:16Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6580d8011babfc9e55218ca34baabaa9b787e02d",
+    "on": "fac9fab0189a6c111baf92e6547ac03b9e6b6f56",
+    "submissions": [
+      218
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5d992b46fe3f23128ec151467093f761645760d2",
+  "subject": "bolt/boomdrives-flake-takes-sluice-and-timber-as-files",
+  "under_test_ms": 798000,
+  "span": "00-dd6ddfd9163ad31fac4a87b14aea215e-73954fb88e5ac386-01"
+}

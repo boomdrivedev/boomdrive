@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 3,
+  "branch": "main",
+  "head": "d7bcaaace47908ca9943dbd3808c7e0632eed977",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/226",
+    "head": "design/the-reset-names-the-plugins-state"
+  },
+  "submitted": "2026-12-04T17:53:59Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "tested": {
+    "combination": "d72cf82ea86a1c392f4b47807047469eb7656b4a",
+    "on": "7cbb172f74f90fcfa96ecf17e7d668c2411fffec",
+    "submissions": [
+      3
+    ]
+  },
+  "withdrawn": {
+    "by": "boomdrive-design",
+    "at": "2026-12-04T17:54:55Z"
+  },
+  "subject": "design/the-reset-names-the-plugins-state",
+  "under_test_ms": 27000
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 111,
+  "branch": "main",
+  "head": "be838a55b8878b6085b093e78e5b8001b47fe7b7",
+  "from": {
+    "agent": "bolt/a-newcomer-runs-the-family-end-to-end",
+    "worktree": "pull/299",
+    "head": "bolt/a-newcomer-runs-the-family-end-to-end"
+  },
+  "submitted": "2026-12-15T18:33:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5d813197129b4bbdcc04d855e937c60743f68c47",
+    "on": "8f19bf18cc12b19e723f4c0d0dd179669fc2944e",
+    "submissions": [
+      111
+    ]
+  },
+  "result": "passed",
+  "landed_as": "80f5d60a54c9e5a673a0ea3003a5c46818e35a9d",
+  "subject": "bolt/a-newcomer-runs-the-family-end-to-end",
+  "under_test_ms": 46000,
+  "span": "00-02d490cf5dab60fceb209a7d1dc6c755-44eab5227e5038fc-01"
+}

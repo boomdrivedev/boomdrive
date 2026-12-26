@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 2,
+  "branch": "main",
+  "head": "2ebd05b2d678c64b42a6b65c91c5149403ae2bf4",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/225",
+    "head": "design/the-reset-keeps-the-runners-report"
+  },
+  "submitted": "2026-12-04T17:45:39Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "0b6186bd610ab189017b5b6c4c487b7615153506",
+    "on": "fe0dc49aca518a8dc6c5d4f6f06ccf7a088bd336",
+    "submissions": [
+      2
+    ]
+  },
+  "result": "passed",
+  "landed_as": "7cbb172f74f90fcfa96ecf17e7d668c2411fffec",
+  "subject": "design/the-reset-keeps-the-runners-report",
+  "under_test_ms": 30000
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 203,
+  "branch": "main",
+  "head": "8c83b6c2d035048b6a4562cff6c2b18372f56fac",
+  "from": {
+    "agent": "bolt/the-crew-part-fetches-crews-state-once-a-minute",
+    "worktree": "pull/331",
+    "head": "bolt/the-crew-part-fetches-crews-state-once-a-minute"
+  },
+  "submitted": "2026-12-23T17:58:08Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "77119bf443fc17f33bce200e57d82348c0198967",
+    "on": "2e060629e0247d4c712d6f005b6fc120e57d7df6",
+    "submissions": [
+      203
+    ]
+  },
+  "result": "passed",
+  "landed_as": "6f3b23f5bba9ab4e802d6d4e6ebd8049b1ba880a",
+  "subject": "bolt/the-crew-part-fetches-crews-state-once-a-minute",
+  "under_test_ms": 2064000,
+  "span": "00-9414d77cbcd508ae44d33646fa67a3a2-e3f259f1674c4dec-01"
+}

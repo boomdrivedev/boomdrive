@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 7,
+  "branch": "main",
+  "head": "855f72adf4bfd9e756a3030d29982af3e967b02f",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/229",
+    "head": "design/the-reset-for-a-breaking-release"
+  },
+  "submitted": "2026-12-04T19:17:09Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "a3bdbbdc49b53b8ea59ce66ad82d3914cc2abd97",
+    "on": "307466a9f2ae05d1cf11c06e080556b32271ec4e",
+    "submissions": [
+      7
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9d1b4df677da46b1ff8518bae1e1cfde20a404fa",
+  "subject": "design/the-reset-for-a-breaking-release",
+  "under_test_ms": 30000
+}

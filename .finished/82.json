@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 82,
+  "branch": "main",
+  "head": "a9985edac61bf44b13b4a7226eeaf9568c5e0889",
+  "from": {
+    "agent": "bolt/the-runner-starts-each-process-through-the-child-call",
+    "worktree": "pull/284",
+    "head": "bolt/the-runner-starts-each-process-through-the-child-call"
+  },
+  "submitted": "2026-12-13T18:59:51Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "96d7b3accd469a6baf5e72529f62323582ed94c1",
+    "on": "a8fe2b5b7791134529707616d4129bba987e14a3",
+    "submissions": [
+      82
+    ]
+  },
+  "result": "passed",
+  "landed_as": "826172ee520ccf720b0924cd81ed42be0116970c",
+  "subject": "bolt/the-runner-starts-each-process-through-the-child-call",
+  "under_test_ms": 545000,
+  "span": "00-3a18b3910209a51b99fc936596659f9c-06ddd3c788463ecc-01"
+}

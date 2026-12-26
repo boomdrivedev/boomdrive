@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 58,
+  "branch": "main",
+  "head": "e48438fae0db074608025b93de3b74c08c20d5ad",
+  "from": {
+    "agent": "fix/main--the-set-starts-herdrs-pane-shells-in-login-mode",
+    "worktree": "pull/272",
+    "head": "fix/main--the-set-starts-herdrs-pane-shells-in-login-mode"
+  },
+  "submitted": "2026-12-11T17:07:06Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "575cd74791ed7094c0284c963ff41fcaab55772a",
+    "on": "563431aa756f38963dea6007c41afb9134f8ecec",
+    "submissions": [
+      58
+    ]
+  },
+  "result": "passed",
+  "landed_as": "bcdfd3f6522e752fcd46fcde20d3f4dd066aa030",
+  "subject": "fix/main--the-set-starts-herdrs-pane-shells-in-login-mode",
+  "under_test_ms": 48000
+}

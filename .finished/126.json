@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 126,
+  "branch": "main",
+  "head": "64a905a11df73504402b5a9edd49b06bd3cc50fd",
+  "from": {
+    "agent": "bolt/the-flakes-checks-list-each-systems-store-paths",
+    "worktree": "pull/304",
+    "head": "bolt/the-flakes-checks-list-each-systems-store-paths"
+  },
+  "submitted": "2026-12-16T22:46:29Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "8fd177ad7893950c2a41557559b597ced6bba8f6",
+    "on": "93633c3d481836f24e207292b3051e22763e3133",
+    "submissions": [
+      126
+    ]
+  },
+  "result": "passed",
+  "landed_as": "aa70239248c68b80b7d84f69ac79c8bd7259ffa1",
+  "subject": "bolt/the-flakes-checks-list-each-systems-store-paths",
+  "under_test_ms": 34000,
+  "span": "00-f0c8ac3d8362672bcb7be5bf18ade4ba-d9b0eedd944711b6-01"
+}

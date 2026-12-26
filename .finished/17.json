@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 17,
+  "branch": "main",
+  "head": "b0f59143ca1af90edd44ee507b4a85a247067db4",
+  "from": {
+    "agent": "bolt/each-drives-work-goes-to-its-own-cloud-drive",
+    "worktree": "pull/238",
+    "head": "bolt/each-drives-work-goes-to-its-own-cloud-drive"
+  },
+  "submitted": "2026-12-05T02:57:53Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "db785c327e9c5890d6a799d4f80456cafa643e77",
+    "on": "0ebc50624cb0c00c6264e9cd078df0ae8caf7d6d",
+    "submissions": [
+      17
+    ]
+  },
+  "result": "passed",
+  "landed_as": "b2a19145b3384c13ad154b0b0a35fbdaeed0988e",
+  "subject": "bolt/each-drives-work-goes-to-its-own-cloud-drive",
+  "under_test_ms": 46000
+}

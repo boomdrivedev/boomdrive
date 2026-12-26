@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 19,
+  "branch": "main",
+  "head": "342478d1e80b44741eb63de3f99ffec9b5b8bafa",
+  "from": {
+    "agent": "bolt/each-release-starts-a-place-on-nixos-first",
+    "worktree": "pull/240",
+    "head": "bolt/each-release-starts-a-place-on-nixos-first"
+  },
+  "submitted": "2026-12-05T04:02:02Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "dfe612bd679830614a3c2b572bc610871f76a150",
+    "on": "e32edab1ca11278d9cca7a97f4af00354c1571e0",
+    "submissions": [
+      19
+    ]
+  },
+  "result": "passed",
+  "landed_as": "ddc8e180fdfc532dcf554fd255d788f6ba39ac43",
+  "subject": "bolt/each-release-starts-a-place-on-nixos-first",
+  "under_test_ms": 42000
+}

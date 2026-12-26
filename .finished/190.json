@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 190,
+  "branch": "main",
+  "head": "4cfefacf4ec27411f1cd6cc2642970be1f5f1f6b",
+  "from": {
+    "agent": "bolt/boomdrives-runs-on-github-use-sluices-own-action",
+    "worktree": "pull/326",
+    "head": "bolt/boomdrives-runs-on-github-use-sluices-own-action"
+  },
+  "submitted": "2026-12-22T22:51:05Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 2,
+  "state": "landed",
+  "tested": {
+    "combination": "c764436375c902b475c4cc70eb800777300b1f2c",
+    "on": "ce7b943c8544fe7aadb41df1ec4111b29dded46d",
+    "submissions": [
+      190
+    ]
+  },
+  "result": "passed",
+  "landed_as": "5539dfa4905ac00d9578e1c43b34e2472031f7f3",
+  "subject": "bolt/boomdrives-runs-on-github-use-sluices-own-action",
+  "under_test_ms": 819000,
+  "span": "00-e13df22b59efb2fc4be4af32f79f20e5-e3a2c000b3815a1e-01"
+}

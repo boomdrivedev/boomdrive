@@ -1,0 +1,49 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 162,
+  "branch": "main",
+  "head": "08ee499d3b3fde2c787cd2d68754a9bee16b1287",
+  "from": {
+    "agent": "fix/main--the-set-is-v0-65-6-with-sluice-v0-139-1",
+    "worktree": "pull/320",
+    "head": "fix/main--the-set-is-v0-65-6-with-sluice-v0-139-1"
+  },
+  "submitted": "2026-12-22T15:15:04Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "withdrawn",
+  "tested": {
+    "combination": "ce37155d962c3e33a9b947a1385b1ef017f4637c",
+    "on": "46c63ea7d6da4d59053a219d06605b93325a37d2",
+    "submissions": [
+      162
+    ]
+  },
+  "result": "failed",
+  "failed": [
+    {
+      "task": "boomdrive-crew:test",
+      "hash": "40e8151083ecf8dcb59b7ad4ac18ef21e261e1ed86bbc94591501ab4c5f13f4b",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/main/c99/boomdrive-crew:test.log",
+      "system": "macos-arm64"
+    }
+  ],
+  "run_logs": [
+    {
+      "system": "macos-arm64",
+      "log": "/Users/chuck/.local/share/boomdrive/repositories/boomdrivedev/boomdrive/boomdrive.git/sluice-remote/origin/.logs/main/c99/run.out"
+    }
+  ],
+  "withdrawn": {
+    "by": "resubmission",
+    "at": "2026-12-22T15:45:53Z"
+  },
+  "subject": "fix/main--the-set-is-v0-65-6-with-sluice-v0-139-1",
+  "under_test_ms": 556000,
+  "span": "00-7170730cd6012b87e130245666a29c3f-d7eaa71c7587779b-01",
+  "sent_back": {
+    "name": "blamed",
+    "at": "2026-12-22T15:28:06Z"
+  }
+}

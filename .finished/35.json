@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 35,
+  "branch": "main",
+  "head": "020821603efd14ff58b6786e597553fa9417120c",
+  "from": {
+    "agent": "bolt/boomdrives-set-leaves-crew-to-crews-flake",
+    "worktree": "pull/253",
+    "head": "bolt/boomdrives-set-leaves-crew-to-crews-flake"
+  },
+  "submitted": "2026-12-07T14:01:14Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5cf9709e0afd1ef5350829f5102c5703ab761aa0",
+    "on": "e897144d89d0a37df02de7df4fd70a3fa648a728",
+    "submissions": [
+      35
+    ]
+  },
+  "result": "passed",
+  "landed_as": "15b89021962c695d9561cfeda8c2a24bbf91b8a0",
+  "subject": "bolt/boomdrives-set-leaves-crew-to-crews-flake",
+  "under_test_ms": 37000
+}

@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 100,
+  "branch": "main",
+  "head": "0f06ab13463bc8cc12eceb401cdb519a839ef577",
+  "from": {
+    "agent": "fix/main--publish-hands-the-cache-job-its-service-account-token",
+    "worktree": "pull/294",
+    "head": "fix/main--publish-hands-the-cache-job-its-service-account-token"
+  },
+  "submitted": "2026-12-15T00:01:28Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "5a34ff500c957d65be7ca74fd5e1f11c8a717783",
+    "on": "e4a428c05af53170b5469d45cf62d67246f9836f",
+    "submissions": [
+      100
+    ]
+  },
+  "result": "passed",
+  "landed_as": "1ad551341410743d58dc97410cd02ba505a60f22",
+  "subject": "fix/main--publish-hands-the-cache-job-its-service-account-token",
+  "under_test_ms": 46000,
+  "span": "00-80d2d7533436e1e42674ec1e1ab24a85-14a74dfb28d05eee-01"
+}

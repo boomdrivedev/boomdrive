@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 177,
+  "branch": "main",
+  "head": "6cab8d47ffd1e6072df7193c6ee9a96b24977e18",
+  "from": {
+    "agent": "bolt/boomdrives-publish-holds-the-tools-alone",
+    "worktree": "pull/324",
+    "head": "bolt/boomdrives-publish-holds-the-tools-alone"
+  },
+  "submitted": "2026-12-22T18:39:09Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3383d6599cf8414d43877e1b95d2b2043d18cfc9",
+    "on": "8f27edff8cb2932bcb4f229293728ce35d73cd89",
+    "submissions": [
+      177
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e3a8142c9ef9a4489bfddcc0ebec3349baa63304",
+  "subject": "bolt/boomdrives-publish-holds-the-tools-alone",
+  "under_test_ms": 56000,
+  "span": "00-21aa49f199572442d3edf0ca560360a1-f87b808cbfa1618a-01"
+}

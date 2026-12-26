@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 170,
+  "branch": "main",
+  "head": "45994c08bebeb21738806916f8ddedec786f5028",
+  "from": {
+    "agent": "bolt/boomdrives-publish-waits-for-a-slow-signing-log",
+    "worktree": "pull/322",
+    "head": "bolt/boomdrives-publish-waits-for-a-slow-signing-log"
+  },
+  "submitted": "2026-12-22T17:01:01Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ecf9d5e94638392259e916d65387269d0aa4c738",
+    "on": "10d8774451f2a97db8837b9a841a3001623ecb61",
+    "submissions": [
+      170
+    ]
+  },
+  "result": "passed",
+  "landed_as": "a8e923855a932fbc4c65db021d4dcd8854f3eb62",
+  "subject": "bolt/boomdrives-publish-waits-for-a-slow-signing-log",
+  "under_test_ms": 62000,
+  "span": "00-3681d155ce8f17dd9d95e2fe7dcd5388-e52609227e8f30c0-01"
+}

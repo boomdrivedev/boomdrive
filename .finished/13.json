@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 13,
+  "branch": "main",
+  "head": "3e7cc0302b248fd9db61fb3c5dd7423fb03c8c0f",
+  "from": {
+    "agent": "bolt/the-quick-start-is-one-line-to-an-agent",
+    "worktree": "pull/235",
+    "head": "bolt/the-quick-start-is-one-line-to-an-agent"
+  },
+  "submitted": "2026-12-05T00:56:48Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "e7360aae4b1542c655dc5c38e6f23b94b96869d2",
+    "on": "b6207169db18ea4709c167c8948daf5f528d8e48",
+    "submissions": [
+      13
+    ]
+  },
+  "result": "passed",
+  "landed_as": "6a67b46e218bfa18537fb679effa88494892bc1f",
+  "subject": "bolt/the-quick-start-is-one-line-to-an-agent",
+  "under_test_ms": 51000
+}

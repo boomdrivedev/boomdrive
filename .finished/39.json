@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 39,
+  "branch": "main",
+  "head": "6e1432d0dde473a8d6b511533189055c376cab3a",
+  "from": {
+    "agent": "fix/main--each-interval-job-ends-a-hung-run",
+    "worktree": "pull/257",
+    "head": "fix/main--each-interval-job-ends-a-hung-run"
+  },
+  "submitted": "2026-12-07T20:02:31Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "c7f1d3842e5a55eccb73241f4385d213e717aa56",
+    "on": "4bc44144a4c530d9a40cd2888b15b7a086935689",
+    "submissions": [
+      39
+    ]
+  },
+  "result": "passed",
+  "landed_as": "03ce0e982f568f37684c00b65090be6c02d8ac73",
+  "subject": "fix/main--each-interval-job-ends-a-hung-run",
+  "under_test_ms": 41000
+}

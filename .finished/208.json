@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 208,
+  "branch": "main",
+  "head": "cd2cd584fc55001046c5ca649691dfa1a011d979",
+  "from": {
+    "agent": "fix/main--the-runner-asks-git-once-for-the-refs-of-a-dropped-clone",
+    "worktree": "pull/333",
+    "head": "fix/main--the-runner-asks-git-once-for-the-refs-of-a-dropped-clone"
+  },
+  "submitted": "2026-12-25T03:23:52Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "8dcc8b20ec41fd0044f86e3f036ee120299561bd",
+    "on": "ae5227a35cf669fad5e546272369a6ef369888db",
+    "submissions": [
+      208
+    ]
+  },
+  "result": "passed",
+  "landed_as": "03fcc08397da3340e28f66916f404b38969f5c84",
+  "subject": "fix/main--the-runner-asks-git-once-for-the-refs-of-a-dropped-clone",
+  "under_test_ms": 168000,
+  "runs_with_no_outcome": 1,
+  "span": "00-be3d5445d35152fa4a836812b8bbb91c-9f9a824124e4a5b9-01"
+}

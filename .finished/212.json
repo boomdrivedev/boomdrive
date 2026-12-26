@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 212,
+  "branch": "main",
+  "head": "fc9f0a209f5da90f1ba5534225fa1c8da3535a6c",
+  "from": {
+    "agent": "bolt/the-runners-package-names-its-whole-sources-tree",
+    "worktree": "pull/334",
+    "head": "bolt/the-runners-package-names-its-whole-sources-tree"
+  },
+  "submitted": "2026-12-25T19:38:10Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "6aa4c1278dae58e4da6c7191391af3f23dfd6848",
+    "on": "03fcc08397da3340e28f66916f404b38969f5c84",
+    "submissions": [
+      212
+    ]
+  },
+  "result": "passed",
+  "landed_as": "760f9663ad700cfbbf41d44b9d2b456b6df8b996",
+  "subject": "bolt/the-runners-package-names-its-whole-sources-tree",
+  "under_test_ms": 925000,
+  "span": "00-445419c1043b2bd542a5ea0fa9b6e5f7-457890d0b04a9bb2-01"
+}

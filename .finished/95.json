@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 95,
+  "branch": "main",
+  "head": "45a780fa230c81631027664fdbf0b5b920bf22f5",
+  "from": {
+    "agent": "bolt/the-recommended-test-policy-is-released",
+    "worktree": "pull/290",
+    "head": "bolt/the-recommended-test-policy-is-released"
+  },
+  "submitted": "2026-12-14T21:00:34Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "1e6098485aa275f752d38b9f2492cb381737134d",
+    "on": "99b0a835984c71e635ce1fe44ac3361d69c17e0d",
+    "submissions": [
+      95
+    ]
+  },
+  "result": "passed",
+  "landed_as": "ce05de33139bf4326b4093b9db4f35ee9b7561b9",
+  "subject": "bolt/the-recommended-test-policy-is-released",
+  "under_test_ms": 59000,
+  "span": "00-724e3b929a5db71869e52c8b6ee4bca9-2861342218bea656-01"
+}

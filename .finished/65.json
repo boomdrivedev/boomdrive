@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 65,
+  "branch": "main",
+  "head": "5d686989031647252608ebc5454e2e43ebc7367f",
+  "from": {
+    "agent": "bolt/the-set-names-its-versions",
+    "worktree": "pull/279",
+    "head": "bolt/the-set-names-its-versions"
+  },
+  "submitted": "2026-12-12T14:56:54Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "8220e4430b61b25e6253ac12a5d0e5061c700018",
+    "on": "0b6958e743b773b77e180db0dbdb143f1061362c",
+    "submissions": [
+      65
+    ]
+  },
+  "result": "passed",
+  "landed_as": "8ef3740794999032e7ffb440211caf9e1468d004",
+  "subject": "bolt/the-set-names-its-versions",
+  "under_test_ms": 95000,
+  "span": "00-85aeff77b1e7d1769efaa0bc6b93c5ea-5bbefe0e6942399e-01"
+}

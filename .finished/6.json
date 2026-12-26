@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 6,
+  "branch": "main",
+  "head": "80cda26bd3071bd19586d52dccb51b2c7cb7b06a",
+  "from": {
+    "agent": "boomdrive-design",
+    "worktree": "pull/228",
+    "head": "design/the-reset-only-where-a-release-asks"
+  },
+  "submitted": "2026-12-04T19:09:10Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "7051a52f36a5e93a570d564b6c5772c9a4537f0b",
+    "on": "d20a448332c6db4b5e1be7f9e7cf9d786ebb9955",
+    "submissions": [
+      6
+    ]
+  },
+  "result": "passed",
+  "landed_as": "307466a9f2ae05d1cf11c06e080556b32271ec4e",
+  "subject": "design/the-reset-only-where-a-release-asks",
+  "under_test_ms": 43000
+}

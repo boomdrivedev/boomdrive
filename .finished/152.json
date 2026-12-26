@@ -1,0 +1,28 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 152,
+  "branch": "main",
+  "head": "0eaaed30b5d12d21d003fa84f8b7686b650fb61a",
+  "from": {
+    "agent": "fix/main--the-runner-hands-a-sourced-kind-to-flume-whole",
+    "worktree": "pull/316",
+    "head": "fix/main--the-runner-hands-a-sourced-kind-to-flume-whole"
+  },
+  "submitted": "2026-12-22T02:52:27Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "86e611f6537f984d55c9e774957422eb26665300",
+    "on": "1bc71d84bb03f07944a237570b8dacaeeffe7f2b",
+    "submissions": [
+      152
+    ]
+  },
+  "result": "passed",
+  "landed_as": "43f82582c342ac4a40befceb0f756cfaf9f23f4c",
+  "subject": "fix/main--the-runner-hands-a-sourced-kind-to-flume-whole",
+  "under_test_ms": 56000,
+  "span": "00-4ea8ff3a2b0a4dd2999affd2bc6ff1df-a4c5ac4f84300781-01"
+}

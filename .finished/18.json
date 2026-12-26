@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 18,
+  "branch": "main",
+  "head": "8b4a8940293e93bb6f0c1a6edc921b3b2f423816",
+  "from": {
+    "agent": "fix/main--the-places-cache-server-sees-the-queues-writes",
+    "worktree": "pull/239",
+    "head": "fix/main--the-places-cache-server-sees-the-queues-writes"
+  },
+  "submitted": "2026-12-05T04:00:43Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "ca7bfa1e72db67b31c9c2c8457434be5d216f9cb",
+    "on": "b2a19145b3384c13ad154b0b0a35fbdaeed0988e",
+    "submissions": [
+      18
+    ]
+  },
+  "result": "passed",
+  "landed_as": "e32edab1ca11278d9cca7a97f4af00354c1571e0",
+  "subject": "fix/main--the-places-cache-server-sees-the-queues-writes",
+  "under_test_ms": 93000
+}

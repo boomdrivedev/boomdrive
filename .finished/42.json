@@ -1,0 +1,27 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 42,
+  "branch": "main",
+  "head": "3cdfc27fc29fe4f58fbf4dd768ee399dcdefe09a",
+  "from": {
+    "agent": "bolt/the-runner-clones-each-drives-registered-repositories",
+    "worktree": "pull/259",
+    "head": "bolt/the-runner-clones-each-drives-registered-repositories"
+  },
+  "submitted": "2026-12-08T01:01:13Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "10f187e3aafe6e1d92d165dc641dcdec0da614cc",
+    "on": "f51f266a2bb9c8152d168837cd3169d43b353655",
+    "submissions": [
+      42
+    ]
+  },
+  "result": "passed",
+  "landed_as": "78cdb3895b88f8d7f9eaea52e8aabfb9d3f57c8b",
+  "subject": "bolt/the-runner-clones-each-drives-registered-repositories",
+  "under_test_ms": 33000
+}
