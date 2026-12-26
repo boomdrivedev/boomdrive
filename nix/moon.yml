@@ -13,9 +13,11 @@ tasks:
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/.github/workflows/**/*']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
+  # It evaluates and builds nothing. A crate's source changes the runner's
+  # store path and no answer, so no file under crates/ is an input.
   typecheck:
     command: 'sh nix/check.sh typecheck'
-    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']
+    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools']
     tags: [check-fast, check-static]
     options: {runFromWorkspaceRoot: true}
   mac-sh:
@@ -23,9 +25,11 @@ tasks:
     inputs: ['/nix/mac-sh.sh', '/nix/modules/*.sh', '/nix/packages/*.sh', '/devenv.nix', '/devenv.lock']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
+  # As typecheck, but it runs boomdrive-versions by cargo, which reads that
+  # crate, the toolchain's file and the manifest of each crate.
   test:
     script: 'sh nix/check.sh test'
-    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/.gitignore']
+    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/rust-toolchain.toml', '/crates/boomdrive-versions/**/*', '/crates/*/Cargo.toml', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/.gitignore']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # In no layer: each branch's gate requires it by its name, in the pool, and
