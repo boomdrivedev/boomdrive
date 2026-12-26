@@ -11,7 +11,7 @@ The runner SHALL keep its status at `<data>/status.json`: one JSON object, `{"le
 
 #### Scenario: One view left of two
 
-- **WHEN** a pass keeps `agentplot/flume` and `agentplot/sluice`, flume's view is left at commit `c1`, one commit behind `origin/main`, and sluice's view is where the runner put it
+- **WHEN** a pass keeps `agentplot/flume` and `agentplot/sluice`, flume's view is left at commit `c1`, one commit behind `origin/main`, and sluice's view is at `origin/main`
 - **THEN** after the pass `<data>/status.json` holds `{"left":[{"address":"agentplot/flume","view":"/h/Code/agentplot/flume","at":"<c1, whole>","behind":1,"default":"main"}]}`
 
 #### Scenario: How far behind it is now
@@ -21,7 +21,7 @@ The runner SHALL keep its status at `<data>/status.json`: one JSON object, `{"le
 
 #### Scenario: No view left
 
-- **WHEN** a pass finds every kept repository's view where the runner last put it, at `origin/<default>`
+- **WHEN** a pass finds every kept repository's view at `origin/<default>`
 - **THEN** after the pass `<data>/status.json` holds `{"left":[]}`
 
 ### Requirement: The runner's status follows each repository it keeps
@@ -30,7 +30,7 @@ Each time the runner keeps a repository, its entry in the status SHALL be set to
 
 #### Scenario: A view moved again
 
-- **WHEN** the status names flume's view left, and the user moves the view back where the runner last put it
+- **WHEN** the status names flume's view left, and the user detaches the view, clean, at a commit of `origin/main`
 - **THEN** after the next pass the status holds no entry for `agentplot/flume`
 
 #### Scenario: A repository dropped

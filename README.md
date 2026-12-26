@@ -266,9 +266,12 @@ does nothing else, so a file mid-edit never drops a repository. A pass:
 - keeps a view of each repository at `<repository_root>/<owner>/<name>`,
   a worktree of the clone detached at `origin/<default>`. It makes the
   view where the folder is missing and never over a folder that is
-  there, and moves it only while it stands where the runner last put
-  it and holds no uncommitted change, so a view you moved or work in is
-  left as it is. A view it leaves away from `origin/<default>` is named
+  there. Each pass moves the view to `origin/<default>`, whoever put it
+  where it is, while it is detached, holds no uncommitted change to a
+  tracked file, and is at a commit that `origin/<default>` holds or that
+  the runner last put it at. A view on a branch, with such a change, at
+  a commit of your own, or with a rebase or a bisect under way is left
+  as it is. A view it leaves away from `origin/<default>` is named
   in one line, `<owner>/<name>: view left at <path>, at <commit>, <n>
   commits behind origin/<default>`, once while it stays at one commit,
   however far origin moves, and again where it comes to stand at
