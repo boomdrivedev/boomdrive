@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/submission@1",
+  "id": 215,
+  "branch": "bolt/boomdrives-flake-takes-sluice-and-timber-as-files",
+  "head": "60defb9b07e3072709a54020d574c8713c2ab6e8",
+  "from": {
+    "agent": "chore/the-flake-takes-sluice-and-timber-by-their-files",
+    "worktree": "chore/the-flake-takes-sluice-and-timber-by-their-files",
+    "path": "/Users/chuck/.local/share/flume/places/4665e7dad81e/chore--the-flake-takes-sluice-and-timber-by-their-files",
+    "host": "deneb"
+  },
+  "submitted": "2026-12-26T01:11:12Z",
+  "after": [],
+  "priority": 0,
+  "attempt": 1,
+  "state": "landed",
+  "tested": {
+    "combination": "3d5d52f9d8c3b12daf47a0b76f4e6d82ab5a6afc",
+    "on": "ae5227a35cf669fad5e546272369a6ef369888db",
+    "submissions": [
+      215
+    ]
+  },
+  "result": "passed",
+  "landed_as": "9cca1fea40febf0e08605beaee29db3c9464fd75",
+  "drive": "32eaa027-ca86-8bc8-aaa8-f77481c0a7c1",
+  "under_test_ms": 1338000,
+  "span": "00-cc4dfdebb5ae0af78afd88f08454c4b2-6786b453ac50ef8d-01"
+}

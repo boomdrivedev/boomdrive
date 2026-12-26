@@ -1,0 +1,29 @@
+{
+  "schema": "sluice/branch@1",
+  "branch": "bolt/boomdrives-flake-takes-sluice-and-timber-as-files",
+  "log": "sluice/log@1",
+  "base": "9cca1fea40febf0e08605beaee29db3c9464fd75",
+  "verified": true,
+  "covered_by": {
+    "at": "9cca1fea40febf0e08605beaee29db3c9464fd75",
+    "result": "passed",
+    "ran": 17,
+    "replayed": 33
+  },
+  "window": 2,
+  "next_place": 3,
+  "next_candidate": 2,
+  "candidates": [],
+  "landing": null,
+  "release": [],
+  "outbox": [],
+  "lead": "deneb",
+  "landed": "9cca1fea40febf0e08605beaee29db3c9464fd75",
+  "made_from": "main",
+  "kept": "2026-12-26T01:51:31Z",
+  "pool_starts": {
+    "forge": [
+      4
+    ]
+  }
+}
