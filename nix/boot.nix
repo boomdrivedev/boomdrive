@@ -7,8 +7,8 @@
 # aarch64-linux package, which names no version and compiles Flume, from
 # which the stand-in is built (design Decision 6 of the change
 # the-set-writes-flumes-inbox-and-sources-for-each-drive). `revisions`
-# gives, for each tool whose `--version` names the revision it was built
-# from, the revision of its tag that the set's lock pins. The runner is not
+# gives, for each tool whose `--version` names its tag's revision, that
+# revision, which the set's lock pins. The runner is not
 # among them: the box runs no runner (a-host-has-no-runner), and the runner
 # is built from this tree and is no input of the lock, so it has no pin to
 # compare. The task nix:tree compares its `--version` with git's tree.
@@ -30,14 +30,17 @@
 let
   # Each tool of the set the modules install, its command and the set's
   # version of it, which its answer holds: its program's `--version`, and
-  # Rex's `version`, since Rex takes no `--version`. millpond's and
-  # timber's `--version` name the revision each was built from and no
-  # release, and flume's, headwater's, Rollway's and sluice's name the
+  # Rex's `version`, since Rex takes no `--version`. millpond's
+  # `--version` names the revision it was built from and no
+  # release, and flume's, headwater's and Rollway's name the
   # revision each was built from and its build, and no release
   # (rollway-is-released-as-millpond-is;
   # a-tool-reads-its-version-from-the-package-that-installed-it), so each
   # one's answer holds the revision of the set's tag, as `revisions` gives
-  # it.
+  # it. sluice and timber are each the file of its release, whose
+  # `--version` names the revision its merge checks ran on, which is not the
+  # tag's, and no release: so each runs, and then its answer ends with the
+  # <tool>.version beside its program, which says the set's version.
   tools = [
     "flume"
     "sluice"
@@ -55,9 +58,16 @@ let
     name:
     let
       package = set.${name};
+      program = package.meta.mainProgram;
     in
     {
-      command = if name == "rex" then "rex version" else "${package.meta.mainProgram} --version";
+      command =
+        if name == "rex" then
+          "rex version"
+        else if package ? file then
+          ''${program} --version && cat "$(dirname "$(readlink -f "$(command -v ${program})")")/${program}.version"''
+        else
+          "${program} --version";
       version = revisions.${name} or package.version;
     };
   answers = map answerOf tools;

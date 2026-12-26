@@ -44,7 +44,7 @@ The boot SHALL require the build feature `nixos-test` alone, so that it builds w
 
 ### Requirement: Each tool of the set answers in the booted system
 
-The boot's script SHALL run, as `alice` by a login shell, each tool of the set the modules install on the machine, by its program's name. Each tool but Rex SHALL be run with `--version`, and Rex as `rex version`, its own answer of its version. The script SHALL fail where a command fails, or where its answer does not hold the version of the flake's `aarch64-linux` package of that tool.
+The boot's script SHALL run, as `alice` by a login shell, each tool of the set the modules install on the machine, by its program's name. Each tool but Rex SHALL be run with `--version`, and Rex as `rex version`, its own answer of its version. sluice and timber, each the file of its release, SHALL then print the `<tool>.version` beside their program. The script SHALL fail where a command fails, or where its answer does not hold the version of the flake's `aarch64-linux` package of that tool.
 
 #### Scenario: Each tool's answer
 
@@ -66,20 +66,20 @@ The boot's script SHALL run, as `alice` by a login shell, each tool of the set t
 - **WHEN** the booted system's millpond is asked `millpond --version`
 - **THEN** its answer holds the revision of millpond's tag the set names, since millpond's `--version` names the revision it was built from and no release
 
-#### Scenario: timber's answer is its revision
+#### Scenario: timber's answer is the version beside it
 
-- **WHEN** the booted system's timber is asked `timber --version`
-- **THEN** its answer holds the revision of timber's tag the set names, since timber's `--version` names the revision it was built from and its build, and no release
+- **WHEN** the booted system's timber is asked `timber --version`, and then for the `timber.version` beside its program
+- **THEN** the first runs, and the answer holds the version of the set's timber, since the file of a release names the revision its merge checks ran on, which is not the tag's
 
 #### Scenario: Rollway's answer is its revision
 
 - **WHEN** the booted system's Rollway is asked `rollway --version`
 - **THEN** its answer holds the revision of Rollway's tag the set names, since Rollway's `--version` names the revision it was built from and its build, and no release
 
-#### Scenario: sluice's answer is its revision
+#### Scenario: sluice's answer is the version beside it
 
-- **WHEN** the booted system's sluice is asked `sluice --version`
-- **THEN** its answer holds the revision of sluice's tag the set names, since sluice's `--version` names the revision it was built from and its build, and no release
+- **WHEN** the booted system's sluice is asked `sluice --version`, and then for the `sluice.version` beside its program
+- **THEN** the first runs, and the answer holds the version of the set's sluice, since the file of a release names the revision its merge checks ran on, which is not the tag's
 
 #### Scenario: headwater's answer is its revision
 

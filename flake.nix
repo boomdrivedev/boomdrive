@@ -1,6 +1,10 @@
-# The family's host tools, pinned together and built from source: Flume,
-# sluice, timber, boom, herdr, worktrunk, millpond, headwater and Rollway
-# each at a version tag, through its own flake, and
+# The family's host tools, pinned together, each at a version tag. sluice's
+# and timber's command lines are the finished files of their releases on
+# GitHub, each locked by its hash and compiled nowhere here
+# (nix/packages/release-file.nix), with their modules and plugins from
+# their own flakes at the same version. Flume, boom, herdr, worktrunk,
+# millpond, headwater and Rollway are built from source, each through its
+# own flake, and
 # timber's herdr plugin, boom's Claude Code plugin and headwater's
 # Boomdrive plugin each from its tool's same tag
 # (boomdrive-is-the-familys-distribution,
@@ -17,7 +21,7 @@
 # crew's flake to take, so the family's cache holds it; no module installs
 # it (boomdrives-flake-builds-the-runner-for-crews-flake). A host's nix
 # substitutes the binaries from the family's cache where it trusts it, and
-# builds the same paths where it does not
+# makes the same paths where it does not
 # (the-set-reaches-a-host-from-the-familys-cache). Its shell,
 # devShells.<system>.default, puts the set on PATH and starts herdr; the
 # repository's own development shell is devenv's (devenv.nix). Everything
@@ -44,7 +48,8 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.141.2: sluice host records each worktree's claim in its
+    # sluice at v0.146.3, its command line the file of that release, which
+    # packagesOf names by the same version: sluice host records each worktree's claim in its
     # store of the host, `sluice_host`, which belongs to no drive and never
     # syncs, each store speaking versions 1 to 5 and 7, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
@@ -130,12 +135,25 @@
     # only takes of its base beyond its own landing takes its base no more,
     # and `sluice branch delete` removes it (#250), and a pool's claim names
     # one run of one combination (#251), both at v0.141.1; and a run that
-    # ended with no outcome is never read as a pass (at v0.141.2). Its
-    # store's versions are v0.138.10's. Its settings are v0.126.0's,
+    # ended with no outcome is never read as a pass (at v0.141.2).
+    # From v0.142.0 to v0.146.3: sluice reads a signed run that names its
+    # files, and a policy's push to the cache in `[cache]` (v0.142.0); a
+    # failure is reported before a branch holds on a key, and each session a
+    # hold keeps waiting is told of it once (v0.143.0); `sluice check` asks
+    # for checks at a landed revision (v0.144.0); a landing commit names the
+    # revision whose gate judged it (v0.145.0); its herdr plugin takes up
+    # changes that come close together in one run each two seconds
+    # (v0.145.1); a landing's first line is its Conventional subject whole
+    # (v0.146.0); a pull request gets one sluice check, and one for each
+    # check that ended without a pass (v0.146.1); a repository keeps its
+    # place in the line while its pass runs (v0.146.2); and a pull request
+    # with many checks is read to its end, the first version whose release
+    # holds a file for the Mac (v0.146.3). Its store speaks versions 1 to 7
+    # and writes none of version 6 (v0.146.0). Its module is v0.141.2's, and its settings v0.126.0's,
     # `[clones]`, `[conflicts]` and `[runs] memory`, which the set leaves
     # unset.
     sluice = {
-      url = "github:boomdrivedev/sluice/v0.141.2";
+      url = "github:boomdrivedev/sluice/v0.146.3";
       inputs = {
         nixpkgs.follows = "nixpkgs";
         rust-overlay.follows = "rust-overlay";
@@ -273,15 +291,13 @@
         rust-overlay.follows = "rust-overlay";
       };
     };
-    # timber through its own flake at its release tag, its CLI, its module
-    # and both its plugins, herdr's and Claude Code's, from this one pin
-    # (plugins-come-from-the-tools-flake). Its package names no version and
-    # gives `withVersion`, the same files with bin/timber.version beside the
-    # binary, which timber reads for its version, and its plugins' manifests
-    # name none (v0.20.0). At v0.24.4 timber keeps its
-    # records in its store for each drive, which it speaks at version 1 as
-    # the cloud's pin has it from boomdrive-cloud's main 3ac9db7, naming
-    # what follows a channel an installation; a repository's policy
+    # timber's source at its release tag, for its module and both its
+    # plugins, herdr's and Claude Code's, whose manifests name no version
+    # (plugins-come-from-the-tools-flake; v0.20.0). Its command line is the
+    # file of the same release, which packagesOf names by the same version.
+    # At v0.24.4 timber keeps its records in its store for each drive,
+    # which it speaks at version 1 as the cloud's pin has it from
+    # boomdrive-cloud's main 3ac9db7, naming what follows a channel an installation; a repository's policy
     # declares `[installations]`, and a person's move counts only through
     # a member's signature. Its module fails evaluation on a host's
     # `settings.gate` or `settings.ledger`, which bind nothing. From
@@ -456,6 +472,7 @@
         system:
         let
           pkgs = pkgsOf system;
+          releaseFile = pkgs.callPackage ./nix/packages/release-file.nix { };
           tools = {
             # The runner, built from this tree, for crew's flake to take;
             # no module of the set installs it
@@ -483,20 +500,25 @@
             flume = inputs.flume.packages.${system}.flume.withVersion (
               lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "flume")
             );
-            # timber's own flake's package, which names no version, given by
-            # its `withVersion` the tag the set's lock pins timber at,
-            # without its `v`, as Flume's is: the same files, copied, with
-            # bin/timber.version beside the binary, which timber reads for
-            # its version
-            # (a-tool-reads-its-version-from-the-package-that-installed-it;
-            # the-set-gives-flume-its-versions-in-host-set). It has no source
+            # timber's command line, the file of its release for the system,
+            # never compiled, at the version the lock pins timber's source at,
+            # which nix/tests/packages.nix holds
+            # (the-flakes-set-is-each-tool-at-a-release-tag). It has no source
             # of its own, so timber's plugins are of timber's input.
-            timber = inputs.timber.packages.${system}.default.withVersion (
-              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "timber")
-            );
+            timber = releaseFile {
+              tool = "timber";
+              version = "0.24.4";
+              address = "https://github.com/boomdrivedev/timber/releases/download";
+              hashes = {
+                aarch64-darwin = "sha256-ai+LvkN6T7txknTyZM0yyqi+7Fn27dbXLZ0NLG2AonQ=";
+                aarch64-linux = "sha256-mMT1kX7kwvga0QKd2Vsutfmmg3vBnM1aGbQ1OkPh+Ws=";
+                x86_64-linux = "sha256-bzYeuChtlrKZ2Yk34vT3DxrPcjm4FuIDvlM4ZX0oTc0=";
+              };
+              inherit (inputs.timber.packages.${system}.default) meta;
+            };
             # boom's own flake's package, which names no version, given by
             # its `withVersion` the tag the set's lock pins boom at, without
-            # its `v`, as Flume's and sluice's are: the same files, with
+            # its `v`, as Flume's is: the same files, with
             # bin/boom.version beside the binary, which boom reads for its
             # version, and the package's revision
             # (a-tool-reads-its-version-from-the-package-that-installed-it;
@@ -538,17 +560,21 @@
               src = inputs.headwater;
               crates = import ./nix/packages/headwater-git-crates.nix;
             };
-            # sluice's own flake's package, which names no version, given by
-            # its `withVersion` the tag the set's lock pins sluice at,
-            # without its `v`, as Flume's is: the same binaries, copied, with
-            # bin/sluice.version beside them, which sluice reads for its
-            # version
-            # (a-tool-reads-its-version-from-the-package-that-installed-it;
-            # the-set-gives-flume-its-versions-in-host-set). It has no source
-            # of its own, so sluice's plugins are of sluice's input.
-            sluice = inputs.sluice.packages.${system}.default.withVersion (
-              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "sluice")
-            );
+            # sluice's command line, `sluice` and `wt-submit`, the file of its
+            # release for the system, as timber's is, at the version the lock
+            # pins sluice's source at. It has no source of its own, so
+            # sluice's plugins are of sluice's input.
+            sluice = releaseFile {
+              tool = "sluice";
+              version = "0.146.3";
+              address = "https://github.com/boomdrivedev/sluice/releases/download";
+              hashes = {
+                aarch64-darwin = "sha256-8uKE1yUh8TcHhXi+dyvsY0nQRrZByl5H80j8Qg3L3fs=";
+                aarch64-linux = "sha256-ZHmSCrWrZ0GwjBAaNJdWWlJX9Djgh6TLQL5EF/qVgVE=";
+                x86_64-linux = "sha256-dp5HM8zYfQaXqN0vCHUrqPxXSMIiKB47QKoJfMuDEUg=";
+              };
+              inherit (inputs.sluice.packages.${system}.default) meta;
+            };
             inherit (inputs.herdr.packages.${system}) herdr;
             # Rex's own flake's package, unchanged: Rex's release binary at
             # the release Flume's Rex profile was checked against, its
@@ -573,8 +599,8 @@
             inherit (pkgs) secretspec;
           };
           # A tool's herdr plugin, of its input at its tag, since the set's
-          # sluice and timber, each given its version by `withVersion`, have
-          # no source of their own.
+          # sluice and timber, each the file of its release, have no source
+          # of their own.
           pluginOf =
             name:
             pkgs.callPackage ./nix/packages/herdr-plugin.nix {
@@ -765,7 +791,9 @@
       # compiles Flume, for its stand-in for Claude Code (design Decision 6
       # of the change the-set-writes-flumes-inbox-and-sources-for-each-drive),
       # and the revision the lock pins each tool at whose `--version` names
-      # its revision.
+      # its tag's revision. sluice's and timber's are not among them: each
+      # one's file was built by its merge checks, before its merge, and names
+      # the revision those checks ran on, never the tag's.
       checks.aarch64-linux.boot = import ./nix/boot.nix {
         pkgs = pkgsOf "aarch64-linux";
         module = nixosModules.default;
@@ -776,8 +804,6 @@
           "headwater"
           "millpond"
           "rollway"
-          "sluice"
-          "timber"
         ] (tool: inputs.${tool}.rev);
       };
 

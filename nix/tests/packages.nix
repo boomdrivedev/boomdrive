@@ -217,6 +217,55 @@ let
     "portless"
   ];
 
+  # A tool's file against the tool's source: `version` the package's,
+  # `url` its file's address and `source` the version the lock pins the
+  # tool's source at. One failure for each of the two that names another
+  # version, or another file than the system's of the tool's release.
+  fileHeld =
+    {
+      tool,
+      system,
+      source,
+      version,
+      url,
+    }:
+    let
+      name = "packages.${system}.${tool}";
+      wanted = "https://github.com/boomdrivedev/${tool}/releases/download/v${source}/${tool}-${system}.tar.gz";
+    in
+    t.expect (
+      version == source
+    ) "${name}'s file is of ${tool} ${version}, and the lock pins ${tool}'s source at ${source}"
+    ++ t.expect (
+      url == wanted
+    ) "${name}'s file is ${url}, not ${wanted}, the file of the version the lock pins its source at";
+  fileOf =
+    tool: system: package:
+    let
+      name = "packages.${system}.${tool}";
+      v = t.lockedVersion tool;
+      program = package.meta.mainProgram or "none";
+      builds = lib.filter (line: line != "") (lib.splitString "\n" (package.buildCommand or ""));
+      file = builtins.unsafeDiscardStringContext "${package.file}";
+      wanted = [
+        "mkdir -p \"$out/bin\""
+        "tar -xzf ${file} -C \"$out/bin\""
+        "test -x \"$out/bin/${tool}\""
+        "printf '%s\\n' '${v}' > \"$out/bin/${tool}.version\""
+      ];
+    in
+    fileHeld {
+      inherit tool system;
+      inherit (package.file) url;
+      source = v;
+      version = package.version or "none";
+    }
+    ++ t.expect (lib.hasInfix v package.file.name) "${name}'s file is kept in the store as ${package.file.name}, which does not name ${v}"
+    ++ t.expect (
+      map builtins.unsafeDiscardStringContext builds == wanted
+    ) "${name}'s build is ${builtins.toJSON builds}, not ${builtins.toJSON wanted}"
+    ++ t.expect (program == tool) "${name}'s program is ${program}, not ${tool}";
+
   # Each of the set's herdr plugins' floors, from its manifest.
   floorsOf =
     packages:
@@ -414,30 +463,39 @@ in
         "packages.${system}.flume says ${toString (flume.version or null)}, not Flume's locked ${v}"
   );
 
-  # sluice's flake builds sluice's tagged tree, and its package names no
-  # version: the set's sluice is its flake's `default` given its pin's tag,
-  # without the `v`, by sluice's own `withVersion`, which copies the same
-  # binaries and writes bin/sluice.version beside them, as Flume's is
-  # (a-tool-reads-its-version-from-the-package-that-installed-it).
-  # versions.nix's case "A tool's package names no version but its pin's"
-  # holds the same tag (the-set-gives-flume-its-versions-in-host-set).
-  "sluice through its own flake" = each (
-    system: packages:
+  # sluice's and timber's command lines are each the file of its release
+  # for the system, locked by its hash, at the version the lock pins the
+  # tool's source at, and compiled nowhere: the build is one command that
+  # unpacks the file and writes the version beside the program, and runs no
+  # fixup, which would strip or patch it
+  # (the-flakes-set-is-each-tool-at-a-release-tag;
+  # a-tool-reads-its-version-from-the-package-that-installed-it).
+  "sluice is its release's file" = each (system: packages: fileOf "sluice" system packages.sluice);
+  "timber is its release's file" = each (system: packages: fileOf "timber" system packages.timber);
+
+  # A tool whose file and whose source name two versions fails, naming the
+  # tool and both.
+  "A file of another version than the tool's source" =
     let
-      inherit (packages) sluice;
-      v = t.lockedVersion "sluice";
-      own = inputs.sluice.packages.${system}.default.withVersion v;
-      name = "packages.${system}.sluice";
-      program = sluice.meta.mainProgram or "none";
+      found = fileHeld {
+        tool = "sluice";
+        system = "aarch64-darwin";
+        source = "0.146.3";
+        version = "0.141.2";
+        url = "https://github.com/boomdrivedev/sluice/releases/download/v0.141.2/sluice-aarch64-darwin.tar.gz";
+      };
     in
     t.expect (
-      sluice.drvPath == own.drvPath
-    ) "${name} is not sluice's flake's packages.${system}.default.withVersion ${v}"
-    ++
-      t.expect ((sluice.version or null) == v)
-        "${name} says ${toString (sluice.version or null)}, not sluice's locked ${v}"
-    ++ t.expect (program == "sluice") "${name}'s program is ${program}, not sluice"
-  );
+      builtins.length found == 2
+      && builtins.all (
+        line:
+        builtins.all (word: lib.hasInfix word line) [
+          "sluice"
+          "0.146.3"
+          "0.141.2"
+        ]
+      ) found
+    ) "a sluice file of 0.141.2 beside sluice's source at 0.146.3 gives ${builtins.toJSON found}";
 
   # herdr's own flake's package, unchanged, its version its pin's tag, as
   # versions.nix's cases hold.
@@ -480,36 +538,11 @@ in
     ) "${name}'s build is given VERGEN_GIT_DESCRIBE ${given}, not its tag v${version}"
   );
 
-  # timber's flake builds timber's tagged tree, and its package names no
-  # version: the set's timber is its flake's `default` given its pin's tag,
-  # without the `v`, by timber's own `withVersion`, which copies the same
-  # files and writes bin/timber.version beside the binary, as Flume's is
-  # (a-tool-reads-its-version-from-the-package-that-installed-it).
-  # versions.nix's case "A tool's package names no version but its pin's"
-  # holds the same tag (the-set-gives-flume-its-versions-in-host-set).
-  "timber through its own flake" = each (
-    system: packages:
-    let
-      inherit (packages) timber;
-      v = t.lockedVersion "timber";
-      own = inputs.timber.packages.${system}.default.withVersion v;
-      name = "packages.${system}.timber";
-      program = timber.meta.mainProgram or "none";
-    in
-    t.expect (
-      timber.drvPath == own.drvPath
-    ) "${name} is not timber's flake's packages.${system}.default.withVersion ${v}"
-    ++
-      t.expect ((timber.version or null) == v)
-        "${name} says ${toString (timber.version or null)}, not timber's locked ${v}"
-    ++ t.expect (program == "timber") "${name}'s program is ${program}, not timber"
-  );
-
   # boom's flake builds boom's tagged tree, and its package names no
   # version: the set's boom is its flake's `boom` given its pin's tag,
   # without the `v`, by boom's own `withVersion`, which copies the same
-  # files and writes bin/boom.version beside the binary, as Flume's and
-  # sluice's are (the-flakes-set-is-each-tool-at-a-release-tag;
+  # files and writes bin/boom.version beside the binary, as Flume's is
+  # (the-flakes-set-is-each-tool-at-a-release-tag;
   # a-tool-reads-its-version-from-the-package-that-installed-it).
   # versions.nix's case "A tool's package names no version but its pin's"
   # holds the same tag (the-set-gives-flume-its-versions-in-host-set).

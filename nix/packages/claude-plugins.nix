@@ -2,11 +2,11 @@
 # the set ships but boom's, named `boomdrive`: one folder of regular
 # files, never a link into the store, from which Claude Code's own
 # commands install each plugin. Nothing is compiled. Each plugin,
-# `copied` below, is copied whole from the source the set builds the tool
-# from: timber's `plugins/claude-code` of the tree at its tag,
+# `copied` below, is copied whole from the tool's source at the set's
+# version of it: timber's `plugins/claude-code` of the tree at its tag,
 # `timberSource`, its guard's mode kept, Flume's `plugins/claude`, sluice's `plugins/sluice` and
 # `plugins/sluice-board` of the tree at its tag, `sluiceSource`, since the
-# set's timber and sluice, each given its version by `withVersion`, have no
+# set's timber and sluice, each the file of its release, have no
 # source of their own, and worktrunk's `plugins/worktrunk` of the tree at its tag,
 # `worktrunkSource`, since its package's source holds only what its build
 # compiles. The marketplace lists each at its tool's version, and the
