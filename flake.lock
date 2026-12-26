@@ -249,7 +249,13 @@
         "rollway": "rollway",
         "rust-overlay": "rust-overlay",
         "sluice": "sluice",
+        "sluice-aarch64-darwin": "sluice-aarch64-darwin",
+        "sluice-aarch64-linux": "sluice-aarch64-linux",
+        "sluice-x86_64-linux": "sluice-x86_64-linux",
         "timber": "timber",
+        "timber-aarch64-darwin": "timber-aarch64-darwin",
+        "timber-aarch64-linux": "timber-aarch64-linux",
+        "timber-x86_64-linux": "timber-x86_64-linux",
         "worktrunk": "worktrunk"
       }
     },
@@ -300,6 +306,45 @@
         "type": "github"
       }
     },
+    "sluice-aarch64-darwin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798076301,
+        "narHash": "sha256-Y8nxso9Ff4x/E4LnnCBpqGyrtZmcs/mIjHAgxBLTZvY=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-aarch64-darwin.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-aarch64-darwin.tar.gz"
+      }
+    },
+    "sluice-aarch64-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798075914,
+        "narHash": "sha256-OwOyoYAobo7ofCmvppNnUEkVfHWuvmupwn26c9dth5g=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-aarch64-linux.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-aarch64-linux.tar.gz"
+      }
+    },
+    "sluice-x86_64-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798076123,
+        "narHash": "sha256-0r3FNYe7NeFV18YDi8ZxJV+EfggXs/mtI7rrui8AjWU=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-x86_64-linux.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-x86_64-linux.tar.gz"
+      }
+    },
     "systems": {
       "locked": {
         "lastModified": 1791244623,
@@ -343,6 +388,45 @@
         "ref": "v0.24.4",
         "repo": "timber",
         "type": "github"
+      }
+    },
+    "timber-aarch64-darwin": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797952781,
+        "narHash": "sha256-EQ2hSFonEisqBwzR5v2D5cf6JUOQCDdlqvcbo5yOdEE=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-aarch64-darwin.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-aarch64-darwin.tar.gz"
+      }
+    },
+    "timber-aarch64-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797952521,
+        "narHash": "sha256-8fpNj/OC/UzGBYHWsSoXQapsqnohbpVW4HGutP8s/2Y=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-aarch64-linux.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-aarch64-linux.tar.gz"
+      }
+    },
+    "timber-x86_64-linux": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797952501,
+        "narHash": "sha256-40ixDh1K1yZRHY+G3tnLgM937p0WHOOSE+C4tnEe5TQ=",
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz"
+      },
+      "original": {
+        "type": "tarball",
+        "url": "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz"
       }
     },
     "worktrunk": {

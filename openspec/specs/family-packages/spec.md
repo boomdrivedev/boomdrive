@@ -1,7 +1,7 @@
 # family-packages Specification
 
 ## Purpose
-The flake's package set: the runner at this tree, and Flume, sluice and their herdr plugins at release tags, each a derivation of the source the flake's lock names by its hash, or, for sluice's and timber's command lines, the file of the tool's release by its hash, for `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. It covers what the set holds, how each package is made and versioned, the runner's git crates' hashes, how a set is proven by the runner's tests with the set's own binaries, and how a host overrides a tool (core.44, core.45; record 0020).
+The flake's package set: the runner at this tree, and Flume, sluice and their herdr plugins at release tags, each a derivation of the source the flake's lock names by its hash, or, for sluice's and timber's command lines, the file of the tool's release that the lock names by its hash, for `aarch64-darwin`, `aarch64-linux` and `x86_64-linux`. It covers what the set holds, how each package is made and versioned, the runner's git crates' hashes, how a set is proven by the runner's tests with the set's own binaries, and how a host overrides a tool (core.44, core.45; record 0020).
 
 ## Requirements
 
@@ -396,9 +396,18 @@ Each tool of the set that comes through its own flake, Flume, sluice, herdr, wor
 - **WHEN** `flake.nix` and its lock are read
 - **THEN** neither names an input `crew`, `pendingyou`, `llm-agents`, `herdr-pendingyou`, `herdr-annotate` or `portless`
 
+### Requirement: The lock holds each address that the flake names
+
+The lock SHALL hold, for each input that `flake.nix` names by an address, that same address. One that the lock does not hold SHALL fail the flake's type check, naming the input and both addresses.
+
+#### Scenario: A file's address moved without the lock
+
+- **WHEN** `flake.nix` names an address for `sluice-aarch64-darwin` that the lock does not hold for it
+- **THEN** the flake's type check fails, naming `sluice-aarch64-darwin` and both addresses
+
 ### Requirement: sluice and timber are the files of their releases
 
-The `sluice` and `timber` packages SHALL each hold the programs of the archive that the tool's release on GitHub carries for the package's system, fetched by its hash and unpacked, and SHALL compile nothing (`the-flakes-set-is-each-tool-at-a-release-tag`). The programs SHALL keep the archive's bytes, so the signature of a Mac's program stands. Beside them `bin/<tool>.version` SHALL say the version.
+The `sluice` and `timber` packages SHALL each hold the programs of the archive that the tool's release on GitHub carries for the package's system, the flake's input `<tool>-<system>`, which is no flake and which the lock names by its hash, and SHALL compile nothing (`the-flakes-set-is-each-tool-at-a-release-tag`). The programs SHALL keep the archive's bytes, so the signature of a Mac's program stands. Beside them `bin/<tool>.version` SHALL say the version.
 
 #### Scenario: sluice is its release's file
 
@@ -412,12 +421,17 @@ The `sluice` and `timber` packages SHALL each hold the programs of the archive t
 
 ### Requirement: A tool's file and its source are of one version
 
-The version of `sluice`'s and `timber`'s file SHALL be the tag's, without the `v`, that the lock pins the tool's source at, from which its module and plugins come. The flake's test SHALL fail where the file and the source name two versions, naming the tool and both.
+The `sluice` and `timber` packages SHALL each take their version from the address the lock holds for the tool's file. For each system that version SHALL be the tag's, without the `v`, that the lock pins the tool's source at, from which its module and plugins come. The flake's test SHALL read both from the lock alone, and SHALL fail where a file and the source name two versions, naming the tool and both.
 
 #### Scenario: A file of another version than the tool's source
 
 - **WHEN** sluice's file is of `0.141.2` and the lock pins sluice's source at `v0.146.3`
 - **THEN** the flake's test fails, naming sluice, `0.141.2` and `0.146.3`
+
+#### Scenario: A tool's files of two versions
+
+- **WHEN** sluice's file for `aarch64-linux` is of `0.141.2`, and its other two files and its source are of `0.146.3`
+- **THEN** the flake's test fails, naming `sluice-aarch64-linux`, `0.141.2` and `0.146.3`
 
 ### Requirement: Each package is made from this tree, its tool's own flake at its release tag, or the flake's nixpkgs
 

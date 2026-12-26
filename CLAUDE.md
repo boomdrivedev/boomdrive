@@ -40,12 +40,13 @@ nothing of crew's, no crew, none of its companions and no portless: a
 host that runs crew takes crew's flake, `boomdrive-crew`
 (`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`). sluice's and
 timber's command lines are the finished files of their releases on
-GitHub, which `nix/packages/release-file.nix` takes by the tool, the
-version, the address and each system's hash, and the flake compiles
-neither; their modules and plugins come from their sources at the same
-version, and `nix:test` fails a tool whose file and source name two, so a
-move of either moves its input's tag, its lock, its `version` and its
-three hashes together
+GitHub, one input for each system, `sluice-<system>` and
+`timber-<system>`, which the lock names by its hash and
+`nix/packages/release-file.nix` makes the package of, and the flake
+compiles neither; their modules and plugins come from their sources at the
+same version, and `nix:test` fails a tool whose files and source name two,
+so a move of either moves its source's tag, its three files' addresses and
+the lock together
 (`the-flakes-set-is-each-tool-at-a-release-tag`). The runner,
 built from this tree, stays the flake's `boomdrive` for crew's flake to
 take, and no module installs it

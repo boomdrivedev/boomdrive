@@ -1,7 +1,7 @@
 # The family's host tools, pinned together, each at a version tag. sluice's
 # and timber's command lines are the finished files of their releases on
-# GitHub, each locked by its hash and compiled nowhere here
-# (nix/packages/release-file.nix), with their modules and plugins from
+# GitHub, each an input that the lock names by its hash, and compiled
+# nowhere here (nix/packages/release-file.nix), with their modules and plugins from
 # their own flakes at the same version. Flume, boom, herdr, worktrunk,
 # millpond, headwater and Rollway are built from source, each through its
 # own flake, and
@@ -48,8 +48,8 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # sluice at v0.146.3, its command line the file of that release, which
-    # packagesOf names by the same version: sluice host records each worktree's claim in its
+    # sluice at v0.146.3, its command line the file of that release for each
+    # system, the three inputs after it: sluice host records each worktree's claim in its
     # store of the host, `sluice_host`, which belongs to no drive and never
     # syncs, each store speaking versions 1 to 5 and 7, and takes a claimed
     # worktree's submission only from the process that claimed it. Until
@@ -159,6 +159,22 @@
         rust-overlay.follows = "rust-overlay";
         nix-darwin.follows = "nix-darwin";
       };
+    };
+    # sluice's command line for each system, `sluice` and `wt-submit`, the
+    # file of its release at the version of sluice's source above, to which
+    # nix:test holds the three. Nix unpacks each, and the lock holds its
+    # hash (the-flakes-set-is-each-tool-at-a-release-tag).
+    sluice-aarch64-darwin = {
+      url = "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-aarch64-darwin.tar.gz";
+      flake = false;
+    };
+    sluice-aarch64-linux = {
+      url = "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-aarch64-linux.tar.gz";
+      flake = false;
+    };
+    sluice-x86_64-linux = {
+      url = "https://github.com/boomdrivedev/sluice/releases/download/v0.146.3/sluice-x86_64-linux.tar.gz";
+      flake = false;
     };
     # Flume at v0.62.1: flume host claims each place's worktree in sluice
     # host and submits it over sluice host's socket, with no `sluice`
@@ -294,7 +310,7 @@
     # timber's source at its release tag, for its module and both its
     # plugins, herdr's and Claude Code's, whose manifests name no version
     # (plugins-come-from-the-tools-flake; v0.20.0). Its command line is the
-    # file of the same release, which packagesOf names by the same version.
+    # file of the same release for each system, the three inputs after it.
     # At v0.24.4 timber keeps its records in its store for each drive,
     # which it speaks at version 1 as the cloud's pin has it from
     # boomdrive-cloud's main 3ac9db7, naming what follows a channel an installation; a repository's policy
@@ -319,6 +335,19 @@
         nix-darwin.follows = "nix-darwin";
         sluice.follows = "sluice";
       };
+    };
+    # timber's command line for each system, as sluice's.
+    timber-aarch64-darwin = {
+      url = "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-aarch64-darwin.tar.gz";
+      flake = false;
+    };
+    timber-aarch64-linux = {
+      url = "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-aarch64-linux.tar.gz";
+      flake = false;
+    };
+    timber-x86_64-linux = {
+      url = "https://github.com/boomdrivedev/timber/releases/download/v0.24.4/timber-x86_64-linux.tar.gz";
+      flake = false;
     };
     # boom through its own flake at its version tag, boom and its Claude
     # Code plugin from this one pin at one revision, following the set's
@@ -472,7 +501,19 @@
         system:
         let
           pkgs = pkgsOf system;
-          releaseFile = pkgs.callPackage ./nix/packages/release-file.nix { };
+          # A tool's command line, the file of its release for the system,
+          # never compiled: the input `<tool>-<system>`, at the version its
+          # address in the lock names, which nix/tests/packages.nix holds to
+          # the tag of the tool's source
+          # (the-flakes-set-is-each-tool-at-a-release-tag).
+          releaseFileOf =
+            tool:
+            pkgs.callPackage ./nix/packages/release-file.nix { } {
+              inherit tool;
+              version = import ./nix/file-version.nix (lib.importJSON ./flake.lock) "${tool}-${system}";
+              file = inputs."${tool}-${system}";
+              inherit (inputs.${tool}.packages.${system}.default) meta;
+            };
           tools = {
             # The runner, built from this tree, for crew's flake to take;
             # no module of the set installs it
@@ -500,22 +541,9 @@
             flume = inputs.flume.packages.${system}.flume.withVersion (
               lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "flume")
             );
-            # timber's command line, the file of its release for the system,
-            # never compiled, at the version the lock pins timber's source at,
-            # which nix/tests/packages.nix holds
-            # (the-flakes-set-is-each-tool-at-a-release-tag). It has no source
+            # timber's command line, the file of its release. It has no source
             # of its own, so timber's plugins are of timber's input.
-            timber = releaseFile {
-              tool = "timber";
-              version = "0.24.4";
-              address = "https://github.com/boomdrivedev/timber/releases/download";
-              hashes = {
-                aarch64-darwin = "sha256-ai+LvkN6T7txknTyZM0yyqi+7Fn27dbXLZ0NLG2AonQ=";
-                aarch64-linux = "sha256-mMT1kX7kwvga0QKd2Vsutfmmg3vBnM1aGbQ1OkPh+Ws=";
-                x86_64-linux = "sha256-bzYeuChtlrKZ2Yk34vT3DxrPcjm4FuIDvlM4ZX0oTc0=";
-              };
-              inherit (inputs.timber.packages.${system}.default) meta;
-            };
+            timber = releaseFileOf "timber";
             # boom's own flake's package, which names no version, given by
             # its `withVersion` the tag the set's lock pins boom at, without
             # its `v`, as Flume's is: the same files, with
@@ -561,20 +589,9 @@
               crates = import ./nix/packages/headwater-git-crates.nix;
             };
             # sluice's command line, `sluice` and `wt-submit`, the file of its
-            # release for the system, as timber's is, at the version the lock
-            # pins sluice's source at. It has no source of its own, so
+            # release, as timber's is. It has no source of its own, so
             # sluice's plugins are of sluice's input.
-            sluice = releaseFile {
-              tool = "sluice";
-              version = "0.146.3";
-              address = "https://github.com/boomdrivedev/sluice/releases/download";
-              hashes = {
-                aarch64-darwin = "sha256-8uKE1yUh8TcHhXi+dyvsY0nQRrZByl5H80j8Qg3L3fs=";
-                aarch64-linux = "sha256-ZHmSCrWrZ0GwjBAaNJdWWlJX9Djgh6TLQL5EF/qVgVE=";
-                x86_64-linux = "sha256-dp5HM8zYfQaXqN0vCHUrqPxXSMIiKB47QKoJfMuDEUg=";
-              };
-              inherit (inputs.sluice.packages.${system}.default) meta;
-            };
+            sluice = releaseFileOf "sluice";
             inherit (inputs.herdr.packages.${system}) herdr;
             # Rex's own flake's package, unchanged: Rex's release binary at
             # the release Flume's Rex profile was checked against, its

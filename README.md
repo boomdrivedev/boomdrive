@@ -639,7 +639,8 @@ gives the family's host tools pinned together, for `aarch64-darwin`,
   which Flume reads for its version
   (`a-tool-reads-its-version-from-the-package-that-installed-it`);
 - sluice, the finished file of its release on GitHub for the computer's
-  system, locked by its hash and compiled nowhere here
+  system, an input that the flake's lock names by its hash, compiled
+  nowhere here
   (`the-flakes-set-is-each-tool-at-a-release-tag`), with
   `sluice.version` beside its programs. Its module and its plugins come
   from its source at the same version, and the flake's test fails where
@@ -752,8 +753,9 @@ packages, built from the source the flake's lock names, at the same
 store paths. So does a host whose path the cache no longer holds.
 Distrust costs only the time to build. Three tools are never built:
 such a host downloads sluice's and timber's files from their releases on
-GitHub, each checked against the hash the flake names, and Rex, which
-publishes no source, as its release binary from where Rex's flake names.
+GitHub, each checked against the hash the flake's lock names, and Rex,
+which publishes no source, as its release binary from where Rex's flake
+names.
 
 The flake at `main` moves with each change that lands. On each landing
 of `main`, the workflow `timber`, whose one step is timber's action, runs
