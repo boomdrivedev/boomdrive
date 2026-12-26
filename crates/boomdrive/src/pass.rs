@@ -1038,13 +1038,14 @@ fn settle(git: &Git, bare: &Path, default: &str, say: &mut dyn FnMut(String)) ->
 /// Keeps the view at `path` of the clone `bare` of `address`, whose
 /// origin's default branch is `default`: makes it where it is missing,
 /// names a folder there that is not the clone's worktree, and moves it
-/// while it stands where the runner last put it. A view made or moved is
-/// recorded in the clone. A view the runner leaves away from origin
-/// (`view::left`) is counted behind origin and named in one line,
-/// `status::line`, only where `before`, its entry in the runner's status
-/// before the pass, is missing or names another commit. Gives, with the
-/// outcome, the view's entry: the view's own where it is left, `before`
-/// where the view or its count cannot be read, and none otherwise.
+/// while it holds no work of the user's (`view::decide`), whoever put it
+/// where it is. A view made or moved is recorded in the clone. A view the
+/// runner leaves away from origin (`view::left`) is counted behind origin
+/// and named in one line, `status::line`, only where `before`, its entry
+/// in the runner's status before the pass, is missing or names another
+/// commit. Gives, with the outcome, the view's entry: the view's own where
+/// it is left, `before` where the view or its count cannot be read, and
+/// none otherwise.
 fn keep_view(
     git: &Git,
     address: &Address,

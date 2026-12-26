@@ -63,7 +63,7 @@ The runner SHALL write one line on standard error for each thing it does to a cl
 
 #### Scenario: A quiet pass
 
-- **WHEN** a pass finds origin unchanged for every kept repository and every view where the runner last put it
+- **WHEN** a pass finds origin unchanged for every kept repository and every view at `origin/<default>` or left as a pass has already named it
 - **THEN** the pass writes nothing
 
 #### Scenario: A view moved

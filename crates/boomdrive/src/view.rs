@@ -1,9 +1,10 @@
 //! A repository's view: a worktree of its clone at
 //! `<repository_root>/<owner>/<name>`, detached at `origin/<default>` and
 //! never on a branch. It is made where its folder is missing and never
-//! over a folder that is there, and moved only while it stands where the
-//! runner last put it, clean of tracked changes, so a view the user moved
-//! or is working in is left as they have it.
+//! over a folder that is there, and moved, whoever put it where it is,
+//! while it is detached, clean of tracked changes and at a commit that
+//! `origin/<default>` holds or that the runner last put it at, so a view
+//! holding work of the user's is left as they have it.
 //! When the repository root changes, the old view is removed once it
 //! holds nothing the forge lacks, and the view made at the new path.
 
@@ -58,13 +59,20 @@ pub struct ViewFacts {
     /// The commit `origin/<default>` is at, none where origin names no
     /// default branch.
     pub target: Option<String>,
+    /// Whether `target` holds the commit the view's HEAD is at. Read, as
+    /// `under_way` is, only of a detached view, clean of tracked changes
+    /// and not at `target`, and false of any other.
+    pub held: bool,
+    /// Whether a rebase, a bisect, a merge, a cherry-pick or a revert is
+    /// under way in the view.
+    pub under_way: bool,
 }
 
 /// What becomes of a view.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum ViewAct {
     /// Nothing is done or said: origin names no default, the view is at
-    /// origin's already, or the user has moved it or is working in it.
+    /// origin's already, or it holds work of the user's.
     Leave,
     /// The view is made, detached at this commit, `force` over a
     /// registration whose folder is gone.
@@ -78,8 +86,10 @@ pub enum ViewAct {
 
 /// What becomes of a view whose path is the one the configuration gives:
 /// made where it is missing, never over a folder that is there, and moved
-/// only while it is detached, at the commit the runner last put it at and
-/// clean of tracked changes.
+/// only while it is detached, clean of tracked changes, with nothing under
+/// way in it, and at a commit that origin's default branch holds, whoever
+/// put it there, or at the one the runner last put it at, which a default
+/// branch rewritten since no longer holds.
 pub fn decide(facts: &ViewFacts) -> ViewAct {
     let Some(target) = &facts.target else {
         return ViewAct::Leave;
@@ -91,10 +101,9 @@ pub fn decide(facts: &ViewFacts) -> ViewAct {
         },
         Stands::Other => ViewAct::Occupied,
         Stands::Worktree(checkout) => {
-            let placed = checkout.detached
-                && facts.recorded.as_ref() == Some(&checkout.head)
-                && !checkout.changed;
-            if placed && checkout.head != *target {
+            let idle = checkout.detached && !checkout.changed && !facts.under_way;
+            let safe = facts.held || facts.recorded.as_ref() == Some(&checkout.head);
+            if idle && safe && checkout.head != *target {
                 ViewAct::Move { to: target.clone() }
             } else {
                 ViewAct::Leave
@@ -108,9 +117,10 @@ pub fn decide(facts: &ViewFacts) -> ViewAct {
 /// (the-runner-names-each-view-it-leaves-and-boomdrive-status-lists-them):
 /// a worktree of the clone that [`decide`] leaves, where origin names a
 /// default branch and the worktree's HEAD is not at its commit. Such a
-/// view is on a branch, at a commit other than the one recorded, at a
-/// commit with none recorded, or holding a tracked change. A view at
-/// origin's tip is not left, on a branch or not.
+/// view is on a branch, holds a tracked change, has a rebase or a bisect
+/// under way, or is at a commit that origin's default branch does not hold
+/// and the runner did not record. A view at origin's tip is not left, on a
+/// branch or not.
 pub fn left(facts: &ViewFacts) -> Option<String> {
     let (Stands::Worktree(checkout), Some(target)) = (&facts.stands, &facts.target) else {
         return None;
@@ -198,11 +208,54 @@ pub fn facts(git: &Git, bare: &Path, path: &Path, default: &str) -> Result<ViewF
         )?;
         Ok(said.map(|said| said.trim().to_string()))
     };
+    let stands = stands(git, bare, path)?;
+    let target = commit(&format!("refs/remotes/origin/{default}"))?;
+    let (held, under_way) = match (&stands, &target) {
+        (Stands::Worktree(checkout), Some(target))
+            if checkout.detached && !checkout.changed && checkout.head != *target =>
+        {
+            let holds = git.ask(at, ["merge-base", "--is-ancestor", &checkout.head, target])?;
+            (holds.is_some(), under_way(git, path)?)
+        }
+        _ => (false, false),
+    };
     Ok(ViewFacts {
-        stands: stands(git, bare, path)?,
+        stands,
         recorded: commit(COMMIT)?,
-        target: commit(&format!("refs/remotes/origin/{default}"))?,
+        target,
+        held,
+        under_way,
     })
+}
+
+/// What git keeps in a worktree's own git folder while a command of the
+/// user's is under way there, each able to leave the worktree detached and
+/// clean: a rebase by either of its backends, `git am` with the second, a
+/// bisect, a merge, a cherry-pick and a revert. `git switch` refuses in
+/// each but a bisect, where it only warns.
+const UNDER_WAY: [&str; 6] = [
+    "rebase-merge",
+    "rebase-apply",
+    "BISECT_LOG",
+    "MERGE_HEAD",
+    "CHERRY_PICK_HEAD",
+    "REVERT_HEAD",
+];
+
+/// Whether any of [`UNDER_WAY`] is under way in the worktree at `path`.
+fn under_way(git: &Git, path: &Path) -> Result<bool, Words> {
+    let said = git.run(At::Dir(path), ["rev-parse", "--absolute-git-dir"])?;
+    let own = Path::new(said.strip_suffix('\n').unwrap_or(&said));
+    for name in UNDER_WAY {
+        let kept = own.join(name);
+        if kept
+            .try_exists()
+            .map_err(|error| Words(format!("{}: {error}", kept.display())))?
+        {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// What stands at `path`. A link there is a folder that is not the
@@ -416,29 +469,33 @@ mod tests {
             stands(),
             proptest::option::of(a_commit()),
             proptest::option::of(a_commit()),
+            any::<bool>(),
+            any::<bool>(),
         )
-            .prop_map(|(stands, recorded, target)| ViewFacts {
+            .prop_map(|(stands, recorded, target, held, under_way)| ViewFacts {
                 stands,
                 recorded,
                 target,
+                held,
+                under_way,
             })
     }
 
     proptest! {
         /// A view is left exactly where it is a worktree of the clone
         /// that the runner leaves, origin names a default branch, and its
-        /// HEAD is not at that branch's commit: on a branch, away from the
-        /// recorded commit, with none recorded or holding a tracked
-        /// change.
+        /// HEAD is not at that branch's commit: on a branch, holding a
+        /// tracked change, with a command under way, or at a commit that
+        /// neither origin's default branch holds nor the runner recorded.
         #[test]
         fn a_view_is_left_where_it_is_not_moved_and_not_at_origin(facts in view_facts()) {
             let expected = match (&facts.stands, &facts.target) {
                 (Stands::Worktree(checkout), Some(target)) => {
-                    let moved_by_the_runner = checkout.detached
-                        && facts.recorded.as_ref() == Some(&checkout.head)
-                        && !checkout.changed;
-                    (!moved_by_the_runner && checkout.head != *target)
-                        .then(|| checkout.head.clone())
+                    let the_users = !checkout.detached
+                        || checkout.changed
+                        || facts.under_way
+                        || (!facts.held && facts.recorded.as_ref() != Some(&checkout.head));
+                    (the_users && checkout.head != *target).then(|| checkout.head.clone())
                 }
                 _ => None,
             };
@@ -457,12 +514,15 @@ mod tests {
         })
     }
 
-    /// Facts whose target is `t`, the view recorded at `c`.
+    /// Facts whose target is `t`, the view recorded at `c`, a commit `t`
+    /// does not hold, with nothing under way.
     fn facts(stands: Stands) -> ViewFacts {
         ViewFacts {
             stands,
             recorded: Some("c".to_string()),
             target: Some("t".to_string()),
+            held: false,
+            under_way: false,
         }
     }
 
@@ -539,28 +599,50 @@ mod tests {
     }
 
     #[test]
-    fn moved_by_the_user_is_left() {
-        assert_eq!(decide(&facts(checkout(true, "u", false))), ViewAct::Leave);
-        assert_eq!(decide(&facts(checkout(true, "t", false))), ViewAct::Leave);
+    fn at_a_commit_origin_holds_is_moved_whoever_put_it_there() {
+        for recorded in [None, Some("c".to_string())] {
+            let held = ViewFacts {
+                recorded,
+                held: true,
+                ..facts(checkout(true, "u", false))
+            };
+            assert_eq!(
+                decide(&held),
+                ViewAct::Move {
+                    to: "t".to_string()
+                },
+                "{held:?}"
+            );
+        }
     }
 
     #[test]
-    fn never_recorded_is_left() {
-        let never = ViewFacts {
-            recorded: None,
-            ..facts(checkout(true, "c", false))
-        };
-        assert_eq!(decide(&never), ViewAct::Leave);
+    fn at_a_commit_origin_lacks_is_left() {
+        for recorded in [None, Some("c".to_string())] {
+            let lacked = ViewFacts {
+                recorded,
+                ..facts(checkout(true, "u", false))
+            };
+            assert_eq!(decide(&lacked), ViewAct::Leave, "{lacked:?}");
+        }
     }
 
     #[test]
-    fn on_a_branch_is_left() {
-        assert_eq!(decide(&facts(checkout(false, "c", false))), ViewAct::Leave);
-    }
-
-    #[test]
-    fn a_tracked_change_is_left() {
-        assert_eq!(decide(&facts(checkout(true, "c", true))), ViewAct::Leave);
+    fn on_a_branch_with_a_change_or_with_a_command_under_way_is_left() {
+        for (detached, changed, under_way) in [
+            (false, false, false),
+            (true, true, false),
+            (true, false, true),
+        ] {
+            for held in [false, true] {
+                let working = ViewFacts {
+                    held,
+                    under_way,
+                    ..facts(checkout(detached, "c", changed))
+                };
+                assert_eq!(decide(&working), ViewAct::Leave, "{working:?}");
+            }
+        }
     }
 
     #[test]
