@@ -756,6 +756,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "aws-codebuild:templates",
         "aws-codebuild:security",
         "aws-codebuild:size",
+        "aws-codebuild:workflow",
     ]
     .iter()
     .map(|task| task.to_string())
@@ -889,11 +890,14 @@ fn the_policy_library_is_a_moon_project_of_its_own() {
 /// The templates of a pool on AWS CodeBuild are the moon project
 /// `aws-codebuild`, at `templates/aws-codebuild`, with one task for each
 /// check: `format` and `lint` (Biome), `typecheck` (tsc), `templates`
-/// (cfn-lint), `security` (cfn-nag) and `size` (`size.ts`, each template's
-/// bytes) in `check-fast` and `check-static`, and `test` in `check-fast` alone, each one command naming the shell's pins among
-/// its inputs, and no other task tagged with a layer: neither the two that copy
-/// a template to `dist/`, which each branch's gate requires by name, nor one
-/// that runs the script for a real account (the spec aws-codebuild-pool, "The
+/// (cfn-lint), `security` (cfn-nag), `size` (`size.ts`, each template's
+/// bytes) and `workflow` (actionlint, the images' workflow) in `check-fast`
+/// and `check-static`, and `test` in `check-fast` alone, each one command
+/// naming the shell's pins among its inputs, and no other task tagged with a
+/// layer: neither the two that copy a template to `dist/`, which each branch's
+/// gate requires by name, nor one that runs the script for a real account, nor
+/// `images` and `images-try`, which need a container daemon and are never
+/// cached (the spec aws-codebuild-pool, "The
 /// template is a moon project of its own"; each-part-is-a-moon-project;
 /// one-task-per-check).
 #[test]
@@ -928,9 +932,22 @@ fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
         ),
         ("size", "bun size.ts", &["size.ts", "*.yaml"][..], both),
         (
+            "workflow",
+            "actionlint ../../.github/workflows/pool-images.yml",
+            &["/.github/workflows/pool-images.yml"][..],
+            both,
+        ),
+        (
             "test",
             "bun run test",
-            &["*.ts", "*.yaml", "images/**/*", "test/**/*"][..],
+            &[
+                "*.ts",
+                "*.yaml",
+                "images/**/*",
+                "test/**/*",
+                "/.github/workflows/pool-images.yml",
+                "/.github/workflows/cache.yml",
+            ][..],
             &["check-fast"][..],
         ),
     ];
@@ -949,6 +966,18 @@ fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
                 task.inputs
             );
         }
+    }
+    for (name, command) in [
+        ("images", "bun images.ts"),
+        ("images-try", "bun test/images-try.ts"),
+    ] {
+        let task = project
+            .tasks
+            .get(name)
+            .unwrap_or_else(|| panic!("aws-codebuild has no task {name}"));
+        assert_eq!(task.command, command, "aws-codebuild:{name}");
+        assert!(task.tags.is_empty(), "aws-codebuild:{name} is in a layer");
+        assert!(task.uncached, "aws-codebuild:{name} is cached");
     }
     for (name, task) in &project.tasks {
         assert!(

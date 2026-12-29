@@ -1,0 +1,19 @@
+# Who may build the timber of a pool's images. images.ts gives this file to
+# `timber verify --proof`. It is the reader's own policy, so it never comes from
+# the release that it judges.
+[[component]]
+name = "timber"
+outputs = [
+  "timber-x86_64-linux.tar.gz",
+  "timber-aarch64-linux.tar.gz",
+  "timber-aarch64-darwin.tar.gz",
+]
+paths = ["**"]
+prefix = "v"
+
+[signers.main]
+workflow = "https://github.com/boomdrivedev/timber/.github/workflows/timber.yml@refs/heads/main"
+kinds = ["provenance", "promotion"]
+
+[acceptance]
+require = [{ kind = "provenance", signers = ["main"] }]
