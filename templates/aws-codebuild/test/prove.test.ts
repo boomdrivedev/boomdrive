@@ -1,6 +1,8 @@
 // prove.ts on a stand-in: its command line, the account, a name that is taken,
 // and what it leaves.
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { main } from "../prove.ts";
 import { Code, NEEDED, prove, shell, standIn } from "./aws.ts";
 import { ACCOUNT, arn } from "./pool.ts";
@@ -93,6 +95,18 @@ test("it makes a pool of a name of its own and removes it", async () => {
       `the key ${arn.key(key).split("/")[1]}, until AWS removes it on 2027-01-05`,
     );
   expect(stays.join("\n")).toContain(`the secret ${pool}/forge-app`);
+});
+
+test("a stack that a killed run leaves is found by the name and the tag that the usage gives", async () => {
+  const { calls } = await prove(["--only", "4"]);
+  const created = calls.find(({ act }) => act === "cloudformation create-stack");
+  expect(created?.words["--stack-name"]).toStartWith("proof-");
+  expect(created?.words["--tags"]).toStartWith("Key=prove,");
+  const { world, pool } = standIn();
+  await main([], world);
+  expect(pool.lines.join("\n")).toContain("named proof-... or by --pool, with the tag prove.");
+  const guide = readFileSync(join(import.meta.dir, "../README.md"), "utf8");
+  expect(guide).toContain("Stacks[?Tags[?Key=='prove']].StackName");
 });
 
 test("an image of the account's registry gets a right to fetch it", async () => {

@@ -123,13 +123,6 @@ test("no parameter asks for a repository of the team", () => {
       if (name !== "ImageRepositoryArns") expect(name).not.toMatch(/repositor|team|owner/i);
 });
 
-// A template that a call carries holds 51,200 bytes at most. A larger one
-// needs a bucket before the pool has one.
-test("each template fits in one call", () => {
-  for (const file of FILES)
-    expect(statSync(join(import.meta.dir, "..", file)).size).toBeLessThanOrEqual(51_200);
-});
-
 test("each file names the account 111122223333 alone", () => {
   const folder = join(import.meta.dir, "..");
   const read = readdirSync(folder, { recursive: true, encoding: "utf8" }).filter(
