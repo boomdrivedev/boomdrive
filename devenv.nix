@@ -48,9 +48,13 @@ let
     PROTO_HOME="$(${lib.getExe pkgs.git} rev-parse --path-format=absolute --git-common-dir)/proto"
     export PROTO_HOME
   '';
+  # proto puts ~/.bun/bin, the user's own global tools, before the pinned ones
+  # once .prototools names bun, so it is dropped again.
   activate = ''
     ${protoHome}
     eval "$(${proto}/bin/proto activate bash --export --no-bin --config-mode upwards 2>/dev/null)"
+    PATH="$(printf '%s' "$PATH" | ${pkgs.gawk}/bin/awk -v RS=: -v ORS=: -v off="$HOME/.bun/bin" '$0 != off' | ${pkgs.gnused}/bin/sed 's/:$//')"
+    export PATH
   '';
 
   # Each version below is asserted of the package where it goes on PATH, so it
@@ -71,7 +75,8 @@ let
 
   cargoDenyVersion = "0.20.2";
 
-  # The workflow pages takes the same bun and Node.js, which site:test holds.
+  # The workflow pages takes the same bun and Node.js, and .prototools gives the
+  # pool the same bun, which site:test holds.
   bunVersion = "1.4.2";
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
@@ -349,6 +354,12 @@ in
     openspec
     inputs.plugin-openspec.packages.${pkgs.stdenv.hostPlatform.system}.check-openspec
   ];
+
+  # moon's maker has a new name, and the plugins of moon and proto come from
+  # there. Remove each line once the version pinned asks titon by itself: moon's
+  # in .prototools, proto's above.
+  env.MOON_BUILTIN_REGISTRY_NAMESPACE = "titon";
+  env.PROTO_BUILTIN_REGISTRY_NAMESPACE = "titon";
 
   env.BOOMDRIVE_FLAKE_INPUTS = builtins.toJSON flakeInputs.paths;
 

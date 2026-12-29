@@ -5,7 +5,9 @@
 # outputs of the flake, install.sh and versions.json
 # (`the-flakes-github-release-follows-its-stable`;
 # `each-release-names-each-tools-version-range`), no host key moves
-# stable, and the policy names none of the person's machines. One function,
+# stable, and the policy names none of the person's machines. The site has
+# no installation, so timber deploys none of its versions (the spec site).
+# One function,
 # `findings`, gives a line for each break of the spec, each naming its
 # table; the cases run it on the tree's policy and on copies that each
 # case changes. timber reads the policy only at a landed revision
@@ -145,7 +147,10 @@ let
       ++
         t.expect (!(table ? after))
           "installations.${name} comes after ${toString (table.after or [ ])}, as a machine's installation would"
-    ) (installations policy);
+    ) (installations policy)
+    ++ t.expect (
+      !((policy.installations or { }) ? site)
+    ) "installations.site deploys the site, which the workflow pages publishes";
 
   # A copy of the tree's policy with `changed` laid over it.
   copy = changed: lib.recursiveUpdate policy changed;
@@ -260,6 +265,16 @@ in
     t.expect (
       naming "installations.flake.host-b" found != [ ]
     ) "no finding names installations.flake.host-b, which follows beta after host-a";
+
+  "An installation of the site is named" =
+    let
+      found = findings (copy {
+        installations.site.live.channel = "stable";
+      });
+    in
+    t.expect (
+      naming "installations.site deploys" found != [ ]
+    ) "no finding names installations.site, which deploys the site";
 
   "The flake's policy has no finding" =
     let

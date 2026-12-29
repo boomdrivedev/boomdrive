@@ -31,6 +31,7 @@ tasks:
       - '!/site/node_modules/**/*'
       - '!/site/dist/**/*'
       - '!/site/.astro/**/*'
+      - '!/site/.wrangler/**/*'
       - '!/site-address/node_modules/**/*'
       - '/devenv.nix'
       - '/devenv.lock'

@@ -1,0 +1,16 @@
+// The site's Worker: the files of each version's archive, which
+// wrangler takes by --assets, behind the script worker/www.ts. It holds
+// no address and nothing deploys it: the workflow pages publishes the site.
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "boomdrive-site",
+  "main": "worker/www.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "binding": "ASSETS",
+    // The files alone would answer at www too: a _redirects file takes no rule
+    // for a host.
+    "run_worker_first": true,
+    "not_found_handling": "404-page"
+  }
+}

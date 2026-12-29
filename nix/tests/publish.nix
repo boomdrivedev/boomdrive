@@ -4,8 +4,10 @@
 # holds what the spec releases says of the component `flake`, its outputs,
 # its bump and the signer whose provenance a version counts on
 # (`timber-signs-in-a-ci-job-by-its-workflow-identity`),
-# and that it declares no component beside it, the policy library among
-# them (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`).
+# and that it declares no component beside it but the site's, `site`, which
+# it holds to the spec site (`a-site-is-a-component-that-timber-publishes-and-applies`),
+# the policy library among those it does not
+# (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`).
 # One function,
 # `findings`, gives a line for each break of those requirements, each
 # naming its table or key, as channels.nix's does; the cases run it on the
@@ -49,7 +51,7 @@ let
   forge = {
     workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main";
     kinds = [ "verdict" ];
-    checks = map (output: tasks.${output}) outputs;
+    checks = map (output: tasks.${output}) outputs ++ [ siteTask ];
   };
   acceptance = [
     {
@@ -74,6 +76,48 @@ let
     "versions.json" = "nix:release-versions";
   };
 
+  # The site's component, and the task that makes its one output.
+  siteOutput = "boomdrive-site.tar.gz";
+  siteTask = "site:archive";
+  site = {
+    name = "site";
+    outputs = [ siteOutput ];
+    paths = [
+      "site/**"
+      ".prototools"
+      "devenv.lock"
+    ];
+    prefix = "site-v";
+    projections.${siteOutput} = "file";
+  };
+
+  # A line for each break of the site requirement `The site is a component
+  # that timber publishes` in `policy`.
+  siteFindings =
+    policy:
+    let
+      sites = builtins.filter (component: (component.name or null) == "site") (policy.component or [ ]);
+      given = builtins.head sites;
+      json = builtins.toJSON;
+    in
+    if builtins.length sites != 1 then
+      [ "[[component]] site is declared ${toString (builtins.length sites)} times, not once" ]
+    else
+      lib.concatMap (
+        key:
+        t.expect (
+          (given.${key} or null) == site.${key}
+        ) "[[component]] site gives ${key} ${json (given.${key} or null)}, not ${json site.${key}}"
+      ) (lib.attrNames site)
+      ++
+        t.expect (lib.attrNames given == lib.attrNames site)
+          "[[component]] site gives the keys ${json (lib.attrNames given)}, not ${json (lib.attrNames site)}"
+      ++
+        t.expect ((policy.build.outputs.${siteOutput} or null) == { task = siteTask; })
+          "build.outputs.\"${siteOutput}\" is ${
+            json (policy.build.outputs.${siteOutput} or null)
+          }, not the task ${siteTask}";
+
   # A line for each break of the releases requirements `The flake is one
   # component of timber's policy`, `Each output of the flake is a file that
   # its moon task makes`, `timber's policy keeps the flake's bump` and `A
@@ -90,7 +134,7 @@ let
       signer = policy.signers.main or null;
       json = builtins.toJSON;
     in
-    # The flake, the one component.
+    # The flake, and beside it the site alone.
     t.expect (flake != null) "[[component]] flake is not declared: the policy names no component flake"
     ++ t.expect (
       builtins.length flakes <= 1
@@ -100,7 +144,10 @@ let
       let
         name = toString (component.name or "with no name");
       in
-      t.expect ((component.name or null) == "flake") "[[component]] ${name} is a component beside flake"
+      t.expect (builtins.elem (component.name or null) [
+        "flake"
+        "site"
+      ]) "[[component]] ${name} is a component beside flake and site"
     ) components
     ++ lib.optionals (flake != null) (
       t.expect ((flake.outputs or null) == outputs)
@@ -134,8 +181,11 @@ let
     ) (builtins.attrNames projections)
     ++ lib.concatMap (
       name:
-      t.expect (builtins.elem name outputs) "build.outputs.\"${name}\" names a task for ${name}, which is no output of the flake"
+      t.expect (builtins.elem name (
+        outputs ++ [ siteOutput ]
+      )) "build.outputs.\"${name}\" names a task for ${name}, which is no output of the flake or the site"
     ) (builtins.attrNames built)
+    ++ siteFindings policy
     # Its bump, the one cliff.toml's [bump] gave.
     ++
       t.expect ((version.features_always_bump_minor or null) == true)
@@ -371,7 +421,30 @@ in
         ];
       });
     in
-    t.expect (naming "runner" found != [ ]) "no finding names runner, a [[component]] beside flake";
+    t.expect (
+      naming "runner" found != [ ]
+    ) "no finding names runner, a [[component]] beside flake and site";
+
+  "The site's component" =
+    let
+      found = siteFindings policy;
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "A component that misses a file the archive is built from" =
+    let
+      found = findings (
+        copyComponent "site" {
+          paths = [
+            "site/**"
+            ".prototools"
+          ];
+        }
+      );
+    in
+    t.expect (
+      naming "devenv.lock" (naming "site" found) != [ ]
+    ) "no finding names site and devenv.lock where the site's paths leave it out";
 
   "The bump" =
     let
