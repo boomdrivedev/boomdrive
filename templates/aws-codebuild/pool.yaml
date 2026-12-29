@@ -1,28 +1,24 @@
-# A pool on AWS CodeBuild: a machine that runs a team's checks, one that signs
-# what they came to, and one that releases. Each is a CodeBuild project with a
-# door, a state machine that starts it with names alone. README.md says how a
-# team sets the pool up, and run-machine.yaml adds a run machine.
-#
-# Every name follows from PoolName, since sluice and timber work each one out.
-# No policy here names a repository. It names its roles, so it is deployed with
-# CAPABILITY_NAMED_IAM.
+# README.md says how a team sets the pool up, and why the template is as it is.
+# sluice and timber work each name out from PoolName, so a changed name is a
+# change to three repositories. CloudFormation takes 51,200 bytes in one call,
+# and aws-codebuild:size keeps room under that.
 AWSTemplateFormatVersion: "2010-09-09"
 Description: A pool on AWS CodeBuild that runs checks, signs their results and releases.
 Parameters:
   PoolName:
     Type: String
-    Description: The name of the pool, from which every other name follows, such as acme-pool.
+    Description: The pool's name, such as acme-pool, from which every other name follows.
     MinLength: 1
     MaxLength: 30
     AllowedPattern: ^(?!.*-run-)(?!(.*-)?run$)[a-z]([a-z0-9-]*[a-z0-9])?$
     ConstraintDescription: lower-case letters, digits and dashes, a letter first, no dash last, and never the word run between dashes or at the end
   System:
     Type: String
-    Description: The system of the three machines and of both images. The first run machine is named by it.
+    Description: The system of the three machines and both images. It names the first run machine.
     AllowedValues: [linux-x64, linux-arm64]
   StarterPrincipals:
     Type: CommaDelimitedList
-    Description: The ARNs of the roles and users that may take the starter role, those of the computers that start builds.
+    Description: The ARNs of the roles and users that may take the starter role, to start builds.
     AllowedPattern: ^arn:aws[a-z-]*:iam::[0-9]{12}:(role|user)/[A-Za-z0-9+=,.@_/-]+$
     ConstraintDescription: the ARN of a role or a user, with no wildcard
   ForgeAppId:
@@ -31,29 +27,29 @@ Parameters:
     AllowedPattern: ^[1-9][0-9]*$
   RegistryRoot:
     Type: String
-    Description: The path in this account's ECR registry under which the sign and the release machine write, such as acme.
+    Description: The path in this account's ECR under which the pool writes, such as acme.
     MinLength: 2
     MaxLength: 200
     AllowedPattern: ^[a-z0-9]+((__?|-+)[a-z0-9]+)*(/[a-z0-9]+(([.]|__?|-+)[a-z0-9]+)*)*$
     ConstraintDescription: a repository's path in ECR, with no registry before it, no slash at either end and no dot in its first part
   ToolsImage:
     Type: String
-    Description: The image of the sign and the release machine, by its digest. images/Dockerfile makes one, with git, sluice and timber.
+    Description: The image of the sign and the release machine, by its digest, with git, sluice and timber.
     AllowedPattern: ^[a-z0-9][A-Za-z0-9./:_-]*@sha256:[0-9a-f]{64}$
     ConstraintDescription: an image's address that ends in @sha256 and its 64 hex digits
   RunImage:
     Type: String
-    Description: The image of the run machine, by its digest. images/Dockerfile makes one, with git and sluice.
+    Description: The image of the run machine, by its digest, with git and sluice.
     AllowedPattern: ^[a-z0-9][A-Za-z0-9./:_-]*@sha256:[0-9a-f]{64}$
     ConstraintDescription: an image's address that ends in @sha256 and its 64 hex digits
   Release:
     Type: String
-    Description: Whether the pool has a release machine. With no, it runs and signs checks alone.
+    Description: Whether the pool has a release machine.
     Default: "yes"
     AllowedValues: ["yes", "no"]
   DeployPolicies:
     Type: CommaDelimitedList
-    Description: The ARNs of managed policies that say what a release may do in AWS. Name narrow ones.
+    Description: The ARNs of the managed policies that a release deploys by. Name narrow ones.
     Default: ""
     AllowedPattern: ^(arn:aws[a-z-]*:iam::([0-9]{12}|aws):policy/[A-Za-z0-9+=.@_/-]+)?$
   RunSize:
@@ -90,22 +86,22 @@ Parameters:
     AllowedPattern: ^(vpc-[0-9a-f]+)?$
   Subnets:
     Type: String
-    Description: The subnets of the machines, with a comma between them.
+    Description: The machines' subnets, with commas.
     Default: ""
     AllowedPattern: ^(subnet-[0-9a-f]+(,subnet-[0-9a-f]+)*)?$
   SecurityGroups:
     Type: String
-    Description: The security groups of the machines, with a comma between them.
+    Description: The machines' security groups, with commas.
     Default: ""
     AllowedPattern: ^(sg-[0-9a-f]+(,sg-[0-9a-f]+)*)?$
   ImageRepositoryArns:
     Type: CommaDelimitedList
-    Description: The ECR repositories of this account that hold the machines' images. A check can read all of them, so none may lie under RegistryRoot.
+    Description: This account's ECR repositories of the machines' images. A check can read them, so none may lie under RegistryRoot.
     Default: ""
     AllowedPattern: ^(arn:aws[a-z-]*:ecr:[a-z0-9-]+:[0-9]{12}:repository/[a-z0-9][a-z0-9._/-]*)?$
   KeepRunsDays:
     Type: Number
-    Description: The days that what a build left in the bucket is kept.
+    Description: The days that a build's files are kept.
     Default: 14
     MinValue: 1
   KeepLogsDays:
@@ -115,7 +111,7 @@ Parameters:
     AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
   PermissionsBoundary:
     Type: String
-    Description: The ARN of a managed policy that is the boundary of every role made here.
+    Description: The ARN of the managed policy that is every role's boundary.
     Default: ""
     AllowedPattern: ^(arn:aws[a-z-]*:iam::([0-9]{12}|aws):policy/[A-Za-z0-9+=,.@_/-]+)?$
 Rules:
@@ -168,10 +164,8 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W35
-            reason: A log of each access needs a bucket of its own, which a team that wants one keeps for its whole account.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W35, reason: A log of each access needs a bucket of its own.}
     Properties:
       BucketName: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}
       BucketEncryption:
@@ -231,20 +225,14 @@ Resources:
                 s3:if-none-match: "true"
               Bool:
                 s3:ObjectCreationOperation: "true"
-          # Here and not at the role, where NotResource would refuse each other
-          # bucket that a release deploys to. With no build's ARN it refuses
-          # each folder of runs/.
+          # At the role, it would refuse each other bucket that a release deploys to.
           - Fn::If:
               - HasRelease
               - Sid: AReleaseWritesItsOwnFolderAndApplied
                 Effect: Deny
                 Principal:
                   AWS: {'Fn::GetAtt': [ReleaseRole, Arn]}
-                Action:
-                  - s3:AbortMultipartUpload
-                  - s3:PutObject
-                  - s3:PutObjectAcl
-                  - s3:PutObjectTagging
+                Action: ["s3:AbortMultipartUpload", "s3:PutObject", "s3:PutObjectAcl", "s3:PutObjectTagging"]
                 NotResource:
                   - Fn::Sub: ${Bucket.Arn}/applied/*
                   - Fn::Sub: ${Bucket.Arn}/runs/${!codebuild:buildArn}/*
@@ -254,10 +242,7 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: F19
-            reason: AWS rotates no key that signs, and a policy names this one key.
+      cfn_nag: {rules_to_suppress: [{id: F19, reason: AWS rotates no key that signs.}]}
     Properties:
       Description: The key that a pool's sign machine signs the results of checks with.
       KeySpec: ECC_NIST_P256
@@ -265,27 +250,12 @@ Resources:
       KeyPolicy:
         Version: "2012-10-17"
         Statement:
-          # Neither kms:Sign nor kms:CreateGrant, which would hand kms:Sign on.
+          # Never kms:Sign, nor kms:CreateGrant, which hands it on.
           - Sid: TheAccountManagesTheKey
             Effect: Allow
             Principal:
               AWS: {'Fn::Sub': "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
-            Action:
-              - kms:CancelKeyDeletion
-              - kms:CreateAlias
-              - kms:DeleteAlias
-              - kms:DescribeKey
-              - kms:DisableKey
-              - kms:EnableKey
-              - kms:Get*
-              - kms:List*
-              - kms:PutKeyPolicy
-              - kms:RevokeGrant
-              - kms:ScheduleKeyDeletion
-              - kms:TagResource
-              - kms:UntagResource
-              - kms:UpdateAlias
-              - kms:UpdateKeyDescription
+            Action: ["kms:CancelKeyDeletion", "kms:CreateAlias", "kms:DeleteAlias", "kms:DescribeKey", "kms:DisableKey", "kms:EnableKey", "kms:Get*", "kms:List*", "kms:PutKeyPolicy", "kms:RevokeGrant", "kms:ScheduleKeyDeletion", "kms:TagResource", "kms:UntagResource", "kms:UpdateAlias", "kms:UpdateKeyDescription"]
             Resource: "*"
           - Sid: TheSignMachineAloneSigns
             Effect: Allow
@@ -308,10 +278,7 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: F19
-            reason: AWS rotates no key that signs, and a policy names this one key.
+      cfn_nag: {rules_to_suppress: [{id: F19, reason: AWS rotates no key that signs.}]}
     Properties:
       Description: The key that a pool's release machine signs versions and their moves with.
       KeySpec: ECC_NIST_P256
@@ -319,27 +286,12 @@ Resources:
       KeyPolicy:
         Version: "2012-10-17"
         Statement:
-          # Neither kms:Sign nor kms:CreateGrant, which would hand kms:Sign on.
+          # Never kms:Sign, nor kms:CreateGrant, which hands it on.
           - Sid: TheAccountManagesTheKey
             Effect: Allow
             Principal:
               AWS: {'Fn::Sub': "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
-            Action:
-              - kms:CancelKeyDeletion
-              - kms:CreateAlias
-              - kms:DeleteAlias
-              - kms:DescribeKey
-              - kms:DisableKey
-              - kms:EnableKey
-              - kms:Get*
-              - kms:List*
-              - kms:PutKeyPolicy
-              - kms:RevokeGrant
-              - kms:ScheduleKeyDeletion
-              - kms:TagResource
-              - kms:UntagResource
-              - kms:UpdateAlias
-              - kms:UpdateKeyDescription
+            Action: ["kms:CancelKeyDeletion", "kms:CreateAlias", "kms:DeleteAlias", "kms:DescribeKey", "kms:DisableKey", "kms:EnableKey", "kms:Get*", "kms:List*", "kms:PutKeyPolicy", "kms:RevokeGrant", "kms:ScheduleKeyDeletion", "kms:TagResource", "kms:UntagResource", "kms:UpdateAlias", "kms:UpdateKeyDescription"]
             Resource: "*"
           - Sid: TheReleaseMachineAloneSigns
             Effect: Allow
@@ -362,10 +314,8 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W77
-            reason: Secrets Manager encrypts it with the account's own key, and the secret's policy lets two roles read it.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W77, reason: The secret's policy lets two roles read it.}
     Properties:
       Name: {'Fn::Sub': "${PoolName}/forge-app"}
       Description: The private key of the GitHub App that the pool reads repositories as. A person puts it here.
@@ -392,10 +342,8 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W76
-            reason: Each statement is one right of the machine, so a reader finds each by its name.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W76, reason: Each statement is one right.}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-starter"}
       MaxSessionDuration: 3600
@@ -429,9 +377,7 @@ Resources:
                   - Fn::If: [HasRelease, {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${PoolName}-release:*"}, {Ref: 'AWS::NoValue'}]
               - Sid: ReadTheBuildsAndTheProjects
                 Effect: Allow
-                Action:
-                  - codebuild:BatchGetBuilds
-                  - codebuild:BatchGetProjects
+                Action: ["codebuild:BatchGetBuilds", "codebuild:BatchGetProjects"]
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*
                   - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign
@@ -442,9 +388,7 @@ Resources:
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*"}
               - Sid: HandOver
                 Effect: Allow
-                Action:
-                  - s3:GetObject
-                  - s3:PutObject
+                Action: ["s3:GetObject", "s3:PutObject"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/in/*"}
               - Sid: ReadWhatABuildLeft
                 Effect: Allow
@@ -452,21 +396,15 @@ Resources:
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/*"}
               - Sid: CheckWhatAKeySigned
                 Effect: Allow
-                Action:
-                  - kms:DescribeKey
-                  - kms:GetPublicKey
+                Action: ["kms:DescribeKey", "kms:GetPublicKey"]
                 Resource:
                   - Fn::GetAtt: [ChecksKey, Arn]
                   - Fn::If: [HasRelease, {'Fn::GetAtt': [VersionsKey, Arn]}, {Ref: 'AWS::NoValue'}]
-  # What each machine may do alike. With no value for codebuild:buildArn, the
-  # folder matches nothing, so the write is refused.
+  # What each machine may do alike.
   MachinePolicy:
     Type: AWS::IAM::Policy
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W12
-            reason: AWS takes no narrower resource for ecr:GetAuthorizationToken and for the rights to a network interface.
+      cfn_nag: {rules_to_suppress: [{id: W12, reason: AWS takes no narrower resource.}]}
     Properties:
       PolicyName: machine
       Roles:
@@ -478,9 +416,7 @@ Resources:
         Statement:
           - Sid: ItsOwnFolder
             Effect: Allow
-            Action:
-              - s3:PutObject
-              - s3:AbortMultipartUpload
+            Action: ["s3:PutObject", "s3:AbortMultipartUpload"]
             Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/${!codebuild:buildArn}/*"}
           - Fn::If:
               - HasImages
@@ -493,24 +429,14 @@ Resources:
               - HasImages
               - Sid: FetchAnImage
                 Effect: Allow
-                Action:
-                  - ecr:BatchCheckLayerAvailability
-                  - ecr:BatchGetImage
-                  - ecr:GetDownloadUrlForLayer
+                Action: ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"]
                 Resource: {Ref: ImageRepositoryArns}
               - Ref: AWS::NoValue
           - Fn::If:
               - HasNetwork
               - Sid: AnInterfaceInTheNetwork
                 Effect: Allow
-                Action:
-                  - ec2:CreateNetworkInterface
-                  - ec2:DeleteNetworkInterface
-                  - ec2:DescribeDhcpOptions
-                  - ec2:DescribeNetworkInterfaces
-                  - ec2:DescribeSecurityGroups
-                  - ec2:DescribeSubnets
-                  - ec2:DescribeVpcs
+                Action: ["ec2:CreateNetworkInterface", "ec2:DeleteNetworkInterface", "ec2:DescribeDhcpOptions", "ec2:DescribeNetworkInterfaces", "ec2:DescribeSecurityGroups", "ec2:DescribeSubnets", "ec2:DescribeVpcs"]
                 Resource: "*"
               - Ref: AWS::NoValue
           - Fn::If:
@@ -538,20 +464,15 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W84
-            reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W84, reason: A log holds no secret.}
     Properties:
       LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-run-${System}"}
       RetentionInDays: {Ref: KeepLogsDays}
   RunRole:
     Type: AWS::IAM::Role
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
+      cfn_nag: {rules_to_suppress: [{id: W28, reason: The pool's name gives it.}]}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-run-${System}"}
       AssumeRolePolicyDocument:
@@ -575,23 +496,14 @@ Resources:
             Statement:
               - Sid: ItsLog
                 Effect: Allow
-                Action:
-                  - logs:CreateLogStream
-                  - logs:PutLogEvents
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-${System}:*"}
   RunProject:
     Type: AWS::CodeBuild::Project
     DependsOn: [MachinePolicy]
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W32
-            reason: It leaves no artifact and has no cache, so there is nothing to encrypt.
-      # W1033 reads the empty defaults of Subnets and SecurityGroups, with which
-      # HasNetwork leaves VpcConfig out.
-      cfn-lint:
-        config:
-          ignore_checks: [W1033]
+      cfn_nag: {rules_to_suppress: [{id: W32, reason: It leaves nothing to encrypt.}]}
+      cfn-lint: {config: {ignore_checks: [W1033]}}
     Properties:
       Name: {'Fn::Sub': "${PoolName}-run-${System}"}
       ServiceRole: {'Fn::GetAtt': [RunRole, Arn]}
@@ -638,10 +550,7 @@ Resources:
   RunDoorRole:
     Type: AWS::IAM::Role
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
+      cfn_nag: {rules_to_suppress: [{id: W28, reason: The pool's name gives it.}]}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-run-${System}-door"}
       AssumeRolePolicyDocument:
@@ -673,7 +582,7 @@ Resources:
       StateMachineName: {'Fn::Sub': "${PoolName}-run-${System}"}
       StateMachineType: STANDARD
       RoleArn: {'Fn::GetAtt': [RunDoorRole, Arn]}
-      # Its input holds signed addresses, so it writes no log.
+      # The input holds signed addresses.
       LoggingConfiguration:
         Level: "OFF"
       Definition:
@@ -695,10 +604,8 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W84
-            reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W84, reason: A log holds no secret.}
     Properties:
       LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-sign"}
       RetentionInDays: {Ref: KeepLogsDays}
@@ -707,12 +614,9 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W11
-            reason: AWS takes no narrower resource for ecr:GetAuthorizationToken.
-          - id: W76
-            reason: Each statement is one right of the machine, so a reader finds each by its name.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W11, reason: AWS takes no narrower resource.}
+          - {id: W76, reason: Each statement is one right.}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-sign"}
       AssumeRolePolicyDocument:
@@ -742,9 +646,7 @@ Resources:
                   - Fn::Sub: arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/*
               - Sid: AskAboutARunBuild
                 Effect: Allow
-                Action:
-                  - codebuild:BatchGetBuilds
-                  - codebuild:BatchGetProjects
+                Action: ["codebuild:BatchGetBuilds", "codebuild:BatchGetProjects"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*"}
               - Sid: SignInToTheRegistry
                 Effect: Allow
@@ -752,16 +654,7 @@ Resources:
                 Resource: "*"
               - Sid: ReadAndWriteUnderTheRegistrysPath
                 Effect: Allow
-                Action:
-                  - ecr:BatchCheckLayerAvailability
-                  - ecr:BatchGetImage
-                  - ecr:CompleteLayerUpload
-                  - ecr:DescribeImages
-                  - ecr:GetDownloadUrlForLayer
-                  - ecr:InitiateLayerUpload
-                  - ecr:ListImages
-                  - ecr:PutImage
-                  - ecr:UploadLayerPart
+                Action: ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:ListImages", "ecr:PutImage", "ecr:UploadLayerPart"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryRoot}/*"}
               - Sid: ReadTheAppsKey
                 Effect: Allow
@@ -769,9 +662,7 @@ Resources:
                 Resource: {Ref: ForgeAppSecret}
               - Sid: ItsLog
                 Effect: Allow
-                Action:
-                  - logs:CreateLogStream
-                  - logs:PutLogEvents
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-sign:*"}
   # Apart from the role, which the key's own policy names.
   SignKeyUse:
@@ -792,23 +683,14 @@ Resources:
                 kms:MessageType: DIGEST
           - Sid: CheckWhatItSigned
             Effect: Allow
-            Action:
-              - kms:DescribeKey
-              - kms:GetPublicKey
+            Action: ["kms:DescribeKey", "kms:GetPublicKey"]
             Resource: {'Fn::GetAtt': [ChecksKey, Arn]}
   SignProject:
     Type: AWS::CodeBuild::Project
     DependsOn: [SignKeyUse, MachinePolicy]
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W32
-            reason: It leaves no artifact and has no cache, so there is nothing to encrypt.
-      # W1033 reads the empty defaults of Subnets and SecurityGroups, with which
-      # HasNetwork leaves VpcConfig out.
-      cfn-lint:
-        config:
-          ignore_checks: [W1033]
+      cfn_nag: {rules_to_suppress: [{id: W32, reason: It leaves nothing to encrypt.}]}
+      cfn-lint: {config: {ignore_checks: [W1033]}}
     Properties:
       Name: {'Fn::Sub': "${PoolName}-sign"}
       ServiceRole: {'Fn::GetAtt': [SignRole, Arn]}
@@ -857,10 +739,7 @@ Resources:
   SignDoorRole:
     Type: AWS::IAM::Role
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
+      cfn_nag: {rules_to_suppress: [{id: W28, reason: The pool's name gives it.}]}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-sign-door"}
       AssumeRolePolicyDocument:
@@ -892,7 +771,7 @@ Resources:
       StateMachineName: {'Fn::Sub': "${PoolName}-sign"}
       StateMachineType: STANDARD
       RoleArn: {'Fn::GetAtt': [SignDoorRole, Arn]}
-      # Its input holds signed addresses, so it writes no log.
+      # The input holds signed addresses.
       LoggingConfiguration:
         Level: "OFF"
       Definition:
@@ -916,10 +795,8 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W84
-            reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W84, reason: A log holds no secret.}
     Properties:
       LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-release"}
       RetentionInDays: {Ref: KeepLogsDays}
@@ -929,12 +806,9 @@ Resources:
     Metadata:
       cfn_nag:
         rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
-          - id: W11
-            reason: AWS takes no narrower resource for ecr:GetAuthorizationToken.
-          - id: W76
-            reason: Each statement is one right of the machine, so a reader finds each by its name.
+          - {id: W28, reason: The pool's name gives it.}
+          - {id: W11, reason: AWS takes no narrower resource.}
+          - {id: W76, reason: Each statement is one right.}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-release"}
       AssumeRolePolicyDocument:
@@ -964,9 +838,7 @@ Resources:
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/in/*"}
               - Sid: ReadAndWriteTheLastMoves
                 Effect: Allow
-                Action:
-                  - s3:GetObject
-                  - s3:PutObject
+                Action: ["s3:GetObject", "s3:PutObject"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/applied/*"}
               - Sid: ListTheLastMoves
                 Effect: Allow
@@ -985,16 +857,7 @@ Resources:
                 Resource: "*"
               - Sid: ReadAndWriteUnderTheRegistrysPath
                 Effect: Allow
-                Action:
-                  - ecr:BatchCheckLayerAvailability
-                  - ecr:BatchGetImage
-                  - ecr:CompleteLayerUpload
-                  - ecr:DescribeImages
-                  - ecr:GetDownloadUrlForLayer
-                  - ecr:InitiateLayerUpload
-                  - ecr:ListImages
-                  - ecr:PutImage
-                  - ecr:UploadLayerPart
+                Action: ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:CompleteLayerUpload", "ecr:DescribeImages", "ecr:GetDownloadUrlForLayer", "ecr:InitiateLayerUpload", "ecr:ListImages", "ecr:PutImage", "ecr:UploadLayerPart"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryRoot}/*"}
               - Sid: ReadTheAppsKey
                 Effect: Allow
@@ -1002,9 +865,7 @@ Resources:
                 Resource: {Ref: ForgeAppSecret}
               - Sid: ItsLog
                 Effect: Allow
-                Action:
-                  - logs:CreateLogStream
-                  - logs:PutLogEvents
+                Action: ["logs:CreateLogStream", "logs:PutLogEvents"]
                 Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-release:*"}
   # Apart from the role, which the key's own policy names.
   ReleaseKeyUse:
@@ -1026,13 +887,9 @@ Resources:
                 kms:MessageType: DIGEST
           - Sid: CheckWhatItSigned
             Effect: Allow
-            Action:
-              - kms:DescribeKey
-              - kms:GetPublicKey
+            Action: ["kms:DescribeKey", "kms:GetPublicKey"]
             Resource: {'Fn::GetAtt': [VersionsKey, Arn]}
-  # Whatever DeployPolicies allow, a release changes nothing of the pool and
-  # starts none of its machines. Each denial names what stays allowed, so an act
-  # that AWS adds later is refused too.
+  # Whatever DeployPolicies allow, a release changes nothing of the pool.
   ReleaseNever:
     Type: AWS::IAM::RolePolicy
     Condition: HasRelease
@@ -1044,9 +901,7 @@ Resources:
         Statement:
           - Sid: NoProjectAndNoBuild
             Effect: Deny
-            NotAction:
-              - codebuild:BatchGetBuilds
-              - codebuild:BatchGetProjects
+            NotAction: ["codebuild:BatchGetBuilds", "codebuild:BatchGetProjects"]
             Resource:
               - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*
               - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign
@@ -1063,9 +918,7 @@ Resources:
               - Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${PoolName}-release:*
           - Sid: NoRole
             Effect: Deny
-            Action:
-              - iam:*
-              - sts:AssumeRole
+            Action: ["iam:*", "sts:AssumeRole"]
             Resource:
               - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${PoolName}-run-*
               - Fn::Sub: arn:${AWS::Partition}:iam::${AWS::AccountId}:role/${PoolName}-sign
@@ -1079,10 +932,7 @@ Resources:
             Resource: {'Fn::GetAtt': [ChecksKey, Arn]}
           - Sid: NoKey
             Effect: Deny
-            NotAction:
-              - kms:DescribeKey
-              - kms:GetPublicKey
-              - kms:Sign
+            NotAction: ["kms:DescribeKey", "kms:GetPublicKey", "kms:Sign"]
             Resource:
               - Fn::GetAtt: [ChecksKey, Arn]
               - Fn::GetAtt: [VersionsKey, Arn]
@@ -1090,9 +940,7 @@ Resources:
               - Fn::Sub: arn:${AWS::Partition}:kms:${AWS::Region}:${AWS::AccountId}:alias/${PoolName}-versions
           - Sid: NoSecret
             Effect: Deny
-            NotAction:
-              - secretsmanager:DescribeSecret
-              - secretsmanager:GetSecretValue
+            NotAction: ["secretsmanager:DescribeSecret", "secretsmanager:GetSecretValue"]
             Resource: {Ref: ForgeAppSecret}
           - Sid: NoBucket
             Effect: Deny
@@ -1100,23 +948,18 @@ Resources:
             Resource: {'Fn::GetAtt': [Bucket, Arn]}
           - Sid: NoFileRemoved
             Effect: Deny
-            Action:
-              - s3:DeleteObject
-              - s3:DeleteObjectVersion
+            Action: ["s3:DeleteObject", "s3:DeleteObjectVersion"]
             Resource: {'Fn::Sub': "${Bucket.Arn}/*"}
           - Sid: NoLog
             Effect: Deny
-            NotAction:
-              - logs:CreateLogStream
-              - logs:PutLogEvents
+            NotAction: ["logs:CreateLogStream", "logs:PutLogEvents"]
             Resource:
               - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-*
               - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-sign
               - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-sign:*
               - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-release
               - Fn::Sub: arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-release:*
-          # A stack that a role of its own makes would change the pool for whoever
-          # may update it.
+          # Else a stack with a role of its own would change the pool.
           - Sid: NoStack
             Effect: Deny
             Action: cloudformation:*
@@ -1126,15 +969,8 @@ Resources:
     Condition: HasRelease
     DependsOn: [ReleaseKeyUse, ReleaseNever, MachinePolicy]
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W32
-            reason: It leaves no artifact and has no cache, so there is nothing to encrypt.
-      # W1033 reads the empty defaults of Subnets and SecurityGroups, with which
-      # HasNetwork leaves VpcConfig out.
-      cfn-lint:
-        config:
-          ignore_checks: [W1033]
+      cfn_nag: {rules_to_suppress: [{id: W32, reason: It leaves nothing to encrypt.}]}
+      cfn-lint: {config: {ignore_checks: [W1033]}}
     Properties:
       Name: {'Fn::Sub': "${PoolName}-release"}
       ServiceRole: {'Fn::GetAtt': [ReleaseRole, Arn]}
@@ -1183,10 +1019,7 @@ Resources:
     Type: AWS::IAM::Role
     Condition: HasRelease
     Metadata:
-      cfn_nag:
-        rules_to_suppress:
-          - id: W28
-            reason: sluice and timber work each name out from the pool's.
+      cfn_nag: {rules_to_suppress: [{id: W28, reason: The pool's name gives it.}]}
     Properties:
       RoleName: {'Fn::Sub': "${PoolName}-release-door"}
       AssumeRolePolicyDocument:
@@ -1219,7 +1052,7 @@ Resources:
       StateMachineName: {'Fn::Sub': "${PoolName}-release"}
       StateMachineType: STANDARD
       RoleArn: {'Fn::GetAtt': [ReleaseDoorRole, Arn]}
-      # Its input holds signed addresses, so it writes no log.
+      # The input holds signed addresses.
       LoggingConfiguration:
         Level: "OFF"
       Definition:

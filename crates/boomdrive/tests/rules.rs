@@ -755,6 +755,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "aws-codebuild:typecheck",
         "aws-codebuild:templates",
         "aws-codebuild:security",
+        "aws-codebuild:size",
     ]
     .iter()
     .map(|task| task.to_string())
@@ -888,8 +889,8 @@ fn the_policy_library_is_a_moon_project_of_its_own() {
 /// The templates of a pool on AWS CodeBuild are the moon project
 /// `aws-codebuild`, at `templates/aws-codebuild`, with one task for each
 /// check: `format` and `lint` (Biome), `typecheck` (tsc), `templates`
-/// (cfn-lint) and `security` (cfn-nag) in `check-fast` and `check-static`, and
-/// `test` in `check-fast` alone, each one command naming the shell's pins among
+/// (cfn-lint), `security` (cfn-nag) and `size` (`size.ts`, each template's
+/// bytes) in `check-fast` and `check-static`, and `test` in `check-fast` alone, each one command naming the shell's pins among
 /// its inputs, and no other task tagged with a layer: neither the two that copy
 /// a template to `dist/`, which each branch's gate requires by name, nor one
 /// that runs the script for a real account (the spec aws-codebuild-pool, "The
@@ -925,6 +926,7 @@ fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
             templates,
             both,
         ),
+        ("size", "bun size.ts", &["size.ts", "*.yaml"][..], both),
         (
             "test",
             "bun run test",
