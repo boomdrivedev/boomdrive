@@ -87,8 +87,8 @@ Each role is taken by one service or by `StarterPrincipals`, and a service only 
 | a build's own folder | `s3:PutObject` on `runs/${!codebuild:buildArn}/*`. A variable with no value matches nothing |
 | the parts of a large file | `s3:PutObject` covers them. `s3:AbortMultipartUpload` stands on the same folder |
 | a key | the key's own policy names the role. The role's policy allows the same on that key, so a boundary can narrow it |
-| `kms:DescribeKey`, `kms:GetPublicKey` | the sign and the release role, on their own key: each program asks for the key's state and checks what it signed |
-| the registries | the acts that push and pull need, on `RegistryArns`, with `aws:ResourceAccount` the pool's own account |
+| `kms:DescribeKey`, `kms:GetPublicKey` | the sign and the release role, on their own key, since each program checks what it signed; the starter role on both, since a computer checks each record with the public half and asks whether the key is enabled |
+| the registry | the acts that push and pull need, on `repository/<RegistryRoot>/*` of the pool's own account and region, the slash in the pattern, so `acme` never reaches `acme-other` |
 | the starter's executions | `states:StartExecution` on `<pool>-run-*`, `<pool>-sign` and `<pool>-release`, and `states:DescribeExecution` on their executions |
 | the release role's limits | explicit denials, since `DeployPolicies` can allow anything: starts of the pool's builds and doors, changes of its projects, roles, keys, secret and bucket policy, and writes under `runs/` but its own |
 
@@ -147,7 +147,7 @@ The tests give the script a stand-in for `aws` that knows each call by its argum
 
 `images/Dockerfile` has two targets on AWS's own CodeBuild base, named by digest for each processor: `run` with git and sluice, `tools` with timber too. The versions and the SHA-256 of sluice's and timber's archives are arguments with no default, checked before an archive is unpacked. A team adds its deploy tools in an image that starts from `tools`.
 
-`RunImage` and `ToolsImage` have no default, so whoever makes a pool names both. This departs from the page that the two halves share, which has the newest image that Boomdrive publishes as the default. There is none to name:
+`RunImage` and `ToolsImage` have no default, so whoever makes a pool names both. Images that Boomdrive publishes become the defaults later. There is none to name now:
 
 - the set pins sluice v0.146.3 and timber v0.24.4, which have no `--codebuild` command. Both changes are being built;
 - no claim names the public registry that the images would lie in. That registry publishes in the person's name and holds a credential, so it is the person's to choose;

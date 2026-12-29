@@ -64,7 +64,7 @@ No resource, parameter's default, description or example of the template SHALL n
 #### Scenario: The parameters
 
 - **WHEN** the test reads the parameters of both templates
-- **THEN** `PoolName`, `System`, `StarterPrincipals`, `ForgeAppId`, `RegistryArns`, `ToolsImage` and `RunImage` have no default, and no parameter asks for a repository
+- **THEN** `PoolName`, `System`, `StarterPrincipals`, `ForgeAppId`, `RegistryRoot`, `ToolsImage` and `RunImage` have no default, and no parameter asks for a repository
 
 #### Scenario: A twelve-digit number
 
@@ -109,12 +109,26 @@ A door SHALL give the build one variable of the type `PLAINTEXT` for each name o
 
 ### Requirement: A project fixes what no start may change
 
-Each project SHALL hold `POOL_NAME` and `POOL_BUCKET`. The sign and the release project SHALL also hold `POOL_KEY`, the ARN of the one key that the machine signs with, `POOL_APP_ID` and `POOL_APP_SECRET`, the ARN of the secret. The sign project SHALL also hold `POOL_PUSH`, `timber push {folder}`. No variable SHALL hold a secret's value.
+Each project SHALL hold `POOL_NAME` and `POOL_BUCKET`. The sign and the release project SHALL also hold `POOL_KEY`, the ARN of the one key that the machine signs with, `POOL_APP_ID`, `POOL_APP_SECRET`, the ARN of the secret, and `POOL_REGISTRY`. The sign project SHALL also hold `POOL_PUSH`, `timber push {folder}`. No variable SHALL hold a secret's value.
 
 #### Scenario: The projects' variables
 
 - **WHEN** the test reads the variables of each project
 - **THEN** each has the names above and no other, each of the type `PLAINTEXT`, and `POOL_KEY` is the key for checks on the sign project and the key for versions on the release project
+
+### Requirement: The pool fixes the registry that it writes to
+
+`RegistryRoot` SHALL be the path in the ECR registry of the pool's own account and region under which the sign and the release machine may write, such as `acme`. `POOL_REGISTRY` SHALL be that registry's address and the path. The template SHALL refuse a path that ECR takes for no repository, one that ends in a slash, and a whole address.
+
+#### Scenario: The registry of acme
+
+- **WHEN** the test fills in `pool.yaml` with `RegistryRoot` `acme`
+- **THEN** `POOL_REGISTRY` is `111122223333.dkr.ecr.us-west-2.amazonaws.com/acme` on the sign and the release project, and the run project has no such variable
+
+#### Scenario: Paths that are refused
+
+- **WHEN** the test holds the parameter's pattern to `acme/`, `/acme`, `Acme`, `*` and `111122223333.dkr.ecr.us-west-2.amazonaws.com/acme`
+- **THEN** each is refused, and `acme` and `acme/pool` are taken
 
 ### Requirement: Each machine runs one fixed command
 
@@ -229,7 +243,7 @@ The run, the sign and the release role SHALL each be allowed to write under `run
 
 ### Requirement: The starter role starts doors and reads how they went
 
-`StarterPrincipals` alone SHALL take `<pool>-starter`, for sessions of one hour at most. It SHALL be allowed to start the pool's doors and read their executions, read the pool's builds and projects, stop a run build, write and read `in/`, and read `runs/`. It SHALL be allowed nothing else.
+`StarterPrincipals` alone SHALL take `<pool>-starter`, for sessions of one hour at most. It SHALL be allowed to start the pool's doors and read their executions, read the pool's builds and projects, stop a run build, write and read `in/`, read `runs/`, and read the public half and the state of both keys. It SHALL be allowed nothing else.
 
 #### Scenario: What the starter may do
 
@@ -252,7 +266,7 @@ A run machine's role SHALL be allowed to write its build's own folder and its ow
 
 ### Requirement: The sign role signs checks and deploys nothing
 
-The sign machine's role SHALL be allowed to read `in/`, `runs/` and the pool's run builds and run projects, sign with the key for checks, read the App's secret, read and write the registries that `RegistryArns` names, and write its own folder and log.
+The sign machine's role SHALL be allowed to read `in/`, `runs/` and the pool's run builds and run projects, sign with the key for checks, read the App's secret, read and write the repositories under `RegistryRoot`, and write its own folder and log.
 
 #### Scenario: What the sign machine may do
 
@@ -261,12 +275,12 @@ The sign machine's role SHALL be allowed to read `in/`, `runs/` and the pool's r
 
 #### Scenario: What the sign machine may never do
 
-- **WHEN** the test asks for a signature with the key for versions, a read or a write under `applied/`, a write to a registry that `RegistryArns` does not name, a registry of another account, and a start of a build
+- **WHEN** the test asks for a signature with the key for versions, a read or a write under `applied/`, a write to a repository `acme-other/files` where `RegistryRoot` is `acme`, a repository of another account, and a start of a build
 - **THEN** each is refused
 
 ### Requirement: The release role signs versions and changes nothing of the pool
 
-The release machine's role SHALL be allowed to read `in/`, read, write and list `applied/`, read the builds of its own project, sign with the key for versions, read the App's secret, read and write the registries that `RegistryArns` names, and write its own folder and log. `DeployPolicies` SHALL add the managed policies that it names. Whatever they allow, the role SHALL be refused each change of the pool and each start of its machines.
+The release machine's role SHALL be allowed to read `in/`, read, write and list `applied/`, read the builds of its own project, sign with the key for versions, read the App's secret, read and write the repositories under `RegistryRoot`, and write its own folder and log. `DeployPolicies` SHALL add the managed policies that it names. Whatever they allow, the role SHALL be refused each change of the pool and each start of its machines.
 
 #### Scenario: What the release machine may do
 
