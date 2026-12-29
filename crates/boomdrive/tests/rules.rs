@@ -13,8 +13,8 @@
 //! and type check, and the count of a crew part's passes, the one test the
 //! gate runs, check-openspec, the one task that checks the specs and the
 //! open changes, `nix:set-lists` by its name, which evaluates the flake
-//! and builds nothing, and the two tasks that make a version's files,
-//! which run in the pool. No crate's source asks sluice for a branch. `no_listener.rs`, the test
+//! and builds nothing, and all four tasks that make a version's files, or
+//! none of them, which run in the pool. No crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
 //! (no-connection-comes-in-to-a-host), reads every crate's sources beside
 //! these. No output but setup's question offers a product: of the crates'
@@ -515,26 +515,73 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// Every branch's gate requires check-static, check-fast, check-openspec,
-/// the flake's lists and a version's two files: each branch
-/// `.config/sluice.toml` names requires `#check-static`, `#check-fast`,
-/// `#check-openspec`, `nix:set-lists`, `root:release-install` and
-/// `nix:release-versions` and nothing else, so a bolt's gate requires what
+/// The tasks that make a version's files: the flake's two and the two
+/// templates of a pool on AWS CodeBuild.
+const FILES: [&str; 4] = [
+    "root:release-install",
+    "nix:release-versions",
+    "aws-codebuild:release-pool",
+    "aws-codebuild:release-run-machine",
+];
+
+/// What each branch of `policy` requires otherwise than it should, each line
+/// naming the branch: check-static, check-fast, check-openspec and the
+/// flake's lists, and beside them every task of `FILES` or none, the same on
+/// each branch, and nothing else.
+fn wrongly_required(policy: &toml::Table) -> Vec<String> {
+    let layers = [
+        "#check-static",
+        "#check-fast",
+        "#check-openspec",
+        "nix:set-lists",
+    ];
+    let with_files: Vec<&str> = layers.iter().chain(&FILES).copied().collect();
+    let branches = policy["branches"].as_table().expect("a table of branches");
+    let required: BTreeMap<&str, Vec<&str>> = branches
+        .iter()
+        .map(|(branch, rules)| {
+            let checks = rules["require"]
+                .as_array()
+                .unwrap_or_else(|| panic!("{branch} requires no list"))
+                .iter()
+                .map(|check| check.as_str().expect("a check's name"))
+                .collect();
+            (branch.as_str(), checks)
+        })
+        .collect();
+    let mut wrong: Vec<String> = required
+        .iter()
+        .filter(|(_, checks)| **checks != layers && **checks != with_files)
+        .map(|(branch, checks)| format!("{branch} requires {checks:?}"))
+        .collect();
+    for (branch, checks) in &required {
+        if *checks != required["main"] {
+            wrong.push(format!("{branch} requires other checks than main"));
+        }
+    }
+    wrong
+}
+
+/// Every branch's gate requires check-static, check-fast, check-openspec
+/// and the flake's lists, and beside them each task that makes a version's
+/// file or, while the pool's jobs on GitHub are off, none of these
+/// (`wrongly_required`), so a bolt's gate requires what
 /// main's requires (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
 /// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
-/// the-flakes-merge-gate-builds-each-system-and-boots). The policy names
+/// the-flakes-merge-gate-builds-each-system-and-boots). A policy whose
+/// branches require one file's task alone fails, naming each. The policy names
 /// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
 /// `linux-x64` and whose setup is `nix` and then `proto`, since
 /// `versions.json` reads versions from the flake that no pin of
 /// `.prototools` gives
 /// (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names). Its
-/// `[place]` puts the two file tasks in the pool alone, whose job pushes
+/// `[place]` puts the four file tasks in the pool alone, whose job pushes
 /// their files to timber's store, and every other check on the hosts alone
 /// (a-policy-lists-where-a-check-may-run). Each branch trusts deneb's
 /// `sessions` and `forge`, its checks are of `macos-arm64`, deneb's one
-/// system, and its `systems_for` puts the two file tasks alone on
+/// system, and its `systems_for` puts the four file tasks alone on
 /// `linux-x64` (sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
 fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
@@ -549,21 +596,20 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         "nix:set-lists" = ["hosts"]
         "root:release-install" = ["forge"]
         "nix:release-versions" = ["forge"]
+        "aws-codebuild:release-pool" = ["forge"]
+        "aws-codebuild:release-run-machine" = ["forge"]
         "##,
     )
     .expect("a table that reads");
     assert_eq!(
         policy.get("place").and_then(|place| place.as_table()),
         Some(&place),
-        "[place] puts a version's two files in the pool, and every other check on the hosts"
+        "[place] puts a version's files in the pool, and every other check on the hosts"
     );
-    let files: toml::Table = toml::from_str(
-        r#"
-        "root:release-install" = ["linux-x64"]
-        "nix:release-versions" = ["linux-x64"]
-        "#,
-    )
-    .expect("a table that reads");
+    let files: toml::Table = FILES
+        .iter()
+        .map(|task| (task.to_string(), toml::Value::from(vec!["linux-x64"])))
+        .collect();
     let pools = policy["pools"].as_table().expect("a table of pools");
     assert_eq!(
         pools.keys().collect::<Vec<_>>(),
@@ -608,24 +654,6 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         "{branches:?}"
     );
     for (branch, rules) in branches {
-        let required: Vec<&str> = rules["require"]
-            .as_array()
-            .unwrap_or_else(|| panic!("{branch} requires no list"))
-            .iter()
-            .map(|check| check.as_str().expect("a check's name"))
-            .collect();
-        assert_eq!(
-            required,
-            [
-                "#check-static",
-                "#check-fast",
-                "#check-openspec",
-                "nix:set-lists",
-                "root:release-install",
-                "nix:release-versions",
-            ],
-            "{branch}"
-        );
         let trust: Vec<&str> = rules["trust"]
             .as_array()
             .unwrap_or_else(|| panic!("{branch} trusts no list"))
@@ -641,13 +669,49 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         assert_eq!(
             rules.get("systems_for").and_then(|table| table.as_table()),
             Some(&files),
-            "{branch} puts a version's two files, and no other check, on linux-x64"
+            "{branch} puts a version's files, and no other check, on linux-x64"
         );
     }
+    assert_eq!(wrongly_required(&policy), Vec::<String>::new());
+
+    // Each branch of `branches` with `files` beside the layers.
+    let requiring = |files: &[&str], branches: &[&str]| {
+        let mut copy = policy.clone();
+        for branch in branches {
+            let checks = ["#check-static", "#check-fast", "#check-openspec"]
+                .iter()
+                .chain(&["nix:set-lists"])
+                .chain(files)
+                .copied()
+                .collect::<Vec<_>>();
+            copy["branches"][*branch]["require"] = toml::Value::from(checks);
+        }
+        wrongly_required(&copy)
+    };
+    let both = ["main", "bolt/*"];
+    assert!(requiring(&FILES, &both).is_empty(), "every file's task");
+    assert!(requiring(&[], &both).is_empty(), "no file's task");
+    let one = requiring(&["root:release-install"], &both);
+    for branch in both {
+        assert!(
+            one.iter().any(|line| line.starts_with(branch)),
+            "one file's task alone passes on {branch}: {one:?}"
+        );
+    }
+    // Whichever of the two the tree's policy holds, main now has the other.
+    let is_on = policy["branches"]["main"]["require"]
+        .as_array()
+        .is_some_and(|checks| checks.len() > 4);
+    let other: &[&str] = if is_on { &[] } else { &FILES };
+    assert!(
+        !requiring(other, &["main"]).is_empty(),
+        "main requires other checks than a bolt, and it passes"
+    );
 }
 
 /// The tasks tagged check-static are each project's format, lint and type
-/// check, the family's example's among them, a crate's lint being its type
+/// check, the family's example's among them, and of the pool's template the two
+/// checkers of its files too, a crate's lint being its type
 /// check too (one-task-per-check), `root:commits`, which holds every commit since the newest release tag to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
@@ -680,6 +744,11 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "examples:format",
         "examples:lint",
         "examples:typecheck",
+        "aws-codebuild:format",
+        "aws-codebuild:lint",
+        "aws-codebuild:typecheck",
+        "aws-codebuild:templates",
+        "aws-codebuild:security",
     ]
     .iter()
     .map(|task| task.to_string())
@@ -808,6 +877,82 @@ fn the_policy_library_is_a_moon_project_of_its_own() {
         project.tasks["lint"].uncached,
         "policies:lint reads tags, so it never replays"
     );
+}
+
+/// The templates of a pool on AWS CodeBuild are the moon project
+/// `aws-codebuild`, at `templates/aws-codebuild`, with one task for each
+/// check: `format` and `lint` (Biome), `typecheck` (tsc), `templates`
+/// (cfn-lint) and `security` (cfn-nag) in `check-fast` and `check-static`, and
+/// `test` in `check-fast` alone, each one command naming the shell's pins among
+/// its inputs, and no other task tagged with a layer: neither the two that copy
+/// a template to `dist/`, which each branch's gate requires by name, nor one
+/// that runs the script for a real account (the spec aws-codebuild-pool, "The
+/// template is a moon project of its own"; each-part-is-a-moon-project;
+/// one-task-per-check).
+#[test]
+fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
+    assert_eq!(
+        workspace_projects()
+            .get("aws-codebuild")
+            .map(String::as_str),
+        Some("templates/aws-codebuild"),
+        "aws-codebuild is no project of .moon/workspace.yml"
+    );
+    let project = project_at("templates/aws-codebuild");
+    assert_eq!(project.language.as_deref(), Some("typescript"));
+    let both = &["check-fast", "check-static"][..];
+    let templates = &["pool.yaml", "run-machine.yaml"][..];
+    let sources = &["*.ts", "test/**/*"][..];
+    let checks = [
+        ("format", "biome format .", sources, both),
+        ("lint", "biome lint .", sources, both),
+        ("typecheck", "bun run typecheck", sources, both),
+        (
+            "templates",
+            "cfn-lint --non-zero-exit-code informational pool.yaml run-machine.yaml",
+            templates,
+            both,
+        ),
+        (
+            "security",
+            "cfn_nag --fail-on-warnings --output-format txt pool.yaml run-machine.yaml",
+            templates,
+            both,
+        ),
+        (
+            "test",
+            "bun run test",
+            &["*.ts", "*.yaml", "images/**/*", "test/**/*"][..],
+            &["check-fast"][..],
+        ),
+    ];
+    for (check, command, reads, tags) in checks {
+        let task = project
+            .tasks
+            .get(check)
+            .unwrap_or_else(|| panic!("aws-codebuild has no task {check}"));
+        assert_eq!(task.command, command, "aws-codebuild:{check}");
+        assert_eq!(task.tags, tags, "aws-codebuild:{check}");
+        let pins = ["/devenv.nix", "/devenv.lock", "/.prototools"];
+        for input in reads.iter().chain(&pins) {
+            assert!(
+                task.inputs.iter().any(|named| named == input),
+                "aws-codebuild:{check} names no {input}: {:?}",
+                task.inputs
+            );
+        }
+    }
+    for (name, task) in &project.tasks {
+        assert!(
+            !task.command.contains("prove"),
+            "aws-codebuild:{name} runs the script for a real account"
+        );
+        assert!(
+            task.tags.is_empty() || checks.iter().any(|(check, ..)| check == name),
+            "aws-codebuild:{name} is tagged {:?}",
+            task.tags
+        );
+    }
 }
 
 /// The family's example is the moon project `examples`, at `examples`,

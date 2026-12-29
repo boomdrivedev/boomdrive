@@ -1,10 +1,11 @@
 # The cases on how timber's publish versions the flake
 # (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
 # First, the flake's timber policy, .config/timber.toml, read as TOML,
-# holds what the spec releases says of the component `flake`, its outputs,
-# its bump and the signer whose provenance a version counts on
+# holds what the spec releases says of the component `flake` and of
+# `aws-codebuild`, the pool's template, their outputs, the bump and the signer
+# whose provenance a version counts on
 # (`timber-signs-in-a-ci-job-by-its-workflow-identity`),
-# and that it declares no component beside it, the policy library among
+# and that it declares no component beside them, the policy library among
 # them (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`).
 # One function,
 # `findings`, gives a line for each break of those requirements, each
@@ -17,11 +18,11 @@
 # job is one step, timber's own action, at each push of main and at each
 # dispatch of the cloud
 # (`every-merge-and-each-deploy-runs-one-timber-workflow`). Then the run job
-# of .github/workflows/sluice.yml, which pushes the files that the gate's two
+# of .github/workflows/sluice.yml, which pushes the files that the gate's
 # output tasks built to timber's store; where each task runs is the boomdrive
 # crate's rules test's (crates/boomdrive/tests/rules.rs). GitHub runs
 # both workflows; the gate holds what they say. Last, moon.yml,
-# nix/moon.yml and .gitignore, read line by line as they are laid out: the
+# nix/moon.yml, templates/aws-codebuild/moon.yml and .gitignore, read line by line as they are laid out: the
 # moon task that makes each output, and dist/, where each writes, which git
 # ignores.
 t:
@@ -49,7 +50,10 @@ let
   forge = {
     workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main";
     kinds = [ "verdict" ];
-    checks = map (output: tasks.${output}) outputs;
+    checks = lib.concatMap (component: lib.attrValues component.tasks) [
+      components.flake
+      components.aws-codebuild
+    ];
   };
   acceptance = [
     {
@@ -63,79 +67,113 @@ let
     signers = [ "forge" ];
   }) forge.checks;
 
-  # The flake's outputs, each a file of its own bytes, and the moon task
-  # that makes each.
-  outputs = [
-    "install.sh"
-    "versions.json"
-  ];
-  tasks = {
-    "install.sh" = "root:release-install";
-    "versions.json" = "nix:release-versions";
+  # The two components: the tag's prefix of each, its outputs, each a file of
+  # its own bytes, with the moon task that makes it, and the template's paths.
+  # check-component.sh holds the flake's.
+  components = {
+    flake = {
+      prefix = "v";
+      tasks = {
+        "install.sh" = "root:release-install";
+        "versions.json" = "nix:release-versions";
+      };
+    };
+    aws-codebuild = {
+      prefix = "aws-codebuild-v";
+      paths = [ "templates/aws-codebuild/**" ];
+      tasks = {
+        "pool.yaml" = "aws-codebuild:release-pool";
+        "run-machine.yaml" = "aws-codebuild:release-run-machine";
+      };
+    };
   };
+  tasks = components.flake.tasks // components.aws-codebuild.tasks;
+
+  # A line for each break of the component `name` of `policy`: its outputs, its
+  # prefix, its paths, and each output's projection and task.
+  componentFindings =
+    policy: name:
+    let
+      json = builtins.toJSON;
+      wanted = components.${name};
+      outputs = lib.attrNames wanted.tasks;
+      declared = builtins.filter (component: (component.name or null) == name) (policy.component or [ ]);
+      component = builtins.head declared;
+      projections = component.projections or { };
+      built = policy.build.outputs or { };
+    in
+    if declared == [ ] then
+      [ "[[component]] ${name} is not declared: the policy names no component ${name}" ]
+    else
+      t.expect (
+        builtins.length declared == 1
+      ) "[[component]] ${name} is declared ${toString (builtins.length declared)} times, not once"
+      ++
+        t.expect ((component.outputs or null) == outputs)
+          "[[component]] ${name} gives outputs ${
+            json (component.outputs or null)
+          }, not ${lib.concatStringsSep " and " outputs}"
+      ++
+        t.expect ((component.prefix or null) == wanted.prefix)
+          "[[component]] ${name} gives the prefix ${json (component.prefix or null)}, not ${wanted.prefix}"
+      ++
+        t.expect (!(wanted ? paths) || (component.paths or null) == wanted.paths)
+          "[[component]] ${name} gives the paths ${json (component.paths or null)}, not ${json (wanted.paths or null)}"
+      ++ lib.concatMap (
+        output:
+        t.expect ((projections.${output} or null) == "file")
+          "[[component]] ${name} packs ${output} by the projection ${
+            json (projections.${output} or null)
+          }, not file"
+        ++ (
+          if built ? ${output} then
+            t.expect ((built.${output}.task or null) == wanted.tasks.${output})
+              "build.outputs.\"${output}\" names the task ${
+                json (built.${output}.task or null)
+              }, not ${wanted.tasks.${output}}"
+          else
+            [
+              "build.outputs.\"${output}\" is not declared: no task makes ${output}, which ${wanted.tasks.${output}} makes"
+            ]
+        )
+      ) outputs
+      ++ lib.concatMap (
+        output:
+        t.expect (builtins.elem output outputs) "[[component]] ${name} packs by a projection ${output}, which is no output of it"
+      ) (builtins.attrNames projections);
 
   # A line for each break of the releases requirements `The flake is one
-  # component of timber's policy`, `Each output of the flake is a file that
-  # its moon task makes`, `timber's policy keeps the flake's bump` and `A
-  # version of the flake counts on main's provenance` in `policy`.
+  # component of timber's policy`, `The pool's template is the second
+  # component`, `Each output of the flake is a file that its moon task makes`,
+  # `timber's policy keeps the flake's bump` and `A version of the flake counts
+  # on main's provenance and the pool's verdicts` in `policy`.
   findings =
     policy:
     let
-      components = policy.component or [ ];
-      flakes = builtins.filter (component: (component.name or null) == "flake") components;
-      flake = if flakes == [ ] then null else builtins.head flakes;
-      projections = if flake == null then { } else flake.projections or { };
-      built = policy.build.outputs or { };
       version = policy.version or { };
       signer = policy.signers.main or null;
       json = builtins.toJSON;
     in
-    # The flake, the one component.
-    t.expect (flake != null) "[[component]] flake is not declared: the policy names no component flake"
-    ++ t.expect (
-      builtins.length flakes <= 1
-    ) "[[component]] flake is declared ${toString (builtins.length flakes)} times, not once"
+    # The flake and the pool's template, and no other.
+    lib.concatMap (componentFindings policy) [
+      "flake"
+      "aws-codebuild"
+    ]
     ++ lib.concatMap (
       component:
       let
         name = toString (component.name or "with no name");
       in
-      t.expect ((component.name or null) == "flake") "[[component]] ${name} is a component beside flake"
-    ) components
-    ++ lib.optionals (flake != null) (
-      t.expect ((flake.outputs or null) == outputs)
-        "[[component]] flake gives outputs ${json (flake.outputs or null)}, not install.sh and versions.json"
-      ++ t.expect (
-        (flake.prefix or null) == "v"
-      ) "[[component]] flake gives the prefix ${json (flake.prefix or null)}, not v"
-    )
-    # Each output, a file that its moon task makes.
-    ++ lib.concatMap (
-      output:
-      t.expect ((projections.${output} or null) == "file")
-        "[[component]] flake packs ${output} by the projection ${
-          json (projections.${output} or null)
-        }, not file"
-      ++ (
-        if built ? ${output} then
-          t.expect ((built.${output}.task or null) == tasks.${output})
-            "build.outputs.\"${output}\" names the task ${
-              json (built.${output}.task or null)
-            }, not ${tasks.${output}}"
-        else
-          [
-            "build.outputs.\"${output}\" is not declared: no task makes ${output}, which ${tasks.${output}} makes"
-          ]
-      )
-    ) outputs
+      t.expect (
+        components ? ${name}
+      ) "[[component]] ${name} is a component beside flake and aws-codebuild"
+    ) (policy.component or [ ])
     ++ lib.concatMap (
       name:
-      t.expect (builtins.elem name outputs) "[[component]] flake packs by a projection ${name}, which is no output of it"
-    ) (builtins.attrNames projections)
-    ++ lib.concatMap (
-      name:
-      t.expect (builtins.elem name outputs) "build.outputs.\"${name}\" names a task for ${name}, which is no output of the flake"
-    ) (builtins.attrNames built)
+      t.expect (
+        tasks ? ${name}
+      ) "build.outputs.\"${name}\" names a task for ${name}, which is no output of a component"
+    ) (builtins.attrNames (policy.build.outputs or { }))
     # Its bump, the one cliff.toml's [bump] gave.
     ++
       t.expect ((version.features_always_bump_minor or null) == true)
@@ -273,6 +311,7 @@ let
   rootMoon = moonOf ../../moon.yml;
   releaseInstall = taskOf rootMoon "release-install";
   releaseVersions = taskOf (moonOf ../moon.yml) "release-versions";
+  poolMoon = moonOf ../../templates/aws-codebuild/moon.yml;
   format = taskOf rootMoon "format";
   ignored = lib.splitString "\n" (builtins.readFile ../../.gitignore);
 
@@ -308,6 +347,7 @@ in
     let
       found = of [
         "[[component]] flake packs"
+        "[[component]] aws-codebuild packs"
         "build."
       ] (findings policy);
     in
@@ -354,6 +394,39 @@ in
     ++ t.expect (holds "inputs: ['/flake.nix', '/flake.lock', '/nix/**/*']" releaseVersions) "the task release-versions does not read the flake's files"
     ++ t.expect (holds "outputs: ['/dist/versions.json']" releaseVersions) "the task release-versions does not declare dist/versions.json as its one output";
 
+  # aws-codebuild:release-pool and aws-codebuild:release-run-machine copy the
+  # tree's templates, unchanged, to dist/, each reading its template alone.
+  "The tasks" =
+    lib.concatMap
+      (
+        { name, file }:
+        let
+          task = taskOf poolMoon name;
+        in
+        outputTask name task
+        ++ t.expect (holds "script: 'mkdir -p dist && cp templates/aws-codebuild/${file} dist/${file}'" task) "the task ${name} does not copy ${file} to dist/${file}"
+        ++ t.expect (holds "inputs: ['${file}']" task) "the task ${name} does not read ${file} alone"
+        ++ t.expect (holds "outputs: ['/dist/${file}']" task) "the task ${name} does not declare dist/${file} as its one output"
+      )
+      [
+        {
+          name = "release-pool";
+          file = "pool.yaml";
+        }
+        {
+          name = "release-run-machine";
+          file = "run-machine.yaml";
+        }
+      ];
+
+  "The template under the flake's prefix" =
+    let
+      found = findings (copyComponent "aws-codebuild" { prefix = "v"; });
+    in
+    t.expect (
+      naming "prefix" (naming "aws-codebuild" found) != [ ]
+    ) "no finding names aws-codebuild and prefix where the template's prefix is v";
+
   "git ignores what the output tasks write" =
     t.expect (builtins.elem "/dist" ignored) ".gitignore does not hold the line /dist"
     ++ t.expect (holds "- '!/dist/**/*'" format) "the task format does not give !/dist/**/* among its inputs";
@@ -371,7 +444,9 @@ in
         ];
       });
     in
-    t.expect (naming "runner" found != [ ]) "no finding names runner, a [[component]] beside flake";
+    t.expect (
+      naming "runner" found != [ ]
+    ) "no finding names runner, a [[component]] beside flake and aws-codebuild";
 
   "The bump" =
     let

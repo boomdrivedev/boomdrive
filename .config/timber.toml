@@ -1,8 +1,9 @@
 [[component]]
 name = "flake"
 outputs = ["install.sh", "versions.json"]
-# Every path but the site's and the policy library's, which cliff.toml's
-# exclude_paths leaves out; root:component holds the two to the tracked tree.
+# Every path but the site's, the policy library's and the pool's template's,
+# which cliff.toml's exclude_paths leaves out; root:component holds the two to the
+# tracked tree.
 # `*` matches `/` too, so each pattern opens with a top-level name.
 paths = [
   ".claude/**",
@@ -46,11 +47,26 @@ paths = [
 prefix = "v"
 projections = { "install.sh" = "file", "versions.json" = "file" }
 
+# The templates of a pool on AWS CodeBuild, which a team's deploy tool includes at
+# a version's tag or by its digest (one-public-template-makes-a-codebuild-pool-of-three-sorts-of-project).
+[[component]]
+name = "aws-codebuild"
+outputs = ["pool.yaml", "run-machine.yaml"]
+paths = ["templates/aws-codebuild/**"]
+prefix = "aws-codebuild-v"
+projections = { "pool.yaml" = "file", "run-machine.yaml" = "file" }
+
 [build.outputs."install.sh"]
 task = "root:release-install"
 
 [build.outputs."versions.json"]
 task = "nix:release-versions"
+
+[build.outputs."pool.yaml"]
+task = "aws-codebuild:release-pool"
+
+[build.outputs."run-machine.yaml"]
+task = "aws-codebuild:release-run-machine"
 
 # timber's own rule would make a breaking change 1.0.0.
 [version]
@@ -61,12 +77,18 @@ breaking_always_bump_major = false
 [signers.forge]
 workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main"
 kinds = ["verdict"]
-checks = ["root:release-install", "nix:release-versions"]
+checks = [
+  "root:release-install",
+  "nix:release-versions",
+  "aws-codebuild:release-pool",
+  "aws-codebuild:release-run-machine",
+]
 
 [signers.main]
 workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
 
+# One for both components, so a version of either counts on all four verdicts.
 [acceptance]
 require = [
   { kind = "provenance", signers = [
@@ -76,6 +98,12 @@ require = [
     "forge",
   ] },
   { kind = "verdict", check = "nix:release-versions", signers = [
+    "forge",
+  ] },
+  { kind = "verdict", check = "aws-codebuild:release-pool", signers = [
+    "forge",
+  ] },
+  { kind = "verdict", check = "aws-codebuild:release-run-machine", signers = [
     "forge",
   ] },
 ]
