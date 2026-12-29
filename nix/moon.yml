@@ -29,7 +29,7 @@ tasks:
   # crate, the toolchain's file and the manifest of each crate.
   test:
     script: 'sh nix/check.sh test'
-    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/rust-toolchain.toml', '/crates/boomdrive-versions/**/*', '/crates/*/Cargo.toml', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/.gitignore']
+    inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/rust-toolchain.toml', '/crates/boomdrive-versions/**/*', '/crates/*/Cargo.toml', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/templates/aws-codebuild/moon.yml', '/.gitignore']
     tags: [check-fast]
     options: {runFromWorkspaceRoot: true}
   # In no layer: each branch's gate requires it by its name, in the pool, and

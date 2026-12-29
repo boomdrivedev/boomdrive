@@ -76,6 +76,10 @@ let
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
 
+  # The checkers of templates/aws-codebuild.
+  cfnLintVersion = "1.43.3";
+  cfnNagVersion = "0.8.10";
+
   flockVersion = "0.4.0";
 
   clangFormatVersion = "21.1.8";
@@ -211,6 +215,12 @@ let
     manifest = ./site-address/package.json;
   };
 
+  awsCodebuildPackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
+    inherit pkgs lib;
+    lock = ./templates/aws-codebuild/bun.lock;
+    manifest = ./templates/aws-codebuild/package.json;
+  };
+
   # Bump the version, then each hash from the mismatch the build reports.
   openspecVersion = "1.14.3";
   openspec = pkgs.openspec.overrideAttrs (
@@ -326,6 +336,14 @@ in
       pkgs.biome
     )
     (
+      assert pkgs.python3Packages.cfn-lint.version == cfnLintVersion;
+      pkgs.python3Packages.cfn-lint
+    )
+    (
+      assert pkgs.cfn-nag.version == cfnNagVersion;
+      pkgs.cfn-nag
+    )
+    (
       assert pkgs.flock.version == flockVersion;
       pkgs.flock
     )
@@ -355,6 +373,8 @@ in
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
 
   env.BOOMDRIVE_SITE_ADDRESS_PACKAGES = "${siteAddressPackages}";
+
+  env.BOOMDRIVE_AWS_CODEBUILD_PACKAGES = "${awsCodebuildPackages}";
 
   # site-address/scripts/apply.sh refuses to run without it.
   env.ALCHEMY_TELEMETRY_DISABLED = "1";
