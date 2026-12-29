@@ -137,7 +137,7 @@ The sizes are `small`, `medium`, `large` and `2xlarge`, those that CodeBuild has
 
 Points 4, 5 and 7 to 9 need a build that tries what the pool's programs never do. The script starts it as an administrator, with the project's own role and with other commands on AWS's own image. That is the right that no starter has, and the point is what the role may do. Point 6 shows the text as far as the build's variables. That the program takes it as text is for sluice's and timber's own tests, which each hold to it.
 
-Points 10 and 11 need images with sluice and timber in them and a repository that lets the pool in, by `--run-image`, `--tools-image`, `--repository` and `--installation`. With none, they read `not shown` with what they lack. `--only` runs some points alone, such as 4, which each account runs before its first use of a pool.
+Points 10 and 11 need images with sluice and timber in them and a repository that lets the pool in, by `--run-image`, `--tools-image`, `--repository`, `--installation` and `--branch`. The branch is the one whose policy declares the installation, `main` where none is given, and an apply's start names both. With no repository or installation, they read `not shown` with what they lack. `--only` runs some points alone, such as 4, which each account runs before its first use of a pool.
 
 A refusal counts only by AWS's own code for it: `AccessDenied` for a right and `PreconditionFailed` for the file's condition. The script's exits are 0 for all shown, 1 for a point that failed, 2 for a wrong command line or another account, and 3 for a point not shown.
 
