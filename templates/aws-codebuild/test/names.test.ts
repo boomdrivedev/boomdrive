@@ -78,11 +78,14 @@ describe("PoolName", () => {
 
 describe("RegistryRoot", () => {
   const address = `${ACCOUNT}.dkr.ecr.us-west-2.amazonaws.com/acme`;
-  for (const root of ["acme/", "/acme", "Acme", "*", "acme/*", address])
+  // Between two words ECR takes one of `.`, `_` and `__`, or a run of `-`.
+  const separators = ["acme___x", "acme_-x", "acme-_x", "acme/a..b", "acme/a.-b", "acme/a._b"];
+  const refused = ["acme/", "/acme", "Acme", "*", "acme/*", "acme//x", "acme.x", address];
+  for (const root of [...refused, ...separators])
     test(`refuses ${root}`, () => {
       expect(takes("RegistryRoot", root)).toThrow("RegistryRoot refuses");
     });
-  for (const root of ["acme", "acme/pool"])
+  for (const root of ["acme", "acme/pool", "a_b", "a__b", "a---b", "acme/a.b_c__d--e"])
     test(`takes ${root}`, () => {
       expect(takes("RegistryRoot", root)).not.toThrow();
     });

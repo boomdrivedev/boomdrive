@@ -34,7 +34,7 @@ Parameters:
     Description: The path in this account's ECR registry under which the sign and the release machine write, such as acme.
     MinLength: 2
     MaxLength: 200
-    AllowedPattern: ^[a-z0-9]+([_-]+[a-z0-9]+)*(/[a-z0-9]+([._-]+[a-z0-9]+)*)*$
+    AllowedPattern: ^[a-z0-9]+((__?|-+)[a-z0-9]+)*(/[a-z0-9]+(([.]|__?|-+)[a-z0-9]+)*)*$
     ConstraintDescription: a repository's path in ECR, with no registry before it, no slash at either end and no dot in its first part
   ToolsImage:
     Type: String

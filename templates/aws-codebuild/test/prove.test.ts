@@ -105,7 +105,10 @@ describe("after a failure", () => {
   test("in the middle, it removes what it made and names what stays", async () => {
     const { exit, line, lines, removed } = await prove(["--only", "4,7,8"], {
       answer: ({ act, words }) => {
-        if (act === "codebuild start-build" && words["--buildspec-override"]?.includes("upload f"))
+        if (
+          act === "codebuild start-build" &&
+          words["--buildspec-override"]?.includes("upload first")
+        )
           throw new Code("InternalFailure");
       },
     });

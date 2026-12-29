@@ -130,6 +130,11 @@ Each project SHALL hold `POOL_NAME` and `POOL_BUCKET`. The sign and the release 
 - **WHEN** the test holds the parameter's pattern to `acme/`, `/acme`, `Acme`, `*` and `111122223333.dkr.ecr.us-west-2.amazonaws.com/acme`
 - **THEN** each is refused, and `acme` and `acme/pool` are taken
 
+#### Scenario: The separators of ECR
+
+- **WHEN** the test holds the parameter's pattern to `acme___x`, `acme_-x`, `acme-_x`, `acme/a..b`, `acme/a.-b` and `acme/a._b`
+- **THEN** each is refused, and `a_b`, `a__b`, `a---b` and `acme/a.b_c__d--e` are taken
+
 ### Requirement: Each machine runs one fixed command
 
 Each project SHALL have no source, and a build specification of version 0.2 with one command that holds no variable: `sluice job run --codebuild`, `sluice job sign --codebuild` or `timber job --codebuild`. So no name of a start reaches a command line.
