@@ -222,9 +222,8 @@ branch reads the signed result from the workflow run and records it
 `nix:release-versions`, which make `install.sh` and `versions.json`, the
 flake's two outputs, `aws-codebuild:release-pool` and
 `aws-codebuild:release-run-machine`, which copy the two outputs of the
-component `aws-codebuild`, and `site:archive`, which makes the site's. No
-branch requires the first four since 28 December 2026, for the reason
-`.config/sluice.toml` gives beside them, and they come back together. Its run
+component `aws-codebuild`, and `site:archive`, which makes the site's. Every
+branch requires all five. Its run
 job then pushes the files it made to timber's store, where a publish takes
 them. Its `setup` is `nix` and then
 `proto`: `versions.json` reads the versions of ghostty, secretspec and
@@ -293,8 +292,7 @@ released format to
 paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
-which sluice's pool runs where a branch's gate requires them, off since 28
-December 2026, so timber's publish
+which every branch's gate requires and sluice's pool runs, so timber's publish
 takes both files from its store and builds none,
 and the GitHub release that follows `stable` attaches both
 (`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
@@ -488,8 +486,11 @@ Every tool runs through the shell, one command at a time:
 `sluice exec main -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
-`check-openspec`, for the projects a candidate affects, and two tasks by
-their names: `site:archive`, which makes the site's file in sluice's pool, and
+`check-openspec`, for the projects a candidate affects, and six tasks by
+their names: in sluice's pool, `site:archive`, which makes the site's file, and
+`root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and
+`aws-codebuild:release-run-machine`, which make the files of the flake and of the
+pool's template, and, on the hosts,
 `nix:set-lists`, which evaluates the flake, writes each
 system's list of its store paths to `dist/set-<system>` and builds nothing
 (`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
@@ -508,15 +509,16 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
 | none: `nix:tree`, run by its name | the runner built by nix at two commits with one tree, one path for both, its `--version` naming git's tree | no gate |
-| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version of the flake, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | no gate since 28 December 2026, by `.config/sluice.toml`'s comment |
-| none: `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine`, by their names | the two files of each version of the template, `dist/pool.yaml` and `dist/run-machine.yaml`, the tree's own, on GitHub in the pool `forge` alone | no gate, as the flake's two |
+| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version of the flake, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
+| none: `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine`, by their names | the two files of each version of the template, `dist/pool.yaml` and `dist/run-machine.yaml`, the tree's own, on GitHub in the pool `forge` alone | main, `bolt/*` |
 | none: `aws-codebuild:images-try`, run by its name | the recipe of the pool's two images, built for both processors with made-up archives by a container daemon, and what each image runs | no gate |
 | none: `site:archive`, by its name | the site's file of each version, `dist/boomdrive-site.tar.gz`, built with bun alone and held to every page, every diagram, `404.html` and crew's skill, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. The merge queue runs the gate, `#check-static`,
 `#check-fast`, `#check-openspec`, `nix:set-lists` and, in the pool,
-`site:archive`, one time. The projects are those `.moon/workspace.yml` lists:
+`site:archive` and the four tasks of the flake's and the template's files, one
+time. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-program`

@@ -103,9 +103,8 @@ context: |
   change, and nix:set-lists by its name, which evaluates the flake,
   writes each system's list of its store paths and builds nothing, and
   site:archive, which makes the site's file. Beside them it requires all
-  four tasks that make the files of the flake and of the pool's template,
-  or none of them while they are off: root:release-install,
-  nix:release-versions, aws-codebuild:release-pool and
+  four tasks that make the files of the flake and of the pool's template:
+  root:release-install, nix:release-versions, aws-codebuild:release-pool and
   aws-codebuild:release-run-machine. No slow tier runs in a gate, and an
   agent runs a layer's tasks before a submit with sluice exec (the
   merge-gate spec).

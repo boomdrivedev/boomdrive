@@ -2223,8 +2223,7 @@ writes each system's list of its store paths and builds nothing. Beside
 them it requires `site:archive`, which makes the site's file, and the four
 tasks that make the files of the flake and of the pool's template,
 `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`
-and `aws-codebuild:release-run-machine`, all four or, as since 28 December
-2026, none, for the reason `.config/sluice.toml` gives beside them. Each crate
+and `aws-codebuild:release-run-machine`. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
 which alone holds its tree id, beside

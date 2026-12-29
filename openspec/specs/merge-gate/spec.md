@@ -19,20 +19,6 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 - **WHEN** the rules test reads a copy of the policy whose branches require `root:release-install` beside the five checks, and none of the other three tasks
 - **THEN** it fails, naming the branch
 
-### Requirement: The files of the flake and of the pool's template are off in every list, with their reason beside them
-
-Each branch's list in `.config/sluice.toml` SHALL hold `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine` as comments alone, with the reason: since 28 December 2026, GitHub's jobs can't fetch moon's and proto's plugins at their old address. The four come back together, once a sluice that gives the new address runs in those jobs.
-
-#### Scenario: The flake's two files
-
-- **WHEN** a person reads a branch's list in `.config/sluice.toml`
-- **THEN** the flake's two tasks stand in it as comments, under the reason they are off and what brings them back
-
-#### Scenario: The template's two files
-
-- **WHEN** a person reads a branch's list in `.config/sluice.toml`
-- **THEN** the template's two tasks stand in it as comments, beside the flake's two and under the same reason
-
 ### Requirement: The pool runs the checks that make a version's files, and the hosts run every other
 
 `[pools.forge]`, sluice's one pool, on GitHub, SHALL name the setup `nix` and then `proto`, since `versions.json` reads the versions of ghostty, secretspec and rex from the flake, and no pin of `.prototools` gives them (`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`). Each task that makes a version's file, the flake's two, the template's two and `site:archive`, SHALL run in the pool alone, and every other check on the hosts alone.

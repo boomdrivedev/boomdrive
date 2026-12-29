@@ -568,8 +568,7 @@ fn wrongly_required(policy: &toml::Table) -> Vec<String> {
 /// Every branch's gate requires check-static, check-fast, check-openspec,
 /// the flake's lists and the site's file, and beside them all four tasks of
 /// `FILES` or none (`wrongly_required`), so a bolt's gate requires what
-/// main's requires. The four are off since 28 December 2026, for the reason
-/// the policy gives beside them (the person, 2026-12-18:
+/// main's requires (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
 /// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
@@ -587,7 +586,7 @@ fn wrongly_required(policy: &toml::Table) -> Vec<String> {
 /// system, and its `systems_for` puts the five file tasks alone on
 /// `linux-x64` (sluice-runs-in-a-workflow-by-its-own-action).
 #[test]
-fn every_branch_requires_the_layers_the_flakes_lists_and_the_sites_file() {
+fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let text =
         std::fs::read_to_string(root().join(".config/sluice.toml")).expect("sluice's policy");
     let policy: toml::Table = toml::from_str(&text).expect("a policy that reads");
