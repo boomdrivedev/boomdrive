@@ -90,9 +90,9 @@ Rules:
                 - Fn::Equals: [{Ref: Subnets}, ""]
                 - Fn::Equals: [{Ref: SecurityGroups}, ""]
             - Fn::And:
-                - Fn::Not: [Fn::Equals: [{Ref: Vpc}, ""]]
-                - Fn::Not: [Fn::Equals: [{Ref: Subnets}, ""]]
-                - Fn::Not: [Fn::Equals: [{Ref: SecurityGroups}, ""]]
+                - Fn::Not: [{'Fn::Equals': [{Ref: Vpc}, ""]}]
+                - Fn::Not: [{'Fn::Equals': [{Ref: Subnets}, ""]}]
+                - Fn::Not: [{'Fn::Equals': [{Ref: SecurityGroups}, ""]}]
         AssertDescription: Vpc, Subnets and SecurityGroups are given together or not at all
 Mappings:
   Systems:
@@ -111,11 +111,11 @@ Mappings:
       Compute: BUILD_GENERAL1_2XLARGE
 Conditions:
   HasBoundary:
-    Fn::Not: [Fn::Equals: [{Ref: PermissionsBoundary}, ""]]
+    Fn::Not: [{'Fn::Equals': [{Ref: PermissionsBoundary}, ""]}]
   HasNetwork:
-    Fn::Not: [Fn::Equals: [{Ref: Vpc}, ""]]
+    Fn::Not: [{'Fn::Equals': [{Ref: Vpc}, ""]}]
   HasImages:
-    Fn::Not: [Fn::Equals: [Fn::Join: ["", {Ref: ImageRepositoryArns}], ""]]
+    Fn::Not: [{'Fn::Equals': [{'Fn::Join': ["", {Ref: ImageRepositoryArns}]}, ""]}]
   IsRunPrivileged:
     Fn::Equals: [{Ref: RunPrivileged}, "yes"]
 Resources:
@@ -129,7 +129,7 @@ Resources:
           - id: W84
             reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
     Properties:
-      LogGroupName: {Fn::Sub: "/aws/codebuild/${PoolName}-run-${Runner}"}
+      LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-run-${Runner}"}
       RetentionInDays: {Ref: KeepLogsDays}
   RunRole:
     Type: AWS::IAM::Role
@@ -139,7 +139,7 @@ Resources:
           - id: W28
             reason: sluice and timber work each name out from the pool's.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-run-${Runner}"}
+      RoleName: {'Fn::Sub': "${PoolName}-run-${Runner}"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -149,11 +149,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${Runner}"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${Runner}"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: run
           PolicyDocument:
@@ -164,7 +164,7 @@ Resources:
                 Action:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-${Runner}:*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-${Runner}:*"}
   RunProject:
     Type: AWS::CodeBuild::Project
     DependsOn: [MachinePolicy]
@@ -179,8 +179,8 @@ Resources:
         config:
           ignore_checks: [W1033]
     Properties:
-      Name: {Fn::Sub: "${PoolName}-run-${Runner}"}
-      ServiceRole: {Fn::GetAtt: [RunRole, Arn]}
+      Name: {'Fn::Sub': "${PoolName}-run-${Runner}"}
+      ServiceRole: {'Fn::GetAtt': [RunRole, Arn]}
       Source:
         Type: NO_SOURCE
         BuildSpec: |
@@ -202,7 +202,7 @@ Resources:
           Fn::If: [IsRunPrivileged, true, false]
         EnvironmentVariables:
           - {Name: POOL_NAME, Type: PLAINTEXT, Value: {Ref: PoolName}}
-          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {Fn::Sub: "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
+          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
       TimeoutInMinutes: {Ref: RunMinutes}
       QueuedTimeoutInMinutes: 30
       ConcurrentBuildLimit: {Ref: RunsAtOnce}
@@ -229,7 +229,7 @@ Resources:
           - id: W28
             reason: sluice and timber work each name out from the pool's.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-run-${Runner}-door"}
+      RoleName: {'Fn::Sub': "${PoolName}-run-${Runner}-door"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -239,11 +239,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-run-${Runner}"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-run-${Runner}"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: start
           PolicyDocument:
@@ -252,13 +252,13 @@ Resources:
               - Sid: StartItsOwnProject
                 Effect: Allow
                 Action: codebuild:StartBuild
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${Runner}"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${Runner}"}
   RunDoor:
     Type: AWS::StepFunctions::StateMachine
     Properties:
-      StateMachineName: {Fn::Sub: "${PoolName}-run-${Runner}"}
+      StateMachineName: {'Fn::Sub': "${PoolName}-run-${Runner}"}
       StateMachineType: STANDARD
-      RoleArn: {Fn::GetAtt: [RunDoorRole, Arn]}
+      RoleArn: {'Fn::GetAtt': [RunDoorRole, Arn]}
       # Its input holds signed addresses, so it writes no log.
       LoggingConfiguration:
         Level: "OFF"
@@ -267,7 +267,7 @@ Resources:
         States:
           Start:
             Type: Task
-            Resource: {Fn::Sub: "arn:${AWS::Partition}:states:::codebuild:startBuild"}
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:states:::codebuild:startBuild"}
             Parameters:
               ProjectName: {Ref: RunProject}
               EnvironmentVariablesOverride:
@@ -297,7 +297,7 @@ Resources:
             Action:
               - s3:PutObject
               - s3:AbortMultipartUpload
-            Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/${!codebuild:buildArn}/*"}
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/${!codebuild:buildArn}/*"}
           - Fn::If:
               - HasImages
               - Sid: SignInToFetchAnImage
@@ -334,7 +334,7 @@ Resources:
               - Sid: ItsUseByCodeBuildInTheseSubnetsAlone
                 Effect: Allow
                 Action: ec2:CreateNetworkInterfacePermission
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"}
                 Condition:
                   StringEquals:
                     ec2:AuthorizedService: codebuild.amazonaws.com

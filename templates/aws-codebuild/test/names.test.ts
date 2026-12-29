@@ -114,9 +114,9 @@ test("the parameters with no default are the ones that a team has to give", () =
 });
 
 test("no parameter asks for a repository of the team", () => {
+  // The one that names the images' repositories in ECR.
   for (const file of FILES)
     for (const name of Object.keys(load(file).Parameters))
-      // The one that names the images' repositories in ECR.
       if (name !== "ImageRepositoryArns") expect(name).not.toMatch(/repositor|team|owner/i);
 });
 

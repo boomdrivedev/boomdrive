@@ -51,11 +51,7 @@ const holds = (who: Asker, answer: "allowed" | "refused", asks: readonly Ask[], 
   }));
   expect(answered.filter((one) => one.answer !== answer)).toEqual([]);
 };
-const PULL = [
-  "ecr:BatchCheckLayerAvailability",
-  "ecr:BatchGetImage",
-  "ecr:GetDownloadUrlForLayer",
-];
+const PULL = ["ecr:BatchCheckLayerAvailability", "ecr:BatchGetImage", "ecr:GetDownloadUrlForLayer"];
 const PUSH = [
   "ecr:InitiateLayerUpload",
   "ecr:UploadLayerPart",
@@ -340,17 +336,30 @@ describe("the release machine's role", () => {
   });
   test("deploys by DeployPolicies, and changes nothing of the pool whatever they allow", () => {
     const who = asker(wide, RELEASE, { [deploy]: EVERYTHING });
-    holds(who, "allowed", [
-      ...may_,
-      ["ecs:UpdateService", "arn:aws:ecs:us-west-2:another:service/shop"],
-      ["s3:PutObject", "arn:aws:s3:::the-teams-site/index.html", values],
-    ], wide);
+    holds(
+      who,
+      "allowed",
+      [
+        ...may_,
+        ["ecs:UpdateService", "arn:aws:ecs:us-west-2:another:service/shop"],
+        ["s3:PutObject", "arn:aws:s3:::the-teams-site/index.html", values],
+      ],
+      wide,
+    );
     holds(who, "refused", never, wide);
-    holds(who, "refused", [
-      ["cloudformation:UpdateStack", `arn:aws:cloudformation:us-west-2:${ACCOUNT}:stack/acme/1234abcd-12ab-34cd-56ef-1234567890ab`],
-      ["states:AnActOfNextYear", arn.door(SIGN)],
-      ["codebuild:AnActOfNextYear", arn.project(SIGN)],
-    ], wide);
+    holds(
+      who,
+      "refused",
+      [
+        [
+          "cloudformation:UpdateStack",
+          `arn:aws:cloudformation:us-west-2:${ACCOUNT}:stack/acme/1234abcd-12ab-34cd-56ef-1234567890ab`,
+        ],
+        ["states:AnActOfNextYear", arn.door(SIGN)],
+        ["codebuild:AnActOfNextYear", arn.project(SIGN)],
+      ],
+      wide,
+    );
   });
   test("with no denial is seen", () => {
     const copy = structuredClone(template);
@@ -372,7 +381,9 @@ test("the policies of each role fit in it", () => {
   });
   for (const [, { properties }] of ofType(filled, "AWS::IAM::Role")) {
     const name = String(properties.RoleName);
-    const size = asker(filled, name).policies.map((one) => JSON.stringify(one)).join("").length;
+    const size = asker(filled, name)
+      .policies.map((one) => JSON.stringify(one))
+      .join("").length;
     expect({ name, fits: size <= 10_000 }).toEqual({ name, fits: true });
   }
 });

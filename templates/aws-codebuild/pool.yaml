@@ -128,9 +128,9 @@ Rules:
                 - Fn::Equals: [{Ref: Subnets}, ""]
                 - Fn::Equals: [{Ref: SecurityGroups}, ""]
             - Fn::And:
-                - Fn::Not: [Fn::Equals: [{Ref: Vpc}, ""]]
-                - Fn::Not: [Fn::Equals: [{Ref: Subnets}, ""]]
-                - Fn::Not: [Fn::Equals: [{Ref: SecurityGroups}, ""]]
+                - Fn::Not: [{'Fn::Equals': [{Ref: Vpc}, ""]}]
+                - Fn::Not: [{'Fn::Equals': [{Ref: Subnets}, ""]}]
+                - Fn::Not: [{'Fn::Equals': [{Ref: SecurityGroups}, ""]}]
         AssertDescription: Vpc, Subnets and SecurityGroups are given together or not at all
 Mappings:
   Systems:
@@ -149,17 +149,17 @@ Mappings:
       Compute: BUILD_GENERAL1_2XLARGE
 Conditions:
   HasBoundary:
-    Fn::Not: [Fn::Equals: [{Ref: PermissionsBoundary}, ""]]
+    Fn::Not: [{'Fn::Equals': [{Ref: PermissionsBoundary}, ""]}]
   HasNetwork:
-    Fn::Not: [Fn::Equals: [{Ref: Vpc}, ""]]
+    Fn::Not: [{'Fn::Equals': [{Ref: Vpc}, ""]}]
   HasImages:
-    Fn::Not: [Fn::Equals: [Fn::Join: ["", {Ref: ImageRepositoryArns}], ""]]
+    Fn::Not: [{'Fn::Equals': [{'Fn::Join': ["", {Ref: ImageRepositoryArns}]}, ""]}]
   IsRunPrivileged:
     Fn::Equals: [{Ref: RunPrivileged}, "yes"]
   HasRelease:
     Fn::Equals: [{Ref: Release}, "yes"]
   HasDeployPolicies:
-    Fn::Not: [Fn::Equals: [Fn::Join: ["", {Ref: DeployPolicies}], ""]]
+    Fn::Not: [{'Fn::Equals': [{'Fn::Join': ["", {Ref: DeployPolicies}]}, ""]}]
 Resources:
   Bucket:
     Type: AWS::S3::Bucket
@@ -173,7 +173,7 @@ Resources:
           - id: W35
             reason: A log of each access needs a bucket of its own, which a team that wants one keeps for its whole account.
     Properties:
-      BucketName: {Fn::Sub: "${PoolName}-${AWS::AccountId}-${AWS::Region}"}
+      BucketName: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}
       BucketEncryption:
         ServerSideEncryptionConfiguration:
           - ServerSideEncryptionByDefault:
@@ -239,7 +239,7 @@ Resources:
               - Sid: AReleaseWritesItsOwnFolderAndApplied
                 Effect: Deny
                 Principal:
-                  AWS: {Fn::GetAtt: [ReleaseRole, Arn]}
+                  AWS: {'Fn::GetAtt': [ReleaseRole, Arn]}
                 Action:
                   - s3:AbortMultipartUpload
                   - s3:PutObject
@@ -269,7 +269,7 @@ Resources:
           - Sid: TheAccountManagesTheKey
             Effect: Allow
             Principal:
-              AWS: {Fn::Sub: "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
+              AWS: {'Fn::Sub': "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
             Action:
               - kms:CancelKeyDeletion
               - kms:CreateAlias
@@ -290,7 +290,7 @@ Resources:
           - Sid: TheSignMachineAloneSigns
             Effect: Allow
             Principal:
-              AWS: {Fn::GetAtt: [SignRole, Arn]}
+              AWS: {'Fn::GetAtt': [SignRole, Arn]}
             Action: kms:Sign
             Resource: "*"
             Condition:
@@ -300,7 +300,7 @@ Resources:
   ChecksKeyAlias:
     Type: AWS::KMS::Alias
     Properties:
-      AliasName: {Fn::Sub: "alias/${PoolName}-checks"}
+      AliasName: {'Fn::Sub': "alias/${PoolName}-checks"}
       TargetKeyId: {Ref: ChecksKey}
   VersionsKey:
     Type: AWS::KMS::Key
@@ -323,7 +323,7 @@ Resources:
           - Sid: TheAccountManagesTheKey
             Effect: Allow
             Principal:
-              AWS: {Fn::Sub: "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
+              AWS: {'Fn::Sub': "arn:${AWS::Partition}:iam::${AWS::AccountId}:root"}
             Action:
               - kms:CancelKeyDeletion
               - kms:CreateAlias
@@ -344,7 +344,7 @@ Resources:
           - Sid: TheReleaseMachineAloneSigns
             Effect: Allow
             Principal:
-              AWS: {Fn::GetAtt: [ReleaseRole, Arn]}
+              AWS: {'Fn::GetAtt': [ReleaseRole, Arn]}
             Action: kms:Sign
             Resource: "*"
             Condition:
@@ -355,7 +355,7 @@ Resources:
     Type: AWS::KMS::Alias
     Condition: HasRelease
     Properties:
-      AliasName: {Fn::Sub: "alias/${PoolName}-versions"}
+      AliasName: {'Fn::Sub': "alias/${PoolName}-versions"}
       TargetKeyId: {Ref: VersionsKey}
   ForgeAppSecret:
     Type: AWS::SecretsManager::Secret
@@ -367,7 +367,7 @@ Resources:
           - id: W77
             reason: Secrets Manager encrypts it with the account's own key, and the secret's policy lets two roles read it.
     Properties:
-      Name: {Fn::Sub: "${PoolName}/forge-app"}
+      Name: {'Fn::Sub': "${PoolName}/forge-app"}
       Description: The private key of the GitHub App that the pool reads repositories as. A person puts it here.
   ForgeAppSecretPolicy:
     Type: AWS::SecretsManager::ResourcePolicy
@@ -386,7 +386,7 @@ Resources:
               ArnNotEquals:
                 aws:PrincipalArn:
                   - Fn::GetAtt: [SignRole, Arn]
-                  - Fn::If: [HasRelease, {Fn::GetAtt: [ReleaseRole, Arn]}, {Ref: AWS::NoValue}]
+                  - Fn::If: [HasRelease, {'Fn::GetAtt': [ReleaseRole, Arn]}, {Ref: 'AWS::NoValue'}]
   StarterRole:
     Type: AWS::IAM::Role
     Metadata:
@@ -397,7 +397,7 @@ Resources:
           - id: W76
             reason: Each statement is one right of the machine, so a reader finds each by its name.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-starter"}
+      RoleName: {'Fn::Sub': "${PoolName}-starter"}
       MaxSessionDuration: 3600
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
@@ -407,7 +407,7 @@ Resources:
               AWS: {Ref: StarterPrincipals}
             Action: sts:AssumeRole
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: start
           PolicyDocument:
@@ -419,14 +419,14 @@ Resources:
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-run-*
                   - Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-sign
-                  - Fn::If: [HasRelease, {Fn::Sub: "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-release"}, {Ref: AWS::NoValue}]
+                  - Fn::If: [HasRelease, {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-release"}, {Ref: 'AWS::NoValue'}]
               - Sid: ReadHowAStartWent
                 Effect: Allow
                 Action: states:DescribeExecution
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${PoolName}-run-*:*
                   - Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${PoolName}-sign:*
-                  - Fn::If: [HasRelease, {Fn::Sub: "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${PoolName}-release:*"}, {Ref: AWS::NoValue}]
+                  - Fn::If: [HasRelease, {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:execution:${PoolName}-release:*"}, {Ref: 'AWS::NoValue'}]
               - Sid: ReadTheBuildsAndTheProjects
                 Effect: Allow
                 Action:
@@ -435,21 +435,21 @@ Resources:
                 Resource:
                   - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*
                   - Fn::Sub: arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign
-                  - Fn::If: [HasRelease, {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}, {Ref: AWS::NoValue}]
+                  - Fn::If: [HasRelease, {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}, {Ref: 'AWS::NoValue'}]
               - Sid: StopARunBuild
                 Effect: Allow
                 Action: codebuild:StopBuild
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*"}
               - Sid: HandOver
                 Effect: Allow
                 Action:
                   - s3:GetObject
                   - s3:PutObject
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/in/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/in/*"}
               - Sid: ReadWhatABuildLeft
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/*"}
               - Sid: CheckWhatAKeySigned
                 Effect: Allow
                 Action:
@@ -457,7 +457,7 @@ Resources:
                   - kms:GetPublicKey
                 Resource:
                   - Fn::GetAtt: [ChecksKey, Arn]
-                  - Fn::If: [HasRelease, {Fn::GetAtt: [VersionsKey, Arn]}, {Ref: AWS::NoValue}]
+                  - Fn::If: [HasRelease, {'Fn::GetAtt': [VersionsKey, Arn]}, {Ref: 'AWS::NoValue'}]
   # What each machine may do alike. With no value for codebuild:buildArn, the
   # folder matches nothing, so the write is refused.
   MachinePolicy:
@@ -472,7 +472,7 @@ Resources:
       Roles:
         - {Ref: RunRole}
         - {Ref: SignRole}
-        - Fn::If: [HasRelease, {Ref: ReleaseRole}, {Ref: AWS::NoValue}]
+        - Fn::If: [HasRelease, {Ref: ReleaseRole}, {Ref: 'AWS::NoValue'}]
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -481,7 +481,7 @@ Resources:
             Action:
               - s3:PutObject
               - s3:AbortMultipartUpload
-            Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/${!codebuild:buildArn}/*"}
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/${!codebuild:buildArn}/*"}
           - Fn::If:
               - HasImages
               - Sid: SignInToFetchAnImage
@@ -518,7 +518,7 @@ Resources:
               - Sid: ItsUseByCodeBuildInTheseSubnetsAlone
                 Effect: Allow
                 Action: ec2:CreateNetworkInterfacePermission
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"}
                 Condition:
                   StringEquals:
                     ec2:AuthorizedService: codebuild.amazonaws.com
@@ -543,7 +543,7 @@ Resources:
           - id: W84
             reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
     Properties:
-      LogGroupName: {Fn::Sub: "/aws/codebuild/${PoolName}-run-${System}"}
+      LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-run-${System}"}
       RetentionInDays: {Ref: KeepLogsDays}
   RunRole:
     Type: AWS::IAM::Role
@@ -553,7 +553,7 @@ Resources:
           - id: W28
             reason: sluice and timber work each name out from the pool's.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-run-${System}"}
+      RoleName: {'Fn::Sub': "${PoolName}-run-${System}"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -563,11 +563,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${System}"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${System}"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: run
           PolicyDocument:
@@ -578,7 +578,7 @@ Resources:
                 Action:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-${System}:*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-${System}:*"}
   RunProject:
     Type: AWS::CodeBuild::Project
     DependsOn: [MachinePolicy]
@@ -593,8 +593,8 @@ Resources:
         config:
           ignore_checks: [W1033]
     Properties:
-      Name: {Fn::Sub: "${PoolName}-run-${System}"}
-      ServiceRole: {Fn::GetAtt: [RunRole, Arn]}
+      Name: {'Fn::Sub': "${PoolName}-run-${System}"}
+      ServiceRole: {'Fn::GetAtt': [RunRole, Arn]}
       Source:
         Type: NO_SOURCE
         BuildSpec: |
@@ -616,7 +616,7 @@ Resources:
           Fn::If: [IsRunPrivileged, true, false]
         EnvironmentVariables:
           - {Name: POOL_NAME, Type: PLAINTEXT, Value: {Ref: PoolName}}
-          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {Fn::Sub: "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
+          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
       TimeoutInMinutes: {Ref: RunMinutes}
       QueuedTimeoutInMinutes: 30
       ConcurrentBuildLimit: {Ref: RunsAtOnce}
@@ -643,7 +643,7 @@ Resources:
           - id: W28
             reason: sluice and timber work each name out from the pool's.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-run-${System}-door"}
+      RoleName: {'Fn::Sub': "${PoolName}-run-${System}-door"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -653,11 +653,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-run-${System}"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-run-${System}"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: start
           PolicyDocument:
@@ -666,13 +666,13 @@ Resources:
               - Sid: StartItsOwnProject
                 Effect: Allow
                 Action: codebuild:StartBuild
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${System}"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${System}"}
   RunDoor:
     Type: AWS::StepFunctions::StateMachine
     Properties:
-      StateMachineName: {Fn::Sub: "${PoolName}-run-${System}"}
+      StateMachineName: {'Fn::Sub': "${PoolName}-run-${System}"}
       StateMachineType: STANDARD
-      RoleArn: {Fn::GetAtt: [RunDoorRole, Arn]}
+      RoleArn: {'Fn::GetAtt': [RunDoorRole, Arn]}
       # Its input holds signed addresses, so it writes no log.
       LoggingConfiguration:
         Level: "OFF"
@@ -681,7 +681,7 @@ Resources:
         States:
           Start:
             Type: Task
-            Resource: {Fn::Sub: "arn:${AWS::Partition}:states:::codebuild:startBuild"}
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:states:::codebuild:startBuild"}
             Parameters:
               ProjectName: {Ref: RunProject}
               EnvironmentVariablesOverride:
@@ -700,7 +700,7 @@ Resources:
           - id: W84
             reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
     Properties:
-      LogGroupName: {Fn::Sub: "/aws/codebuild/${PoolName}-sign"}
+      LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-sign"}
       RetentionInDays: {Ref: KeepLogsDays}
   SignRole:
     Type: AWS::IAM::Role
@@ -714,7 +714,7 @@ Resources:
           - id: W76
             reason: Each statement is one right of the machine, so a reader finds each by its name.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-sign"}
+      RoleName: {'Fn::Sub': "${PoolName}-sign"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -724,11 +724,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: sign
           PolicyDocument:
@@ -745,7 +745,7 @@ Resources:
                 Action:
                   - codebuild:BatchGetBuilds
                   - codebuild:BatchGetProjects
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-*"}
               - Sid: SignInToTheRegistry
                 Effect: Allow
                 Action: ecr:GetAuthorizationToken
@@ -762,7 +762,7 @@ Resources:
                   - ecr:ListImages
                   - ecr:PutImage
                   - ecr:UploadLayerPart
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryRoot}/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryRoot}/*"}
               - Sid: ReadTheAppsKey
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue
@@ -772,7 +772,7 @@ Resources:
                 Action:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-sign:*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-sign:*"}
   # Apart from the role, which the key's own policy names.
   SignKeyUse:
     Type: AWS::IAM::RolePolicy
@@ -785,7 +785,7 @@ Resources:
           - Sid: SignWithItsOwnKey
             Effect: Allow
             Action: kms:Sign
-            Resource: {Fn::GetAtt: [ChecksKey, Arn]}
+            Resource: {'Fn::GetAtt': [ChecksKey, Arn]}
             Condition:
               StringEquals:
                 kms:SigningAlgorithm: ECDSA_SHA_256
@@ -795,7 +795,7 @@ Resources:
             Action:
               - kms:DescribeKey
               - kms:GetPublicKey
-            Resource: {Fn::GetAtt: [ChecksKey, Arn]}
+            Resource: {'Fn::GetAtt': [ChecksKey, Arn]}
   SignProject:
     Type: AWS::CodeBuild::Project
     DependsOn: [SignKeyUse, MachinePolicy]
@@ -810,8 +810,8 @@ Resources:
         config:
           ignore_checks: [W1033]
     Properties:
-      Name: {Fn::Sub: "${PoolName}-sign"}
-      ServiceRole: {Fn::GetAtt: [SignRole, Arn]}
+      Name: {'Fn::Sub': "${PoolName}-sign"}
+      ServiceRole: {'Fn::GetAtt': [SignRole, Arn]}
       Source:
         Type: NO_SOURCE
         BuildSpec: |
@@ -831,11 +831,11 @@ Resources:
         PrivilegedMode: false
         EnvironmentVariables:
           - {Name: POOL_NAME, Type: PLAINTEXT, Value: {Ref: PoolName}}
-          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {Fn::Sub: "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
-          - {Name: POOL_KEY, Type: PLAINTEXT, Value: {Fn::GetAtt: [ChecksKey, Arn]}}
+          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
+          - {Name: POOL_KEY, Type: PLAINTEXT, Value: {'Fn::GetAtt': [ChecksKey, Arn]}}
           - {Name: POOL_APP_ID, Type: PLAINTEXT, Value: {Ref: ForgeAppId}}
           - {Name: POOL_APP_SECRET, Type: PLAINTEXT, Value: {Ref: ForgeAppSecret}}
-          - {Name: POOL_REGISTRY, Type: PLAINTEXT, Value: {Fn::Sub: "${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RegistryRoot}"}}
+          - {Name: POOL_REGISTRY, Type: PLAINTEXT, Value: {'Fn::Sub': "${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RegistryRoot}"}}
           - {Name: POOL_PUSH, Type: PLAINTEXT, Value: "timber push {folder}"}
       TimeoutInMinutes: 30
       QueuedTimeoutInMinutes: 30
@@ -862,7 +862,7 @@ Resources:
           - id: W28
             reason: sluice and timber work each name out from the pool's.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-sign-door"}
+      RoleName: {'Fn::Sub': "${PoolName}-sign-door"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -872,11 +872,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-sign"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-sign"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: start
           PolicyDocument:
@@ -885,13 +885,13 @@ Resources:
               - Sid: StartItsOwnProject
                 Effect: Allow
                 Action: codebuild:StartBuild
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-sign"}
   SignDoor:
     Type: AWS::StepFunctions::StateMachine
     Properties:
-      StateMachineName: {Fn::Sub: "${PoolName}-sign"}
+      StateMachineName: {'Fn::Sub': "${PoolName}-sign"}
       StateMachineType: STANDARD
-      RoleArn: {Fn::GetAtt: [SignDoorRole, Arn]}
+      RoleArn: {'Fn::GetAtt': [SignDoorRole, Arn]}
       # Its input holds signed addresses, so it writes no log.
       LoggingConfiguration:
         Level: "OFF"
@@ -900,7 +900,7 @@ Resources:
         States:
           Start:
             Type: Task
-            Resource: {Fn::Sub: "arn:${AWS::Partition}:states:::codebuild:startBuild"}
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:states:::codebuild:startBuild"}
             Parameters:
               ProjectName: {Ref: SignProject}
               EnvironmentVariablesOverride:
@@ -921,7 +921,7 @@ Resources:
           - id: W84
             reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
     Properties:
-      LogGroupName: {Fn::Sub: "/aws/codebuild/${PoolName}-release"}
+      LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-release"}
       RetentionInDays: {Ref: KeepLogsDays}
   ReleaseRole:
     Type: AWS::IAM::Role
@@ -936,7 +936,7 @@ Resources:
           - id: W76
             reason: Each statement is one right of the machine, so a reader finds each by its name.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-release"}
+      RoleName: {'Fn::Sub': "${PoolName}-release"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -946,13 +946,13 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       ManagedPolicyArns:
-        Fn::If: [HasDeployPolicies, {Ref: DeployPolicies}, {Ref: AWS::NoValue}]
+        Fn::If: [HasDeployPolicies, {Ref: DeployPolicies}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: release
           PolicyDocument:
@@ -961,24 +961,24 @@ Resources:
               - Sid: ReadTheRecords
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/in/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/in/*"}
               - Sid: ReadAndWriteTheLastMoves
                 Effect: Allow
                 Action:
                   - s3:GetObject
                   - s3:PutObject
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/applied/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/applied/*"}
               - Sid: ListTheLastMoves
                 Effect: Allow
                 Action: s3:ListBucket
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}"}
                 Condition:
                   StringLike:
                     s3:prefix: applied/*
               - Sid: AskAboutAReleaseBuild
                 Effect: Allow
                 Action: codebuild:BatchGetBuilds
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}
               - Sid: SignInToTheRegistry
                 Effect: Allow
                 Action: ecr:GetAuthorizationToken
@@ -995,7 +995,7 @@ Resources:
                   - ecr:ListImages
                   - ecr:PutImage
                   - ecr:UploadLayerPart
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryRoot}/*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RegistryRoot}/*"}
               - Sid: ReadTheAppsKey
                 Effect: Allow
                 Action: secretsmanager:GetSecretValue
@@ -1005,7 +1005,7 @@ Resources:
                 Action:
                   - logs:CreateLogStream
                   - logs:PutLogEvents
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-release:*"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-release:*"}
   # Apart from the role, which the key's own policy names.
   ReleaseKeyUse:
     Type: AWS::IAM::RolePolicy
@@ -1019,7 +1019,7 @@ Resources:
           - Sid: SignWithItsOwnKey
             Effect: Allow
             Action: kms:Sign
-            Resource: {Fn::GetAtt: [VersionsKey, Arn]}
+            Resource: {'Fn::GetAtt': [VersionsKey, Arn]}
             Condition:
               StringEquals:
                 kms:SigningAlgorithm: ECDSA_SHA_256
@@ -1029,7 +1029,7 @@ Resources:
             Action:
               - kms:DescribeKey
               - kms:GetPublicKey
-            Resource: {Fn::GetAtt: [VersionsKey, Arn]}
+            Resource: {'Fn::GetAtt': [VersionsKey, Arn]}
   # Whatever DeployPolicies allow, a release changes nothing of the pool and
   # starts none of its machines. Each denial names what stays allowed, so an act
   # that AWS adds later is refused too.
@@ -1076,7 +1076,7 @@ Resources:
           - Sid: NoSignatureOfAnotherMachine
             Effect: Deny
             Action: kms:Sign
-            Resource: {Fn::GetAtt: [ChecksKey, Arn]}
+            Resource: {'Fn::GetAtt': [ChecksKey, Arn]}
           - Sid: NoKey
             Effect: Deny
             NotAction:
@@ -1097,13 +1097,13 @@ Resources:
           - Sid: NoBucket
             Effect: Deny
             NotAction: s3:ListBucket
-            Resource: {Fn::GetAtt: [Bucket, Arn]}
+            Resource: {'Fn::GetAtt': [Bucket, Arn]}
           - Sid: NoFileRemoved
             Effect: Deny
             Action:
               - s3:DeleteObject
               - s3:DeleteObjectVersion
-            Resource: {Fn::Sub: "${Bucket.Arn}/*"}
+            Resource: {'Fn::Sub': "${Bucket.Arn}/*"}
           - Sid: NoLog
             Effect: Deny
             NotAction:
@@ -1120,7 +1120,7 @@ Resources:
           - Sid: NoStack
             Effect: Deny
             Action: cloudformation:*
-            Resource: {Ref: AWS::StackId}
+            Resource: {Ref: 'AWS::StackId'}
   ReleaseProject:
     Type: AWS::CodeBuild::Project
     Condition: HasRelease
@@ -1136,8 +1136,8 @@ Resources:
         config:
           ignore_checks: [W1033]
     Properties:
-      Name: {Fn::Sub: "${PoolName}-release"}
-      ServiceRole: {Fn::GetAtt: [ReleaseRole, Arn]}
+      Name: {'Fn::Sub': "${PoolName}-release"}
+      ServiceRole: {'Fn::GetAtt': [ReleaseRole, Arn]}
       Source:
         Type: NO_SOURCE
         BuildSpec: |
@@ -1157,11 +1157,11 @@ Resources:
         PrivilegedMode: false
         EnvironmentVariables:
           - {Name: POOL_NAME, Type: PLAINTEXT, Value: {Ref: PoolName}}
-          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {Fn::Sub: "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
-          - {Name: POOL_KEY, Type: PLAINTEXT, Value: {Fn::GetAtt: [VersionsKey, Arn]}}
+          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
+          - {Name: POOL_KEY, Type: PLAINTEXT, Value: {'Fn::GetAtt': [VersionsKey, Arn]}}
           - {Name: POOL_APP_ID, Type: PLAINTEXT, Value: {Ref: ForgeAppId}}
           - {Name: POOL_APP_SECRET, Type: PLAINTEXT, Value: {Ref: ForgeAppSecret}}
-          - {Name: POOL_REGISTRY, Type: PLAINTEXT, Value: {Fn::Sub: "${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RegistryRoot}"}}
+          - {Name: POOL_REGISTRY, Type: PLAINTEXT, Value: {'Fn::Sub': "${AWS::AccountId}.dkr.ecr.${AWS::Region}.${AWS::URLSuffix}/${RegistryRoot}"}}
       TimeoutInMinutes: {Ref: ReleaseMinutes}
       QueuedTimeoutInMinutes: 30
       LogsConfig:
@@ -1188,7 +1188,7 @@ Resources:
           - id: W28
             reason: sluice and timber work each name out from the pool's.
     Properties:
-      RoleName: {Fn::Sub: "${PoolName}-release-door"}
+      RoleName: {'Fn::Sub': "${PoolName}-release-door"}
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -1198,11 +1198,11 @@ Resources:
             Action: sts:AssumeRole
             Condition:
               StringEquals:
-                aws:SourceAccount: {Ref: AWS::AccountId}
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
               ArnEquals:
-                aws:SourceArn: {Fn::Sub: "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-release"}
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-release"}
       PermissionsBoundary:
-        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: AWS::NoValue}]
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
       Policies:
         - PolicyName: start
           PolicyDocument:
@@ -1211,14 +1211,14 @@ Resources:
               - Sid: StartItsOwnProject
                 Effect: Allow
                 Action: codebuild:StartBuild
-                Resource: {Fn::Sub: "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-release"}
   ReleaseDoor:
     Type: AWS::StepFunctions::StateMachine
     Condition: HasRelease
     Properties:
-      StateMachineName: {Fn::Sub: "${PoolName}-release"}
+      StateMachineName: {'Fn::Sub': "${PoolName}-release"}
       StateMachineType: STANDARD
-      RoleArn: {Fn::GetAtt: [ReleaseDoorRole, Arn]}
+      RoleArn: {'Fn::GetAtt': [ReleaseDoorRole, Arn]}
       # Its input holds signed addresses, so it writes no log.
       LoggingConfiguration:
         Level: "OFF"
@@ -1227,7 +1227,7 @@ Resources:
         States:
           Start:
             Type: Task
-            Resource: {Fn::Sub: "arn:${AWS::Partition}:states:::codebuild:startBuild"}
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:states:::codebuild:startBuild"}
             Parameters:
               ProjectName: {Ref: ReleaseProject}
               EnvironmentVariablesOverride:
@@ -1240,21 +1240,21 @@ Resources:
 Outputs:
   ChecksKeyArn:
     Description: The key for results of checks, which a sluice policy's signer names as kms.
-    Value: {Fn::GetAtt: [ChecksKey, Arn]}
+    Value: {'Fn::GetAtt': [ChecksKey, Arn]}
   ChecksKeyPublicHalf:
     Description: The command that prints that key's public half, which the signer names as public.
-    Value: {Fn::Sub: "aws kms get-public-key --region ${AWS::Region} --key-id ${ChecksKey.Arn} --query PublicKey --output text"}
+    Value: {'Fn::Sub': "aws kms get-public-key --region ${AWS::Region} --key-id ${ChecksKey.Arn} --query PublicKey --output text"}
   VersionsKeyArn:
     Condition: HasRelease
     Description: The key for versions, which a timber policy's signer names as kms.
-    Value: {Fn::GetAtt: [VersionsKey, Arn]}
+    Value: {'Fn::GetAtt': [VersionsKey, Arn]}
   VersionsKeyPublicHalf:
     Condition: HasRelease
     Description: The command that prints that key's public half.
-    Value: {Fn::Sub: "aws kms get-public-key --region ${AWS::Region} --key-id ${VersionsKey.Arn} --query PublicKey --output text"}
+    Value: {'Fn::Sub': "aws kms get-public-key --region ${AWS::Region} --key-id ${VersionsKey.Arn} --query PublicKey --output text"}
   StarterRoleArn:
     Description: The role that a computer takes to start builds.
-    Value: {Fn::GetAtt: [StarterRole, Arn]}
+    Value: {'Fn::GetAtt': [StarterRole, Arn]}
   ForgeAppSecretName:
     Description: The secret to fill with the private key of the GitHub App.
-    Value: {Fn::Sub: "${PoolName}/forge-app"}
+    Value: {'Fn::Sub': "${PoolName}/forge-app"}

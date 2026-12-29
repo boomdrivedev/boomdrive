@@ -85,7 +85,11 @@ describe("a thing that is not made", () => {
     template({
       Resources: {
         ...bucket({ Value }, more),
-        Key: { Type: "AWS::Logs::LogGroup", Condition: "IsLarge", Properties: { LogGroupName: "l" } },
+        Key: {
+          Type: "AWS::Logs::LogGroup",
+          Condition: "IsLarge",
+          Properties: { LogGroupName: "l" },
+        },
       },
     });
   test("is left out", () => {
@@ -95,7 +99,9 @@ describe("a thing that is not made", () => {
     expect(() => fill(with_({ Ref: "Key" }), { Name: "acme" })).toThrow("Key is not made");
     expect(() => fill(with_("x", { DependsOn: "Key" }), { Name: "acme" })).toThrow("not made");
     expect(() => fill(with_({ Ref: "Kye" }), { Name: "acme" })).toThrow("no resource Kye");
-    expect(fill(with_({ Ref: "Key" }), { Name: "acme", Size: "large" }).resources.Key).toBeDefined();
+    expect(
+      fill(with_({ Ref: "Key" }), { Name: "acme", Size: "large" }).resources.Key,
+    ).toBeDefined();
   });
 });
 
@@ -107,7 +113,9 @@ test("a rule that fails is named", () => {
       ],
     },
   };
-  expect(() => fill(template({ Rules }), { Name: "acme" })).toThrow("LargeAlone fails: it is large");
+  expect(() => fill(template({ Rules }), { Name: "acme" })).toThrow(
+    "LargeAlone fails: it is large",
+  );
   expect(() => fill(template({ Rules }), { Name: "acme", Size: "large" })).not.toThrow();
 });
 
