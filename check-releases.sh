@@ -293,6 +293,23 @@ else
 $template_notes"
 fi
 
+# Scenario: A change to the images' workflow alone.
+repo imagesworkflow
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+mkdir -p "$dir/.github/workflows"
+echo "name: pool-images" >"$dir/.github/workflows/pool-images.yml"
+git -C "$dir" add .github/workflows/pool-images.yml
+git -C "$dir" commit -q -m "feat(aws-codebuild): a job"
+images_notes=$(notes v0.1.1)
+if fix_alone "$images_notes" "**nix**: A fix $(link HEAD~1)" 'a job'; then
+  pass "the notes hold the fix under Fixes and nothing of a job that changes only pool-images.yml"
+else
+  fail "the notes do not hold the fix under Fixes, or hold a job that changes only pool-images.yml:
+$images_notes"
+fi
+
 # Scenario: The notes of a template's version. timber's publish gives the
 # notes the commits of the component's own paths, so the door is in a file
 # that no path leaves out.
@@ -450,5 +467,13 @@ component_repo templatein
 awk '{ print } /^paths = \[$/ { print "  \"templates/**\"," }' \
   "$tree/.config/timber.toml" >"$dir/.config/timber.toml"
 component_refused "a copy whose component flake's paths also hold templates/**" templates/
+
+# Scenario: The images' workflow in neither.
+component_repo imagesout
+grep -v -F '".github/workflows/pool-images.yml"' "$tree/cliff.toml" >"$dir/cliff.toml"
+if cmp -s "$tree/cliff.toml" "$dir/cliff.toml"; then
+  fail "the copy whose exclude_paths leave the images' workflow out still names it"
+fi
+component_refused "a copy whose cliff.toml's exclude_paths do not hold .github/workflows/pool-images.yml" .github/workflows/pool-images.yml
 
 exit "$status"

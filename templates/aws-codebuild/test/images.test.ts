@@ -50,22 +50,25 @@ for (const [name, tool] of [
     const { lines } = stage(name);
     const run = lines.filter((line) => line.startsWith("RUN ")).join("\n");
     const TOOL = tool.toUpperCase();
-    test(`takes the version and the SHA-256 of ${tool}, and gives neither`, () => {
+    test(`takes the SHA-256 of ${tool}, and gives none`, () => {
       const names = lines.filter((line) => line.startsWith("ARG "));
-      expect(names).toEqual(["ARG TARGETARCH", `ARG ${TOOL}_VERSION`, `ARG ${TOOL}_SHA256`]);
+      expect(names).toEqual(["ARG TARGETARCH", `ARG ${TOOL}_SHA256`]);
+      expect(run).toContain(`"\${${TOOL}_SHA256:?`);
     });
-    test("checks the archive before it unpacks it, and stops where one step fails", () => {
-      expect(run.startsWith("RUN set -eu;")).toBe(true);
-      const check = run.indexOf(`echo "\${${TOOL}_SHA256}  \${archive}" | sha256sum --check`);
-      expect(run.indexOf("curl ")).toBeGreaterThan(0);
-      expect(check).toBeGreaterThan(run.indexOf("curl "));
-      expect(run.indexOf("tar ")).toBeGreaterThan(check);
-      expect(run.match(/curl |tar /g)).toHaveLength(2);
+    test("binds the build's own folder for its one step, which stops where one part fails", () => {
+      expect(run.startsWith("RUN --mount=type=bind,target=/programs set -eu;")).toBe(true);
+      expect(run.match(/^RUN /gm)).toHaveLength(1);
     });
-    test(`takes ${tool} from its release for each processor`, () => {
-      expect(run).toContain(
-        `https://github.com/boomdrivedev/${tool}/releases/download/v\${${TOOL}_VERSION}/${tool}-\${processor}-linux.tar.gz`,
+    test("checks the archive before it unpacks it", () => {
+      const check = run.indexOf(
+        `echo "\${${TOOL}_SHA256}  \${archive}" | sha256sum --check --strict -;`,
       );
+      expect(check).toBeGreaterThan(0);
+      expect(run.indexOf("tar -")).toBeGreaterThan(check);
+      expect(run.match(/\btar -/g)).toHaveLength(1);
+    });
+    test(`takes ${tool} from that folder for each processor`, () => {
+      expect(run).toContain(`archive="/programs/${tool}-\${processor}-linux.tar.gz";`);
       expect(run).toContain("amd64) processor=x86_64");
       expect(run).toContain("arm64) processor=aarch64");
     });
@@ -74,4 +77,19 @@ for (const [name, tool] of [
 test("the run image holds git and no timber", () => {
   expect(stage("run").lines.join("\n")).toContain("git --version");
   expect(stage("run").lines.join("\n")).not.toMatch(/timber/i);
+});
+
+test("the recipe names no address but the bases', fetches nothing and copies nothing", () => {
+  const rest = stages.flatMap(({ lines }) => lines).join("\n");
+  expect(recipe).not.toContain("://");
+  expect(rest).not.toMatch(/[a-z0-9-]+\.(?:com|dev|io|aws|org|net)\b/);
+  expect(rest).not.toMatch(/\b(?:curl|wget|dnf|yum|pip|npm|aws)\b/);
+  // git runs only to say its version.
+  expect(rest).not.toMatch(/\bgit (?!--version)/);
+  expect(recipe).not.toMatch(/^(?:COPY|ADD) /m);
+});
+
+test("the recipe writes no label and no version into an image", () => {
+  expect(recipe).not.toMatch(/^(?:LABEL|ENV) /m);
+  expect(recipe).not.toContain("_VERSION");
 });

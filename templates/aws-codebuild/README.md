@@ -8,7 +8,9 @@ Two CloudFormation templates that make a pool in your own AWS account. The pool 
 |---|---|
 | `pool.yaml` | a whole pool, with its first run machine |
 | `run-machine.yaml` | one more run machine, for another system or another image |
+| `images.ts` | the one command that makes the two images |
 | `images/Dockerfile` | the recipe of the two images |
+| `images/trust/` | who may build the sluice and the timber of an image |
 | `size.ts` | the check that each template fits in one call |
 | `prove.ts` | shows the twelve points of a pool in an account |
 
@@ -32,21 +34,57 @@ Every name follows from the pool's name. `acme-pool` has the projects `acme-pool
 
 ## 1. Make the images
 
-`RunImage` and `ToolsImage` have no default yet, so you make both. `run` holds git and sluice. `tools` holds timber too. You need a version of sluice and one of timber that have the command `job` with `--codebuild`.
+Boomdrive publishes no image yet, so `RunImage` and `ToolsImage` have no default and you make both. `run` holds git and sluice. `tools` holds timber too.
 
-Take the SHA-256 of each archive for your processor, `x86_64` for `linux-x64` and `aarch64` for `linux-arm64`, from its release on GitHub. Then, in this folder:
+**No released sluice and timber have the pool's commands yet.** A pool runs `sluice job run --codebuild`, `sluice job sign --codebuild` and `timber job --codebuild`. An image with an older version builds, and every build of its pool then fails.
 
-```sh
-docker build --platform linux/amd64 --target run \
-  --build-arg SLUICE_VERSION=<version> --build-arg SLUICE_SHA256=<sha256> \
-  -t <registry>/pool-run images
-docker build --platform linux/amd64 --target tools \
-  --build-arg SLUICE_VERSION=<version> --build-arg SLUICE_SHA256=<sha256> \
-  --build-arg TIMBER_VERSION=<version> --build-arg TIMBER_SHA256=<sha256> \
-  -t <registry>/pool-tools images
+You need docker with buildx, [bun](https://bun.sh), and a timber whose command `verify` takes `--proof` and `--file`. No released timber takes both yet.
+
+Name the two programs in a file, such as `programs.json`. Each SHA-256 is of the archive in the tool's release on GitHub, `x86_64` for `linux-x64` and `aarch64` for `linux-arm64`. A system that you don't build may be left out.
+
+```json
+{
+  "sluice": {
+    "version": "<version>",
+    "sha256": { "linux-x64": "<sha256>", "linux-arm64": "<sha256>" }
+  },
+  "timber": {
+    "version": "<version>",
+    "sha256": { "linux-x64": "<sha256>", "linux-arm64": "<sha256>" }
+  }
+}
 ```
 
-Use `--platform linux/arm64` for `linux-arm64`. Push both, and keep the digest that each push prints. A pool takes an image by its digest alone.
+Sign docker in to your registry. Then, in this folder:
+
+```sh
+bun images.ts --programs programs.json --registry <registry> --push
+```
+
+It makes both images for both systems, and ends with the lines that part 2 takes:
+
+```text
+linux-x64    RunImage=<registry>/pool-run@sha256:<digest>
+linux-x64    ToolsImage=<registry>/pool-tools@sha256:<digest>
+```
+
+`--system linux-arm64` makes the images of that system alone. Without `--push` the images stay on your computer. `moon run aws-codebuild:images -- <options>` runs the same command, from this folder too. A computer builds for the other processor only where its docker can run it.
+
+Nothing is built until each program passed two checks: its SHA-256 is the one in your file, and `timber verify` counts the proof of its release under the policy in `images/trust/`. No option leaves a check out.
+
+| What it says | What it means |
+|---|---|
+| `has the SHA-256 …, and the file of programs names …` | the archive is not the one that you named: look at the release, and don't copy the new digest before you know why |
+| `timber verify does not count the proof of its release` | the archive was not built by the tool's own workflow on `main`, or the proof is of another release: don't use it |
+| `carries no proof` | the release is older than the proofs: take a newer one |
+| `this timber is too old` | your timber can't check a release's proof: take a newer one |
+| `can't be fetched` | the server or the network failed: run it again |
+| `was not made` | docker failed, in its own words |
+| `docker gave no digest for it` | the push is not to be trusted: run it again |
+
+It exits 1 for each of these, and 2 for a wrong option or a wrong file.
+
+`moon run aws-codebuild:images-try` shows that the recipe works on your computer, with a made-up archive in place of each tool. It needs docker alone, and removes the images that it made.
 
 A release deploys with the programs of the tools image. Add yours in an image that starts from it.
 

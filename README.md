@@ -772,9 +772,9 @@ the publish takes them from timber's store.
 timber's policy declares three components. The flake, `flake`, is
 every path of the tree but the site's, `site/`, `site-address/` and
 `.github/workflows/pages.yml`, the policy library's, `policies/`, and the
-pool's template's, `templates/`, so a landing that changes only those
-makes no version of the set and is in none of its notes. The site,
-`site`, has versions of its own, `site-v<version>`, which timber
+pool's template's, `templates/` and `.github/workflows/pool-images.yml`,
+so a landing that changes only those makes no version of the set and is
+in none of its notes. The site, `site`, has versions of its own, `site-v<version>`, which timber
 publishes and deploys nowhere: the workflow `pages` publishes the site.
 The template, `aws-codebuild`, is the two CloudFormation templates by
 which a team makes a pool on AWS CodeBuild in its own account, each of

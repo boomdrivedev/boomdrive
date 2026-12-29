@@ -30,7 +30,7 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`', `examples`', `site-address`'s and `nix`'s `format`, `lint` and `typecheck`; `aws-codebuild`'s `format`, `lint`, `typecheck`, `templates`, `security` and `size`; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`', `examples`', `site-address`'s and `nix`'s `format`, `lint` and `typecheck`; `aws-codebuild`'s `format`, `lint`, `typecheck`, `templates`, `security`, `size` and `workflow`; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
 
 #### Scenario: A crate's lint is its type check
 
@@ -60,7 +60,7 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 #### Scenario: The template's static tasks
 
 - **WHEN** the boomdrive crate's rules test reads `templates/aws-codebuild/moon.yml`
-- **THEN** `aws-codebuild:format`, `aws-codebuild:lint`, `aws-codebuild:typecheck`, `aws-codebuild:templates`, `aws-codebuild:security` and `aws-codebuild:size` are tagged `check-static` and `check-fast`, and `aws-codebuild:test` is tagged `check-fast` alone
+- **THEN** `aws-codebuild:format`, `aws-codebuild:lint`, `aws-codebuild:typecheck`, `aws-codebuild:templates`, `aws-codebuild:security`, `aws-codebuild:size` and `aws-codebuild:workflow` are tagged `check-static` and `check-fast`, and `aws-codebuild:test` is tagged `check-fast` alone
 
 ### Requirement: The gate runs the count of a crew part's passes
 

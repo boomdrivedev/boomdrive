@@ -63,6 +63,7 @@ exclude_paths = [
   ".github/workflows/pages.yml",
   "policies/**",
   "templates/**",
+  ".github/workflows/pool-images.yml",
 ]
 split_commits = false
 protect_breaking_commits = true
