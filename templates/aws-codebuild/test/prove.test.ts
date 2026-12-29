@@ -28,6 +28,13 @@ describe("the command line", () => {
     ["--wait", "soon"],
     ["--app-key", "/no/such/file"],
     ["--other", "x"],
+    ["--branch", ""],
+    [
+      "--registry-root",
+      "acme",
+      "--run-image",
+      `${ACCOUNT}.dkr.ecr.us-west-2.amazonaws.com/acme/run`,
+    ],
     ["4"],
   ])
     test(`refuses ${wrong.join(" ")}`, async () => {

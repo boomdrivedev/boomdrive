@@ -100,7 +100,7 @@ Parameters:
     AllowedPattern: ^(sg-[0-9a-f]+(,sg-[0-9a-f]+)*)?$
   ImageRepositoryArns:
     Type: CommaDelimitedList
-    Description: The ECR repositories of this account that hold the machines' images. A check can read all of them, so none lies under the registry's path.
+    Description: The ECR repositories of this account that hold the machines' images. A check can read all of them, so none may lie under RegistryRoot.
     Default: ""
     AllowedPattern: ^(arn:aws[a-z-]*:ecr:[a-z0-9-]+:[0-9]{12}:repository/[a-z0-9][a-z0-9._/-]*)?$
   KeepRunsDays:

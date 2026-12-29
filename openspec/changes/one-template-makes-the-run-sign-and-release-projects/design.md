@@ -115,7 +115,7 @@ The bucket and both keys have `DeletionPolicy` and `UpdateReplacePolicy` `Retain
 | Parameter | Why it is needed |
 |---|---|
 | `Vpc` | CodeBuild takes subnets and security groups only with the network that they are in |
-| `ImageRepositoryArns` | a team's own image lies in its registry, and a role needs a right to fetch it. A right for the whole registry would let a check read every image and file there |
+| `ImageRepositoryArns` | a team's own image lies in its registry, and a role needs a right to fetch it. A right for the whole registry would let a check read every image and file there. None of the repositories may lie under `RegistryRoot`, for the same reason. CloudFormation has no way to compare the two, so the parameter's description says it, and `prove.ts` refuses such an image |
 | `Runner`, in `run-machine.yaml` | the last part of the machine's name |
 
 The sizes are `small`, `medium`, `large` and `2xlarge`, those that CodeBuild has for both processors. The sign machine is small and ends after 30 minutes. The release machine is medium.

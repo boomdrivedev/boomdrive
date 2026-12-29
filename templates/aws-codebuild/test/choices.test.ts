@@ -138,6 +138,12 @@ describe("ImageRepositoryArns", () => {
         expect(may(none, asker(none, name), fetch(own))).toBe("refused");
       }
     });
+  test("says that no such repository may lie under RegistryRoot", () => {
+    for (const { template } of TEMPLATES)
+      expect(String(template.Parameters.ImageRepositoryArns?.Description)).toMatch(
+        /none may lie under (the pool's )?RegistryRoot/,
+      );
+  });
   test("takes no pattern for a repository", () => {
     for (const wide of ["*", arn.repository("*")])
       expect(() => fill(template, { ...POOL, ImageRepositoryArns: wide })).toThrow(

@@ -145,6 +145,14 @@ const minutes = (count: number) => count * 60;
 
 // ------------------------------------------------------------------ the options
 
+/** Where in ECR `image` lies, or nothing where it lies elsewhere. */
+const repositoryOf = (image: string) => {
+  const found = /^([0-9]{12})\.dkr\.ecr\.([a-z0-9-]+)\.[a-z.]+\/([^:@]+)/.exec(image);
+  if (found === null) return undefined;
+  const [, account = "", region = "", path = ""] = found;
+  return { account, region, path };
+};
+
 const read = (words: readonly string[]) => {
   const one = { type: "string" } as const;
   let given: { [name: string]: string | undefined };
@@ -192,6 +200,12 @@ const read = (words: readonly string[]) => {
   const only = (given.only ?? POINTS.map((_, n) => n + 1).join(",")).split(",").map(Number);
   if (!only.every((point) => Number.isInteger(point) && point >= 1 && point <= POINTS.length))
     throw new Refused(`--only takes numbers from 1 to ${POINTS.length}, with a comma between them`);
+  if (given.branch === "") throw new Refused("--branch takes no empty name");
+  // A check can read the repository of each image, and none of the pool's files.
+  const root = given["registry-root"];
+  for (const name of ["run-image", "tools-image", "next-image"])
+    if (root !== undefined && repositoryOf(given[name] ?? "")?.path.startsWith(`${root}/`))
+      throw new Refused(`--${name} lies under --registry-root, where a check could read the files`);
   const wait = Number(given.wait ?? 30);
   if (!(wait >= 0)) throw new Refused("--wait takes a number of minutes");
   const file = (name: string) => {
@@ -446,10 +460,10 @@ const proof = async (options: Options, world: World, scratch: string): Promise<n
     const toolsImage = options.given["tools-image"] ?? options.base.image;
     // An image that lies in this account's registry needs a right to fetch it.
     const own = [runImage, toolsImage, options.given["next-image"] ?? ""].flatMap((image) => {
-      const found = /^([0-9]{12})\.dkr\.ecr\.([a-z0-9-]+)\.[a-z.]+\/([^:@]+)/.exec(image);
-      return found === null
+      const found = repositoryOf(image);
+      return found === undefined
         ? []
-        : [`arn:${partition}:ecr:${found[2]}:${found[1]}:repository/${found[3]}`];
+        : [`arn:${partition}:ecr:${found.region}:${found.account}:repository/${found.path}`];
     });
     return {
       PoolName: pool,

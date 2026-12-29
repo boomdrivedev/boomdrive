@@ -49,7 +49,7 @@ Use `--platform linux/arm64` for `linux-arm64`. Push both, and keep the digest t
 
 A release deploys with the programs of the tools image. Add yours in an image that starts from it.
 
-Where an image lies in ECR in this account, name its repository in `ImageRepositoryArns`. A check can read every repository that you name there, so none of them lies under `RegistryRoot`.
+Where an image lies in ECR in this account, name its repository in `ImageRepositoryArns`. A check can read every repository that you name there, so none of them may lie under `RegistryRoot`, where the pool's files are. CloudFormation can't compare the two, so the template does not refuse it.
 
 ## 2. Make the pool
 

@@ -322,12 +322,17 @@ The template SHALL make the secret `<pool>/forge-app` with no value, for a perso
 
 ### Requirement: An image can come from a registry of the account
 
-`ImageRepositoryArns`, empty where none is given, SHALL name the account's ECR repositories that hold the pool's images. Each machine's role SHALL be allowed to fetch from these and to write to none of them. With none, no role SHALL hold a right for them.
+`ImageRepositoryArns`, empty where none is given, SHALL name the account's ECR repositories that hold the pool's images. Each machine's role SHALL be allowed to fetch from these and to write to none of them. With none, no role SHALL hold a right for them. The parameter SHALL say that none of them may lie under `RegistryRoot`, where a check could read the pool's files.
 
 #### Scenario: An image of the team's own registry
 
 - **WHEN** `ImageRepositoryArns` names one repository
 - **THEN** each machine's role may fetch an image from it, and the run role may fetch from no other
+
+#### Scenario: A repository under the registry's path
+
+- **WHEN** the test reads the description of `ImageRepositoryArns` in each template
+- **THEN** it says that none of the repositories may lie under `RegistryRoot`
 
 ### Requirement: One boundary holds every role
 
