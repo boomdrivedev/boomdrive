@@ -9,6 +9,7 @@ pub mod carry;
 pub mod children;
 pub mod clone;
 pub mod code_workspace;
+pub mod command;
 pub mod config;
 pub mod enroll;
 pub mod facts;

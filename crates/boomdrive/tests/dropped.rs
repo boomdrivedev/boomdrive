@@ -505,7 +505,7 @@ fn left_for_the_user() {
         stderr,
         format!(
             "boomdrive {}: keeping 0 repositories from {}; data {}; repository root {}\n{HELD_BY_WIP}\n",
-            boomdrive::version::LINE,
+            common::BUILD,
             file.display(),
             scratch.data().display(),
             scratch.home.join("Code").display()

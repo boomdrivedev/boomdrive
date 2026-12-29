@@ -102,17 +102,24 @@ fn runner(
     let edge = boomdrive::run::Edge::of(runtime.handle());
     let passes = Arc::new(AtomicUsize::new(0));
     let counted = Arc::clone(&passes);
-    let mut runner = Runner::start_with(None, var, scratch.overlay(), edge, move |making| {
-        Box::new(Counted {
-            keeping: Keeping {
-                git: making.git.clone(),
-                forge: Forge::for_runner(making.config, making.file, &making.calls.run),
-                data: making.data.to_path_buf(),
-                lists: HeldLists::default(),
-            },
-            passes: counted,
-        })
-    })
+    let mut runner = Runner::start_with(
+        None,
+        var,
+        scratch.overlay(),
+        edge,
+        common::BUILD,
+        move |making| {
+            Box::new(Counted {
+                keeping: Keeping {
+                    git: making.git.clone(),
+                    forge: Forge::for_runner(making.config, making.file, &making.calls.run),
+                    data: making.data.to_path_buf(),
+                    lists: HeldLists::default(),
+                },
+                passes: counted,
+            })
+        },
+    )
     .expect("the runner starts");
     let flume = Stub::new();
     runner.tools(Programs {

@@ -15,6 +15,7 @@ use boomdrive::forge::Forge;
 use boomdrive::git::Git;
 use boomdrive::locks::Locks;
 use boomdrive::pass::{HeldLists, Outcome};
+use boomdrive::version::Build;
 use std::ffi::{OsStr, OsString};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -24,6 +25,33 @@ use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Condvar, Mutex};
 use std::time::Duration;
 use tempfile::TempDir;
+
+/// The build that the example `examples/boomdrive.rs` names, the program
+/// that the tests start.
+pub const BUILD: Build = Build {
+    tree: "4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    built_by: "rustc 0.0.0 for a-test",
+};
+
+/// The program that the tests start: the example `examples/boomdrive.rs`,
+/// in the folder `examples` beside the tests' own. A run narrowed to one
+/// test file builds no example, so where it is not built, this fails and
+/// names the file.
+pub fn program() -> PathBuf {
+    let test = std::env::current_exe().expect("the test's own program");
+    let file = test
+        .parent()
+        .and_then(Path::parent)
+        .expect("the folder of the tests' own")
+        .join("examples/boomdrive");
+    assert!(
+        file.is_file(),
+        "{} is not built: `cargo build -p boomdrive --examples` builds it, as the task \
+         boomdrive:test-files does first",
+        file.display()
+    );
+    file
+}
 
 /// A configuration keeping `addresses`, in order, in the account `own`'s
 /// drive `home`, with every other setting its default. Its keys are
@@ -206,7 +234,7 @@ impl Scratch {
         command
     }
 
-    /// The runner's binary under the scratch environment, the stub
+    /// The runner's program under the scratch environment, the stub
     /// `flume` first on its `PATH`, so it runs no Flume of the host's. A test that sets `PATH` itself puts its own stubs first.
     pub fn boomdrive(&self) -> Command {
         let mut path = OsString::from(&self.bin);
@@ -214,7 +242,7 @@ impl Scratch {
             path.push(":");
             path.push(own);
         }
-        let mut command = self.command(env!("CARGO_BIN_EXE_boomdrive"));
+        let mut command = self.command(program());
         command.env("PATH", path);
         command
     }

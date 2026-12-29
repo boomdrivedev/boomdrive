@@ -8,6 +8,7 @@
 
 use crate::config::Address;
 use crate::flume::{Reply, Unrun};
+use crate::version::Build;
 use crate::{facts, report};
 use boomdrive_control::{
     Capacity, Hello, HostPart, KeptRepository, Report, RepositoryStatus, ToolVersion,
@@ -102,11 +103,11 @@ impl Tools for Cli {
     }
 }
 
-/// `boomdrive --version`'s text: the runner's revision and its build,
-/// and no version
+/// `boomdrive --version`'s text for `build`: the runner's root tree and its
+/// build, and no version
 /// (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
-pub fn runner_version() -> String {
-    format!("boomdrive {}", crate::version::LINE)
+pub fn runner_version(build: Build) -> String {
+    format!("boomdrive {build}")
 }
 
 /// The host's capacity, from the `flume --json status` a pass reads before its pull: its
@@ -177,13 +178,14 @@ pub fn repository_statuses(
     statuses
 }
 
-/// The hello for a pull: the tools' versions as `tools` reads them, the
-/// addresses kept with their clones made, the host's capacity, and each
-/// lease `report` holds. It names no repository drained, no drive, no
-/// drive's target and no repository's status: the pass sets them apart,
-/// from [`draining`], the clones' drives, each configured drive's target
-/// and [`repository_statuses`].
+/// The hello for a pull: the runner's `build`, the tools' versions as
+/// `tools` reads them, the addresses kept with their clones made, the
+/// host's capacity, and each lease `report` holds. It names no repository
+/// drained, no drive, no drive's target and no repository's status: the
+/// pass sets them apart, from [`draining`], the clones' drives, each
+/// configured drive's target and [`repository_statuses`].
 pub fn hello(
+    build: Build,
     tools: &dyn Tools,
     repositories: Vec<String>,
     capacity: Capacity,
@@ -191,7 +193,7 @@ pub fn hello(
 ) -> Hello {
     Hello {
         interface_version: INTERFACE_VERSION,
-        runner_version: runner_version(),
+        runner_version: runner_version(build),
         tool_versions: TOOLS
             .iter()
             .map(|tool| (tool.to_string(), tools.version(tool)))

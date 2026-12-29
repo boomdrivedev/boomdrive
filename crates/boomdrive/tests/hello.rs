@@ -4,12 +4,19 @@
 //! run (only-flume-host-relays-a-terminal).
 
 use boomdrive::hello::{self, Cli, Tools};
+use boomdrive::version::Build;
 use boomdrive_control::{Capacity, Report, ToolVersion};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use weir_resident::children::{Direct, Run};
+
+/// The build a hello names.
+const BUILD: Build = Build {
+    tree: "0123456789abcdef0123456789abcdef01234567",
+    built_by: "rustc 1.2.3 for a-test",
+};
 
 /// The child call of a process with no runtime, on the scratch folder
 /// `dir`, which each tool's `--version` runs through.
@@ -55,6 +62,7 @@ fn each_tools_first_line_and_one_not_there() {
     };
     assert!(words.starts_with("git could not run: "), "{words}");
     let hello = hello::hello(
+        BUILD,
         &tools,
         vec!["agentplot/flume".into()],
         Capacity::Missing("no status".into()),
@@ -74,7 +82,7 @@ fn each_tools_first_line_and_one_not_there() {
     );
     assert_eq!(
         hello.runner_version,
-        format!("boomdrive {}", boomdrive::version::LINE)
+        "boomdrive tree 0123456789abcdef0123456789abcdef01234567, built by rustc 1.2.3 for a-test"
     );
     assert_eq!(
         hello.interface_version,
@@ -127,6 +135,7 @@ fn the_hello_runs_no_multiplexer() {
             ),
         );
     let hello = hello::hello(
+        BUILD,
         &tools,
         vec!["agentplot/flume".into()],
         Capacity::Missing("no status".into()),

@@ -5,10 +5,6 @@ license.workspace = true
 description = "The runner on each host: keeps the clones its configuration names and carries the control plane's work into flume launches."
 publish = false
 
-[[bin]]
-name = "boomdrive"
-path = "src/main.rs"
-
 [lib]
 path = "src/lib.rs"
 

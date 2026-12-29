@@ -5,6 +5,7 @@ projects:
   boomdrive-control: 'crates/boomdrive-control'
   boomdrive-crew: 'crates/boomdrive-crew'
   boomdrive-hosted: 'crates/boomdrive-hosted'
+  boomdrive-program: 'crates/boomdrive-program'
   boomdrive-versions: 'crates/boomdrive-versions'
   examples: 'examples'
   nix: 'nix'

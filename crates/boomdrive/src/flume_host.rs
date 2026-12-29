@@ -18,7 +18,7 @@
 //! `$FLUME_USER_SCRATCH` where set, the key the first 10 hex digits of the
 //! SHA-1 of flume's state folder, `$XDG_STATE_HOME/flume` or
 //! `~/.local/state/flume`, resolved. Each line is one JSON object: the
-//! runner says `{"hello":"boomdrive/<version>"}`, takes flume host's answer
+//! runner says `{"hello":"boomdrive/<tree id>"}`, takes flume host's answer
 //! only where it names [`PROTOCOL`], 4, that of flume host at the least
 //! Flume, 0.46.0, reads the `version` it names beside it, empty where
 //! flume's package wrote none, which a status gives with its document
@@ -36,6 +36,7 @@
 
 use crate::flume::{Act, Cli, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use crate::given::GivenDrive;
+use crate::version::Build;
 use serde::Deserialize;
 use serde_json::value::RawValue;
 use std::ffi::OsString;
@@ -227,9 +228,9 @@ enum Read {
 }
 
 impl Connection {
-    /// Connects to `socket`, says the runner's hello, `boomdrive/` and its
-    /// revision, and takes flume host's answer, within [`HELLO_WAIT`].
-    fn open(socket: &Path) -> Result<Connection, String> {
+    /// Connects to `socket`, says the runner's hello, `boomdrive/` and the
+    /// tree id of `build`, and takes flume host's answer, within [`HELLO_WAIT`].
+    fn open(socket: &Path, build: Build) -> Result<Connection, String> {
         let stream = UnixStream::connect(socket)
             .map_err(|error| format!("no flume host answers on {}: {error}", socket.display()))?;
         let reader = BufReader::new(
@@ -245,7 +246,7 @@ impl Connection {
             version: None,
         };
         connection.send(&serde_json::json!({
-            "hello": format!("boomdrive/{}", crate::version::REVISION)
+            "hello": format!("boomdrive/{}", build.tree)
         }))?;
         let line = connection.line_within(HELLO_WAIT, "its hello")?;
         let hello: Hello = serde_json::from_str(&line).map_err(|error| {
@@ -374,9 +375,9 @@ pub fn ask(ask: &str, repositories: &[String]) -> serde_json::Value {
 /// Flume's status, asked once of flume host on `socket`:
 /// `{"ask":"status"}`, naming each of `repositories` by its clone's
 /// folder, as `boomdrive run --once` reads it, with the version flume host
-/// named in its answer to the hello.
-pub fn status(socket: &Path, repositories: &[String]) -> Result<Answered, Unrun> {
-    let mut connection = Connection::open(socket).map_err(Unrun)?;
+/// named in its answer to the hello, the runner named by `build`.
+pub fn status(socket: &Path, repositories: &[String], build: Build) -> Result<Answered, Unrun> {
+    let mut connection = Connection::open(socket, build).map_err(Unrun)?;
     connection
         .send(&ask("status", repositories))
         .map_err(Unrun)?;
@@ -413,13 +414,14 @@ struct Taken {
 }
 
 /// Gives flume host on `socket` the drives' repositories, whole, on a
-/// connection of its own: the hello, [`repositories`], flume host's
-/// answer, and the close, each wait bounded as a status ask's. Taken where
-/// flume host answers `{"taken":true}`; else why, flume host's own words
-/// where it answers `{"error":…}`
+/// connection of its own: the hello, which names `build`,
+/// [`repositories`], flume host's answer, and the close, each wait
+/// bounded as a status ask's. Taken where flume host answers
+/// `{"taken":true}`; else why, flume host's own words where it answers
+/// `{"error":…}`
 /// (the-runner-gives-flume-host-each-drives-repositories-by-one-ask).
-pub fn give(socket: &Path, drives: &[GivenDrive]) -> Result<(), String> {
-    let mut connection = Connection::open(socket)?;
+pub fn give(socket: &Path, drives: &[GivenDrive], build: Build) -> Result<(), String> {
+    let mut connection = Connection::open(socket, build)?;
     connection.send(&repositories(drives))?;
     let line = connection.line_within(ANSWER_WAIT, "the repositories ask")?;
     let unread = |why: String| {
@@ -464,6 +466,8 @@ struct State {
 /// for every part's reads.
 pub struct Subscription {
     socket: Where,
+    /// The runner's build, which each hello names.
+    build: Build,
     state: Mutex<State>,
     changed: Condvar,
 }
@@ -479,10 +483,12 @@ enum Ended {
 }
 
 impl Subscription {
-    /// A subscription to flume host on `socket`, holding nothing yet.
-    pub fn new(socket: Where) -> Subscription {
+    /// A subscription to flume host on `socket`, its hellos naming
+    /// `build`, holding nothing yet.
+    pub fn new(socket: Where, build: Build) -> Subscription {
         Subscription {
             socket,
+            build,
             state: Mutex::new(State {
                 held: Held::Starting,
                 named: None,
@@ -610,7 +616,7 @@ impl Subscription {
             Ok(socket) => socket,
             Err(words) => return Ended::Down(words),
         };
-        let mut connection = match Connection::open(&socket) {
+        let mut connection = match Connection::open(&socket, self.build) {
             Ok(connection) => connection,
             Err(words) => return Ended::Down(words),
         };
@@ -652,10 +658,10 @@ fn jittered(wait: Duration) -> Duration {
 }
 
 /// Where a pass reads Flume's status: the runner's subscription, or one
-/// status ask of flume host's socket.
+/// status ask of flume host's socket, its hello naming the runner's build.
 pub enum Source<'a> {
     Subscription(&'a Subscription),
-    Ask(&'a Where),
+    Ask(&'a Where, Build),
 }
 
 /// Flume as the running runner reaches it: its status from flume host's
@@ -691,10 +697,10 @@ impl Flume for Resident<'_> {
     fn status(&self, repositories: &[String]) -> Result<Reply, Unrun> {
         let answered = match &self.source {
             Source::Subscription(subscription) => subscription.latest(repositories),
-            Source::Ask(socket) => socket
+            Source::Ask(socket, build) => socket
                 .socket()
                 .map_err(Unrun)
-                .and_then(|socket| status(&socket, repositories)),
+                .and_then(|socket| status(&socket, repositories, *build)),
         };
         *self.heard.lock().unwrap_or_else(|e| e.into_inner()) = match &answered {
             Ok(answered) => HostVersion::named(answered.version.clone()),
@@ -744,7 +750,13 @@ mod tests {
         let edge = Edge::of(runtime.handle());
         let dir = tempfile::tempdir().unwrap();
         let socket = dir.path().join("host.sock");
-        let subscription = Subscription::new(Where::At(socket.clone()));
+        let subscription = Subscription::new(
+            Where::At(socket.clone()),
+            Build {
+                tree: "unknown",
+                built_by: "a test",
+            },
+        );
         let (stop, told) = (AtomicBool::new(false), tokio::sync::Notify::new());
         let (said, saying) = (Mutex::new(Vec::new()), Condvar::new());
         let named = ["/repositories/a".to_string()];

@@ -4,15 +4,20 @@
 # the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies),
 # and on their maker, nix/set-list.nix, which names each package's default
 # outputs, the paths that timber's spec nix-cache-target says a list holds.
-# The runner's path names its commit, so the cases call the flake with a
-# `self` of their own that names one, as a clean checkout's flake
-# evaluation gives it, and with t.outputs' `self`, which names none
+# A list belongs to a commit, so the cases call the flake with a `self` of
+# their own that names one, as a clean checkout's flake evaluation gives
+# it, and with t.outputs' `self`, which names none
+# (a-gate-check-fails-what-it-cannot-read). The runner's path names the
+# root tree of the flake's source, so a `self` that names another commit
+# over the same source gives the same runner
 # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree).
 # Each case computes the paths and builds nothing. Last, nix/moon.yml,
 # read line by line as it is laid out, as publish.nix reads it: the gate
-# task nix:set-lists, which writes each list
-# (the-flakes-merge-gate-builds-each-system-and-boots;
-# the-flakes-list-check-keys-on-its-commit).
+# task nix:set-lists, which writes each list. The runner's path names the
+# root tree, which files outside the task's inputs also change, so the
+# task's env gives it moon's $vcsRevision, which fixes the tree, and no
+# run replays the lists of another tree
+# (the-flakes-merge-gate-builds-each-system-and-boots).
 t:
 let
   inherit (t) lib systems;
@@ -20,17 +25,27 @@ let
   # The commit the cases' `self` names.
   rev = "0123456789abcdef0123456789abcdef01234567";
 
+  # Another commit over the same source.
+  otherRev = "fedcba9876543210fedcba9876543210fedcba98";
+
   # The flake's outputs called with the lock's inputs and a `self` of its
-  # own fixed point that names the commit `rev`.
-  committed = t.flake.outputs (t.inputs // { self = committedSelf; });
-  committedSelf = committed // {
-    outPath = toString ../..;
-    inherit (t) inputs;
-    outputs = committed;
-    inherit rev;
-    shortRev = builtins.substring 0 7 rev;
-    _type = "flake";
-  };
+  # own fixed point over this tree that names the commit `at`.
+  committedAt =
+    at:
+    let
+      called = t.flake.outputs (t.inputs // { self = fixed; });
+      fixed = called // {
+        outPath = toString ../..;
+        inherit (t) inputs;
+        outputs = called;
+        rev = at;
+        shortRev = builtins.substring 0 7 at;
+        _type = "flake";
+      };
+    in
+    called;
+  committed = committedAt rev;
+  other = committedAt otherRev;
 
   lessThan = a: b: a < b;
 
@@ -59,7 +74,8 @@ in
   # Each system's text is the maker's list of that system's packages,
   # sorted, one to a line and newline-ended, each line a path of an output
   # of one of them, `default`, Flume's package, adding no line, and its
-  # runner's line is that system's runner built at the commit.
+  # runner's line is that system's runner of the commit's tree, the one
+  # that another commit over the same source also gives.
   "Each system's list" =
     let
       lists = committed.lib.setLists;
@@ -78,7 +94,7 @@ in
           package: map (output: package.${output}.outPath) (package.outputs or [ "out" ])
         ) (builtins.attrValues packages);
         runner = packages.boomdrive;
-        uncommitted = t.outputs.packages.${system}.boomdrive;
+        otherRunner = other.packages.${system}.boomdrive;
         stray = builtins.filter (line: !builtins.elem line outputs) lines;
       in
       t.expect (lib.last split == "") "${name} does not end each line with a newline"
@@ -94,12 +110,7 @@ in
       ) "${name} holds a line for default that no other package gives"
       ++ t.expect (builtins.elem runner.outPath lines) "${name} does not name the runner's path"
       ++ t.expect (lib.hasSuffix "-boomdrive" runner.outPath) "${name}'s runner's path ${runner.outPath} does not end in -boomdrive"
-      ++ t.expect (
-        (runner.drvAttrs.BOOMDRIVE_REVISION or null) == rev
-      ) "${name}'s runner is not built at the commit ${rev}"
-      ++ t.expect (
-        !builtins.elem uncommitted.outPath lines
-      ) "${name} names the runner of a self that names no commit"
+      ++ t.expect (builtins.elem otherRunner.outPath lines) "${name} does not name ${otherRunner.outPath}, the runner of another commit over the same source"
     ) systems;
 
   # A package's list names each of its default outputs, the paths that
@@ -175,7 +186,7 @@ in
   # unchanged, by nix's own evaluation of the flake, with nix's caches in a
   # scratch folder it removes, reading the flake's files and the runner's
   # source; its env gives moon's $vcsRevision, so its key names the
-  # commit; it carries no layer's tag and runs from the workspace root by
+  # commit, which fixes the tree; it carries no layer's tag and runs from the workspace root by
   # moon's system toolchain alone.
   "The task" =
     let

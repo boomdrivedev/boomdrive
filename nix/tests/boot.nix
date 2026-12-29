@@ -129,7 +129,8 @@ let
   lastLogin = lastAt login;
 
   # Each tool's answer: its program's `--version`, wt's for worktrunk, and
-  # Rex's `version`, each holding the set's version of that tool.
+  # Rex's `version`, each holding the set's version of that tool. sluice's
+  # and timber's go on with the <tool>.version beside the program.
   tools = [
     "flume"
     "sluice"
@@ -144,14 +145,27 @@ let
     "secretspec"
   ];
   programOf = name: if name == "worktrunk" then "wt" else name;
+  commandOf =
+    name: program:
+    if name == "rex" then
+      "rex version"
+    else if
+      lib.elem name [
+        "sluice"
+        "timber"
+      ]
+    then
+      ''${program} --version && cat "$(dirname "$(readlink -f "$(command -v ${program})")")/${program}.version"''
+    else
+      "${program} --version";
   expected = map (name: {
-    command = if name == "rex" then "rex version" else "${programOf name} --version";
+    command = commandOf name (programOf name);
     version = heldOf name;
   }) tools;
   # The version a tool's answer holds: its package's, but flume's,
-  # headwater's, millpond's, Rollway's, sluice's and timber's, whose
-  # `--version` names the revision each was built from: the revision the
-  # set's lock pins its tag at.
+  # headwater's, millpond's and Rollway's, whose `--version` names the
+  # revision each was built from: the revision the set's lock pins its tag
+  # at.
   heldOf =
     name:
     if
@@ -160,8 +174,6 @@ let
         "headwater"
         "millpond"
         "rollway"
-        "sluice"
-        "timber"
       ]
     then
       t.lock.nodes.${t.lock.nodes.${t.lock.root}.inputs.${name}}.locked.rev
@@ -185,8 +197,7 @@ let
   # A package's answer: its own program's `--version`, or Rex's
   # `version`, holding its version.
   answerOf = name: {
-    command =
-      if name == "rex" then "rex version" else "${set.${name}.meta.mainProgram or name} --version";
+    command = commandOf name (set.${name}.meta.mainProgram or name);
     version = heldOf name;
   };
 

@@ -59,9 +59,10 @@ fn left_line(address: &str, view: &Path, commit: &str) -> String {
 }
 
 /// The scratch host keeping `agentplot/flume` and `agentplot/sluice`,
-/// each kept once, and flume's view then moved by the user from origin's
-/// tip to the commit before it, `c1`: flume's origin and `c1`.
-fn flume_moved(scratch: &Scratch) -> (Origin<'_>, String) {
+/// each kept once, and flume's view then put by the user on a branch of
+/// theirs, `mine`, at the commit before origin's tip, `c1`: flume's origin
+/// and `c1`.
+fn flume_on_a_branch(scratch: &Scratch) -> (Origin<'_>, String) {
     let flume = scratch.origin("agentplot/flume");
     let c1 = flume.tip("main");
     flume.commit("main", "README", "two\n");
@@ -69,7 +70,7 @@ fn flume_moved(scratch: &Scratch) -> (Origin<'_>, String) {
     scratch.pass(&both());
     scratch.git(
         &view(scratch, "agentplot/flume"),
-        &["switch", "--quiet", "--detach", "HEAD~1"],
+        &["switch", "--quiet", "--create", "mine", "HEAD~1"],
     );
     (flume, c1)
 }
@@ -97,11 +98,11 @@ impl Drop for Mode {
 }
 
 /// One view left of two: flume's view, left at `c1` one commit behind, is
-/// the status's one entry, and sluice's, where the runner put it, is none.
+/// the status's one entry, and sluice's, at origin's tip, is none.
 #[test]
 fn one_view_left_of_two() {
     let scratch = Scratch::new();
-    let (_, c1) = flume_moved(&scratch);
+    let (_, c1) = flume_on_a_branch(&scratch);
 
     let (outcome, _) = scratch.pass(&both());
 
@@ -123,7 +124,7 @@ fn one_view_left_of_two() {
 #[test]
 fn how_far_behind_it_is_now() {
     let scratch = Scratch::new();
-    let (origin, c1) = flume_moved(&scratch);
+    let (origin, c1) = flume_on_a_branch(&scratch);
     let flume = view(&scratch, "agentplot/flume");
     let (_, lines) = scratch.pass(&both());
     assert_eq!(lines, [left_line("agentplot/flume", &flume, &c1)]);
@@ -139,8 +140,8 @@ fn how_far_behind_it_is_now() {
     );
 }
 
-/// No view left: every view where the runner last put it, at origin's
-/// tip, leaves the status naming none.
+/// No view left: every view at origin's tip leaves the status naming
+/// none.
 #[test]
 fn no_view_left() {
     let scratch = Scratch::new();
@@ -155,25 +156,28 @@ fn no_view_left() {
     assert_eq!(status(&scratch), holding(&[]));
 }
 
-/// A view moved again: flume's view, named left, then moved by the user
-/// back where the runner last put it, has no entry after the next pass.
+/// A view moved again: flume's view, named left, then detached by the user
+/// at the commit of origin's it is at, is moved and has no entry after the
+/// next pass.
 #[test]
 fn a_view_moved_again() {
     let scratch = Scratch::new();
-    flume_moved(&scratch);
+    let (origin, _) = flume_on_a_branch(&scratch);
     let flume = view(&scratch, "agentplot/flume");
     scratch.pass(&both());
     assert_ne!(status(&scratch), holding(&[]));
-    let put = scratch.git(
-        &scratch.clone_of("agentplot/flume"),
-        &["rev-parse", "refs/boomdrive/view"],
-    );
-    scratch.git(&flume, &["switch", "--quiet", "--detach", &put]);
+    scratch.git(&flume, &["switch", "--quiet", "--detach"]);
 
     let (outcome, lines) = scratch.pass(&both());
 
     assert_eq!(outcome, Outcome::Kept);
-    assert_eq!(lines, Vec::<String>::new());
+    assert_eq!(
+        lines,
+        [format!(
+            "agentplot/flume: view moved to origin/main at {}",
+            &origin.tip("main")[..7]
+        )]
+    );
     assert_eq!(status(&scratch), holding(&[]));
 }
 
@@ -182,7 +186,7 @@ fn a_view_moved_again() {
 #[test]
 fn a_fetch_that_fails() {
     let scratch = Scratch::new();
-    flume_moved(&scratch);
+    flume_on_a_branch(&scratch);
     scratch.pass(&both());
     let before = status(&scratch);
     let origin = scratch.forge.join("agentplot/flume.git");
@@ -204,7 +208,7 @@ fn a_fetch_that_fails() {
 #[test]
 fn a_quiet_pass_leaves_the_status() {
     let scratch = Scratch::new();
-    flume_moved(&scratch);
+    flume_on_a_branch(&scratch);
     scratch.pass(&both());
     let before = status(&scratch);
     let long_ago = SystemTime::UNIX_EPOCH + Duration::from_secs(1_000_000_000);
@@ -236,7 +240,7 @@ fn a_quiet_pass_leaves_the_status() {
 #[test]
 fn a_status_the_runner_cannot_read() {
     let scratch = Scratch::new();
-    let (_, c1) = flume_moved(&scratch);
+    let (_, c1) = flume_on_a_branch(&scratch);
     let flume = view(&scratch, "agentplot/flume");
     fs::write(file(&scratch), "{").expect("a status the runner cannot read");
 
@@ -262,7 +266,7 @@ fn a_status_the_runner_cannot_read() {
 #[test]
 fn a_status_that_cannot_be_written() {
     let scratch = Scratch::new();
-    let (_, c1) = flume_moved(&scratch);
+    let (_, c1) = flume_on_a_branch(&scratch);
     let flume = view(&scratch, "agentplot/flume");
     let before = status(&scratch);
     let mode = Mode::set(&scratch.data(), 0o555);
@@ -288,7 +292,7 @@ fn a_status_that_cannot_be_written() {
 fn a_repository_dropped() {
     for changed in [false, true] {
         let scratch = Scratch::new();
-        let (_, c1) = flume_moved(&scratch);
+        let (_, c1) = flume_on_a_branch(&scratch);
         let flume = view(&scratch, "agentplot/flume");
         if changed {
             fs::write(flume.join("README"), "mine\n").expect("a change in the view");
@@ -391,7 +395,7 @@ fn while_the_runner_runs() {
     let config = format!("fetch_interval = \"1h\"\n{}", keeping(&["agentplot/flume"]));
     scratch.pass(&config);
     let view = view(&scratch, "agentplot/flume");
-    scratch.git(&view, &["switch", "--quiet", "--detach", "HEAD~1"]);
+    scratch.git(&view, &["switch", "--quiet", "--create", "mine", "HEAD~1"]);
     scratch.configure(&config);
     let line = left_line("agentplot/flume", &view, &c1);
     let (counting, counted) = (scratch.bin.join("counting"), scratch.bin.join("counted"));

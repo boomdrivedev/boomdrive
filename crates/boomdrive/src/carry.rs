@@ -70,6 +70,7 @@ use crate::report::{self, ReportFile};
 use crate::run::Notices;
 use crate::sluice::{self, Asked, Sluice};
 use crate::terminal::Relays;
+use crate::version::Build;
 use crate::{clone, facts, inbox};
 use boomdrive_control::{
     Act, ActSort, Acted, Answer, At, Carried, Carrying, Cause, Command, CommandSort, Commanded,
@@ -267,6 +268,8 @@ impl Clones for Configured {
 
 /// What a control pass of one part runs over.
 pub struct Carrier<'a> {
+    /// The runner's build, which the pass's hello names.
+    pub build: Build,
     /// The part's label, which each of the pass's own lines names.
     pub label: &'a str,
     pub flume: &'a dyn Flume,
@@ -612,6 +615,7 @@ impl Carrier<'_> {
         let host_version = self.flume.host_version();
         let listing = listing_of(&status, self.label, say);
         let mut hello = hello::hello(
+            self.build,
             self.tools,
             self.clones.made(),
             hello::capacity(&status),

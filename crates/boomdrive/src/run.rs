@@ -38,6 +38,7 @@ use crate::registered::{self, Registered};
 use crate::report::{self, ReportFile};
 use crate::sluice::Sluice;
 use crate::terminal::Relays;
+use crate::version::Build;
 use crate::{clone, flume, hands, hello, sluice};
 use boomdrive_control::{Cause, ControlPlane, Part, Wake};
 use signal_hook::consts::{SIGINT, SIGTERM};
@@ -543,6 +544,9 @@ pub struct Making<'a> {
 /// A runner whose start's checks passed, holding the lock on its data
 /// directory until it is dropped.
 pub struct Runner {
+    /// The build of the program that runs, which each line and hello that
+    /// names the runner is given.
+    build: Build,
     git: Git,
     home: PathBuf,
     /// The managed layer's file.
@@ -607,6 +611,7 @@ pub struct Runner {
 /// What every part's thread carries its passes over: the host's own,
 /// shared by every part.
 struct Host<'a> {
+    build: Build,
     git: &'a Git,
     home: &'a Path,
     file: &'a Path,
@@ -685,22 +690,22 @@ impl Ticker {
 impl Runner {
     /// Starts a runner on the configuration `file` names, else the
     /// default one, with the local layer over it, in the environment
-    /// `var` gives, its git under the environment overlay `overlay`. The
-    /// start's checks run in this order, and the first that fails refuses
-    /// with why: `HOME` is set and the configuration reads, having touched
-    /// nothing; the data directory is there or can be made, and no other
-    /// runner holds it; then the runner owns its children on the data
-    /// directory, which sweeps each group a runner that ended left there
-    /// and makes `children/`; then git, run through the runner's children,
-    /// is 2.48 or later, a refusal leaving the data directory, its lock
-    /// and `children/` and nothing more. Then the control plane the
-    /// configuration names is opened as its parts; one that cannot be is
-    /// named by [`Runner::unopened`], and the runner keeps its repositories
-    /// all the same. The runner makes its halt, gives it to its halting
-    /// call, which its git and its control plane run each call to a
-    /// remote through, and keeps it for its stop, which sets it: a try of a
-    /// call to a remote in flight at the stop is ended there, and none
-    /// begins after it
+    /// `var` gives, its git under the environment overlay `overlay`, named
+    /// by `build` wherever it names itself. The start's checks run in this
+    /// order, and the first that fails refuses with why: `HOME` is set and
+    /// the configuration reads, having touched nothing; the data directory
+    /// is there or can be made, and no other runner holds it; then the
+    /// runner owns its children on the data directory, which sweeps each
+    /// group a runner that ended left there and makes `children/`; then
+    /// git, run through the runner's children, is 2.48 or later, a refusal
+    /// leaving the data directory, its lock and `children/` and nothing
+    /// more. Then the control plane the configuration names is opened as
+    /// its parts; one that cannot be is named by [`Runner::unopened`], and
+    /// the runner keeps its repositories all the same. The runner makes its
+    /// halt, gives it to its halting call, which its git and its control
+    /// plane run each call to a remote through, and keeps it for its stop,
+    /// which sets it: a try of a call to a remote in flight at the stop is
+    /// ended there, and none begins after it
     /// (no-try-of-a-git-call-to-a-remote-runs-past-thirty-seconds;
     /// the-runners-processes-go-through-weir-residents-child-call).
     pub fn start(
@@ -708,8 +713,9 @@ impl Runner {
         var: impl Fn(&str) -> Option<OsString>,
         overlay: Vec<(OsString, OsString)>,
         edge: Edge,
+        build: Build,
     ) -> Result<Runner, String> {
-        Runner::start_with(file, var, overlay, edge, |making| {
+        Runner::start_with(file, var, overlay, edge, build, |making| {
             Box::new(Keeping {
                 git: making.git.clone(),
                 forge: Forge::for_runner(making.config, making.file, &making.calls.run),
@@ -729,6 +735,7 @@ impl Runner {
         var: impl Fn(&str) -> Option<OsString>,
         overlay: Vec<(OsString, OsString)>,
         edge: Edge,
+        build: Build,
         keeper: impl FnOnce(&Making<'_>) -> Box<dyn Keeper>,
     ) -> Result<Runner, String> {
         let flume_socket = Where::from_env(&var);
@@ -782,6 +789,7 @@ impl Runner {
             on_edge.clone(),
         ));
         Ok(Runner {
+            build,
             git,
             home: env.home,
             file,
@@ -928,7 +936,7 @@ impl Runner {
     }
 
     /// The line the runner starts with: `boomdrive --version`'s words,
-    /// its revision and its build, then the repositories both layers
+    /// its root tree and its build, then the repositories both layers
     /// keep, its configuration file, data directory and repository root.
     pub fn started(&self) -> String {
         let kept = match self.config.repositories().count() {
@@ -937,7 +945,7 @@ impl Runner {
         };
         format!(
             "boomdrive {}: keeping {kept} from {}; data {}; repository root {}",
-            crate::version::LINE,
+            self.build,
             self.file.display(),
             self.data.display(),
             self.config.repository_root.display()
@@ -971,6 +979,7 @@ impl Runner {
     fn host(&self) -> Option<Host<'_>> {
         let control = self.control.as_ref()?;
         Some(Host {
+            build: self.build,
             git: &self.git,
             home: &self.home,
             file: &self.file,
@@ -1112,7 +1121,7 @@ impl Runner {
         let this = &*self;
         // One subscription to flume host for every part, held while the
         // runner carries any.
-        let subscription = Subscription::new(this.flume_socket.clone());
+        let subscription = Subscription::new(this.flume_socket.clone(), this.build);
         let carries = !parts.is_empty();
         let host = this.host().map(|host| Host {
             subscription: Some(&subscription),
@@ -1231,7 +1240,7 @@ impl Runner {
         let drives = given::drives(config);
         self.given.lock().unwrap_or_else(|e| e.into_inner()).pass(
             &drives,
-            &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives),
+            &mut |drives| flume_host::give(&self.flume_socket.socket()?, drives, self.build),
             &mut |line| say(line),
         );
     }
@@ -1510,11 +1519,12 @@ impl Host<'_> {
         };
         let flume = self.toolset.flume_reading(match self.subscription {
             Some(subscription) => Source::Subscription(subscription),
-            None => Source::Ask(self.flume_socket),
+            None => Source::Ask(self.flume_socket, self.build),
         });
         let control_dir = report::control_dir(self.data);
         let pause = |wait| self.pause(wait);
         let carrier = Carrier {
+            build: self.build,
             label,
             flume: &*flume,
             sluice: self.toolset.sluice(),
@@ -1568,8 +1578,8 @@ fn lock(data: &Path) -> Result<File, String> {
 /// passes until SIGTERM or SIGINT stops it. Either way SIGTERM and SIGINT
 /// stop it, ending each try of a call to a remote in flight. Exits 2
 /// where the runner does not start, 1 where `once`'s passes failed or
-/// were stopped, and 0 otherwise.
-pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
+/// were stopped, and 0 otherwise. The runner names itself by `build`.
+pub fn main(file: Option<&Path>, once: bool, build: Build) -> ExitCode {
     // The edge's runtime: multi-thread, as `main` chooses it for a host,
     // its one worker driving the waits' timers and the children's owner
     // tasks, which tokio's child processes need its IO driver for (the
@@ -1587,8 +1597,8 @@ pub fn main(file: Option<&Path>, once: bool) -> ExitCode {
         }
     };
     let edge = Edge::of(runtime.handle());
-    let started =
-        Runner::start(file, |name| std::env::var_os(name), Vec::new(), edge).and_then(|runner| {
+    let started = Runner::start(file, |name| std::env::var_os(name), Vec::new(), edge, build)
+        .and_then(|runner| {
             runner.stop_on_signals()?;
             Ok(runner)
         });

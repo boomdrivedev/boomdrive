@@ -7,7 +7,7 @@
 
 #![allow(dead_code)]
 
-use crate::fakes::{offer, Call, FakeFlume, KEPT};
+use crate::fakes::{offer, Call, FakeFlume, BUILD, KEPT};
 use boomdrive::config::{Address, Config};
 use boomdrive::flume::{Act, Flume, HostVersion, LaunchArgs, Reply, Unrun};
 use boomdrive::flume_host::Source;
@@ -570,14 +570,21 @@ impl Running {
         let notes = Arc::new(Notes::default());
         let gate = Arc::new(Gate::default());
         let (noted, edge, held) = (Arc::clone(&notes), clock.edge.clone(), Arc::clone(&gate));
-        let mut runner = Runner::start_with(None, var, Vec::new(), clock.edge.clone(), move |_| {
-            Box::new(Keeps {
-                container,
-                edge,
-                notes: noted,
-                gate: held,
-            })
-        })
+        let mut runner = Runner::start_with(
+            None,
+            var,
+            Vec::new(),
+            clock.edge.clone(),
+            BUILD,
+            move |_| {
+                Box::new(Keeps {
+                    container,
+                    edge,
+                    notes: noted,
+                    gate: held,
+                })
+            },
+        )
         .expect("the runner starts");
         let ticks = Arc::new(Mutex::new(Vec::new()));
         let refused = Arc::new(Mutex::new(Vec::new()));

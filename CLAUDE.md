@@ -38,7 +38,16 @@ beside the set's module, `services.boomdrive`, as nix-darwin and NixOS
 modules. The set runs no runner (`a-host-has-no-runner`) and holds
 nothing of crew's, no crew, none of its companions and no portless: a
 host that runs crew takes crew's flake, `boomdrive-crew`
-(`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`). The runner,
+(`a-host-that-runs-crew-takes-the-boomdrive-crew-flake`). sluice's and
+timber's command lines are the finished files of their releases on
+GitHub, one input for each system, `sluice-<system>` and
+`timber-<system>`, which the lock names by its hash and
+`nix/packages/release-file.nix` makes the package of, and the flake
+compiles neither; their modules and plugins come from their sources at the
+same version, and `nix:test` fails a tool whose files and source name two,
+so a move of either moves its source's tag, its three files' addresses and
+the lock together
+(`the-flakes-set-is-each-tool-at-a-release-tag`). The runner,
 built from this tree, stays the flake's `boomdrive` for crew's flake to
 take, and no module installs it
 (`boomdrives-flake-builds-the-runner-for-crews-flake`); `default` is
@@ -276,8 +285,8 @@ passed. Every branch's gate runs
 to the convention, by git-cliff under `cliff.toml`'s
 `require_conventional`. No file of the tree names a version, and no
 workflow line makes a commit, a tag or a release
-(`no-file-of-a-tree-carries-a-version`). The runner names its revision
-and its build, never a version
+(`no-file-of-a-tree-carries-a-version`). The runner names its root
+tree and its build, never a version or a commit
 (`a-build-names-its-revision-and-takes-nothing-from-outside-its-tree`).
 A flake that pins the set fills `services.boomdrive.version` with
 `lib.pinnedTag` of its own lock, and the modules give Flume's `[set]`
@@ -385,6 +394,37 @@ cites another claim by its name, never by a number. The claim stays
 proposed until the person accepts it in Boom. No one writes a rule or a
 decision as a file.
 
+## Builds are the scarce thing
+
+An edit runs only the checks of its own part. That is a goal of this
+repository, as much as a passing gate.
+
+- Moon reuses a result when no input of the task changed, and every
+  worktree of a clone shares those results. So a task names as inputs
+  only the files that it reads, and a slow test or lint that names
+  nearly every crate is a fault to mend, not a fact to live with. Here
+  `boomdrive:lint` and `boomdrive:test` name four of the six crates.
+- Before you add a crate, a dependency between crates, or an input: ask
+  which slow checks each later edit will then run. Put logic where few
+  others depend on it.
+- See what an edit costs: `sluice exec main -- moon run <project>:<task>
+  --summary`. A check of more than 30 seconds that ran though your edit
+  can't change its answer goes into your report, with its input that is
+  too wide.
+- Run a build in the background and go on working.
+
+When to run tests:
+
+- Not after each edit. Finish a piece that can work, then test it once.
+- Commit the piece, then run `sluice exec <branch>`, the branch your
+  work lands on, and change nothing until it ends. It asks Moon for what
+  your change affects, saves each pass, and the merge reuses it. A
+  `moon run` by hand saves nothing, and the merge runs it again.
+- After a failure, run the failed test alone until it passes.
+- Then submit.
+- Start tests through Moon, not `cargo test`: a run past Moon reuses
+  nothing and saves nothing. One test while you debug is the exception.
+
 ## Checks
 
 Every tool runs through the shell, one command at a time:
@@ -412,19 +452,20 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build and tests, its archive's contents and its Worker's answers among them | main, `bolt/*` |
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
+| none: `nix:tree`, run by its name | the runner built by nix at two commits with one tree, one path for both, its `--version` naming git's tree | no gate |
 | none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version of the flake, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
 | none: `site:archive`, by its name | the site's file of each version, `dist/boomdrive-site.tar.gz`, built with bun alone and held to every page, every diagram, `404.html` and crew's skill, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
-its bound. Run only the tasks of each project you changed, with
-`sluice exec main -- moon run <project>:<task>`, then submit. The merge
-queue runs the gate, `#check-static`, `#check-fast`, `#check-openspec`,
-`nix:set-lists` and, in the pool, `root:release-install`,
-`nix:release-versions` and `site:archive`, one time. Do not run
-`sluice exec main` alone before you submit. The projects are those `.moon/workspace.yml` lists:
+its bound. The merge queue runs the gate, `#check-static`,
+`#check-fast`, `#check-openspec`, `nix:set-lists` and, in the pool,
+`root:release-install`, `nix:release-versions` and `site:archive`, one
+time. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
-`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-versions`
+`boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-program`
+(`crates/boomdrive-program`, the program, which alone holds its tree id),
+`boomdrive-versions`
 (`crates/boomdrive-versions`, the reader of a release's `versions.json`,
 which `nix:test` runs), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and

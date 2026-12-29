@@ -174,8 +174,8 @@ impl Home {
     fn runner_keeping(&self, edge: Edge, keeper: Box<dyn Keeper>) -> Runner {
         let root = self.dir.path().to_path_buf();
         let var = move |name: &str| (name == "HOME").then(|| OsString::from(&root));
-        let mut runner =
-            Runner::start_with(None, var, Vec::new(), edge, |_| keeper).expect("the runner starts");
+        let mut runner = Runner::start_with(None, var, Vec::new(), edge, fakes::BUILD, |_| keeper)
+            .expect("the runner starts");
         runner.attachments(self.accounts());
         runner
     }

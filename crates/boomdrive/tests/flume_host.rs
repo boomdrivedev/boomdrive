@@ -12,7 +12,7 @@ use boomdrive::flume::{Reply, Unrun};
 use boomdrive::flume_host::{give, status, Answered, Subscription, Where, PROTOCOL};
 use boomdrive::given::GivenDrive;
 use boomdrive::run::Edge;
-use fakes::StubHost;
+use fakes::{StubHost, BUILD};
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixListener;
 use std::path::Path;
@@ -79,7 +79,7 @@ fn a_status_ask() {
         vec![hello(), format!(r#"{{"document":{document}}}"#)],
     );
     assert_eq!(
-        status(&socket, &[]),
+        status(&socket, &[], BUILD),
         Ok(answered(document, Some("0.46.0"))),
         "the version the stand-in host names is read"
     );
@@ -87,10 +87,7 @@ fn a_status_ask() {
     assert_eq!(
         asked,
         [
-            format!(
-                r#"{{"hello":"boomdrive/{}"}}"#,
-                boomdrive::version::REVISION
-            ),
+            format!(r#"{{"hello":"boomdrive/{}"}}"#, BUILD.tree),
             r#"{"ask":"status"}"#.to_string()
         ]
     );
@@ -114,7 +111,7 @@ fn a_hello_that_names_no_version() {
             format!(r#"{{"document":{document}}}"#),
         ],
     );
-    assert_eq!(status(&socket, &[]), Ok(answered(document, None)));
+    assert_eq!(status(&socket, &[], BUILD), Ok(answered(document, None)));
     served.join().unwrap();
 }
 
@@ -138,7 +135,7 @@ fn another_protocol() {
         reader.read_line(&mut more).unwrap();
         more
     });
-    let Err(Unrun(words)) = status(&socket, &[]) else {
+    let Err(Unrun(words)) = status(&socket, &[], BUILD) else {
         panic!("a status from protocol 1");
     };
     assert!(words.contains("speaks protocol 1"), "{words}");
@@ -171,7 +168,7 @@ fn the_least_flumes_protocol() {
         ],
     );
     assert_eq!(
-        status(&socket, &["/r".to_string()]),
+        status(&socket, &["/r".to_string()], BUILD),
         Ok(answered(document, Some("0.46.0")))
     );
     assert_eq!(
@@ -185,7 +182,7 @@ fn the_least_flumes_protocol() {
 fn no_flume_host() {
     let dir = tempfile::tempdir().unwrap();
     let socket = dir.path().join("host.sock");
-    let Err(Unrun(words)) = status(&socket, &[]) else {
+    let Err(Unrun(words)) = status(&socket, &[], BUILD) else {
         panic!("a status with no flume host");
     };
     assert!(words.starts_with("no flume host answers on "), "{words}");
@@ -200,7 +197,7 @@ fn an_error_line() {
         vec![hello(), r#"{"error":"unknown variant `x`"}"#.to_string()],
     );
     assert_eq!(
-        status(&socket, &[]),
+        status(&socket, &[], BUILD),
         Err(Unrun(
             "flume host refused the ask: unknown variant `x`".to_string()
         ))
@@ -227,7 +224,7 @@ fn a_subscription() {
         ],
         closed,
     );
-    let subscription = Subscription::new(Where::At(socket.clone()));
+    let subscription = Subscription::new(Where::At(socket.clone()), BUILD);
     let stop = AtomicBool::new(false);
     // The runner's edge, on real time, whose pause ends at the stop.
     let runtime = tokio::runtime::Runtime::new().unwrap();
@@ -267,10 +264,7 @@ fn a_subscription() {
     assert_eq!(
         served.join().unwrap(),
         [
-            format!(
-                r#"{{"hello":"boomdrive/{}"}}"#,
-                boomdrive::version::REVISION
-            ),
+            format!(r#"{{"hello":"boomdrive/{}"}}"#, BUILD.tree),
             r#"{"ask":"subscribe"}"#.to_string()
         ]
     );
@@ -304,7 +298,7 @@ fn the_asks_name_the_folders_read() {
         vec![hello.to_string(), format!(r#"{{"document":{document}}}"#)],
     );
     assert_eq!(
-        status(&socket, &["/r".to_string(), "/s".to_string()]),
+        status(&socket, &["/r".to_string(), "/s".to_string()], BUILD),
         Ok(answered(document, Some("0.46.0")))
     );
     assert_eq!(
@@ -345,7 +339,7 @@ fn the_asks_name_the_folders_read() {
             open.push(writer);
         }
     });
-    let subscription = Subscription::new(Where::At(socket.clone()));
+    let subscription = Subscription::new(Where::At(socket.clone()), BUILD);
     let stop = AtomicBool::new(false);
     // The runner's edge, on real time, whose pause ends at the stop.
     let runtime = tokio::runtime::Runtime::new().unwrap();
@@ -415,8 +409,8 @@ fn the_drives_repositories_asked_in_flumes_form() {
         given("drv-b", &["boomdrivedev/flume", "boomdrivedev/sluice"]),
         given("drv-a", &["madswan-dev/website"]),
     ];
-    assert_eq!(give(&host.socket, &drives), Ok(()));
-    assert_eq!(give(&host.socket, &[]), Ok(()));
+    assert_eq!(give(&host.socket, &drives, BUILD), Ok(()));
+    assert_eq!(give(&host.socket, &[], BUILD), Ok(()));
     assert_eq!(
         host.asks(),
         [
@@ -433,7 +427,7 @@ fn a_flume_host_that_refuses_the_ask() {
     let host = StubHost::new(answers.path());
     host.refuse_repositories(Some("unknown ask"));
     assert_eq!(
-        give(&host.socket, &[given("drv-a", &["agentplot/flume"])]),
+        give(&host.socket, &[given("drv-a", &["agentplot/flume"])], BUILD),
         Err("unknown ask".to_string())
     );
     assert_eq!(host.given().len(), 1);
