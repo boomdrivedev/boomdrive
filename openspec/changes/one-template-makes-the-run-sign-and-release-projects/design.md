@@ -64,7 +64,7 @@ This reader is ours, so it can be wrong where AWS is right. The twelve points of
 
 cfn-lint holds each template to CloudFormation's own schemas, and is the templates' type check. cfn-nag reads them for what is unsafe, such as a policy that is too wide. Each is a task of its own, `templates` and `security`, and each comes from the pinned nixpkgs, where both are in the public cache for each system of the shell. cfn-lint runs with no network, from the schemas in its package.
 
-A rule of cfn-nag that does not fit stands at its resource in `Metadata`, with a reason. Three are expected: names given by hand, which the contract asks for; `*` for `ecr:GetAuthorizationToken` and for the rights to a network interface, which AWS takes no narrower; and the bucket's missing access log.
+A rule of cfn-nag that does not fit stands at its resource in `Metadata`, with a reason. These are left out: names given by hand, which the contract asks for; `*` for `ecr:GetAuthorizationToken` and for the rights to a network interface, which AWS takes no narrower; the bucket's missing access log; the rotation of the two keys, which AWS does not do for a key that signs; a key of the team's own for each log group, for the secret and for the projects, which leave no artifact; and the length of three roles' policies, where each statement is one right.
 
 - Not taken: checkov. It holds more rules, most of them of other clouds and tools, and its package pulls in far more.
 - Not taken: cfn-guard. Its rules would be ours to write, and the tests of D2 already say them better.
@@ -90,7 +90,7 @@ Each role is taken by one service or by `StarterPrincipals`, and a service only 
 | `kms:DescribeKey`, `kms:GetPublicKey` | the sign and the release role, on their own key, since each program checks what it signed; the starter role on both, since a computer checks each record with the public half and asks whether the key is enabled |
 | the registry | the acts that push and pull need, on `repository/<RegistryRoot>/*` of the pool's own account and region, the slash in the pattern, so `acme` never reaches `acme-other` |
 | the starter's executions | `states:StartExecution` on `<pool>-run-*`, `<pool>-sign` and `<pool>-release`, and `states:DescribeExecution` on their executions |
-| the release role's limits | explicit denials, since `DeployPolicies` can allow anything: starts of the pool's builds and doors, changes of its projects, roles, keys, secret and bucket policy, and writes under `runs/` but its own |
+| the release role's limits | explicit denials, since `DeployPolicies` can allow anything: starts of the pool's builds and doors, changes of its projects, roles, keys, secret and bucket policy, and writes under `runs/` but its own, the last in the bucket's policy |
 
 `<pool>-run-*` covers a run machine that comes later, so `run-machine.yaml` changes nothing of the pool. For the same reason a pool can't be named `acme-run` or `acme-run-b`: `acme`'s starter would reach its doors. `PoolName`'s pattern refuses the word `run` between dashes and at the end. This is narrower than the page that the two halves share, and neither half has to know it.
 
@@ -101,6 +101,10 @@ A role's name has 64 characters at most. `Runner` has 24 at most, so `<pool>-run
 ### D6. The bucket, and what outlives the stack
 
 The bucket's policy holds two denials for everyone: no TLS, and a write under `in/` or `runs/` where `s3:if-none-match` is absent and `s3:ObjectCreationOperation` is `true`. A write under `applied/` is held to nothing by the bucket, since the release program sends `If-Match` or `If-None-Match` itself.
+
+A third denial is for the release role alone: it writes under `applied/` and its own folder of `runs/`, and nowhere else in the bucket. It stands here because the same denial in the role's own policy would refuse the role every other bucket, also one that a team deploys to.
+
+What each machine may do alike, its own folder, its images and its network, stands in one policy beside the roles. So the template stays below the 51,200 bytes that CloudFormation takes in one call, and a test holds it there.
 
 The bucket and both keys have `DeletionPolicy` and `UpdateReplacePolicy` `Retain`. Whoever makes the pool again under its name finds the bucket there, and AWS refuses to make it twice. `README.md` says what to do: import the bucket and the keys into the new stack, or take another name. The same holds for the secret's name, which AWS keeps for its recovery time.
 
@@ -139,9 +143,13 @@ Points 4, 5 and 7 to 9 need a build that tries what the pool's programs never do
 
 Points 10 and 11 need images with sluice and timber in them and a repository that lets the pool in, by `--run-image`, `--tools-image`, `--repository`, `--installation` and `--branch`. The branch is the one whose policy declares the installation, `main` where none is given, and an apply's start names both. With no repository or installation, they read `not shown` with what they lack. `--only` runs some points alone, such as 4, which each account runs before its first use of a pool.
 
+The two points also need `--registry-root`, `--app-id` and `--app-key`, since the sign machine reads the repository as the App and pushes to the registry. Point 11 needs `--records` and `--older-records`: the records of the channel's chain, and the same without its last move. Only timber's store has them. `--pool` fixes the pool's name, so a repository can name it before the run. The new keys are known only once the pool stands, so the script says what the repository's policy has to name, and waits up to `--wait` minutes for the default branch to name it. A policy that never does reads `not shown`. `--system` takes the other processor.
+
+Point 11 also applies the newest move once more after the older chain was refused. So the refusal is of the chain's age, and not of a fault of the pool. Where the two deploys did not run at one time, the point reads `not shown`.
+
 A refusal counts only by AWS's own code for it: `AccessDenied` for a right and `PreconditionFailed` for the file's condition. The script's exits are 0 for all shown, 1 for a point that failed, 2 for a wrong command line or another account, and 3 for a point not shown.
 
-The tests give the script a stand-in for `aws` that knows each call by its arguments. They hold the order, the refusals, the cleaning up and the exits. They show nothing of AWS.
+The tests give the script a stand-in for `aws` that knows each call by its arguments. It answers each right by the readers of D2, on the template itself. They hold the order, the refusals, the cleaning up and the exits. They show nothing of AWS.
 
 ### D9. The images
 

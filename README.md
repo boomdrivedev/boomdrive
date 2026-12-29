@@ -769,11 +769,15 @@ Commits since the newest tag, on the commit of `main` that landed
 follow of each version it named. The two files of a version, `install.sh`
 and `versions.json`, are built by the checks of the merge, on GitHub, and
 the publish takes them from timber's store.
-timber's policy declares one component, the flake,
+timber's policy declares two components. One is the flake,
 `flake`: every path of the tree but the site's, `site/`, `site-address/`
-and `.github/workflows/pages.yml`, and the policy library's,
-`policies/`, so a landing that changes only those makes no version and
-is in no notes. The policy library is the recommended policy and the
+and `.github/workflows/pages.yml`, the policy library's,
+`policies/`, and the pool's template's, `templates/`, so a landing that
+changes only those makes no version of the flake and is in none of its
+notes. The other is `aws-codebuild`, the two CloudFormation templates by
+which a team makes a pool on AWS CodeBuild in its own account, each of its
+versions tagged `aws-codebuild-v<version>`
+(`templates/aws-codebuild/README.md`). The policy library is the recommended policy and the
 format every policy is written in (`policies/README.md`), and no version
 of it is published from here. No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): every build of the runner, by
@@ -2213,12 +2217,18 @@ the tasks tagged `check-fast`, each project's tests and the tree's fast
 checks, `root:openspec`, tagged `check-openspec`, which runs
 plugin-openspec's `check-openspec` over the specs and each open change,
 and `nix:set-lists` by its name, which evaluates the flake,
-writes each system's list of its store paths and builds nothing. Each crate
+writes each system's list of its store paths and builds nothing. Beside
+them it requires the four tasks that make a version's files,
+`root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`
+and `aws-codebuild:release-run-machine`, or none of them while GitHub's
+jobs are off. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
 which alone holds its tree id, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
+`aws-codebuild`, which holds the pool's template,
+`templates/aws-codebuild/`,
 `site`, which holds the site, `site/`, and the workflow that publishes
 it, and `root`, which holds what spans the tree. The site's working rules
 are `site/CLAUDE.md`.
