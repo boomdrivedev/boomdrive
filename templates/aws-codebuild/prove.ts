@@ -74,6 +74,9 @@ What point 11 needs too:
   --records <file>         the records of its channel's chain
   --older-records <file>   the same, without the chain's last move
 
+A killed run leaves its stack, named proof-... or by --pool, with the tag prove.
+README.md, part 4, gives the commands that find it and remove it.
+
 Exits 0 where each point is shown, 1 where one failed, 2 for a wrong command
 line or another account, and 3 where one is not shown.`;
 

@@ -9,6 +9,7 @@ Two CloudFormation templates that make a pool in your own AWS account. The pool 
 | `pool.yaml` | a whole pool, with its first run machine |
 | `run-machine.yaml` | one more run machine, for another system or another image |
 | `images/Dockerfile` | the recipe of the two images |
+| `size.ts` | the check that each template fits in one call |
 | `prove.ts` | shows the twelve points of a pool in an account |
 
 ## What a pool is
@@ -106,6 +107,24 @@ The script makes a pool of its own beside yours, shows the points and takes its 
 
 It exits 0 where each point is shown, 1 where one failed, 2 for a wrong command line or another account, and 3 where one is not shown. At its end it names what AWS keeps for some days, such as its two keys.
 
+A run that was killed leaves its stack standing, named `proof-` and six digits or as `--pool` said, with the tag `prove`. This finds it:
+
+```sh
+aws cloudformation describe-stacks --profile <profile> --region us-west-2 \
+  --query "Stacks[?Tags[?Key=='prove']].StackName"
+```
+
+Take the ids of its keys, then remove the stack, its bucket and its two keys, which outlive it:
+
+```sh
+aws cloudformation describe-stack-resources --profile <profile> --region us-west-2 --stack-name <stack> \
+  --query "StackResources[?ResourceType=='AWS::KMS::Key'].PhysicalResourceId"
+aws cloudformation delete-stack --profile <profile> --region us-west-2 --stack-name <stack>
+aws cloudformation wait stack-delete-complete --profile <profile> --region us-west-2 --stack-name <stack>
+aws s3 rb s3://<stack>-<account>-us-west-2 --force --profile <profile> --region us-west-2
+aws kms schedule-key-deletion --pending-window-in-days 7 --profile <profile> --region us-west-2 --key-id <key>
+```
+
 ## 5. Let a repository in
 
 The stack's outputs give each key's ARN, and the command that prints its public half:
@@ -182,3 +201,30 @@ AWS makes no second bucket of a name that is there, so a stack that makes the po
 3. Deploy the whole `pool.yaml` over that stack.
 
 Then each repository's policy still names the right keys. Else take another name. Each policy then names the new pool and its new keys.
+
+## Why the template is as it is
+
+`pool.yaml` says little of its reasons, since CloudFormation takes a template of 51,200 bytes at most in a call. `aws-codebuild:size` fails a template over 50,000. A larger one would need a bucket before the pool has one.
+
+- **Its names.** sluice and timber work each name out from `PoolName`, so the template fixes them. It names its roles too, which is why it needs `CAPABILITY_NAMED_IAM`.
+- **A build's own folder.** The right to write is for the folder of `codebuild:buildArn`. Where AWS gives no value for it, the folder matches nothing, and the write is refused.
+- **Each file once.** The bucket refuses a write to `in/` and `runs/` without `If-None-Match`. The parts of a large upload can't carry that header, and the call that ends it can, so the condition leaves the parts out.
+- **What a release may write.** The bucket's policy says it, and not the role. At the role, the denial would refuse each other bucket that a release deploys to.
+- **What a release never does.** Whatever `DeployPolicies` allow, a release changes nothing of the pool and starts none of its machines. Most denials name what stays allowed, so an act that AWS adds later is refused too. `NoStack` is there since a stack with a role of its own would change the pool for whoever may update it.
+- **Each key's policy.** The account manages the key, and has neither `kms:Sign` nor `kms:CreateGrant`, which would hand `kms:Sign` on. The right to sign stands apart from the machine's role, since the key's policy names that role.
+- **The doors write no log.** Their input holds signed addresses, and whoever has one can read what it is for.
+- **`applied/` has no end.** No lifecycle rule covers it, since it holds the last move of each installation.
+
+The template leaves out these rules of cfn-nag and cfn-lint, each at its resource:
+
+| Rule | Why |
+|---|---|
+| W28 | sluice and timber work each name out from the pool's |
+| W35 | a log of each access to the bucket needs a bucket of its own, which a team that wants one keeps for its whole account |
+| F19 | AWS rotates no key that signs, and a policy names this one key |
+| W77 | Secrets Manager encrypts the secret with the account's own key, and the secret's policy lets two roles read it |
+| W76 | each statement is one right of the machine, so a reader finds each by its name |
+| W11, W12 | AWS takes no narrower resource for `ecr:GetAuthorizationToken` and for the rights to a network interface |
+| W84 | CloudWatch Logs encrypts the log with its own key, and a log holds no secret |
+| W32 | a project leaves no artifact and has no cache, so there is nothing to encrypt |
+| W1033 | it reads the empty defaults of `Subnets` and `SecurityGroups`, with which the template leaves the network out |

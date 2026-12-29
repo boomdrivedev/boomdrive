@@ -7,12 +7,12 @@ The public template by which a team makes a pool on AWS CodeBuild in its own acc
 
 ### Requirement: The template is a moon project of its own
 
-`templates/aws-codebuild/` SHALL be the moon project `aws-codebuild`, in TypeScript, with one task for each check: `format`, `lint`, `typecheck`, `templates`, `security` and `test` (`each-part-is-a-moon-project`, `one-task-per-check`). Its packages SHALL be installed with no network, and no task of it SHALL call AWS.
+`templates/aws-codebuild/` SHALL be the moon project `aws-codebuild`, in TypeScript, with one task for each check: `format`, `lint`, `typecheck`, `templates`, `security`, `size` and `test` (`each-part-is-a-moon-project`, `one-task-per-check`). Its packages SHALL be installed with no network, and no task of it SHALL call AWS.
 
 #### Scenario: The project's tasks
 
 - **WHEN** the boomdrive crate's rules test reads `.moon/workspace.yml` and `templates/aws-codebuild/moon.yml`
-- **THEN** the project `aws-codebuild` holds those six tasks, each with the tool's pins among its inputs, `test` tagged `check-fast` alone and each other `check-fast` and `check-static`
+- **THEN** the project `aws-codebuild` holds those seven tasks, each with the tool's pins among its inputs, `test` tagged `check-fast` alone and each other `check-fast` and `check-static`
 
 #### Scenario: No task calls AWS
 
@@ -37,6 +37,20 @@ The public template by which a team makes a pool on AWS CodeBuild in its own acc
 
 - **WHEN** a copy of `pool.yaml` leaves out a rule of cfn-nag and gives no reason
 - **THEN** the test names the resource and the rule
+
+### Requirement: Each template fits in one call
+
+CloudFormation takes a template of 51,200 bytes at most in a call, and the guide and `prove.ts` send each template so. `aws-codebuild:size` SHALL fail each template of the project that has more than 50,000 bytes, and SHALL say its size, CloudFormation's limit and what to do. It SHALL fail, by its name, a template that it can't read or that is empty, and a folder that holds none (`a-gate-check-fails-what-it-cannot-read@8591711fbf84`).
+
+#### Scenario: A template that grew
+
+- **WHEN** a template has 50,001 bytes
+- **THEN** the check fails, and names the template, its size, the limit of 51,200 bytes and what to shorten
+
+#### Scenario: A template that can't be read
+
+- **WHEN** a folder of the name `pool.yaml` stands beside a good `run-machine.yaml`
+- **THEN** the check names `pool.yaml` with the fault, judges `run-machine.yaml`, and fails
 
 ### Requirement: Every name follows from the pool's name
 
@@ -448,3 +462,8 @@ The script SHALL make a pool of a name of its own, and SHALL remove at its end, 
 
 - **WHEN** a stack or a bucket of the script's name is there before it starts
 - **THEN** it stops, names it, and changes nothing
+
+#### Scenario: A run that was killed
+
+- **WHEN** a run is killed before its end and leaves its stack
+- **THEN** the script's usage gives the stack's name and its tag, `prove`, and the guide gives the commands that find the stack by that tag and remove it with its bucket and its keys
