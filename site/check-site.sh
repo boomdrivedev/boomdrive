@@ -1,8 +1,8 @@
 #!/bin/sh
 # site:test, the site's tests: the built site's links, the workflow
-# pages, the content kind, the quick start, the masthead's links to the
-# app's pricing and sign-up, and site-stop. It runs in site/, once
-# site:build has built dist.
+# pages, its archive, its Worker, the content kind, the quick start, the
+# masthead's links to the app's pricing and sign-up, and site-stop. It runs
+# in site/, once site:build has built dist.
 set -eu
 
 status=0
@@ -62,6 +62,8 @@ if [ -n "$bare" ]; then
 else
   echo "check-site: $(printf '%s\n' "$sources" | wc -l | tr -d ' ') .astro files under src/, none writing a bare root path, each linking through url()"
 fi
+
+scratch=$(mktemp -d "${TMPDIR:-/tmp}/check-site.XXXXXX")
 
 # The workflow's trigger, The workflow's build, No Nix in the workflow,
 # The skill at devenv.lock's revision: the workflow pages read line by
@@ -175,7 +177,6 @@ else
   fail "the workflow pages's pins and devenv.nix's differ:
 $moved"
 fi
-scratch=$(mktemp -d "${TMPDIR:-/tmp}/check-site-pins.XXXXXX")
 sed -E 's/^( *bun-version:).*$/\1 0.0.0/' "$workflow" >"$scratch/pages.yml"
 moved=$(pins "$scratch/pages.yml")
 want_moved="bun: the workflow's bun-version is 0.0.0, and devenv.nix's bunVersion is $bun_pin"
@@ -185,6 +186,118 @@ else
   fail "a workflow pages whose bun-version is 0.0.0 does not fail naming bun, 0.0.0 and devenv.nix's bunVersion, $bun_pin, alone:
 ${moved:-nothing}"
 fi
+
+# One bun (tools-at-their-pinned-versions): the pool builds the archive with
+# .prototools' and the shell checks the site with devenv.nix's.
+bun_moved() {
+  theirs=$(sed -n -E 's/^bun = "([^"]*)"$/\1/p' "$1")
+  if [ -z "$bun_pin" ] || [ "$theirs" != "$bun_pin" ]; then
+    echo "bun: .prototools pins ${theirs:-none}, and devenv.nix's bunVersion is ${bun_pin:-none}"
+  fi
+}
+moved=$(bun_moved ../.prototools)
+if [ -z "$moved" ]; then
+  echo "check-site: .prototools pins bun at devenv.nix's bunVersion, $bun_pin"
+else
+  fail "$moved"
+fi
+sed -E 's/^bun = .*$/bun = "0.0.0"/' ../.prototools >"$scratch/prototools"
+if [ "$(bun_moved "$scratch/prototools")" = "bun: .prototools pins 0.0.0, and devenv.nix's bunVersion is $bun_pin" ]; then
+  echo "check-site: a .prototools whose bun is 0.0.0 fails, naming bun, 0.0.0 and $bun_pin"
+else
+  fail "a .prototools whose bun is 0.0.0 does not fail naming bun, 0.0.0 and $bun_pin"
+fi
+
+# The archive holds the whole site: the built site packed as site:archive packs
+# it, then copies that lack a file or hold it empty.
+tar -czf "$scratch/site.tar.gz" -C dist .
+bun scripts/archive-holds.ts "$scratch/site.tar.gz" || status=1
+# lacks <what the reading names> <command run in a copy of dist>
+lacks() {
+  rm -rf "$scratch/dist"
+  cp -R dist "$scratch/dist"
+  (cd "$scratch/dist" && sh -c "$2")
+  tar -czf "$scratch/lacks.tar.gz" -C "$scratch/dist" .
+  if said=$(bun scripts/archive-holds.ts "$scratch/lacks.tar.gz" 2>&1); then
+    fail "an archive after \`$2\` passes, where the reading names $1"
+  elif [ "$said" = "archive-holds: $scratch/lacks.tar.gz lacks, or holds empty: $1" ]; then
+    echo "check-site: an archive after \`$2\` fails, naming $1 alone"
+  else
+    fail "an archive after \`$2\` does not fail naming $1 alone: $said"
+  fi
+}
+lacks about/index.html 'rm about/index.html'
+lacks diagrams/one-shell.svg 'rm diagrams/one-shell.svg'
+lacks 404.html ': >404.html'
+lacks start/setting-up-crew/SKILL.md ': >start/setting-up-crew/SKILL.md'
+lacks 'fleet/[id]' 'rm -r fleet/*/'
+
+# The archive's task, the skill's fetch, with a fetch of the test's own, and the
+# Worker's configuration.
+archive=$(
+  cat <<'CHECK'
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { parse } from "yaml";
+import { crewSkill } from "./scripts/crew-skill.ts";
+
+const scratch = process.env.SCRATCH as string;
+let failed = false;
+const holds = (words: string, held: boolean, got?: unknown) => {
+  if (held) return console.log(`check-site: ${words}`);
+  console.error(`check-site: not so: ${words}${got === undefined ? "" : `: ${JSON.stringify(got)}`}`);
+  failed = true;
+};
+
+const task = parse(readFileSync("moon.yml", "utf8")).tasks.archive ?? {};
+holds("site:archive writes /dist/boomdrive-site.tar.gz alone", isDeepStrictEqual(task.outputs, ["/dist/boomdrive-site.tar.gz"]), task.outputs);
+const inputs: string[] = task.inputs ?? [];
+const read = inputs.filter((input) => !input.startsWith("!"));
+holds("site:archive reads the component site's paths", isDeepStrictEqual(read, ["/site/**/*", "/.prototools", "/devenv.lock"]), read);
+const left = inputs.filter((input) => input.startsWith("!"));
+holds("site:archive leaves out what git ignores in site/", isDeepStrictEqual(left, ["!/site/node_modules/**/*", "!/site/dist/**/*", "!/site/.astro/**/*", "!/site/.wrangler/**/*"]), left);
+holds("site:archive is in no layer", task.tags === undefined, task.tags);
+
+const lock = `${scratch}/devenv.lock`;
+const file = `${scratch}/skill/SKILL.md`;
+const address = "https://raw.githubusercontent.com/o/r/abc/plugin/skills/setting-up-crew/SKILL.md";
+const asked: string[] = [];
+const answers = (answer: Response) => async (to: string) => {
+  asked.push(to);
+  return answer;
+};
+const refusal = (get: (to: string) => Promise<Response>) =>
+  crewSkill(lock, file, get).then(() => "", (error: Error) => error.message);
+
+writeFileSync(lock, JSON.stringify({ nodes: { root: {} } }));
+const unpinned = await refusal(answers(new Response("skill")));
+holds("a lock with no crew fails, naming crew, and asks for nothing", /\bcrew\b/.test(unpinned) && asked.length === 0, unpinned);
+
+writeFileSync(lock, JSON.stringify({ nodes: { crew: { locked: { owner: "o", repo: "r", rev: "abc" } } } }));
+for (const [what, answer] of [["a 404", new Response("no", { status: 404 })], ["an empty answer", new Response("")]] as const) {
+  const said = await refusal(answers(answer));
+  holds(`${what} fails, naming the skill's address, and leaves no file`, said.includes(address) && !existsSync(file), said);
+}
+asked.length = 0;
+const bytes = new Uint8Array([35, 32, 0xe2, 0x80, 0x94, 13, 10]);
+await crewSkill(lock, file, answers(new Response(bytes)));
+holds("the skill is asked for at the lock's revision", isDeepStrictEqual(asked, [address]), asked);
+holds("the skill's bytes are written as they stand", Buffer.from(bytes).equals(readFileSync(file)));
+
+const { default: worker } = await import(`${process.cwd()}/wrangler.jsonc`);
+holds("the Worker is boomdrive-site", worker.name === "boomdrive-site", worker.name);
+holds("the Worker holds no address", worker.routes === undefined && worker.route === undefined, worker.routes ?? worker.route);
+holds("the Worker's configuration names no account", !("account_id" in worker));
+const pinned = JSON.parse(readFileSync("package.json", "utf8")).devDependencies?.wrangler ?? "none";
+holds("package.json pins wrangler at an exact version", /^\d+\.\d+\.\d+$/.test(pinned), pinned);
+
+process.exit(failed ? 1 : 0);
+CHECK
+)
+SCRATCH=$scratch bun -e "$archive" || status=1
+
+# What the Worker answers at each name, on Node.js, which wrangler asks for.
+XDG_CONFIG_HOME="$scratch/config" WRANGLER_SEND_METRICS=false node check-worker.mjs || status=1
 rm -rf "$scratch"
 
 # The kind's prompts (a-change-to-what-the-site-shows-is-content-work):
