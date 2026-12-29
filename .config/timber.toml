@@ -105,16 +105,3 @@ runs = { ci = "github-actions" }
 [installations.flake.github.target.github_release]
 credential = "boomdrive-releases"
 assets = ["install.sh", "versions.json"]
-
-# The Worker boomdrive-site, as site/wrangler.jsonc gives it. The GitHub
-# environment live holds the credential, a line of its secret TIMBER_CREDENTIALS
-# (boomdrives-own-sites-deploy-to-cloudflare-workers-through-timber).
-[installations.site.live]
-channel = "beta"
-runs = { ci = "github-actions" }
-setup = "proto"
-
-[installations.site.live.target.cloudflare_workers]
-folder = "site"
-archive = "boomdrive-site.tar.gz"
-credentials = { CLOUDFLARE_API_TOKEN = "cloudflare-sites" }

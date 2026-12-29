@@ -157,7 +157,7 @@ After the section `Moving a host`, the notes of a version of the flake SHALL hol
 
 ### Requirement: The component's paths are every path but the site's and the policy library's
 
-The flake's paths SHALL hold every tracked file but the site's, under `site/`, and the policy library's, under `policies/` (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`), which `cliff.toml`'s `exclude_paths` SHALL hold. Exactly one of the two SHALL hold each tracked file, and `root:component` SHALL fail naming each file that neither or both hold.
+The flake's paths SHALL hold every tracked file but the site's, under `site/` and `site-address/` and `.github/workflows/pages.yml`, and the policy library's, under `policies/` (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`), which `cliff.toml`'s `exclude_paths` SHALL hold. Exactly one of the two SHALL hold each tracked file, and `root:component` SHALL fail naming each file that neither or both hold.
 
 #### Scenario: The tree
 
@@ -316,12 +316,17 @@ The notes that `cliff.toml` renders for a tag that starts with `site-v` SHALL ho
 
 ### Requirement: A commit of the site or the policy library alone is in no notes of the flake
 
-A commit that changes only the site's own path, `site/`, or the policy library's, `policies/`, SHALL be in no group of the flake's notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes one of those paths and any other path SHALL be in the notes as any commit is (core.48; record 0038).
+A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, or the policy library's, `policies/`, SHALL be in no group of the flake's notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes one of those paths and any other path SHALL be in the notes as any commit is (core.48; record 0038).
 
 #### Scenario: A change to the site alone
 
 - **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(site): a page`, which changes only a file under `site/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
 - **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the page
+
+#### Scenario: A change to the site's address alone
+
+- **WHEN** the newest release tag is `v0.1.0`, followed by `fix(nix): a fix` and by `feat(site-address): a record`, which changes only a file under `site-address/`, and `git cliff --unreleased --tag v0.1.1` runs under `cliff.toml`
+- **THEN** the notes hold `**nix**: A fix` under Fixes, and nothing of the record
 
 #### Scenario: A change to the policy library alone
 

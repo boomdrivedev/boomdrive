@@ -8,7 +8,7 @@ scratch=$(mktemp -d "${TMPDIR:-/tmp}/site-archive.XXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 
 bun scripts/crew-skill.ts ../devenv.lock "$scratch/SKILL.md"
-# Without wrangler, which timber's apply installs. The sandbox may refuse bun its
+# Without wrangler, which no build needs. The sandbox may refuse bun its
 # cache in the home.
 bun install --frozen-lockfile --production --cache-dir "$scratch/cache"
 BOOMDRIVE_CREW_SKILL="$scratch/SKILL.md" ASTRO_TELEMETRY_DISABLED=1 \

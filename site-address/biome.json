@@ -1,0 +1,17 @@
+{
+  "files": {
+    "includes": [
+      "**/*.ts"
+    ]
+  },
+  "formatter": {
+    "indentStyle": "space",
+    "indentWidth": 2,
+    "lineWidth": 100
+  },
+  "json": {
+    "formatter": {
+      "enabled": false
+    }
+  }
+}

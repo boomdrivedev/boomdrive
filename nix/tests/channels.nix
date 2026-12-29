@@ -5,9 +5,9 @@
 # outputs of the flake, install.sh and versions.json
 # (`the-flakes-github-release-follows-its-stable`;
 # `each-release-names-each-tools-version-range`), no host key moves
-# stable, and the policy names none of the person's machines. The site's
-# installation, `live`, the one that follows beta, is held to the spec site
-# (`boomdrives-own-sites-deploy-to-cloudflare-workers-through-timber`). One function,
+# stable, and the policy names none of the person's machines. The site has
+# no installation, so timber deploys none of its versions (the spec site).
+# One function,
 # `findings`, gives a line for each break of the spec, each naming its
 # table; the cases run it on the tree's policy and on copies that each
 # case changes. timber reads the policy only at a landed revision
@@ -72,20 +72,7 @@ let
     };
   };
 
-  # The site's one installation, its Worker.
-  site.live = {
-    channel = "beta";
-    runs.ci = "github-actions";
-    setup = "proto";
-    target.cloudflare_workers = {
-      folder = "site";
-      archive = "boomdrive-site.tar.gz";
-      credentials.CLOUDFLARE_API_TOKEN = "cloudflare-sites";
-    };
-  };
-
-  # A line for each break of flake-channels, and of the spec site's `Each
-  # version of the site goes live as it lands`, in `policy`.
+  # A line for each break of flake-channels in `policy`.
   findings =
     policy:
     let
@@ -155,17 +142,15 @@ let
     ++ lib.concatMap (
       { name, table }:
       t.expect (
-        name == "site.live" || (table.channel or null) != "beta"
+        (table.channel or null) != "beta"
       ) "installations.${name} follows beta, as a machine's installation would"
       ++
         t.expect (!(table ? after))
           "installations.${name} comes after ${toString (table.after or [ ])}, as a machine's installation would"
     ) (installations policy)
-    ++
-      t.expect ((policy.installations.site or null) == site)
-        "installations.site.live is not the site's Worker, which follows beta: installations.site is ${
-          builtins.toJSON (policy.installations.site or null)
-        }, not ${builtins.toJSON site}";
+    ++ t.expect (
+      !((policy.installations or { }) ? site)
+    ) "installations.site deploys the site, which the workflow pages publishes";
 
   # A copy of the tree's policy with `changed` laid over it.
   copy = changed: lib.recursiveUpdate policy changed;
@@ -281,21 +266,15 @@ in
       naming "installations.flake.host-b" found != [ ]
     ) "no finding names installations.flake.host-b, which follows beta after host-a";
 
-  "The site goes live from beta" =
-    let
-      found = naming "installations.site" (findings policy);
-    in
-    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
-
-  "A site that waits for stable is named" =
+  "An installation of the site is named" =
     let
       found = findings (copy {
         installations.site.live.channel = "stable";
       });
     in
     t.expect (
-      naming "beta" (naming "site.live" found) != [ ]
-    ) "no finding names site.live and beta where the site follows stable";
+      naming "installations.site deploys" found != [ ]
+    ) "no finding names installations.site, which deploys the site";
 
   "The flake's policy has no finding" =
     let

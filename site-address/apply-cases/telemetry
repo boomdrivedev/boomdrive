@@ -1,0 +1,3 @@
+ALCHEMY_TELEMETRY_DISABLED=0
+2
+site-address: apply: ALCHEMY_TELEMETRY_DISABLED is not 1: Alchemy's telemetry is off wherever it runs, as the devenv shell sets it

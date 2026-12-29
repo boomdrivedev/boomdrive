@@ -55,7 +55,12 @@ conventional_commits = true
 require_conventional = true
 filter_unconventional = true
 # The paths that the component flake in .config/timber.toml does not version.
-exclude_paths = ["site/**", "policies/**"]
+exclude_paths = [
+  "site/**",
+  "site-address/**",
+  ".github/workflows/pages.yml",
+  "policies/**",
+]
 split_commits = false
 protect_breaking_commits = true
 filter_commits = false

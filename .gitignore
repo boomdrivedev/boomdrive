@@ -21,3 +21,6 @@ site/node_modules/
 site/dist/
 site/.astro/
 site/.wrangler/
+
+# The site's address's packages (site-address/)
+site-address/node_modules/

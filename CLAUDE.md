@@ -229,11 +229,13 @@ rex from the flake, and no pin of `.prototools` gives them
 `sessions` each branch's gate trusts beside `forge`, runs each on
 `macos-arm64`.
 boomdrive departs from `every-merge-and-each-deploy-runs-one-timber-workflow`
-in one workflow beside `timber.yml`, `cache`: the family's
+in two workflows beside `timber.yml`, `cache` and `pages`: the family's
 cache is no installation that timber applies yet, since each needs a
 `nix` setup, which timber's action does not give, and to name its
 machine, which timber's policy does not read
-(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`).
+(`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`),
+and `pages` publishes the site, whose versions no installation of
+timber's deploys.
 
 Boomdrive's versions come from its Conventional Commits
 (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
@@ -253,11 +255,13 @@ dispatch starts the same job for each deploy, the GitHub release among
 them.
 timber's policy, `.config/timber.toml`, declares two components, the
 flake, `flake`, and the site, `site`. The flake's paths are every path of
-the tree but the site's, `site/`, and the policy library's, `policies/`,
+the tree but the site's, `site/`, `site-address/` and
+`.github/workflows/pages.yml`, and the policy library's, `policies/`,
 the ones `cliff.toml`'s `exclude_paths` holds, so a landing that changes
 only those makes no version of the flake and is in none of its notes.
-The site's are `site/`, `.prototools` and `devenv.lock`, and its versions
-are tagged `site-v<version>`. The library, `policies/`, holds the recommended policy,
+The component `site`'s are `site/`, `.prototools` and `devenv.lock`, and
+its versions are tagged `site-v<version>`. No installation follows them,
+so timber deploys none. The library, `policies/`, holds the recommended policy,
 `policies/recommended.toml`, and the policy format, one JSON Schema for
 each version under `policies/format/`, documented in
 `policies/README.md`. boomdrive publishes no version of it
@@ -326,18 +330,21 @@ headed `Unreleased`, since timber's publish names the version.
 
 Boomdrive's site is `site/`: the Method, its field notes and the
 fleet's measurements, an Astro site on bun, the moon project `site`,
-served at `https://boomdrive.dev` by a Cloudflare Worker of its own,
-`boomdrive-site` (`site/wrangler.jsonc`), which also holds
-`www.boomdrive.dev` and sends it on to the apex
-(`boomdrive-dev-serves-the-site-at-its-apex-and-production-at-app`).
-`site:archive` builds it into `boomdrive-site.tar.gz` in the pool, with
-crew's setup skill at the revision `devenv.lock` pins, and timber's
-`cloudflare_workers` deploys each version as it lands on `main`, by the
-installation `live`, which follows `beta`
-(`boomdrives-own-sites-deploy-to-cloudflare-workers-through-timber`). Its
+served at `https://boomdrive.dev` and published from `main` by the
+workflow `.github/workflows/pages.yml` at each push that changes it. Its
 rules are claims in Boom, as boomdrive's are, and its working rules are
-`site/CLAUDE.md`. A commit that changes only the site is in no notes of
-the flake's.
+`site/CLAUDE.md`. `site:archive` builds it into `boomdrive-site.tar.gz` in
+the pool, with crew's setup skill at the revision `devenv.lock` pins, and
+timber publishes each version. The site's Worker, `boomdrive-site`
+(`site/wrangler.jsonc`), holds no address and nothing deploys it. Its
+address is `site-address/`, the moon project `site-address`: an Alchemy
+program that declares `boomdrive.dev`'s records in Cloudflare and the
+Pages site's custom domain on GitHub
+(`boomdrive-dev-serves-the-site-at-its-apex-and-each-live-stage-at-a-name-under-it`).
+Its apply, `devenv shell -- moon run site-address:apply`, is the user's
+alone, from their Mac, signed in by their own logins: no agent, gate or
+workflow runs it. A commit that changes only the site or its address is
+in no notes of the flake's.
 
 Boomdrive is licensed MIT OR Apache-2.0, of which each user takes one,
 `LICENSE-MIT` and `LICENSE-APACHE`, and its copyright line names MadSwan
@@ -448,8 +455,8 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt) and lint (clippy -D warnings), which is its type check too (`one-task-per-check`); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build and tests, its archive's contents and its Worker's answers among them | main, `bolt/*` |
+| `check-static` | each crate's format (rustfmt) and lint (clippy -D warnings), which is its type check too (`one-task-per-check`); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests, its archive's contents and its Worker's answers among them, and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests | main, `bolt/*` |
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
 | none: `nix:tree`, run by its name | the runner built by nix at two commits with one tree, one path for both, its `--version` naming git's tree | no gate |
@@ -472,7 +479,9 @@ owns the flake, `.github/workflows/cache.yml` and
 `.github/workflows/timber.yml`), `policies` (`policies/`, the policy
 library), `examples` (`examples/`, the family's example, one script from
 a claim to `main` that a person runs by hand, with its `format`, `lint`,
-`typecheck` and `test`), `site` (`site/`) and `root`, which owns sluice's pool's two workflows,
+`typecheck` and `test`), `site` (`site/`,
+which owns `.github/workflows/pages.yml`), `site-address`
+(`site-address/`) and `root`, which owns sluice's pool's two workflows,
 `.github/workflows/sluice.yml` and `.github/workflows/sluice-pr.yml`.
 
 Every build, check or test you run, a quick, narrow one such as

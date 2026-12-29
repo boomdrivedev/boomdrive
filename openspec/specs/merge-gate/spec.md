@@ -25,7 +25,7 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `site-address:format`, `site-address:lint` and `site-address:typecheck`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
 
 #### Scenario: A crate's lint is its type check
 

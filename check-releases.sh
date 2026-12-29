@@ -251,6 +251,20 @@ else
 $site_notes"
 fi
 
+# Scenario: A change to the site's address alone.
+repo address
+commit "feat: a start"
+git -C "$dir" tag v0.1.0
+commit "fix(nix): a fix"
+site_commit alone "feat(site-address): a record" site-address
+address_notes=$(notes v0.1.1)
+if fix_alone "$address_notes" "**nix**: A fix $(link HEAD~1)" 'a record'; then
+  pass "the notes hold the fix under Fixes and nothing of a record that changes only site-address/"
+else
+  fail "the notes do not hold the fix under Fixes, or hold a record that changes only site-address/:
+$address_notes"
+fi
+
 # Scenario: A change to the policy library alone.
 repo library
 commit "feat: a start"

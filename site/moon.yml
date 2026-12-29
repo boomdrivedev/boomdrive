@@ -39,6 +39,10 @@ tasks:
     inputs: ['dist/**/*', 'check-site.sh', 'check-worker.mjs', 'moon.yml', 'scripts/**/*', 'worker/**/*', 'wrangler.jsonc', 'src/**/*', 'public/**/*', 'src/content/contexts/contexts.yaml', 'package.json', 'bun.lock', '/.config/flume.toml', '/.config/sluice.toml', '/.github/workflows/**/*', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:build']
     tags: [check-fast]
+  workflow:
+    command: 'actionlint ../.github/workflows/pages.yml'
+    inputs: ['/.github/workflows/pages.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
   # In no layer: each branch's gate requires it by its name, in the pool, and
   # timber's publish packs its file as the output boomdrive-site.tar.gz. The pool
   # has proto's bun and no devenv shell. devenv.lock pins the crew whose skill it

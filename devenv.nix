@@ -75,7 +75,8 @@ let
 
   cargoDenyVersion = "0.20.2";
 
-  # .prototools gives the pool and timber's job the same bun, which site:test holds.
+  # The workflow pages takes the same bun and Node.js, and .prototools gives the
+  # pool the same bun, which site:test holds.
   bunVersion = "1.4.2";
   nodeVersion = "24.20.0";
   biomeVersion = "2.5.13";
@@ -207,6 +208,12 @@ let
     inherit pkgs lib;
     lock = ./site/bun.lock;
     manifest = ./site/package.json;
+  };
+
+  siteAddressPackages = import "${flakeInputs.inputs.flume}/site/packages.nix" {
+    inherit pkgs lib;
+    lock = ./site-address/bun.lock;
+    manifest = ./site-address/package.json;
   };
 
   # Bump the version, then each hash from the mismatch the build reports.
@@ -357,6 +364,11 @@ in
   env.BOOMDRIVE_FLAKE_INPUTS = builtins.toJSON flakeInputs.paths;
 
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
+
+  env.BOOMDRIVE_SITE_ADDRESS_PACKAGES = "${siteAddressPackages}";
+
+  # site-address/scripts/apply.sh refuses to run without it.
+  env.ALCHEMY_TELEMETRY_DISABLED = "1";
 
   # To take a new skill, move the tag of devenv.yaml's input `crew` and run
   # `devenv update crew`.

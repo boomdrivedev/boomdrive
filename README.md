@@ -770,11 +770,12 @@ follow of each version it named. The two files of a version of the set, `install
 and `versions.json`, are built by the checks of the merge, on GitHub, and
 the publish takes them from timber's store.
 timber's policy declares two components. The flake, `flake`, is
-every path of the tree but the site's, `site/`, and the policy library's,
-`policies/`, so a landing that changes only those makes no version of the
-set and is in none of its notes. The site, `site`, has versions of its
-own, `site-v<version>`, and timber deploys each to the site's Worker as it
-lands. The policy library is the recommended policy and the
+every path of the tree but the site's, `site/`, `site-address/` and
+`.github/workflows/pages.yml`, and the policy library's, `policies/`, so
+a landing that changes only those makes no version of the set and is in
+none of its notes. The site, `site`, has versions of its
+own, `site-v<version>`, which timber publishes and deploys nowhere: the
+workflow `pages` publishes the site. The policy library is the recommended policy and the
 format every policy is written in (`policies/README.md`), and no version
 of it is published from here. No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): every build of the runner, by
@@ -2220,9 +2221,9 @@ is a moon project of its own, `boomdrive`, `boomdrive-control`,
 which alone holds its tree id, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
-`site`, which holds the site, `site/`, and the configuration of the Worker
-that serves it, and `root`, which holds what spans the tree. The site's working rules
-are `site/CLAUDE.md`.
+`site`, which holds the site, `site/`, its Worker and the workflow that
+publishes it, `site-address`, which holds its address, and `root`, which
+holds what spans the tree. The site's working rules are `site/CLAUDE.md`.
 
 ## License
 
