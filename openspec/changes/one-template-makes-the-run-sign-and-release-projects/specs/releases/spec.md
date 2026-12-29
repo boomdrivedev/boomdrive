@@ -2,16 +2,16 @@
 
 ## RENAMED Requirements
 
-- FROM: `### Requirement: A commit that changes only the site or the policy library is in no notes`
-- TO: `### Requirement: A commit that changes only the site, the policy library or the pool's template is in no notes`
+- FROM: `### Requirement: A commit of the site or the policy library alone is in no notes of the flake`
+- TO: `### Requirement: A commit of the site, the policy library or the pool's template alone is in no notes of the flake`
 - FROM: `### Requirement: The component's paths are every path but the site's and the policy library's`
 - TO: `### Requirement: The flake's paths are every path but the site's, the policy library's and the pool's template's`
 
 ## MODIFIED Requirements
 
-### Requirement: A commit that changes only the site, the policy library or the pool's template is in no notes
+### Requirement: A commit of the site, the policy library or the pool's template alone is in no notes of the flake
 
-A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, the policy library's, `policies/`, or the pool's template's, `templates/`, SHALL be in no group of the notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes one of those paths and any other path SHALL be in the notes as any commit is.
+A commit that changes only the site's paths, `site/`, `site-address/` and `.github/workflows/pages.yml`, the policy library's, `policies/`, or the pool's template's, `templates/`, SHALL be in no group of the flake's notes that `git cliff` makes under `cliff.toml`, whatever its type. A commit that changes one of those paths and any other path SHALL be in the notes as any commit is.
 
 #### Scenario: A change to the site alone
 
@@ -40,16 +40,16 @@ A commit that changes only the site's paths, `site/`, `site-address/` and `.gith
 
 ### Requirement: The flake is one component of timber's policy
 
-`.config/timber.toml` SHALL declare the `[[component]]` `flake`, with the outputs `install.sh` and `versions.json` and the tag `prefix` `v`, and beside it `aws-codebuild` alone. timber's publish SHALL name each version of the flake from this component, from the commits since its newest release tag that touch its paths (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
+`.config/timber.toml` SHALL declare the `[[component]]` `flake`, with the outputs `install.sh` and `versions.json` and the tag `prefix` `v`, and beside it the `[[component]]`s `site` (`site`) and `aws-codebuild` alone. timber's publish SHALL name each version of the flake from this component, from the commits since its newest release tag that touch its paths (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`).
 
 #### Scenario: The component
 
 - **WHEN** the nix project's test reads `.config/timber.toml` as TOML
-- **THEN** it holds the `[[component]]` named `flake`, whose `outputs` are `install.sh` and `versions.json` and whose `prefix` is `v`, and no other `[[component]]` but `aws-codebuild`
+- **THEN** it holds the `[[component]]` named `flake`, whose `outputs` are `install.sh` and `versions.json` and whose `prefix` is `v`, and no other `[[component]]` but `site` and `aws-codebuild`
 
 #### Scenario: A second component
 
-- **WHEN** a copy of the policy also declares a `[[component]]` named `runner`, beside `flake`
+- **WHEN** a copy of the policy also declares a `[[component]]` named `runner`, beside `flake`, `site` and `aws-codebuild`
 - **THEN** the nix project's publish case names `runner`
 
 #### Scenario: A component with no versions.json
@@ -103,7 +103,7 @@ The policy SHALL name the signer `main`, `timber.yml`'s identity on `refs/heads/
 #### Scenario: The signer and the acceptance
 
 - **WHEN** the nix project's test reads `.config/timber.toml` as TOML
-- **THEN** `[signers.main]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main` and the kinds `provenance` and `promotion`, `[signers.forge]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main`, the kind `verdict` and the four checks `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine`, and `[acceptance]` requires the kind `provenance` signed by `main` alone and the kind `verdict` of each check signed by `forge` alone
+- **THEN** `[signers.main]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main` and the kinds `provenance` and `promotion`, `[signers.forge]` gives the workflow `https://github.com/boomdrivedev/boomdrive/.github/workflows/sluice.yml@refs/heads/main`, the kind `verdict` and the five checks `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`, `aws-codebuild:release-run-machine` and `site:archive`, and `[acceptance]` requires the kind `provenance` signed by `main` alone and the kind `verdict` of each check signed by `forge` alone
 
 #### Scenario: A signer of another workflow
 
@@ -117,7 +117,7 @@ The policy SHALL name the signer `main`, `timber.yml`'s identity on `refs/heads/
 
 ### Requirement: The pool pushes a version's files to timber's store
 
-The run job of `.github/workflows/sluice.yml` SHALL push what `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine` built to timber's store, by timber's push action, `boomdrivedev/timber-action/push@v1`. A publish takes each file from there, since `timber.yml`'s job has no Nix (merge-gate).
+The run job of `.github/workflows/sluice.yml` SHALL push what `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`, `aws-codebuild:release-run-machine` and `site:archive` built to timber's store, by timber's push action, `boomdrivedev/timber-action/push@v1`. A publish takes each file from there, since `timber.yml`'s job has no Nix (merge-gate).
 
 #### Scenario: The pool pushes the files
 
@@ -145,7 +145,7 @@ The component `flake` SHALL pack each of its outputs with timber's `file` projec
 
 ## ADDED Requirements
 
-### Requirement: The pool's template is the second component
+### Requirement: The pool's template is a component of its own
 
 `.config/timber.toml` SHALL declare the `[[component]]` `aws-codebuild` with the paths `templates/aws-codebuild/**`, the tag `prefix` `aws-codebuild-v`, and the outputs `pool.yaml` and `run-machine.yaml`, each packed as a file of its own bytes. So a deploy tool includes the template at a fixed version, by that version's tag, and a landing that changes only the flake makes no version of the template.
 

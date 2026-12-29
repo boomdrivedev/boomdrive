@@ -13,7 +13,7 @@ The design rests on these claims:
 - `a-pool-is-set-up-once-for-the-account@f444b49d8760`, `a-pool-names-the-setup-of-its-machines@6f5c735edc51` and `a-pools-type-decides-its-signers-type@37b660681d7e`.
 - `a-check-never-reaches-a-credential-of-its-host@9a19d6c34b60`.
 
-In this tree, `.config/timber.toml` declares one component, `flake`. `nix/tests/publish.nix` refuses a second, `check-component.sh` holds each file to the flake's paths or to `cliff.toml`'s `exclude_paths`, and `crates/boomdrive/tests/rules.rs` holds the gate's list word for word. sluice's older template (`c2fb3f6d2^` in its repository, `crates/sluice/src/profiles/codebuild/templates/stack.yml`) gives the shape of the bucket, the key and the roles. Its fleet, its rights to start a build and its read token have no place here.
+In this tree, `.config/timber.toml` declares two components, `flake` and `site`. `nix/tests/publish.nix` refuses a third, `check-component.sh` holds each file to the flake's paths or to `cliff.toml`'s `exclude_paths`, and `crates/boomdrive/tests/rules.rs` holds the gate's list word for word. sluice's older template (`c2fb3f6d2^` in its repository, `crates/sluice/src/profiles/codebuild/templates/stack.yml`) gives the shape of the bucket, the key and the roles. Its fleet, its rights to start a build and its read token have no place here.
 
 ## Goals / Non-Goals
 
@@ -167,25 +167,25 @@ No check here builds an image, since the gate has no container daemon. The tests
 
 - Not taken: an image built by Nix. sluice's setup `nix` installs into `/nix` of the machine, which such an image fills already, and an image on AWS's own base starts soonest.
 
-### D10. The second component
+### D10. A component of its own
 
-The template is the component `aws-codebuild`, tagged `aws-codebuild-v<version>`. Its paths are the project's folder, `cliff.toml` leaves `templates/` out, and `check-component.sh` needs no new rule. A version's notes hold git-cliff's groups alone: `cliff.toml`'s body gives `Moving a host` and `Tools` only where the version does not open with `aws-codebuild-v`, and the flake's notes keep their bytes.
+The template is the component `aws-codebuild`, beside `flake` and `site`, tagged `aws-codebuild-v<version>`. Its paths are the project's folder, `cliff.toml` leaves `templates/` out, and `check-component.sh` needs no new rule. A version's notes hold git-cliff's groups alone: `cliff.toml`'s body gives `Moving a host` and `Tools` only where there is no version or it opens with `v`, the flake's prefix, so the site's notes end with their groups too, and the flake's notes keep their bytes.
 
 A deploy tool takes the file at the version's tag, or from the drive's registry by its digest. Both are the same bytes, since the output tasks copy the tree's files. There is no GitHub release of it: GitHub marks one release of a repository as the latest, and that is the flake's.
 
-`[acceptance]` is the policy's, one for both components. So a version of either counts on the verdicts of all four output tasks.
+`[acceptance]` is the policy's, one for every component. So a version of any counts on the verdicts of all five output tasks.
 
 - Not taken: the template as two more outputs of the flake. Each release of the set would then be a new version of the pool, with nothing changed in it.
 
-### D11. The gate while GitHub's jobs are off
+### D11. The gate while the flake's files are off
 
-The bolt's settings are about to stop requiring the tasks that run in the pool on GitHub, until its jobs can fetch their plugins again. The template's two output tasks stand beside the flake's two: in `[place]` and `systems_for` always, and in each branch's `require` where the flake's stand, in force or as comments. So this change asks GitHub for no build that the settings turned off, and one edit brings all four back.
+Each branch requires the site's file, `site:archive`, from the pool on GitHub. It does not require the flake's two, off since 28 December 2026 until a sluice that gives the plugins' new address runs in GitHub's jobs. The template's two output tasks stand beside the flake's two: in `[place]` and `systems_for` always, and in each branch's `require` where the flake's stand, in force or as comments. So this change asks GitHub for no build that the settings turned off, and one edit brings all four back.
 
-The rules test follows the settings: each branch requires the four layers and lists, and all four output tasks or none, and each branch the same. It passes before and after the settings change, and still refuses a branch that requires one file's task without the others.
+The rules test follows the settings: each branch requires the layers, the flake's lists and the site's file, and all four output tasks of the flake and the template or none, and each branch the same. It passes before and after the four come back, and still refuses a branch that requires one file's task without the others.
 
-While they are off, no version of either component is published, since `[acceptance]` wants verdicts that nobody makes. That holds for the flake already.
+While they are off, no version of any component is published, since `[acceptance]` wants verdicts that nobody makes. That holds for the flake and the site already.
 
-- Not taken: the template's tasks on the hosts. Its version would then count on a signer that the flake's does not, for as long as GitHub's jobs are off.
+- Not taken: the template's tasks on the hosts. Its version would then count on a signer that the flake's does not, for as long as the four are off.
 
 ## Risks / Trade-offs
 
