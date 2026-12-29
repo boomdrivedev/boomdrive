@@ -65,10 +65,13 @@ require = [
   "#check-fast",
   "#check-openspec",
   "nix:set-lists",
-  "root:release-install",
-  "nix:release-versions",
-  "aws-codebuild:release-pool",
-  "aws-codebuild:release-run-machine",
+  # Off since 28 December 2026: GitHub's jobs can't fetch moon's and proto's plugins
+  # at their old address. They come back, together, once a Sluice that gives the new
+  # address runs in those jobs.
+  # "root:release-install",
+  # "nix:release-versions",
+  # "aws-codebuild:release-pool",
+  # "aws-codebuild:release-run-machine",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
@@ -84,10 +87,13 @@ require = [
   "#check-fast",
   "#check-openspec",
   "nix:set-lists",
-  "root:release-install",
-  "nix:release-versions",
-  "aws-codebuild:release-pool",
-  "aws-codebuild:release-run-machine",
+  # Off since 28 December 2026: GitHub's jobs can't fetch moon's and proto's plugins
+  # at their old address. They come back, together, once a Sluice that gives the new
+  # address runs in those jobs.
+  # "root:release-install",
+  # "nix:release-versions",
+  # "aws-codebuild:release-pool",
+  # "aws-codebuild:release-run-machine",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
