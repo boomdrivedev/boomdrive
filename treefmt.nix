@@ -92,6 +92,11 @@ in
     # The site's address's packages, which git ignores and
     # site-address:install installs.
     "site-address/node_modules/**"
+    # The pool's template's packages, which git ignores and
+    # aws-codebuild:install installs.
+    "templates/aws-codebuild/node_modules/**"
+    # The recipe of the pool's images: no formatter here reads a Dockerfile.
+    "templates/aws-codebuild/images/Dockerfile"
     # The design models, in Allium: Allium has no formatter;
     # models:typecheck runs its checker over each model.
     "*.allium"
@@ -130,12 +135,14 @@ in
 
   # Biome formats the site's TypeScript, JavaScript and CSS, its Worker's
   # configuration, which has comments, and the site's
-  # address's TypeScript (site-address/): `biome format`, not
+  # address's TypeScript (site-address/) and the pool's template's
+  # (templates/aws-codebuild/): `biome format`, not
   # `biome check`, since a lint of their code is a check of its own, not a
   # formatter's side effect. jsonfmt keeps their JSON, as it keeps the
   # tree's. Its settings are here, not in a biome.json, since treefmt-nix
-  # hands Biome a generated one; site-address/biome.json holds the same for
-  # the project's own format and lint tasks. Its package is the shell's,
+  # hands Biome a generated one; the biome.json of site-address/ and of
+  # templates/aws-codebuild/ holds the same for the project's own format and
+  # lint tasks. Its package is the shell's,
   # which devenv.nix pins.
   programs.biome.enable = true;
   programs.biome.formatCommand = "format";
@@ -151,6 +158,7 @@ in
     "site/*.jsonc"
     "site-address/**/*.ts"
     "site-address/*.ts"
+    "templates/**/*.ts"
   ];
   programs.biome.settings.formatter = {
     indentStyle = "space";

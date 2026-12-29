@@ -33,6 +33,7 @@ tasks:
       - '!/site/.astro/**/*'
       - '!/site/.wrangler/**/*'
       - '!/site-address/node_modules/**/*'
+      - '!/templates/aws-codebuild/node_modules/**/*'
       - '/devenv.nix'
       - '/devenv.lock'
     tags: [check-fast, check-static]

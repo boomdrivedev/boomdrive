@@ -2,8 +2,10 @@
 # and `release-preview` previews, and root:commits' rule for a commit's message.
 # 
 # A commit names each step a host takes by hand in a footer, `Host-move: <the
-# step>`, which `Moving a host` lists. A version of the site, `site-v*`, moves no
-# host and holds no tool, so its notes end with its groups.
+# step>`, which `Moving a host` lists. That section and `Tools` are the flake's,
+# whose versions are tagged `v*`: a version of the site, `site-v*`, or of the
+# pool's template, `aws-codebuild-v*`, moves no host and holds no tool, so its notes
+# end with its groups.
 [changelog]
 header = ""
 body = """
@@ -22,7 +24,7 @@ body = """
 {% endfor %}
 {% endif %}\
 {% endfor %}
-{% if not version or not version is starting_with("site-v") %}\
+{% if not version or version is starting_with("v") %}\
 ### Moving a host
 {% set_global moves = 0 %}\
 {% for commit in commits %}\
@@ -60,6 +62,8 @@ exclude_paths = [
   "site-address/**",
   ".github/workflows/pages.yml",
   "policies/**",
+  "templates/**",
+  ".github/workflows/pool-images.yml",
 ]
 split_commits = false
 protect_breaking_commits = true

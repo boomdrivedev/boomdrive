@@ -1,0 +1,84 @@
+$schema: 'https://moonrepo.dev/schemas/project.json'
+
+language: 'typescript'
+layer: 'configuration'
+
+tasks:
+  # Not a check. Installs with no network, from the cache the shell fetched.
+  install:
+    command: 'sh scripts/install.sh'
+    inputs: ['package.json', 'bun.lock', 'scripts/install.sh', '/flake.lock', '/nix/inputs.nix', '/devenv.nix', '/devenv.lock', '/.prototools']
+    options: {cache: false}
+  format:
+    command: 'biome format .'
+    inputs: ['*.ts', 'test/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  lint:
+    command: 'biome lint .'
+    inputs: ['*.ts', 'test/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  typecheck:
+    command: 'bun run typecheck'
+    inputs: ['*.ts', 'test/**/*', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
+    deps: ['~:install']
+    tags: [check-fast, check-static]
+  # CloudFormation's own schemas, from cfn-lint's package.
+  templates:
+    command: 'cfn-lint --non-zero-exit-code informational pool.yaml run-machine.yaml'
+    inputs: ['pool.yaml', 'run-machine.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # What is unsafe, such as a policy that is too wide.
+  security:
+    command: 'cfn_nag --fail-on-warnings --output-format txt pool.yaml run-machine.yaml'
+    inputs: ['pool.yaml', 'run-machine.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # Each template's bytes, against what CloudFormation takes in one call.
+  size:
+    command: 'bun size.ts'
+    inputs: ['size.ts', '*.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # The job that would publish the images.
+  workflow:
+    command: 'actionlint ../../.github/workflows/pool-images.yml'
+    inputs: ['/.github/workflows/pool-images.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
+  # Its `aws` is a stand-in, and nothing here calls AWS.
+  test:
+    script: 'bun run test'
+    inputs: ['*.ts', '*.yaml', '*.yml', '*.json', 'bun.lock', 'images/**/*', 'scripts/**/*', 'test/**/*', '/.github/workflows/pool-images.yml', '/.github/workflows/cache.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    deps: ['~:install']
+    tags: [check-fast]
+  # Not a check. Runs the tests named after `--`:
+  # `moon run aws-codebuild:test-files -- test/roles.test.ts`.
+  test-files:
+    command: 'bun run test'
+    deps: ['~:install']
+    options: {cache: false, runInCI: false}
+  # Not a check. Makes the two images of a pool, with the options named after `--`:
+  # `moon run aws-codebuild:images -- --programs /path/programs.json`. It needs a
+  # container daemon, and a timber that checks a release's proof.
+  images:
+    command: 'bun images.ts'
+    options: {cache: false, runInCI: false}
+  # In no layer, since it needs a container daemon that runs both processors, and
+  # the gate has none. It builds the real recipe with made-up archives.
+  images-try:
+    command: 'bun test/images-try.ts'
+    options: {cache: false, runInCI: false}
+  # In no layer: the gate names the two beside the flake's, and they run in the pool,
+  # and timber's publish packs each file as an output of the component
+  # aws-codebuild. TIMBER_FOLDER is in the key as in root:release-install.
+  release-pool:
+    script: 'mkdir -p dist && cp templates/aws-codebuild/pool.yaml dist/pool.yaml'
+    env: {TIMBER_FOLDER: 'timber/boomdrive'}
+    inputs: ['pool.yaml']
+    outputs: ['/dist/pool.yaml']
+    toolchains: ['system']
+    options: {runFromWorkspaceRoot: true}
+  release-run-machine:
+    script: 'mkdir -p dist && cp templates/aws-codebuild/run-machine.yaml dist/run-machine.yaml'
+    env: {TIMBER_FOLDER: 'timber/boomdrive'}
+    inputs: ['run-machine.yaml']
+    outputs: ['/dist/run-machine.yaml']
+    toolchains: ['system']
+    options: {runFromWorkspaceRoot: true}
