@@ -1,0 +1,351 @@
+# A run machine more for a pool that pool.yaml made: a project, its door, their
+# roles and its log. The pool's starter, sign role and bucket cover it by its
+# name, so the pool's own stack stays as it is.
+#
+# It names its roles, so it is deployed with CAPABILITY_NAMED_IAM.
+AWSTemplateFormatVersion: "2010-09-09"
+Description: One more run machine of a pool on AWS CodeBuild.
+Parameters:
+  PoolName:
+    Type: String
+    Description: The name of the pool that the machine joins, as pool.yaml was given it.
+    MinLength: 1
+    MaxLength: 30
+    AllowedPattern: ^(?!.*-run-)(?!(.*-)?run$)[a-z]([a-z0-9-]*[a-z0-9])?$
+    ConstraintDescription: lower-case letters, digits and dashes, a letter first, no dash last, and never the word run between dashes or at the end
+  Runner:
+    Type: String
+    Description: The last part of the machine's name, which a policy's runners name, such as linux-x64-java.
+    MinLength: 1
+    MaxLength: 24
+    AllowedPattern: ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$
+    ConstraintDescription: lower-case letters, digits and dashes, with no dash first or last
+  System:
+    Type: String
+    Description: The system of the machine and of its image.
+    AllowedValues: [linux-x64, linux-arm64]
+  RunImage:
+    Type: String
+    Description: The image of the run machine, by its digest. images/Dockerfile makes one, with git and sluice.
+    AllowedPattern: ^[a-z0-9][A-Za-z0-9./:_-]*@sha256:[0-9a-f]{64}$
+    ConstraintDescription: an image's address that ends in @sha256 and its 64 hex digits
+  RunSize:
+    Type: String
+    Description: The size of the run machine.
+    Default: medium
+    AllowedValues: [small, medium, large, 2xlarge]
+  RunMinutes:
+    Type: Number
+    Description: The minutes after which a run build is ended.
+    Default: 90
+    MinValue: 5
+    MaxValue: 2160
+  RunsAtOnce:
+    Type: Number
+    Description: How many run builds go at once.
+    Default: 4
+    MinValue: 1
+  RunPrivileged:
+    Type: String
+    Description: Whether checks may start containers.
+    Default: "no"
+    AllowedValues: ["yes", "no"]
+  Vpc:
+    Type: String
+    Description: The network of the machines, given with Subnets and SecurityGroups. With none, AWS's own.
+    Default: ""
+    AllowedPattern: ^(vpc-[0-9a-f]+)?$
+  Subnets:
+    Type: String
+    Description: The subnets of the machines, with a comma between them.
+    Default: ""
+    AllowedPattern: ^(subnet-[0-9a-f]+(,subnet-[0-9a-f]+)*)?$
+  SecurityGroups:
+    Type: String
+    Description: The security groups of the machines, with a comma between them.
+    Default: ""
+    AllowedPattern: ^(sg-[0-9a-f]+(,sg-[0-9a-f]+)*)?$
+  ImageRepositoryArns:
+    Type: CommaDelimitedList
+    Description: The ECR repositories of this account that hold the machines' images. A check can read all of them, so none may lie under the pool's RegistryRoot.
+    Default: ""
+    AllowedPattern: ^(arn:aws[a-z-]*:ecr:[a-z0-9-]+:[0-9]{12}:repository/[a-z0-9][a-z0-9._/-]*)?$
+  KeepLogsDays:
+    Type: Number
+    Description: The days that a build's log is kept.
+    Default: 30
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90, 120, 150, 180, 365, 400, 545, 731, 1096, 1827, 2192, 2557, 2922, 3288, 3653]
+  PermissionsBoundary:
+    Type: String
+    Description: The ARN of a managed policy that is the boundary of every role made here.
+    Default: ""
+    AllowedPattern: ^(arn:aws[a-z-]*:iam::([0-9]{12}|aws):policy/[A-Za-z0-9+=,.@_/-]+)?$
+Rules:
+  VpcSubnetsAndSecurityGroupsGoTogether:
+    Assertions:
+      - Assert:
+          Fn::Or:
+            - Fn::And:
+                - Fn::Equals: [{Ref: Vpc}, ""]
+                - Fn::Equals: [{Ref: Subnets}, ""]
+                - Fn::Equals: [{Ref: SecurityGroups}, ""]
+            - Fn::And:
+                - Fn::Not: [{'Fn::Equals': [{Ref: Vpc}, ""]}]
+                - Fn::Not: [{'Fn::Equals': [{Ref: Subnets}, ""]}]
+                - Fn::Not: [{'Fn::Equals': [{Ref: SecurityGroups}, ""]}]
+        AssertDescription: Vpc, Subnets and SecurityGroups are given together or not at all
+Mappings:
+  Systems:
+    linux-x64:
+      Container: LINUX_CONTAINER
+    linux-arm64:
+      Container: ARM_CONTAINER
+  Sizes:
+    small:
+      Compute: BUILD_GENERAL1_SMALL
+    medium:
+      Compute: BUILD_GENERAL1_MEDIUM
+    large:
+      Compute: BUILD_GENERAL1_LARGE
+    2xlarge:
+      Compute: BUILD_GENERAL1_2XLARGE
+Conditions:
+  HasBoundary:
+    Fn::Not: [{'Fn::Equals': [{Ref: PermissionsBoundary}, ""]}]
+  HasNetwork:
+    Fn::Not: [{'Fn::Equals': [{Ref: Vpc}, ""]}]
+  HasImages:
+    Fn::Not: [{'Fn::Equals': [{'Fn::Join': ["", {Ref: ImageRepositoryArns}]}, ""]}]
+  IsRunPrivileged:
+    Fn::Equals: [{Ref: RunPrivileged}, "yes"]
+Resources:
+  RunLog:
+    Type: AWS::Logs::LogGroup
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W28
+            reason: sluice and timber work each name out from the pool's.
+          - id: W84
+            reason: CloudWatch Logs encrypts it with its own key, and a log holds no secret.
+    Properties:
+      LogGroupName: {'Fn::Sub': "/aws/codebuild/${PoolName}-run-${Runner}"}
+      RetentionInDays: {Ref: KeepLogsDays}
+  RunRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W28
+            reason: sluice and timber work each name out from the pool's.
+    Properties:
+      RoleName: {'Fn::Sub': "${PoolName}-run-${Runner}"}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: codebuild.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+              ArnEquals:
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${Runner}"}
+      PermissionsBoundary:
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
+      Policies:
+        - PolicyName: run
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ItsLog
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/${PoolName}-run-${Runner}:*"}
+  RunProject:
+    Type: AWS::CodeBuild::Project
+    DependsOn: [MachinePolicy]
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W32
+            reason: It leaves no artifact and has no cache, so there is nothing to encrypt.
+      # W1033 reads the empty defaults of Subnets and SecurityGroups, with which
+      # HasNetwork leaves VpcConfig out.
+      cfn-lint:
+        config:
+          ignore_checks: [W1033]
+    Properties:
+      Name: {'Fn::Sub': "${PoolName}-run-${Runner}"}
+      ServiceRole: {'Fn::GetAtt': [RunRole, Arn]}
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          phases:
+            build:
+              commands:
+                - sluice job run --codebuild
+      Artifacts:
+        Type: NO_ARTIFACTS
+      Environment:
+        Type:
+          Fn::FindInMap: [Systems, {Ref: System}, Container]
+        ComputeType:
+          Fn::FindInMap: [Sizes, {Ref: RunSize}, Compute]
+        Image: {Ref: RunImage}
+        ImagePullCredentialsType: SERVICE_ROLE
+        PrivilegedMode:
+          Fn::If: [IsRunPrivileged, true, false]
+        EnvironmentVariables:
+          - {Name: POOL_NAME, Type: PLAINTEXT, Value: {Ref: PoolName}}
+          - {Name: POOL_BUCKET, Type: PLAINTEXT, Value: {'Fn::Sub': "${PoolName}-${AWS::AccountId}-${AWS::Region}"}}
+      TimeoutInMinutes: {Ref: RunMinutes}
+      QueuedTimeoutInMinutes: 30
+      ConcurrentBuildLimit: {Ref: RunsAtOnce}
+      LogsConfig:
+        CloudWatchLogs:
+          Status: ENABLED
+          GroupName: {Ref: RunLog}
+        S3Logs:
+          Status: DISABLED
+      VpcConfig:
+        Fn::If:
+          - HasNetwork
+          - VpcId: {Ref: Vpc}
+            Subnets:
+              Fn::Split: [",", {Ref: Subnets}]
+            SecurityGroupIds:
+              Fn::Split: [",", {Ref: SecurityGroups}]
+          - Ref: AWS::NoValue
+  RunDoorRole:
+    Type: AWS::IAM::Role
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W28
+            reason: sluice and timber work each name out from the pool's.
+    Properties:
+      RoleName: {'Fn::Sub': "${PoolName}-run-${Runner}-door"}
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: states.amazonaws.com
+            Action: sts:AssumeRole
+            Condition:
+              StringEquals:
+                aws:SourceAccount: {Ref: 'AWS::AccountId'}
+              ArnEquals:
+                aws:SourceArn: {'Fn::Sub': "arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:${PoolName}-run-${Runner}"}
+      PermissionsBoundary:
+        Fn::If: [HasBoundary, {Ref: PermissionsBoundary}, {Ref: 'AWS::NoValue'}]
+      Policies:
+        - PolicyName: start
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: StartItsOwnProject
+                Effect: Allow
+                Action: codebuild:StartBuild
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${PoolName}-run-${Runner}"}
+  RunDoor:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: {'Fn::Sub': "${PoolName}-run-${Runner}"}
+      StateMachineType: STANDARD
+      RoleArn: {'Fn::GetAtt': [RunDoorRole, Arn]}
+      # Its input holds signed addresses, so it writes no log.
+      LoggingConfiguration:
+        Level: "OFF"
+      Definition:
+        StartAt: Start
+        States:
+          Start:
+            Type: Task
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:states:::codebuild:startBuild"}
+            Parameters:
+              ProjectName: {Ref: RunProject}
+              EnvironmentVariablesOverride:
+                - {Name: SLUICE_CLAIM, Type: PLAINTEXT, Value.$: $.SLUICE_CLAIM}
+                - {Name: SLUICE_RUN, Type: PLAINTEXT, Value.$: $.SLUICE_RUN}
+                - {Name: SLUICE_RUN_SHA256, Type: PLAINTEXT, Value.$: $.SLUICE_RUN_SHA256}
+                - {Name: SLUICE_SOURCE, Type: PLAINTEXT, Value.$: $.SLUICE_SOURCE}
+            End: true
+  # What each machine of the pool may do alike. With no value for codebuild:buildArn, the
+  # folder matches nothing, so the write is refused.
+  MachinePolicy:
+    Type: AWS::IAM::Policy
+    Metadata:
+      cfn_nag:
+        rules_to_suppress:
+          - id: W12
+            reason: AWS takes no narrower resource for ecr:GetAuthorizationToken and for the rights to a network interface.
+    Properties:
+      PolicyName: machine
+      Roles:
+        - {Ref: RunRole}
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ItsOwnFolder
+            Effect: Allow
+            Action:
+              - s3:PutObject
+              - s3:AbortMultipartUpload
+            Resource: {'Fn::Sub': "arn:${AWS::Partition}:s3:::${PoolName}-${AWS::AccountId}-${AWS::Region}/runs/${!codebuild:buildArn}/*"}
+          - Fn::If:
+              - HasImages
+              - Sid: SignInToFetchAnImage
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Ref: AWS::NoValue
+          - Fn::If:
+              - HasImages
+              - Sid: FetchAnImage
+                Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:BatchGetImage
+                  - ecr:GetDownloadUrlForLayer
+                Resource: {Ref: ImageRepositoryArns}
+              - Ref: AWS::NoValue
+          - Fn::If:
+              - HasNetwork
+              - Sid: AnInterfaceInTheNetwork
+                Effect: Allow
+                Action:
+                  - ec2:CreateNetworkInterface
+                  - ec2:DeleteNetworkInterface
+                  - ec2:DescribeDhcpOptions
+                  - ec2:DescribeNetworkInterfaces
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeVpcs
+                Resource: "*"
+              - Ref: AWS::NoValue
+          - Fn::If:
+              - HasNetwork
+              - Sid: ItsUseByCodeBuildInTheseSubnetsAlone
+                Effect: Allow
+                Action: ec2:CreateNetworkInterfacePermission
+                Resource: {'Fn::Sub': "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:network-interface/*"}
+                Condition:
+                  StringEquals:
+                    ec2:AuthorizedService: codebuild.amazonaws.com
+                  ArnLike:
+                    ec2:Subnet:
+                      Fn::Split:
+                        - ","
+                        - Fn::Join:
+                            - ""
+                            - - "arn:*:ec2:*:*:subnet/"
+                              - Fn::Join:
+                                  - ",arn:*:ec2:*:*:subnet/"
+                                  - Fn::Split: [",", {Ref: Subnets}]
+              - Ref: AWS::NoValue

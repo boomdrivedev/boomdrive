@@ -769,13 +769,17 @@ Commits since the newest tag, on the commit of `main` that landed
 follow of each version it named. The two files of a version of the set, `install.sh`
 and `versions.json`, are built by the checks of the merge, on GitHub, and
 the publish takes them from timber's store.
-timber's policy declares two components. The flake, `flake`, is
+timber's policy declares three components. The flake, `flake`, is
 every path of the tree but the site's, `site/`, `site-address/` and
-`.github/workflows/pages.yml`, and the policy library's, `policies/`, so
-a landing that changes only those makes no version of the set and is in
-none of its notes. The site, `site`, has versions of its
-own, `site-v<version>`, which timber publishes and deploys nowhere: the
-workflow `pages` publishes the site. The policy library is the recommended policy and the
+`.github/workflows/pages.yml`, the policy library's, `policies/`, and the
+pool's template's, `templates/`, so a landing that changes only those
+makes no version of the set and is in none of its notes. The site,
+`site`, has versions of its own, `site-v<version>`, which timber
+publishes and deploys nowhere: the workflow `pages` publishes the site.
+The template, `aws-codebuild`, is the two CloudFormation templates by
+which a team makes a pool on AWS CodeBuild in its own account, each of
+its versions tagged `aws-codebuild-v<version>`
+(`templates/aws-codebuild/README.md`). The policy library is the recommended policy and the
 format every policy is written in (`policies/README.md`), and no version
 of it is published from here. No file of the tree names a version
 (`no-file-of-a-tree-carries-a-version`): every build of the runner, by
@@ -2215,12 +2219,19 @@ the tasks tagged `check-fast`, each project's tests and the tree's fast
 checks, `root:openspec`, tagged `check-openspec`, which runs
 plugin-openspec's `check-openspec` over the specs and each open change,
 and `nix:set-lists` by its name, which evaluates the flake,
-writes each system's list of its store paths and builds nothing. Each crate
+writes each system's list of its store paths and builds nothing. Beside
+them it requires `site:archive`, which makes the site's file, and the four
+tasks that make the files of the flake and of the pool's template,
+`root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`
+and `aws-codebuild:release-run-machine`, all four or, as since 28 December
+2026, none, for the reason `.config/sluice.toml` gives beside them. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
 which alone holds its tree id, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
+`aws-codebuild`, which holds the pool's template,
+`templates/aws-codebuild/`,
 `site`, which holds the site, `site/`, its Worker and the workflow that
 publishes it, `site-address`, which holds its address, and `root`, which
 holds what spans the tree. The site's working rules are `site/CLAUDE.md`.

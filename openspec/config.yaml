@@ -101,9 +101,25 @@ context: |
   each project's tests and the tree's fast checks, root:openspec, tagged
   check-openspec, plugin-openspec's check of the specs and each open
   change, and nix:set-lists by its name, which evaluates the flake,
-  writes each system's list of its store paths and builds nothing: no slow tier runs in a gate, and an
+  writes each system's list of its store paths and builds nothing, and
+  site:archive, which makes the site's file. Beside them it requires all
+  four tasks that make the files of the flake and of the pool's template,
+  or none of them while they are off: root:release-install,
+  nix:release-versions, aws-codebuild:release-pool and
+  aws-codebuild:release-run-machine. No slow tier runs in a gate, and an
   agent runs a layer's tasks before a submit with sluice exec (the
   merge-gate spec).
+
+  The template of a pool on AWS CodeBuild is templates/aws-codebuild/,
+  the moon project aws-codebuild, in TypeScript on bun: two CloudFormation
+  templates, pool.yaml and run-machine.yaml, by which a team makes a pool
+  in its own account
+  (one-public-template-makes-a-codebuild-pool-of-three-sorts-of-project).
+  It is a component of timber's beside the flake and the site, aws-codebuild, tagged
+  aws-codebuild-v<version>. Its checks are format and lint (biome),
+  typecheck (tsc), templates (cfn-lint), security (cfn-nag) and test, and
+  none of them calls AWS: operations runs prove.ts, which shows the pool
+  in a real account, once before a pool's first use there.
 
   The site is site/, the Method, its field notes and the fleet's
   measurements: an Astro site on bun, the moon project site, whose

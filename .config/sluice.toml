@@ -39,8 +39,9 @@ runners = { linux-x64 = "ubuntu-24.04" }
 # them (a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names).
 setup = ["nix", "proto"]
 
-# A key names a check as a branch requires it. The files of each version are
-# built in the pool, whose job pushes them to timber's store, and no host does.
+# A key names a check as a branch requires it. The files of each version, the
+# flake's two, the site's one and the two templates of aws-codebuild, are built in
+# the pool, whose job pushes them to timber's store, and no host does.
 [place]
 "#check-static" = ["hosts"]
 "#check-fast" = ["hosts"]
@@ -48,12 +49,16 @@ setup = ["nix", "proto"]
 "nix:set-lists" = ["hosts"]
 "root:release-install" = ["forge"]
 "nix:release-versions" = ["forge"]
+"aws-codebuild:release-pool" = ["forge"]
+"aws-codebuild:release-run-machine" = ["forge"]
 "site:archive" = ["forge"]
 
-# The pool runs root:release-install, nix:release-versions and site:archive, which
-# make install.sh, versions.json and the site's archive with nix and proto's tools
-# alone. Every other check
-# needs the devenv shell, which the pool does not set up, so deneb runs each. A
+# The pool runs root:release-install, nix:release-versions,
+# aws-codebuild:release-pool, aws-codebuild:release-run-machine and site:archive,
+# which make install.sh, versions.json, pool.yaml, run-machine.yaml and the site's
+# archive with nix and proto's tools alone. A branch requires the first four or none
+# of them, since they are off for one reason and come back together. Every other
+# check needs the devenv shell, which the pool does not set up, so deneb runs each. A
 # bolt requires what main does, so its versions carry the same files
 # (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
 [branches."bolt/*"]
@@ -67,6 +72,8 @@ require = [
   # address runs in those jobs.
   # "root:release-install",
   # "nix:release-versions",
+  # "aws-codebuild:release-pool",
+  # "aws-codebuild:release-run-machine",
   "site:archive",
 ]
 systems = ["macos-arm64"]
@@ -88,6 +95,8 @@ require = [
   # address runs in those jobs.
   # "root:release-install",
   # "nix:release-versions",
+  # "aws-codebuild:release-pool",
+  # "aws-codebuild:release-run-machine",
   "site:archive",
 ]
 systems = ["macos-arm64"]
@@ -105,9 +114,13 @@ reviews = 0
 [branches."bolt/*".systems_for]
 "root:release-install" = ["linux-x64"]
 "nix:release-versions" = ["linux-x64"]
+"aws-codebuild:release-pool" = ["linux-x64"]
+"aws-codebuild:release-run-machine" = ["linux-x64"]
 "site:archive" = ["linux-x64"]
 
 [branches.main.systems_for]
 "root:release-install" = ["linux-x64"]
 "nix:release-versions" = ["linux-x64"]
+"aws-codebuild:release-pool" = ["linux-x64"]
+"aws-codebuild:release-run-machine" = ["linux-x64"]
 "site:archive" = ["linux-x64"]

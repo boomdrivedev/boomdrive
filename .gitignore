@@ -24,3 +24,6 @@ site/.wrangler/
 
 # The site's address's packages (site-address/)
 site-address/node_modules/
+
+# The pool's template's packages (templates/aws-codebuild/)
+templates/aws-codebuild/node_modules/
