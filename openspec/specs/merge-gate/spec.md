@@ -5,14 +5,14 @@ The gate sluice holds each candidate to as it lands on `main` or into a bolt: wh
 
 ## Requirements
 
-### Requirement: Every branch's gate requires the layers, the flake's lists and a version's files
+### Requirement: Every branch's gate requires the layers, the flake's lists and the site's file
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists`, `root:release-install`, `nix:release-versions` and `site:archive` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18). So no slow tier runs in any gate, and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists` and `site:archive` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18). So no slow tier runs in any gate, and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`). `root:release-install` and `nix:release-versions`, which make the flake's two files, are off in every branch's list since 28 December 2026, and come back together, once a sluice that gives the new address of moon's and proto's plugins runs in GitHub's jobs. Each list SHALL hold the two as comments, with that reason.
 
 #### Scenario: boomdrive's policy
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those seven checks and nothing else
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those five checks and nothing else
 
 ### Requirement: The pool runs the checks that make a version's files, and the hosts run every other
 
@@ -21,7 +21,7 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 #### Scenario: Where each check runs
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** it names one pool, `forge`, whose workflow is `.github/workflows/sluice.yml`, whose one system is `linux-x64` and whose setup is `["nix", "proto"]`, `[place]` gives `forge` for the three tasks that make a version's files and `hosts` for each other required check, and each branch's checks are of `macos-arm64` but for those three, which its `systems_for` puts on `linux-x64`
+- **THEN** it names one pool, `forge`, whose workflow is `.github/workflows/sluice.yml`, whose one system is `linux-x64` and whose setup is `["nix", "proto"]`, `[place]` gives `forge` for the three tasks that make a version's files and `hosts` for each other check, and each branch's checks are of `macos-arm64` but for those three, which its `systems_for` puts on `linux-x64`
 
 ### Requirement: The static tasks are each project's format, lint and type check
 

@@ -209,7 +209,8 @@ sluice's Actions pool, `forge` in `.config/sluice.toml`, runs in
 `.github/workflows/sluice-pr.yml`. `sluice init actions --force` writes
 both from `.config/sluice.toml`, and each job runs sluice only as one step
 of its own action, at the commit that `[pools.forge]`'s `action` gives,
-v2.0.0's, so a new version of the action moves that key and the command
+v2.0.0's with the sluice that finds moon's and proto's plugins at their
+new address, so a new version of the action moves that key and the command
 writes the steps
 (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action@4eca4291451e`;
 `sluice-runs-in-a-workflow-by-its-own-action@ac4acdec6758`).
@@ -217,10 +218,12 @@ writes the steps
 head alike, holds no secret and records nothing: the host that leads the
 branch reads the signed result from the workflow run and records it
 (`the-leading-host-records-a-pools-signed-result@493f8781b50e`).
-The pool runs three checks on `linux-x64`: `root:release-install` and
+`[place]` gives the pool three checks, on `linux-x64`: `root:release-install` and
 `nix:release-versions`, which make `install.sh` and `versions.json`, the
-flake's two outputs, and `site:archive`, which makes the site's. Its run
-job then pushes the three files to timber's store, where a publish takes
+flake's two outputs, and `site:archive`, which makes the site's. No branch
+requires the first two since 28 December 2026, for the reason
+`.config/sluice.toml` gives beside them. Its run
+job then pushes the files it made to timber's store, where a publish takes
 them. Its `setup` is `nix` and then
 `proto`: `versions.json` reads the versions of ghostty, secretspec and
 rex from the flake, and no pin of `.prototools` gives them
@@ -273,7 +276,8 @@ released format to
 paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
-which every branch's gate requires in sluice's pool, so timber's publish
+which sluice's pool runs where a branch's gate requires them, off since 28
+December 2026, so timber's publish
 takes both files from its store and builds none,
 and the GitHub release that follows `stable` attaches both
 (`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
@@ -439,9 +443,8 @@ Every tool runs through the shell, one command at a time:
 `sluice exec main -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
-`check-openspec`, for the projects a candidate affects, and four tasks by
-their names: `root:release-install`, `nix:release-versions` and
-`site:archive`, which make the versions' files in sluice's pool, and
+`check-openspec`, for the projects a candidate affects, and two tasks by
+their names: `site:archive`, which makes the site's file in sluice's pool, and
 `nix:set-lists`, which evaluates the flake, writes each
 system's list of its store paths to `dist/set-<system>` and builds nothing
 (`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
@@ -460,14 +463,13 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
 | none: `nix:tree`, run by its name | the runner built by nix at two commits with one tree, one path for both, its `--version` naming git's tree | no gate |
-| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version of the flake, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
+| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version of the flake, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | no gate since 28 December 2026, by `.config/sluice.toml`'s comment |
 | none: `site:archive`, by its name | the site's file of each version, `dist/boomdrive-site.tar.gz`, built with bun alone and held to every page, every diagram, `404.html` and crew's skill, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. The merge queue runs the gate, `#check-static`,
 `#check-fast`, `#check-openspec`, `nix:set-lists` and, in the pool,
-`root:release-install`, `nix:release-versions` and `site:archive`, one
-time. The projects are those `.moon/workspace.yml` lists:
+`site:archive`, one time. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-program`
