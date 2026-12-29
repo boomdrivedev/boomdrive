@@ -345,7 +345,8 @@ Its names, folders, variables and commands are a contract with sluice and
 timber, so a change to one is a change to three repositories. Its tests ask
 the templates' policies by a reader of their own, `test/pool.ts` and
 `test/policy.ts`, and no check of it calls AWS. `prove.ts` shows the pool in
-a real account, and a person alone runs it. `images/Dockerfile` is the
+a real account: operations runs each of its twelve points once in an
+account before a pool's first use there, and no check runs it. `images/Dockerfile` is the
 recipe of the pool's two images, which nothing here builds. No file of it
 names a repository, a team or an account but `111122223333`. It is the
 component `aws-codebuild`, tagged `aws-codebuild-v<version>`, whose outputs

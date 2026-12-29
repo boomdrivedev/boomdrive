@@ -96,13 +96,13 @@ Only the sign and the release machine can read it back.
 
 ## 4. Show it in this account
 
-Run point 4 in each account before its first use of a pool: a build writes in its own folder alone. AWS's documentation does not say that this holds.
+Show each of the twelve points once in each account before a pool's first use there. Point 4 matters most: a build writes in its own folder alone, and AWS's documentation does not say that this holds.
 
 ```sh
-bun prove.ts --account <account> --region us-west-2 --profile <profile> --only 4
+bun prove.ts --account <account> --region us-west-2 --profile <profile>
 ```
 
-The script makes a pool of its own beside yours, shows the point and takes its pool down. The profile has to administer the account, and it costs a few builds. With no `--only` it shows all twelve. `bun prove.ts` alone prints what each option is, and which ones points 10, 11 and 12 need.
+The script makes a pool of its own beside yours, shows the points and takes its pool down. The profile has to administer the account, and it costs a few builds. `bun prove.ts` alone prints what each option is, and which ones points 10, 11 and 12 need. Without theirs, these read not shown. Give the options later, with `--only` and the points still to show, and use the pool once all twelve are shown.
 
 It exits 0 where each point is shown, 1 where one failed, 2 for a wrong command line or another account, and 3 where one is not shown. At its end it names what AWS keeps for some days, such as its two keys.
 

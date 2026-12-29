@@ -118,8 +118,8 @@ context: |
   It is a component of timber's beside the flake and the site, aws-codebuild, tagged
   aws-codebuild-v<version>. Its checks are format and lint (biome),
   typecheck (tsc), templates (cfn-lint), security (cfn-nag) and test, and
-  none of them calls AWS: a person runs prove.ts, which shows the pool in
-  a real account.
+  none of them calls AWS: operations runs prove.ts, which shows the pool
+  in a real account, once before a pool's first use there.
 
   The site is site/, the Method, its field notes and the fleet's
   measurements: an Astro site on bun, the moon project site, whose

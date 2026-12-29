@@ -26,7 +26,7 @@ In this tree, `.config/timber.toml` declares two components, `flake` and `site`.
 **Non-Goals:**
 
 - **The images' build, their publishing, and defaults for `RunImage` and `ToolsImage`** (`one-public-template-makes-a-codebuild-pool-of-three-sorts-of-project`, point 6). See D9. This is a unit of its own, to stand in the plan before this change lands (`a-change-that-leaves-a-part-of-a-design-out-plans-that-part@202a00f68a45`).
-- **The run of the proof in a real account.** It waits for an account that a person names, and is planned work of operations. This change starts nothing in AWS.
+- **The run of the proof in a real account.** Operations runs each of the twelve points once in an account before a pool's first use there. It waits for an account that a person names, and is planned work. This change starts nothing in AWS.
 - sluice's and timber's commands inside the builds, and `sluice pool check`: their own changes.
 - A pool on another cloud, and a narrower split of rights between repositories of one pool. Repositories that don't trust one another take two pools.
 
@@ -122,7 +122,7 @@ The sizes are `small`, `medium`, `large` and `2xlarge`, those that CodeBuild has
 
 ### D8. The twelve points
 
-`prove.ts` calls the `aws` program with a profile that the person names, which administers the account. It makes a pool of a name of its own, shows the points and takes the pool down. The person runs it, and it costs a few builds.
+`prove.ts` calls the `aws` program with a profile that the person names, which administers the account. It makes a pool of a name of its own, shows the points and takes the pool down. Operations runs it, each point once in an account before a pool's first use there, and it costs a few builds.
 
 | Point | How it is shown |
 |---|---|
@@ -141,7 +141,7 @@ The sizes are `small`, `medium`, `large` and `2xlarge`, those that CodeBuild has
 
 Points 4, 5 and 7 to 9 need a build that tries what the pool's programs never do. The script starts it as an administrator, with the project's own role and with other commands on AWS's own image. That is the right that no starter has, and the point is what the role may do. Point 6 shows the text as far as the build's variables. That the program takes it as text is for sluice's and timber's own tests, which each hold to it.
 
-Points 10 and 11 need images with sluice and timber in them and a repository that lets the pool in, by `--run-image`, `--tools-image`, `--repository`, `--installation` and `--branch`. The branch is the one whose policy declares the installation, `main` where none is given, and an apply's start names both. With no repository or installation, they read `not shown` with what they lack. `--only` runs some points alone, such as 4, which each account runs before its first use of a pool.
+Points 10 and 11 need images with sluice and timber in them and a repository that lets the pool in, by `--run-image`, `--tools-image`, `--repository`, `--installation` and `--branch`. The branch is the one whose policy declares the installation, `main` where none is given, and an apply's start names both. With no repository or installation, they read `not shown` with what they lack. `--only` runs some points alone, such as those that an earlier run left not shown.
 
 The two points also need `--registry-root`, `--app-id` and `--app-key`, since the sign machine reads the repository as the App and pushes to the registry. Point 11 needs `--records` and `--older-records`: the records of the channel's chain, and the same without its last move. Only timber's store has them. `--pool` fixes the pool's name, so a repository can name it before the run. The new keys are known only once the pool stands, so the script says what the repository's policy has to name, and waits up to `--wait` minutes for the default branch to name it. A policy that never does reads `not shown`. `--system` takes the other processor.
 
@@ -189,7 +189,7 @@ While they are off, no version of any component is published, since `[acceptance
 
 ## Risks / Trade-offs
 
-- [AWS's documentation does not say that `codebuild:buildArn` is set on a call to S3] → A smaller stack showed it once, for arm64. With no value every write is refused, so the pool fails closed. Point 4 is run in each account before its first use.
+- [AWS's documentation does not say that `codebuild:buildArn` is set on a call to S3] → A smaller stack showed it once, for arm64. With no value every write is refused, so the pool fails closed. Point 4, like each of the twelve, is shown in each account before a pool's first use there.
 - [The tests' reader of policies differs from AWS] → It fails on what it does not know, and the twelve points ask AWS itself.
 - [Nothing here ran in AWS] → The script says for each point whether it was shown. Until it ran, the template counts as unproven, and `README.md` says so.
 - [An administrator of the account can start a build past the door, or change a key's policy] → No template can stop that. `README.md` says to keep the pool where the computers work by a role that administers nothing.
