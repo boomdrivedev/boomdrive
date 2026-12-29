@@ -88,6 +88,7 @@ in
     "site/node_modules/**"
     "site/dist/**"
     "site/.astro/**"
+    "site/.wrangler/**"
     # The site's address's packages, which git ignores and
     # site-address:install installs.
     "site-address/node_modules/**"
@@ -132,7 +133,8 @@ in
   # values, never as bytes, so its layout changes nothing they hold.
   programs.jsonfmt.enable = true;
 
-  # Biome formats the site's TypeScript, JavaScript and CSS, and the site's
+  # Biome formats the site's TypeScript, JavaScript and CSS, its Worker's
+  # configuration, which has comments, and the site's
   # address's TypeScript (site-address/) and the pool's template's
   # (templates/aws-codebuild/): `biome format`, not
   # `biome check`, since a lint of their code is a check of its own, not a
@@ -145,7 +147,7 @@ in
   programs.biome.enable = true;
   programs.biome.formatCommand = "format";
   # treefmt's `**/` needs a folder between, so each project's root has its
-  # own patterns, for astro.config.mjs and alchemy.run.ts.
+  # own patterns, for astro.config.mjs, wrangler.jsonc and alchemy.run.ts.
   programs.biome.includes = [
     "site/**/*.ts"
     "site/**/*.mjs"
@@ -153,6 +155,7 @@ in
     "site/*.ts"
     "site/*.mjs"
     "site/*.css"
+    "site/*.jsonc"
     "site-address/**/*.ts"
     "site-address/*.ts"
     "templates/**/*.ts"

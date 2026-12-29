@@ -2,7 +2,7 @@
 name = "flake"
 outputs = ["install.sh", "versions.json"]
 # Every path but the site's, the policy library's and the pool's template's,
-# which cliff.toml's exclude_paths leaves out; root:component holds the two to the
+# which cliff.toml's exclude_paths holds; root:component holds the two to the
 # tracked tree.
 # `*` matches `/` too, so each pattern opens with a top-level name.
 paths = [
@@ -56,6 +56,16 @@ paths = ["templates/aws-codebuild/**"]
 prefix = "aws-codebuild-v"
 projections = { "pool.yaml" = "file", "run-machine.yaml" = "file" }
 
+# The paths that site:archive reads: devenv.lock pins the crew whose setup skill
+# the site serves. The file is named for boomdrive, since the drive's
+# repositories share one name space in the registry.
+[[component]]
+name = "site"
+outputs = ["boomdrive-site.tar.gz"]
+paths = ["site/**", ".prototools", "devenv.lock"]
+prefix = "site-v"
+projections = { "boomdrive-site.tar.gz" = "file" }
+
 [build.outputs."install.sh"]
 task = "root:release-install"
 
@@ -67,6 +77,9 @@ task = "aws-codebuild:release-pool"
 
 [build.outputs."run-machine.yaml"]
 task = "aws-codebuild:release-run-machine"
+
+[build.outputs."boomdrive-site.tar.gz"]
+task = "site:archive"
 
 # timber's own rule would make a breaking change 1.0.0.
 [version]
@@ -82,13 +95,14 @@ checks = [
   "nix:release-versions",
   "aws-codebuild:release-pool",
   "aws-codebuild:release-run-machine",
+  "site:archive",
 ]
 
 [signers.main]
 workflow = "https://github.com/boomdrivedev/boomdrive/.github/workflows/timber.yml@refs/heads/main"
 kinds = ["provenance", "promotion"]
 
-# One for both components, so a version of either counts on all four verdicts.
+# One for every component, so a version of any counts on all five verdicts.
 [acceptance]
 require = [
   { kind = "provenance", signers = [
@@ -104,6 +118,9 @@ require = [
     "forge",
   ] },
   { kind = "verdict", check = "aws-codebuild:release-run-machine", signers = [
+    "forge",
+  ] },
+  { kind = "verdict", check = "site:archive", signers = [
     "forge",
   ] },
 ]

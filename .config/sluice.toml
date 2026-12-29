@@ -31,7 +31,7 @@ github = { workflow = ".github/workflows/sluice.yml", ref = "refs/heads/main" }
 # from it. sluice reads a workflow line by line against what it writes, so the
 # version stands here, beside the hash, and not at each step.
 [pools.forge]
-github = { workflow = ".github/workflows/sluice.yml", action = "75d2ebbfb17e05ddce3367d74c13dc93c9114bbe" } # v2.0.0
+github = { workflow = ".github/workflows/sluice.yml", action = "b82aaa5baf80ff032b1fff0ff209e8b90b35089d" } # v2.0.0 with sluice-03e7f72, of the branch jobs/sluice-03e7f72
 signer = "forge"
 runners = { linux-x64 = "ubuntu-24.04" }
 # nix is here for versions.json: nix:release-versions reads the versions of
@@ -40,8 +40,8 @@ runners = { linux-x64 = "ubuntu-24.04" }
 setup = ["nix", "proto"]
 
 # A key names a check as a branch requires it. The files of each version, the
-# flake's two and the two templates of aws-codebuild, are built in the pool, whose
-# job pushes them to timber's store, and no host does.
+# flake's two, the site's one and the two templates of aws-codebuild, are built in
+# the pool, whose job pushes them to timber's store, and no host does.
 [place]
 "#check-static" = ["hosts"]
 "#check-fast" = ["hosts"]
@@ -51,14 +51,16 @@ setup = ["nix", "proto"]
 "nix:release-versions" = ["forge"]
 "aws-codebuild:release-pool" = ["forge"]
 "aws-codebuild:release-run-machine" = ["forge"]
+"site:archive" = ["forge"]
 
 # The pool runs root:release-install, nix:release-versions,
-# aws-codebuild:release-pool and aws-codebuild:release-run-machine, which make
-# install.sh, versions.json, pool.yaml and run-machine.yaml with nix and proto's
-# tools alone. A branch requires all four or none, since each version counts on the
-# verdicts of all four. Every other check needs the devenv shell, which the pool does
-# not set up, so deneb runs each. A bolt requires what main does, so its versions
-# carry the same files (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
+# aws-codebuild:release-pool, aws-codebuild:release-run-machine and site:archive,
+# which make install.sh, versions.json, pool.yaml, run-machine.yaml and the site's
+# archive with nix and proto's tools alone. A branch requires the first four or none
+# of them, since they are off for one reason and come back together. Every other
+# check needs the devenv shell, which the pool does not set up, so deneb runs each. A
+# bolt requires what main does, so its versions carry the same files
+# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
 [branches."bolt/*"]
 require = [
   "#check-static",
@@ -72,6 +74,7 @@ require = [
   # "nix:release-versions",
   # "aws-codebuild:release-pool",
   # "aws-codebuild:release-run-machine",
+  "site:archive",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
@@ -94,6 +97,7 @@ require = [
   # "nix:release-versions",
   # "aws-codebuild:release-pool",
   # "aws-codebuild:release-run-machine",
+  "site:archive",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
@@ -112,9 +116,11 @@ reviews = 0
 "nix:release-versions" = ["linux-x64"]
 "aws-codebuild:release-pool" = ["linux-x64"]
 "aws-codebuild:release-run-machine" = ["linux-x64"]
+"site:archive" = ["linux-x64"]
 
 [branches.main.systems_for]
 "root:release-install" = ["linux-x64"]
 "nix:release-versions" = ["linux-x64"]
 "aws-codebuild:release-pool" = ["linux-x64"]
 "aws-codebuild:release-run-machine" = ["linux-x64"]
+"site:archive" = ["linux-x64"]

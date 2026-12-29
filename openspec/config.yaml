@@ -102,9 +102,11 @@ context: |
   check-openspec, plugin-openspec's check of the specs and each open
   change, and nix:set-lists by its name, which evaluates the flake,
   writes each system's list of its store paths and builds nothing, and
-  all four tasks that make a version's files, or none of them while
-  GitHub's jobs are off: root:release-install, nix:release-versions,
-  aws-codebuild:release-pool and aws-codebuild:release-run-machine. No slow tier runs in a gate, and an
+  site:archive, which makes the site's file. Beside them it requires all
+  four tasks that make the files of the flake and of the pool's template,
+  or none of them while they are off: root:release-install,
+  nix:release-versions, aws-codebuild:release-pool and
+  aws-codebuild:release-run-machine. No slow tier runs in a gate, and an
   agent runs a layer's tasks before a submit with sluice exec (the
   merge-gate spec).
 
@@ -113,7 +115,7 @@ context: |
   templates, pool.yaml and run-machine.yaml, by which a team makes a pool
   in its own account
   (one-public-template-makes-a-codebuild-pool-of-three-sorts-of-project).
-  It is timber's second component beside the flake, aws-codebuild, tagged
+  It is a component of timber's beside the flake and the site, aws-codebuild, tagged
   aws-codebuild-v<version>. Its checks are format and lint (biome),
   typecheck (tsc), templates (cfn-lint), security (cfn-nag) and test, and
   none of them calls AWS: a person runs prove.ts, which shows the pool in

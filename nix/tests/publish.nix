@@ -5,8 +5,10 @@
 # `aws-codebuild`, the pool's template, their outputs, the bump and the signer
 # whose provenance a version counts on
 # (`timber-signs-in-a-ci-job-by-its-workflow-identity`),
-# and that it declares no component beside them, the policy library among
-# them (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`).
+# and that it declares no component beside them but the site's, `site`, which
+# it holds to the spec site (`a-site-is-a-component-that-timber-publishes-and-applies`),
+# the policy library among those it does not
+# (`the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own`).
 # One function,
 # `findings`, gives a line for each break of those requirements, each
 # naming its table or key, as channels.nix's does; the cases run it on the
@@ -53,6 +55,7 @@ let
     checks = lib.concatMap (component: lib.attrValues component.tasks) [
       components.flake
       components.aws-codebuild
+      components.site
     ];
   };
   acceptance = [
@@ -67,9 +70,9 @@ let
     signers = [ "forge" ];
   }) forge.checks;
 
-  # The two components: the tag's prefix of each, its outputs, each a file of
-  # its own bytes, with the moon task that makes it, and the template's paths.
-  # check-component.sh holds the flake's.
+  # The three components: the tag's prefix of each, its outputs, each a file of
+  # its own bytes, with the moon task that makes it, and the paths of the
+  # template and the site. check-component.sh holds the flake's.
   components = {
     flake = {
       prefix = "v";
@@ -86,11 +89,20 @@ let
         "run-machine.yaml" = "aws-codebuild:release-run-machine";
       };
     };
+    site = {
+      prefix = "site-v";
+      paths = [
+        "site/**"
+        ".prototools"
+        "devenv.lock"
+      ];
+      tasks."boomdrive-site.tar.gz" = "site:archive";
+    };
   };
-  tasks = components.flake.tasks // components.aws-codebuild.tasks;
+  tasks = lib.concatMapAttrs (_: component: component.tasks) components;
 
-  # A line for each break of the component `name` of `policy`: its outputs, its
-  # prefix, its paths, and each output's projection and task.
+  # A line for each break of the component `name` of `policy`: its keys, its
+  # outputs, its prefix, its paths, and each output's projection and task.
   componentFindings =
     policy: name:
     let
@@ -108,6 +120,16 @@ let
       t.expect (
         builtins.length declared == 1
       ) "[[component]] ${name} is declared ${toString (builtins.length declared)} times, not once"
+      ++ lib.concatMap (
+        key:
+        t.expect (builtins.elem key [
+          "name"
+          "outputs"
+          "paths"
+          "prefix"
+          "projections"
+        ]) "[[component]] ${name} gives the key ${key}, which no component here has"
+      ) (lib.attrNames component)
       ++
         t.expect ((component.outputs or null) == outputs)
           "[[component]] ${name} gives outputs ${
@@ -127,10 +149,8 @@ let
           }, not file"
         ++ (
           if built ? ${output} then
-            t.expect ((built.${output}.task or null) == wanted.tasks.${output})
-              "build.outputs.\"${output}\" names the task ${
-                json (built.${output}.task or null)
-              }, not ${wanted.tasks.${output}}"
+            t.expect (built.${output} == { task = wanted.tasks.${output}; })
+              "build.outputs.\"${output}\" is ${json built.${output}}, not the task ${wanted.tasks.${output}} alone"
           else
             [
               "build.outputs.\"${output}\" is not declared: no task makes ${output}, which ${wanted.tasks.${output}} makes"
@@ -143,8 +163,8 @@ let
       ) (builtins.attrNames projections);
 
   # A line for each break of the releases requirements `The flake is one
-  # component of timber's policy`, `The pool's template is the second
-  # component`, `Each output of the flake is a file that its moon task makes`,
+  # component of timber's policy`, `The pool's template is a component of its
+  # own`, `Each output of the flake is a file that its moon task makes`,
   # `timber's policy keeps the flake's bump` and `A version of the flake counts
   # on main's provenance and the pool's verdicts` in `policy`.
   findings =
@@ -154,11 +174,8 @@ let
       signer = policy.signers.main or null;
       json = builtins.toJSON;
     in
-    # The flake and the pool's template, and no other.
-    lib.concatMap (componentFindings policy) [
-      "flake"
-      "aws-codebuild"
-    ]
+    # The flake, the pool's template and the site, and no other.
+    lib.concatMap (componentFindings policy) (lib.attrNames components)
     ++ lib.concatMap (
       component:
       let
@@ -166,7 +183,7 @@ let
       in
       t.expect (
         components ? ${name}
-      ) "[[component]] ${name} is a component beside flake and aws-codebuild"
+      ) "[[component]] ${name} is a component beside flake, aws-codebuild and site"
     ) (policy.component or [ ])
     ++ lib.concatMap (
       name:
@@ -446,7 +463,28 @@ in
     in
     t.expect (
       naming "runner" found != [ ]
-    ) "no finding names runner, a [[component]] beside flake and aws-codebuild";
+    ) "no finding names runner, a [[component]] beside flake, aws-codebuild and site";
+
+  "The site's component" =
+    let
+      found = componentFindings policy "site";
+    in
+    t.expect (found == [ ]) (lib.concatStringsSep "; " found);
+
+  "A component that misses a file the archive is built from" =
+    let
+      found = findings (
+        copyComponent "site" {
+          paths = [
+            "site/**"
+            ".prototools"
+          ];
+        }
+      );
+    in
+    t.expect (
+      naming "devenv.lock" (naming "site" found) != [ ]
+    ) "no finding names site and devenv.lock where the site's paths leave it out";
 
   "The bump" =
     let

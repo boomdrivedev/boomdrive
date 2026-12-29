@@ -209,7 +209,8 @@ sluice's Actions pool, `forge` in `.config/sluice.toml`, runs in
 `.github/workflows/sluice-pr.yml`. `sluice init actions --force` writes
 both from `.config/sluice.toml`, and each job runs sluice only as one step
 of its own action, at the commit that `[pools.forge]`'s `action` gives,
-v2.0.0's, so a new version of the action moves that key and the command
+v2.0.0's with the sluice that finds moon's and proto's plugins at their
+new address, so a new version of the action moves that key and the command
 writes the steps
 (`a-tool-runs-in-a-workflow-only-as-one-step-of-its-own-action@4eca4291451e`;
 `sluice-runs-in-a-workflow-by-its-own-action@ac4acdec6758`).
@@ -217,13 +218,15 @@ writes the steps
 head alike, holds no secret and records nothing: the host that leads the
 branch reads the signed result from the workflow run and records it
 (`the-leading-host-records-a-pools-signed-result@493f8781b50e`).
-The pool runs four checks: `root:release-install` and
+`[place]` gives the pool five checks, on `linux-x64`: `root:release-install` and
 `nix:release-versions`, which make `install.sh` and `versions.json`, the
-flake's two outputs, and `aws-codebuild:release-pool` and
+flake's two outputs, `aws-codebuild:release-pool` and
 `aws-codebuild:release-run-machine`, which copy the two outputs of the
-component `aws-codebuild`, on `linux-x64`, and its run job then pushes them to
-timber's store, where a publish takes them. Every branch requires all four
-or, while GitHub's jobs are off, none. Its `setup` is `nix` and then
+component `aws-codebuild`, and `site:archive`, which makes the site's. No
+branch requires the first four since 28 December 2026, for the reason
+`.config/sluice.toml` gives beside them, and they come back together. Its run
+job then pushes the files it made to timber's store, where a publish takes
+them. Its `setup` is `nix` and then
 `proto`: `versions.json` reads the versions of ghostty, secretspec and
 rex from the flake, and no pin of `.prototools` gives them
 (`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`).
@@ -236,7 +239,8 @@ cache is no installation that timber applies yet, since each needs a
 `nix` setup, which timber's action does not give, and to name its
 machine, which timber's policy does not read
 (`the-familys-nix-cache-is-installations-of-the-flake-that-timber-applies`),
-and the site moves to timber with a change of its own.
+and `pages` publishes the site, whose versions no installation of
+timber's deploys.
 
 Boomdrive's versions come from its Conventional Commits
 (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`):
@@ -254,12 +258,17 @@ and the action then follows each version it named
 `every-merge-and-each-deploy-runs-one-timber-workflow`). The cloud's
 dispatch starts the same job for each deploy, the GitHub release among
 them.
-timber's policy, `.config/timber.toml`, declares two components, the
-flake, `flake`, and the pool's template, `aws-codebuild`. The flake's paths are every path of the tree but the site's,
-`site/`, `site-address/` and `.github/workflows/pages.yml`, and the
-policy library's, `policies/`, and the template's, `templates/`, the ones
-`cliff.toml`'s `exclude_paths` leaves out, so a landing that changes only those makes no version and is
-in no notes. The library, `policies/`, holds the recommended policy,
+timber's policy, `.config/timber.toml`, declares three components, the
+flake, `flake`, the site, `site`, and the pool's template,
+`aws-codebuild`. The flake's paths are every path of
+the tree but the site's, `site/`, `site-address/` and
+`.github/workflows/pages.yml`, the policy library's, `policies/`, and the
+template's, `templates/`,
+the ones `cliff.toml`'s `exclude_paths` holds, so a landing that changes
+only those makes no version of the flake and is in none of its notes.
+The component `site`'s are `site/`, `.prototools` and `devenv.lock`, and
+its versions are tagged `site-v<version>`. No installation follows them,
+so timber deploys none. The library, `policies/`, holds the recommended policy,
 `policies/recommended.toml`, and the policy format, one JSON Schema for
 each version under `policies/format/`, documented in
 `policies/README.md`. boomdrive publishes no version of it
@@ -271,14 +280,15 @@ released format to
 paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
-which every branch's gate requires in sluice's pool, so timber's publish
+which sluice's pool runs where a branch's gate requires them, off since 28
+December 2026, so timber's publish
 takes both files from its store and builds none,
 and the GitHub release that follows `stable` attaches both
 (`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
 Its `[version]` holds the bump, a breaking change bumping the minor
 version while the major is 0, and a version counts only with a provenance that
 `main`, the workflow identity of `timber.yml` on `main`, signed, and a
-verdict of each of the two tasks that `forge`, the pool's, signed
+verdict of each of the five tasks that `forge`, the pool's, signed
 (`timber-signs-in-a-ci-job-by-its-workflow-identity`). Each release
 of the flake reaches the family's cache through the workflow `cache`,
 which starts once the run of `timber.yml` that published and followed it
@@ -348,14 +358,18 @@ fleet's measurements, an Astro site on bun, the moon project `site`,
 served at `https://boomdrive.dev` and published from `main` by the
 workflow `.github/workflows/pages.yml` at each push that changes it. Its
 rules are claims in Boom, as boomdrive's are, and its working rules are
-`site/CLAUDE.md`. Its address is `site-address/`, the moon project
-`site-address`: an Alchemy program that declares `boomdrive.dev`'s
-records in Cloudflare and the Pages site's custom domain on GitHub
+`site/CLAUDE.md`. `site:archive` builds it into `boomdrive-site.tar.gz` in
+the pool, with crew's setup skill at the revision `devenv.lock` pins, and
+timber publishes each version. The site's Worker, `boomdrive-site`
+(`site/wrangler.jsonc`), holds no address and nothing deploys it. Its
+address is `site-address/`, the moon project `site-address`: an Alchemy
+program that declares `boomdrive.dev`'s records in Cloudflare and the
+Pages site's custom domain on GitHub
 (`boomdrive-dev-serves-the-site-at-its-apex-and-each-live-stage-at-a-name-under-it`).
 Its apply, `devenv shell -- moon run site-address:apply`, is the user's
 alone, from their Mac, signed in by their own logins: no agent, gate or
 workflow runs it. A commit that changes only the site or its address is
-in no version's notes.
+in no notes of the flake's.
 
 Boomdrive is licensed MIT OR Apache-2.0, of which each user takes one,
 `LICENSE-MIT` and `LICENSE-APACHE`, and its copyright line names MadSwan
@@ -450,10 +464,8 @@ Every tool runs through the shell, one command at a time:
 `sluice exec main -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
-`check-openspec`, for the projects a candidate affects, and five tasks by
-their names: `root:release-install`, `nix:release-versions`,
-`aws-codebuild:release-pool` and `aws-codebuild:release-run-machine`, which
-make a version's files in sluice's pool, all four or none, and
+`check-openspec`, for the projects a candidate affects, and two tasks by
+their names: `site:archive`, which makes the site's file in sluice's pool, and
 `nix:set-lists`, which evaluates the flake, writes each
 system's list of its store paths to `dist/set-<system>` and builds nothing
 (`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
@@ -468,18 +480,18 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 | layer | what | who requires it |
 |---|---|---|
 | `check-static` | each crate's format (rustfmt) and lint (clippy -D warnings), which is its type check too (`one-task-per-check`); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the pool's template's format (biome), lint (biome), type check (tsc) and two checkers of its templates (cfn-lint, cfn-nag); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
-| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests; the pool's template's format, lint, type check, checkers and tests, its `aws` a stand-in | main, `bolt/*` |
+| `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests, its archive's contents and its Worker's answers among them, and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests; the pool's template's format, lint, type check, checkers and tests, its `aws` a stand-in | main, `bolt/*` |
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |
 | none: `nix:tree`, run by its name | the runner built by nix at two commits with one tree, one path for both, its `--version` naming git's tree | no gate |
-| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | main, `bolt/*` |
-| none: `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine`, by their names | the two files of each version of the template, `dist/pool.yaml` and `dist/run-machine.yaml`, the tree's own, on GitHub in the pool `forge` alone | main, `bolt/*` |
+| none: `root:release-install` and `nix:release-versions`, by their names | the two files of each version of the flake, `dist/install.sh`, the tree's own, and `dist/versions.json`, by nix's evaluation of the flake, on GitHub in the pool `forge` alone | no gate since 28 December 2026, by `.config/sluice.toml`'s comment |
+| none: `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine`, by their names | the two files of each version of the template, `dist/pool.yaml` and `dist/run-machine.yaml`, the tree's own, on GitHub in the pool `forge` alone | no gate, as the flake's two |
+| none: `site:archive`, by its name | the site's file of each version, `dist/boomdrive-site.tar.gz`, built with bun alone and held to every page, every diagram, `404.html` and crew's skill, on GitHub in the pool `forge` alone | main, `bolt/*` |
 
 Run suites through sluice, so the agents on this host take turns under
 its bound. The merge queue runs the gate, `#check-static`,
-`#check-fast`, `#check-openspec`, `nix:set-lists` and, in the pool, `root:release-install`,
-`nix:release-versions`, `aws-codebuild:release-pool` and
-`aws-codebuild:release-run-machine`, one time. The projects are those `.moon/workspace.yml` lists:
+`#check-fast`, `#check-openspec`, `nix:set-lists` and, in the pool,
+`site:archive`, one time. The projects are those `.moon/workspace.yml` lists:
 `boomdrive` (`crates/boomdrive`), `boomdrive-control`
 (`crates/boomdrive-control`), `boomdrive-crew` (`crates/boomdrive-crew`),
 `boomdrive-hosted` (`crates/boomdrive-hosted`), `boomdrive-program`

@@ -1,0 +1,50 @@
+# Spec Delta
+
+## MODIFIED Requirements
+
+### Requirement: Every branch's gate requires the layers, the flake's lists and a version's files
+
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists`, `root:release-install`, `nix:release-versions` and `site:archive` of every branch it names, and nothing else, for the projects a candidate affects (the person, 2026-12-18). So no slow tier runs in any gate, and a bolt's gate requires what main's requires (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+
+#### Scenario: boomdrive's policy
+
+- **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those seven checks and nothing else
+
+### Requirement: The pool runs the checks that make a version's files, and the hosts run every other
+
+`[pools.forge]`, sluice's one pool, on GitHub, SHALL name the setup `nix` and then `proto`, since `versions.json` reads the versions of ghostty, secretspec and rex from the flake, and no pin of `.prototools` gives them (`a-github-hosted-job-gets-nix-only-from-a-setup-its-policy-names`). `root:release-install`, `nix:release-versions` and `site:archive` SHALL run in the pool alone, and every other check on the hosts alone.
+
+#### Scenario: Where each check runs
+
+- **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
+- **THEN** it names one pool, `forge`, whose workflow is `.github/workflows/sluice.yml`, whose one system is `linux-x64` and whose setup is `["nix", "proto"]`, `[place]` gives `forge` for the three tasks that make a version's files and `hosts` for each other required check, and each branch's checks are of `macos-arm64` but for those three, which its `systems_for` puts on `linux-x64`
+
+### Requirement: The static tasks are each project's format, lint and type check
+
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`' and `examples`' `format`, `lint` and `typecheck`; `nix:format`, `nix:lint` and `nix:typecheck`, an evaluation that builds nothing; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+
+#### Scenario: A crate's lint is its type check
+
+- **WHEN** the boomdrive crate's rules test reads each crate's `moon.yml`
+- **THEN** its `lint` runs Clippy over every target and every feature, with each warning an error, and no task of it runs `cargo check` (`one-task-per-check`)
+
+#### Scenario: The static tasks
+
+- **WHEN** the `moon.yml` of each project `.moon/workspace.yml` lists is read
+- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each but `boomdrive:count` also tagged `check-fast`, and no task among them but `boomdrive:count` runs a test or a build
+
+#### Scenario: The gate holds the commits to the convention
+
+- **WHEN** the root project's `moon.yml` is read
+- **THEN** `root:commits` is tagged `check-static` and `check-fast`, so every branch's gate runs it for each candidate, and a candidate that holds a commit `Add a feature` since the newest release tag fails it (`boomdrives-version-is-git-cliffs-from-its-conventional-commits`)
+
+#### Scenario: The library's static tasks
+
+- **WHEN** the boomdrive crate's rules test reads `policies/moon.yml`
+- **THEN** `policies:format`, `policies:lint` and `policies:typecheck` are tagged `check-static` and `check-fast`, and `policies:test` is tagged `check-fast` alone
+
+#### Scenario: The example's static tasks
+
+- **WHEN** the boomdrive crate's rules test reads `examples/moon.yml`
+- **THEN** `examples:format`, `examples:lint` and `examples:typecheck` are tagged `check-static` and `check-fast`, and `examples:test`, which signs nothing, is tagged `check-fast` alone

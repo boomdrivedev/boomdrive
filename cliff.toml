@@ -2,15 +2,13 @@
 # and `release-preview` previews, and root:commits' rule for a commit's message.
 # 
 # A commit names each step a host takes by hand in a footer, `Host-move: <the
-# step>`, which `Moving a host` lists. That section and `Tools` are the flake's: a
-# version of the pool's template, tagged aws-codebuild-v, has the groups alone.
+# step>`, which `Moving a host` lists. That section and `Tools` are the flake's,
+# whose versions are tagged `v*`: a version of the site, `site-v*`, or of the
+# pool's template, `aws-codebuild-v*`, moves no host and holds no tool, so its notes
+# end with its groups.
 [changelog]
 header = ""
 body = """
-{% set_global is_flake = true %}\
-{% if version %}{% if version is starting_with("aws-codebuild-v") %}\
-{% set_global is_flake = false %}\
-{% endif %}{% endif %}\
 {% if version %}\
 ## {{ version }} ({{ timestamp | date(format="%Y-%m-%d") }})
 {% else %}\
@@ -26,7 +24,7 @@ body = """
 {% endfor %}
 {% endif %}\
 {% endfor %}
-{% if is_flake %}\
+{% if not version or version is starting_with("v") %}\
 ### Moving a host
 {% set_global moves = 0 %}\
 {% for commit in commits %}\

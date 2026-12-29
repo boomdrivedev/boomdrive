@@ -44,7 +44,7 @@ tasks:
     command: 'bun run test'
     deps: ['~:install']
     options: {cache: false, runInCI: false}
-  # In no layer: each branch's gate requires the two by their names, in the pool,
+  # In no layer: the gate names the two beside the flake's, and they run in the pool,
   # and timber's publish packs each file as an output of the component
   # aws-codebuild. TIMBER_FOLDER is in the key as in root:release-install.
   release-pool:
