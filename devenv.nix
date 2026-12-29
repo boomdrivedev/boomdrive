@@ -348,6 +348,12 @@ in
     inputs.plugin-openspec.packages.${pkgs.stdenv.hostPlatform.system}.check-openspec
   ];
 
+  # moon's maker has a new name, and the plugins of moon and proto come from
+  # there. Remove each line once the version pinned asks titon by itself: moon's
+  # in .prototools, proto's above.
+  env.MOON_BUILTIN_REGISTRY_NAMESPACE = "titon";
+  env.PROTO_BUILTIN_REGISTRY_NAMESPACE = "titon";
+
   env.BOOMDRIVE_FLAKE_INPUTS = builtins.toJSON flakeInputs.paths;
 
   env.BOOMDRIVE_SITE_PACKAGES = "${sitePackages}";
