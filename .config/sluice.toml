@@ -62,11 +62,8 @@ require = [
   "#check-fast",
   "#check-openspec",
   "nix:set-lists",
-  # Off since 28 December 2026: GitHub's jobs can't fetch moon's and proto's plugins
-  # at their old address. They come back, together, once a Sluice that gives the new
-  # address runs in those jobs.
-  # "root:release-install",
-  # "nix:release-versions",
+  "root:release-install",
+  "nix:release-versions",
   "site:archive",
 ]
 systems = ["macos-arm64"]
@@ -83,11 +80,8 @@ require = [
   "#check-fast",
   "#check-openspec",
   "nix:set-lists",
-  # Off since 28 December 2026: GitHub's jobs can't fetch moon's and proto's plugins
-  # at their old address. They come back, together, once a Sluice that gives the new
-  # address runs in those jobs.
-  # "root:release-install",
-  # "nix:release-versions",
+  "root:release-install",
+  "nix:release-versions",
   "site:archive",
 ]
 systems = ["macos-arm64"]
