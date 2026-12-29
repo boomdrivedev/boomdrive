@@ -37,10 +37,15 @@ tasks:
     command: 'bun size.ts'
     inputs: ['size.ts', '*.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
     tags: [check-fast, check-static]
+  # The job that would publish the images.
+  workflow:
+    command: 'actionlint ../../.github/workflows/pool-images.yml'
+    inputs: ['/.github/workflows/pool-images.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
+    tags: [check-fast, check-static]
   # Its `aws` is a stand-in, and nothing here calls AWS.
   test:
     script: 'bun run test'
-    inputs: ['*.ts', '*.yaml', '*.yml', '*.json', 'bun.lock', 'images/**/*', 'scripts/**/*', 'test/**/*', '/devenv.nix', '/devenv.lock', '/.prototools']
+    inputs: ['*.ts', '*.yaml', '*.yml', '*.json', 'bun.lock', 'images/**/*', 'scripts/**/*', 'test/**/*', '/.github/workflows/pool-images.yml', '/.github/workflows/cache.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:install']
     tags: [check-fast]
   # Not a check. Runs the tests named after `--`:
@@ -48,6 +53,17 @@ tasks:
   test-files:
     command: 'bun run test'
     deps: ['~:install']
+    options: {cache: false, runInCI: false}
+  # Not a check. Makes the two images of a pool, with the options named after `--`:
+  # `moon run aws-codebuild:images -- --programs /path/programs.json`. It needs a
+  # container daemon, and a timber that checks a release's proof.
+  images:
+    command: 'bun images.ts'
+    options: {cache: false, runInCI: false}
+  # In no layer, since it needs a container daemon that runs both processors, and
+  # the gate has none. It builds the real recipe with made-up archives.
+  images-try:
+    command: 'bun test/images-try.ts'
     options: {cache: false, runInCI: false}
   # In no layer: the gate names the two beside the flake's, and they run in the pool,
   # and timber's publish packs each file as an output of the component

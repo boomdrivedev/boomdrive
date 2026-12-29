@@ -1,0 +1,110 @@
+{
+  "command line": [
+    {
+      "what": "a system that no pool has",
+      "words": [
+        "--system",
+        "macos-arm64"
+      ],
+      "says": "--system is linux-x64 or linux-arm64, not \"macos-arm64\""
+    },
+    {
+      "what": "a push with no registry",
+      "words": [
+        "--push"
+      ],
+      "says": "--push needs --registry, which says where the images go"
+    },
+    {
+      "what": "a registry with a scheme",
+      "words": [
+        "--registry",
+        "https://registry.example/acme"
+      ],
+      "says": "--registry is a host and a path, with no scheme, tag or digest, not \"https://registry.example/acme\""
+    },
+    {
+      "what": "a registry with a tag",
+      "words": [
+        "--registry",
+        "registry.example/acme:latest"
+      ],
+      "says": "--registry is a host and a path, with no scheme, tag or digest, not \"registry.example/acme:latest\""
+    },
+    {
+      "what": "an option that it does not know",
+      "words": [
+        "--unchecked"
+      ],
+      "says": "Unknown option '--unchecked'"
+    },
+    {
+      "what": "a word that is no option",
+      "words": [
+        "linux-x64"
+      ],
+      "says": "Unexpected argument 'linux-x64'. This command does not take positional arguments"
+    }
+  ],
+  "file": [
+    {
+      "what": "no JSON",
+      "file": "sluice = 1",
+      "says": "<file>: it is no JSON"
+    },
+    {
+      "what": "a list",
+      "file": "[]",
+      "says": "<file>: it is no table"
+    },
+    {
+      "what": "a tool that is missing",
+      "file": {
+        "timber": null
+      },
+      "says": "<file>: it names no timber"
+    },
+    {
+      "what": "a version that is no three numbers",
+      "file": {
+        "sluice": {
+          "version": "latest"
+        }
+      },
+      "says": "<file>: the version of sluice is three numbers, such as 1.2.3"
+    },
+    {
+      "what": "a SHA-256 of 63 digits",
+      "file": {
+        "timber": {
+          "sha256": {
+            "linux-x64": "000000000000000000000000000000000000000000000000000000000000000"
+          }
+        }
+      },
+      "says": "<file>: the sha256 of timber for linux-x64 is 64 hex digits in lower case"
+    },
+    {
+      "what": "a system to build that has no SHA-256",
+      "file": {
+        "sluice": {
+          "sha256": {
+            "linux-arm64": null
+          }
+        }
+      },
+      "words": [
+        "--system",
+        "linux-arm64"
+      ],
+      "says": "<file>: sluice has no sha256 for linux-arm64"
+    },
+    {
+      "what": "a key that it does not know",
+      "file": {
+        "flume": {}
+      },
+      "says": "<file>: it has the key \"flume\", and only sluice and timber are known"
+    }
+  ]
+}

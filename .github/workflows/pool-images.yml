@@ -1,0 +1,63 @@
+# Would build the two images of a pool on AWS CodeBuild and push them to a public
+# registry, by the command that a team runs, templates/aws-codebuild/images.ts. It
+# is off. Three things turn it on, each for a person to choose or to give:
+#
+#   1. templates/aws-codebuild/images/programs.json, which names a released sluice
+#      and a released timber that have a pool's commands
+#   2. a step here that signs docker in to the registry
+#   3. the repository's variable POOL_IMAGES_REGISTRY, the registry's address
+#
+# Without the variable the job is skipped.
+name: pool-images
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pool-images
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  images:
+    name: images (${{ matrix.system }})
+    if: github.ref == 'refs/heads/main' && vars.POOL_IMAGES_REGISTRY != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - system: linux-x64
+            runner: ubuntu-24.04
+          - system: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # The version of .prototools, which aws-codebuild:test holds equal.
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.4.2
+
+      - uses: cachix/install-nix-action@75c75c31ebece974e48ebc36b4ad125bd97bd97b # v31.11.3
+
+      # It checks the proof of each program that goes into an image.
+      - name: Take timber from the tree's flake
+        run: |
+          timber=$(nix build --no-link --print-out-paths .#timber)
+          echo "$timber/bin" >>"$GITHUB_PATH"
+
+      - name: Build and push both images of ${{ matrix.system }}
+        working-directory: templates/aws-codebuild
+        env:
+          REGISTRY: ${{ vars.POOL_IMAGES_REGISTRY }}
+          SYSTEM: ${{ matrix.system }}
+        run: bun images.ts --system "$SYSTEM" --registry "$REGISTRY" --push

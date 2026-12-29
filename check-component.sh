@@ -4,7 +4,8 @@
 # (boomdrives-version-is-git-cliffs-from-its-conventional-commits), the
 # policy library's, which boomdrive publishes no version of
 # (the-policy-library-is-the-core-plugin-boomdrive-in-a-repository-of-its-own),
-# and those of the pool's template, templates/, a component of its own:
+# and those of the pool's template, templates/, a component of its own,
+# and .github/workflows/pool-images.yml, the workflow of its images:
 # each file git tracks is held by exactly one of a pattern of the
 # component flake's paths in .config/timber.toml, which timber's publish
 # versions, and one of cliff.toml's exclude_paths under [git], which the
