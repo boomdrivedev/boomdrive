@@ -67,11 +67,13 @@ require = [
   "#check-fast",
   "#check-openspec",
   "nix:set-lists",
-  "root:release-install",
-  "nix:release-versions",
-  "aws-codebuild:release-pool",
-  "aws-codebuild:release-run-machine",
-  "site:archive",
+  # Off since 30 December 2026, until GitHub's jobs run the newer Sluice.
+  # Then they come back here, all together.
+  # "root:release-install",
+  # "nix:release-versions",
+  # "aws-codebuild:release-pool",
+  # "aws-codebuild:release-run-machine",
+  # "site:archive",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
@@ -87,11 +89,13 @@ require = [
   "#check-fast",
   "#check-openspec",
   "nix:set-lists",
-  "root:release-install",
-  "nix:release-versions",
-  "aws-codebuild:release-pool",
-  "aws-codebuild:release-run-machine",
-  "site:archive",
+  # Off since 30 December 2026, until GitHub's jobs run the newer Sluice.
+  # Then they come back here, all together.
+  # "root:release-install",
+  # "nix:release-versions",
+  # "aws-codebuild:release-pool",
+  # "aws-codebuild:release-run-machine",
+  # "site:archive",
 ]
 systems = ["macos-arm64"]
 trust = ["sessions", "forge"]
