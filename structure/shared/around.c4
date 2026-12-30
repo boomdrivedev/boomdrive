@@ -1,0 +1,76 @@
+// What belongs to no single repository: the people, Boomdrive, each tool as a whole
+// and the outside services. A tool's own repository draws what is inside it. It holds
+// no view, so that whoever reads it keeps every view's name for their own.
+model {
+  you = person 'You' {
+    description 'Decide and sign'
+  }
+  github = external 'GitHub' {
+    description 'Repositories, releases'
+  }
+  claude = external 'Claude' {
+    description 'Does the work'
+  }
+  aws = external 'AWS' {
+    description 'A team has its own account'
+  }
+  cachix = external 'Cachix' {
+    description 'Serves the built tools'
+  }
+  sigstore = external 'Sigstore' {
+    description 'Signs by who ran it'
+  }
+  registries = external 'Package registries' {
+    description 'Versions, known faults'
+  }
+  // Each tool's box is named as its repository is. The cloud's is `cloud`.
+  boomdrive = system 'Boomdrive' {
+    description 'From an idea to a release'
+    boom = system 'Boom' {
+      description 'Keeps rules and decisions'
+    }
+    boomdrive = system 'Host and pool' {
+      description 'Brings the tools to a computer'
+    }
+    cloud = system 'Boomdrive Cloud' {
+      description 'Joins the hosts of a team'
+    }
+    eddy = system 'Eddy' {
+      description 'Lists recorded meetings'
+    }
+    flume = system 'Flume' {
+      description 'Runs the agents'
+    }
+    headwater = system 'Headwater' {
+      description 'Reports newer releases'
+    }
+    millpond = system 'Millpond' {
+      description 'The inbox'
+    }
+    plugin-openspec = system 'OpenSpec plugin' {
+      description 'Reads OpenSpec for the tools'
+    }
+    rollway = system 'Rollway' {
+      description 'Plans the work'
+    }
+    site-theme = system 'Site theme' {
+      description 'The look of every site'
+    }
+    sluice = system 'Sluice' {
+      description 'Tests, then merges'
+    }
+    sluice-action = system 'Sluice action' {
+      description 'Runs checks on GitHub'
+    }
+    timber = system 'Timber' {
+      description 'Builds once, then releases'
+    }
+    timber-action = system 'Timber action' {
+      description 'Runs Timber on GitHub'
+    }
+    weir = system 'Weir' {
+      description 'What the tools share'
+    }
+  }
+  you -[calls]-> boomdrive 'decides'
+}

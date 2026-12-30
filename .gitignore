@@ -14,6 +14,9 @@ devenv.local.nix
 # What the output tasks write for timber's publish
 /dist
 
+# Where the shell of a repository that takes the drawing's shared part lays it
+/.structure/
+
 /.claude/settings.local.json
 
 # The site's packages, its build, and Astro's and wrangler's own files (site/)

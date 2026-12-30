@@ -1,0 +1,13 @@
+// Two views of the whole: who uses it, and the tools.
+views {
+  view index {
+    title 'Who uses it, and what is around it'
+    include you, boomdrive, github, claude, aws, cachix, sigstore, registries
+    autoLayout LeftRight 90 60
+  }
+  view boomdrive of boomdrive {
+    title 'The tools, and what they pass on'
+    include *, you, github, claude
+    autoLayout TopBottom 60 60
+  }
+}
