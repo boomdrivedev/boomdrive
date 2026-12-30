@@ -720,16 +720,18 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
 /// check too (one-task-per-check), `root:commits`, which holds every commit since the newest release tag to the convention
 /// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
-/// part's passes (a-host-fetches-only-for-an-act-even-under-load), and no
+/// part's passes (a-host-fetches-only-for-an-act-even-under-load), and
+/// `root:lint-structure`, which checks the drawing of the structure, and no
 /// other. `nix:set-lists` is not among them: the gate requires it by its
-/// name. Each but the count keeps the fast layer's tag, check-fast, which
-/// the gate requires too. The count is in check-static alone:
-/// `boomdrive:test` runs every test of the crate, its own among them, in
-/// check-fast.
+/// name. Each but the count and the drawing's check keeps the fast layer's
+/// tag, check-fast, which the gate requires too. The count is in
+/// check-static alone: `boomdrive:test` runs every test of the crate, its
+/// own among them, in check-fast.
 #[test]
 fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
         "boomdrive:count",
+        "root:lint-structure",
         "root:format",
         "root:licenses",
         "root:commits",
@@ -770,7 +772,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         for (check, task) in project_at(&path).tasks {
             if task.tags.iter().any(|tag| tag == "check-static") {
                 let named = format!("{name}:{check}");
-                if named == "boomdrive:count" {
+                if named == "boomdrive:count" || named == "root:lint-structure" {
                     assert_eq!(task.tags, ["check-static"], "{named}");
                 } else {
                     assert!(
@@ -787,6 +789,10 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "nix:set-lists is tagged check-static: every branch's gate requires it by its name"
     );
     assert_eq!(tagged, expected);
+    assert_eq!(
+        project_at(".").tasks["lint-structure"].command,
+        "likec4 validate structure --max-warnings 0 && likec4 format --check structure"
+    );
     let boomdrive = project("boomdrive");
     assert_eq!(
         boomdrive.tasks["count"].command,

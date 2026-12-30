@@ -30,7 +30,7 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`', `examples`', `site-address`'s and `nix`'s `format`, `lint` and `typecheck`; `aws-codebuild`'s `format`, `lint`, `typecheck`, `templates`, `security`, `size` and `workflow`; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`', `examples`', `site-address`'s and `nix`'s `format`, `lint` and `typecheck`; `aws-codebuild`'s `format`, `lint`, `typecheck`, `templates`, `security`, `size` and `workflow`; `root:format`, `root:licenses`, `root:commits`, `root:workflow` and `root:lint-structure`; `site:check` and `site:workflow`; `models:typecheck`; and `boomdrive:count`, and no other.
 
 #### Scenario: A crate's lint is its type check
 
@@ -40,7 +40,7 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 #### Scenario: The static tasks
 
 - **WHEN** the `moon.yml` of each project `.moon/workspace.yml` lists is read
-- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each but `boomdrive:count` also tagged `check-fast`, and no task among them but `boomdrive:count` runs a test or a build
+- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each but `boomdrive:count` and `root:lint-structure` also tagged `check-fast`, and no task among them but `boomdrive:count` runs a test or a build
 
 #### Scenario: The gate holds the commits to the convention
 
@@ -70,6 +70,15 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 - **WHEN** `crates/boomdrive/moon.yml` is read
 - **THEN** `boomdrive:count` runs `cargo nextest run -p boomdrive --test parts`, tagged `check-static` alone, and `boomdrive:test` runs `cargo nextest run -p boomdrive`, the whole suite
+
+### Requirement: One static task checks the drawing of the structure
+
+`root:lint-structure` SHALL check the drawing under `structure/` with LikeC4, at the one version that `nix/packages/likec4/` pins: that it is valid with no warning, and that it is formatted. It SHALL be tagged `check-static` alone (`a-drives-structure-is-c4-files-that-boomdrive-draws-itself@c802e804dbbf`).
+
+#### Scenario: An arrow to a box that isn't there
+
+- **WHEN** an arrow of `structure/boomdrive.c4` ends at a box that no file under `structure/` draws
+- **THEN** `root:lint-structure` fails, naming the file and the line
 
 ### Requirement: One gate task checks the specs and the open changes
 

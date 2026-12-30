@@ -1,0 +1,96 @@
+// Inside this repository: what brings the tools to a host, the runner, a team's pool
+// and the site. A box names the paths of its code.
+model {
+  extend boomdrive.boomdrive {
+    install = container 'install.sh' {
+      description 'Adds the tools to a Mac'
+      metadata {
+        paths ['install.sh']
+      }
+    }
+    flake = container 'The set' {
+      description 'Installs and starts the tools'
+      metadata {
+        paths ['flake.nix', 'nix/modules/**', 'nix/packages/**']
+      }
+    }
+    launcher = container 'Launcher' {
+      description 'Opens Flume from a menu'
+      metadata {
+        paths ['nix/packages/launcher*']
+      }
+    }
+    caches = store 'Check caches' {
+      description 'Compiled code that checks reuse'
+      metadata {
+        paths ['nix/modules/caches*']
+      }
+    }
+    runner = container 'Runner' {
+      description 'Turns work into launches'
+      metadata {
+        paths ['crates/boomdrive/**', 'crates/boomdrive-control/**', 'crates/boomdrive-crew/**', 'crates/boomdrive-hosted/**', 'crates/boomdrive-program/**']
+      }
+    }
+    clones = store 'Clones and views' {
+      description 'One of each repository'
+      metadata {
+        paths ['crates/boomdrive/src/clone.rs', 'crates/boomdrive/src/view.rs']
+      }
+    }
+    key = store 'The host key' {
+      description 'In the credential store'
+      metadata {
+        paths ['crates/boomdrive-hosted/src/key.rs']
+      }
+    }
+    pool = container 'Pool' {
+      description 'Checks and releases, in AWS'
+      metadata {
+        paths ['templates/aws-codebuild/**']
+      }
+    }
+    site = container 'boomdrive.dev' {
+      description 'The Method and field notes'
+      metadata {
+        paths ['site/**', 'site-address/**']
+      }
+    }
+    install -[calls]-> flake 'adds'
+    install -[calls]-> github 'asks for the newest release'
+    install -[calls]-> cachix 'downloads from'
+    flake -[calls]-> launcher 'installs'
+    flake -[calls]-> caches 'serves'
+    runner -[calls]-> clones 'fetches into'
+    runner -[calls]-> key 'signs with'
+    runner -[calls]-> github 'fetches from'
+    pool -[calls]-> aws 'runs in'
+    site -[calls]-> cloudflare 'sets its address in'
+  }
+  // To another tool. They lie outside the block above, where `boomdrive` means this
+  // repository's own box.
+  boomdrive.boomdrive.install -[calls]-> boomdrive.flume 'attaches the host'
+  boomdrive.boomdrive.flake -[calls]-> boomdrive.flume 'starts'
+  boomdrive.boomdrive.flake -[calls]-> boomdrive.sluice 'starts'
+  boomdrive.boomdrive.flake -[calls]-> boomdrive.millpond 'ticks'
+  boomdrive.boomdrive.launcher -[calls]-> boomdrive.flume 'opens'
+  boomdrive.boomdrive.runner -[calls]-> boomdrive.cloud 'takes work, reports'
+  boomdrive.boomdrive.runner -[calls]-> boomdrive.flume 'launches'
+  boomdrive.boomdrive.runner -[calls]-> boomdrive.sluice 'asks for previews'
+  boomdrive.boomdrive.runner -[calls]-> boomdrive.millpond 'ticks'
+  boomdrive.boomdrive.pool -[calls]-> boomdrive.sluice 'runs checks with'
+  boomdrive.boomdrive.pool -[calls]-> boomdrive.timber 'releases with'
+  // From what has no code.
+  you -[calls]-> boomdrive.boomdrive.install 'runs'
+  you -[calls]-> boomdrive.boomdrive.launcher 'opens'
+  you -[calls]-> boomdrive.boomdrive.site 'reads'
+  github -[calls]-> boomdrive.boomdrive.site 'serves'
+}
+
+views {
+  view boomdrive-inside of boomdrive.boomdrive {
+    title 'Inside boomdrive'
+    include *, -> boomdrive ->
+    autoLayout LeftRight 90 50
+  }
+}

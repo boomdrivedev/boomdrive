@@ -1,0 +1,47 @@
+// The kinds of box and arrow: C4's own words, and a store. Every repository uses
+// these and makes none of its own. A team outside takes this one folder.
+specification {
+  element person {
+    style {
+      shape person
+      color slate
+    }
+  }
+  element external {
+    style {
+      color muted
+    }
+  }
+  element system
+  element container
+  element store {
+    style {
+      shape storage
+      color indigo
+    }
+  }
+  element component
+  relationship calls {
+    line solid
+  }
+  relationship event {
+    line dashed
+  }
+  // Where a container runs, for a repository that draws it.
+  deploymentNode environment {
+    style {
+      color muted
+    }
+  }
+  deploymentNode account {
+    style {
+      color muted
+    }
+  }
+  deploymentNode machine {
+    style {
+      color secondary
+    }
+  }
+  deploymentNode stack
+}

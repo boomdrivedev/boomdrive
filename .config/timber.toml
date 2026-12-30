@@ -42,6 +42,8 @@ paths = [
   "nix/**",
   "openspec/**",
   "rust-toolchain.toml",
+  "structure/**",
+  "structure-whole/**",
   "treefmt.nix",
 ]
 prefix = "v"
