@@ -82,12 +82,17 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 ### Requirement: The drawing's check lays the shared part itself
 
-`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. In a repository with the input `boomdrive`, it SHALL first lay that input's `structure/shared/` at `.structure/boomdrive`, where that is missing or another version's. It SHALL need no shell entered before it. In boomdrive, which has no such input, it SHALL lay nothing.
+`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. In a repository with the input `boomdrive`, it SHALL first lay that input's `structure/shared/` at `.structure/boomdrive`, where that is missing or a link to another version's, and it SHALL need no shell entered before it. It SHALL delete no real folder there. In boomdrive, which has no such input, it SHALL lay nothing.
 
 #### Scenario: A check in an environment that no shell made
 
 - **WHEN** a repository that takes the shared part runs `check-structure` in the environment that `devenv print-dev-env` gives, in a checkout with no `.structure/`
 - **THEN** `.structure/boomdrive` holds the pinned version of the shared part, and the drawing is checked with it
+
+#### Scenario: A real folder in the link's place
+
+- **WHEN** `.structure/boomdrive` is a real folder
+- **THEN** `check-structure` fails, naming the folder, and the folder stays as it was
 
 ### Requirement: One gate task checks the specs and the open changes
 

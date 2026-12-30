@@ -14,7 +14,8 @@ devenv.local.nix
 # What the output tasks write for timber's publish
 /dist
 
-# Where check-structure lays the drawing's shared part, in a repository that takes it
+# Where nix/devenv/structure.nix lays the drawing's shared part, in a repository
+# that takes it
 /.structure/
 
 /.claude/settings.local.json
