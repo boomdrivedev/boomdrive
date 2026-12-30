@@ -4,9 +4,10 @@
 # temporary folder, with the shared part beside it, and writes nothing in the
 # checkout. For the viewer, an editor and the shell alone, devenv's `files` lays the
 # shared part in `.structure/boomdrive`: a task of devenv's lays it, and the merge
-# queue runs none of devenv's tasks. boomdrive itself has no input of that name: it
-# holds the shared folder, and its viewer shows `structure-whole/`, every
-# repository's part together.
+# queue runs none of devenv's tasks. Each file is a link of its own, since devenv
+# can't move a link to a folder when the pin changes. boomdrive itself has no input
+# of that name: it holds the shared folder, and its viewer shows `structure-whole/`,
+# every repository's part together.
 #
 # The whole of what a repository writes, beside its drawing in `structure/`:
 #
@@ -40,6 +41,11 @@ let
   site = "${config.devenv.state}/structure";
   takesShared = inputs ? boomdrive;
   shared = "${inputs.boomdrive}/structure/shared";
+  # Each file of the shared part, by its path in the folder. An attribute's name can
+  # hold no reference to the store.
+  sharedFiles = map (file: builtins.unsafeDiscardStringContext (lib.removePrefix "${shared}/" file)) (
+    lib.filesystem.listFilesRecursive shared
+  );
   folder = if takesShared then "structure" else "structure-whole";
   check = pkgs.writeShellApplication {
     name = "check-structure";
@@ -82,9 +88,14 @@ in
     likec4
     check
   ];
-  files = lib.optionalAttrs takesShared {
-    ".structure/boomdrive".source = shared;
-  };
+  files = lib.optionalAttrs takesShared (
+    lib.listToAttrs (
+      map (file: {
+        name = ".structure/boomdrive/${file}";
+        value.source = "${shared}/${file}";
+      }) sharedFiles
+    )
+  );
   # `likec4 start` writes a cache into its own folder, which the Nix store
   # refuses. So the viewer is built, served on a free port that LikeC4 picks
   # from 62001, and built again when a drawing changes. The build copies files
