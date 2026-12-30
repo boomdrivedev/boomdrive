@@ -85,24 +85,24 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 - **WHEN** `check-structure` runs in a checkout with no `structure/`, or with one that holds no `.c4` file
 - **THEN** it fails, naming the folder
 
-### Requirement: The drawing's check lays the shared part itself
+### Requirement: The drawing's check works on a copy and writes nothing in the checkout
 
-`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. In a repository with the input `boomdrive`, it SHALL first lay that input's `structure/shared/` at `.structure/boomdrive`, where that is missing or a link to another version's, and it SHALL need no shell entered before it. It SHALL delete no real folder there. In boomdrive, which has no such input, it SHALL lay nothing.
+`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. It SHALL copy `structure/` as the checkout has it into a temporary folder, put the `structure/shared/` of the input `boomdrive` beside it at `.structure/boomdrive` where the repository has that input, and check there. It SHALL need no shell entered before it, write nothing in the checkout, and remove the copy at its end.
 
 #### Scenario: A check in an environment that no shell made
 
 - **WHEN** a repository that takes the shared part runs `check-structure` in the environment that `devenv print-dev-env` gives, in a checkout with no `.structure/`
-- **THEN** `.structure/boomdrive` holds the pinned version of the shared part, and the drawing is checked with it
+- **THEN** the drawing is checked with the pinned version of the shared part, and the checkout still has no `.structure/`
 
-#### Scenario: A run killed before its link was in place
+#### Scenario: Two faults in one run
 
-- **WHEN** an earlier run was killed between making the link and moving it to `.structure/boomdrive`
-- **THEN** the next `check-structure` lays the shared part and passes, reading nothing that the killed run left
+- **WHEN** the drawing has an arrow to no box, and a file that is not formatted
+- **THEN** `check-structure` names both, each file as `structure/<file>`, and fails
 
-#### Scenario: A real folder in the link's place
+#### Scenario: A run killed in the middle
 
-- **WHEN** `.structure/boomdrive` is a real folder
-- **THEN** `check-structure` fails, naming the folder, and the folder stays as it was
+- **WHEN** an earlier run was killed and left its copy in the temporary folder
+- **THEN** the next `check-structure` reads nothing of that copy
 
 ### Requirement: One gate task checks the specs and the open changes
 
