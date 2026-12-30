@@ -73,12 +73,36 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 ### Requirement: One static task checks the drawing of the structure
 
-`root:lint-structure` SHALL check the drawing under `structure/` with LikeC4, at the one version that `nix/packages/likec4/` pins: that it is valid with no warning, and that it is formatted. It SHALL be tagged `check-static` alone (`a-drives-structure-is-c4-files-that-boomdrive-draws-itself@c802e804dbbf`).
+`root:lint-structure` SHALL check the drawing under `structure/` with LikeC4, at the one version that `nix/packages/likec4/` pins: that it is valid with no warning, and that it is formatted. It SHALL fail where `structure/` is missing or holds no drawing. It SHALL be tagged `check-static` alone (`a-drives-structure-is-c4-files-that-boomdrive-draws-itself@c802e804dbbf`).
 
 #### Scenario: An arrow to a box that isn't there
 
 - **WHEN** an arrow of `structure/boomdrive.c4` ends at a box that no file under `structure/` draws
 - **THEN** `root:lint-structure` fails, naming the file and the line
+
+#### Scenario: No drawing
+
+- **WHEN** `check-structure` runs in a checkout with no `structure/`, or with one that holds no `.c4` file
+- **THEN** it fails, naming the folder
+
+### Requirement: The drawing's check works on a copy and writes nothing in the checkout
+
+`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. It SHALL copy `structure/` as the checkout has it into a temporary folder, put the `structure/shared/` of the input `boomdrive` beside it at `.structure/boomdrive` where the repository has that input, and check there. It SHALL need no shell entered before it, write nothing in the checkout, and remove the copy at its end.
+
+#### Scenario: A check in an environment that no shell made
+
+- **WHEN** a repository that takes the shared part runs `check-structure` in the environment that `devenv print-dev-env` gives, in a checkout with no `.structure/`
+- **THEN** the drawing is checked with the pinned version of the shared part, and the checkout still has no `.structure/`
+
+#### Scenario: Two faults in one run
+
+- **WHEN** the drawing has an arrow to no box, and a file that is not formatted
+- **THEN** `check-structure` names both, each file as `structure/<file>`, and fails
+
+#### Scenario: A run killed in the middle
+
+- **WHEN** an earlier run was killed and left its copy in the temporary folder
+- **THEN** the next `check-structure` reads nothing of that copy
 
 ### Requirement: One gate task checks the specs and the open changes
 

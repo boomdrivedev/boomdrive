@@ -2,7 +2,10 @@
 // and the outside services. A tool's own repository draws what is inside it. It holds
 // no view, so that whoever reads it keeps every view's name for their own.
 // No repository names an inner box `boomdrive`, `github`, `claude`, `aws`, `cachix`,
-// `cloudflare` or `you`: that hides the shared one without a word.
+// `cloudflare`, `openspec`, `sigstore`, `registries` or `you`: that hides the shared
+// one without a word.
+// An arrow goes from what needs something to what it needs: a site to its host, a
+// pool to the cloud it runs in.
 model {
   you = person 'You' {
     description 'Decide and sign'
@@ -20,13 +23,16 @@ model {
     description 'Serves the built tools'
   }
   cloudflare = external 'Cloudflare' {
-    description 'Holds the site addresses'
+    description 'Serves sites, holds their addresses'
   }
   sigstore = external 'Sigstore' {
     description 'Signs by who ran it'
   }
   registries = external 'Package registries' {
     description 'Versions, known faults'
+  }
+  openspec = external 'OpenSpec' {
+    description 'Keeps specs and changes as files'
   }
   // Each tool's box is named as its repository is. The cloud's is `cloud`.
   boomdrive = system 'Boomdrive' {

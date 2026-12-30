@@ -791,7 +791,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     assert_eq!(tagged, expected);
     assert_eq!(
         project_at(".").tasks["lint-structure"].command,
-        "likec4 validate structure --max-warnings 0 && likec4 format --check structure"
+        "check-structure"
     );
     let boomdrive = project("boomdrive");
     assert_eq!(
