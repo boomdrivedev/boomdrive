@@ -80,6 +80,15 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 - **WHEN** an arrow of `structure/boomdrive.c4` ends at a box that no file under `structure/` draws
 - **THEN** `root:lint-structure` fails, naming the file and the line
 
+### Requirement: The drawing's check lays the shared part itself
+
+`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. In a repository with the input `boomdrive`, it SHALL first lay that input's `structure/shared/` at `.structure/boomdrive`, where that is missing or another version's. It SHALL need no shell entered before it. In boomdrive, which has no such input, it SHALL lay nothing.
+
+#### Scenario: A check in an environment that no shell made
+
+- **WHEN** a repository that takes the shared part runs `check-structure` in the environment that `devenv print-dev-env` gives, in a checkout with no `.structure/`
+- **THEN** `.structure/boomdrive` holds the pinned version of the shared part, and the drawing is checked with it
+
 ### Requirement: One gate task checks the specs and the open changes
 
 `root:openspec` SHALL run plugin-openspec's program `check-openspec`, which `devenv.yaml` pins at a version, over the specs and each open change, validated as it would archive (`the-open-changes-check-is-one-plugins-check-that-sluice-runs`, `the-specs-check-is-one-plugins-check-that-sluice-runs`). It SHALL be the one task tagged `check-openspec`, and carry no other tag.
