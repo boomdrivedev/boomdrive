@@ -1,6 +1,8 @@
 // What belongs to no single repository: the people, Boomdrive, each tool as a whole
 // and the outside services. A tool's own repository draws what is inside it. It holds
 // no view, so that whoever reads it keeps every view's name for their own.
+// No repository names an inner box `boomdrive`, `github`, `claude`, `aws`, `cachix`,
+// `cloudflare` or `you`: that hides the shared one without a word.
 model {
   you = person 'You' {
     description 'Decide and sign'
@@ -16,6 +18,9 @@ model {
   }
   cachix = external 'Cachix' {
     description 'Serves the built tools'
+  }
+  cloudflare = external 'Cloudflare' {
+    description 'Holds the site addresses'
   }
   sigstore = external 'Sigstore' {
     description 'Signs by who ran it'
@@ -36,7 +41,7 @@ model {
       description 'Joins the hosts of a team'
     }
     eddy = system 'Eddy' {
-      description 'Lists recorded meetings'
+      description 'Will list recorded meetings'
     }
     flume = system 'Flume' {
       description 'Runs the agents'

@@ -65,6 +65,7 @@ model {
     runner -[calls]-> key 'signs with'
     runner -[calls]-> github 'fetches from'
     pool -[calls]-> aws 'runs in'
+    site -[calls]-> cloudflare 'sets its address in'
   }
   // To another tool. They lie outside the block above, where `boomdrive` means this
   // repository's own box.
