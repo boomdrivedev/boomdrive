@@ -222,8 +222,10 @@ branch reads the signed result from the workflow run and records it
 `nix:release-versions`, which make `install.sh` and `versions.json`, the
 flake's two outputs, `aws-codebuild:release-pool` and
 `aws-codebuild:release-run-machine`, which copy the two outputs of the
-component `aws-codebuild`, and `site:archive`, which makes the site's. Every
-branch requires all five. Its run
+component `aws-codebuild`, and `site:archive`, which makes the site's.
+`.config/sluice.toml` requires all five of every branch, or none, and a
+branch that requires none makes no version
+(`a-version-holds-every-file-built-for-its-own-merge`). Its run
 job then pushes the files it made to timber's store, where a publish takes
 them. Its `setup` is `nix` and then
 `proto`: `versions.json` reads the versions of ghostty, secretspec and
@@ -292,7 +294,8 @@ released format to
 paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
-which every branch's gate requires and sluice's pool runs, so timber's publish
+which a branch's gate requires with the other files' tasks or not at all, and
+sluice's pool runs, so timber's publish
 takes both files from its store and builds none,
 and the GitHub release that follows `stable` attaches both
 (`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
@@ -491,14 +494,15 @@ Every tool runs through the shell, one command at a time:
 `sluice exec main -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
-`check-openspec`, for the projects a candidate affects, and six tasks by
-their names: in sluice's pool, `site:archive`, which makes the site's file, and
+`check-openspec`, for the projects a candidate affects, and, by
+its name on the hosts, `nix:set-lists`, which evaluates the flake, writes each
+system's list of its store paths to `dist/set-<system>` and builds nothing
+(`the-flakes-merge-gate-builds-each-system-and-boots`). Beside them every
+branch requires all five tasks that make a version's files in sluice's pool, or
+none of them: `site:archive`, which makes the site's file, and
 `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and
 `aws-codebuild:release-run-machine`, which make the files of the flake and of the
-pool's template, and, on the hosts,
-`nix:set-lists`, which evaluates the flake, writes each
-system's list of its store paths to `dist/set-<system>` and builds nothing
-(`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
+pool's template. The fast layer is
 in the gate: the person, 2026-12-18: "Agents shouldn't be running by
 hand. They need to be part of the merge sluice gate and then they could
 run by hand using `sluice exec`". No slow tier runs in any gate (the

@@ -2220,8 +2220,8 @@ checks, `root:openspec`, tagged `check-openspec`, which runs
 plugin-openspec's `check-openspec` over the specs and each open change,
 and `nix:set-lists` by its name, which evaluates the flake,
 writes each system's list of its store paths and builds nothing. Beside
-them it requires `site:archive`, which makes the site's file, and the four
-tasks that make the files of the flake and of the pool's template,
+them it requires, all five or none, `site:archive`, which makes the
+site's file, and the four tasks that make the files of the flake and of the pool's template,
 `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`
 and `aws-codebuild:release-run-machine`. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
