@@ -104,6 +104,25 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 - **WHEN** an earlier run was killed and left its copy in the temporary folder
 - **THEN** the next `check-structure` reads nothing of that copy
 
+### Requirement: The drawing's check finds the root with git or without
+
+`check-structure` SHALL check the drawing at the root that git names, from any folder of the checkout. Where git names no root, it SHALL take the present folder as the root if that holds `structure/`. Otherwise it SHALL say that it can't find the root, check nothing and fail.
+
+#### Scenario: A repository's files without .git
+
+- **WHEN** `check-structure` runs at the root of a copy of a repository's files with no `.git`
+- **THEN** it checks the whole drawing, as in a checkout
+
+#### Scenario: Below the root, with git
+
+- **WHEN** `check-structure` runs in a folder below the root of a checkout
+- **THEN** it checks the drawing at the root
+
+#### Scenario: Below the root, without git
+
+- **WHEN** `check-structure` runs in a folder below the root of a copy with no `.git`, and that folder holds no `structure/`
+- **THEN** it says that it can't find the root, names the folder, gives LikeC4 nothing, and fails
+
 ### Requirement: A shell shows the shared part of the drawing at its pin
 
 In a repository with the input `boomdrive`, `nix/devenv/structure.nix` SHALL have devenv lay each file of the input's `structure/shared/`, in its folders too, as a link of its own at the same path under `.structure/boomdrive/`. Where the pin moves, forward or back, the next shell SHALL open with nothing cleared by hand, and `.structure/boomdrive/` SHALL hold the files of the new pin alone.
