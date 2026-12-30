@@ -115,7 +115,7 @@ In a repository with the input `boomdrive`, `nix/devenv/structure.nix` SHALL hav
 
 #### Scenario: One link to the whole folder
 
-- **WHEN** `.structure/boomdrive` is the one link to the folder that an earlier version of `nix/devenv/structure.nix` laid
+- **WHEN** `.structure/boomdrive` is the one link to the folder that an earlier version of `nix/devenv/structure.nix` laid, whether or not devenv's list of its files still names it
 - **THEN** the next shell puts a folder with a link for each file in its place
 
 ### Requirement: One gate task checks the specs and the open changes

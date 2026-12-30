@@ -96,6 +96,21 @@ in
       }) sharedFiles
     )
   );
+  # An earlier version of this file laid one link to the whole folder. devenv takes
+  # it away only where its own list of files still names it.
+  tasks = lib.optionalAttrs takesShared {
+    "structure:remove-folder-link" = {
+      description = "Remove the one link to the shared part's folder";
+      exec = ''
+        link=${lib.escapeShellArg "${config.devenv.root}/.structure/boomdrive"}
+        if [ -L "$link" ] && [[ "$(readlink "$link")" == /nix/store/* ]]; then
+          rm "$link"
+        fi
+      '';
+      after = [ "devenv:files:cleanup" ];
+      before = [ "devenv:files" ];
+    };
+  };
   # `likec4 start` writes a cache into its own folder, which the Nix store
   # refuses. So the viewer is built, served on a free port that LikeC4 picks
   # from 62001, and built again when a drawing changes. The build copies files
