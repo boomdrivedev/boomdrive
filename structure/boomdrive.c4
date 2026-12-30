@@ -65,6 +65,7 @@ model {
     runner -[calls]-> key 'signs with'
     runner -[calls]-> github 'fetches from'
     pool -[calls]-> aws 'runs in'
+    site -[calls]-> github 'is served by'
     site -[calls]-> cloudflare 'sets its address in'
   }
   // To another tool. They lie outside the block above, where `boomdrive` means this
@@ -84,7 +85,6 @@ model {
   you -[calls]-> boomdrive.boomdrive.install 'runs'
   you -[calls]-> boomdrive.boomdrive.launcher 'opens'
   you -[calls]-> boomdrive.boomdrive.site 'reads'
-  github -[calls]-> boomdrive.boomdrive.site 'serves'
 }
 
 views {

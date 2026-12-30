@@ -3,7 +3,8 @@
 // no view, so that whoever reads it keeps every view's name for their own.
 // No repository names an inner box `boomdrive`, `github`, `claude`, `aws`, `cachix`,
 // `cloudflare`, `openspec` or `you`: that hides the shared one without a word.
-// A site's arrow goes from its host to the site, as boomdrive's own part draws it.
+// An arrow goes from what needs something to what it needs: a site to its host, a
+// pool to the cloud it runs in.
 model {
   you = person 'You' {
     description 'Decide and sign'
