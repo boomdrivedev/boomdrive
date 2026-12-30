@@ -676,6 +676,18 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         );
     }
     assert_eq!(wrongly_required(&policy), Vec::<String>::new());
+    // Off since 30 December 2026, until GitHub's jobs run the newer Sluice.
+    // Then they come back here, all together, with the same lines of
+    // .config/sluice.toml.
+    // for (branch, rules) in branches {
+    //     let required = rules["require"].as_array().expect("a list of checks");
+    //     for file in FILES {
+    //         assert!(
+    //             required.iter().any(|check| check.as_str() == Some(file)),
+    //             "{branch} does not require {file}"
+    //         );
+    //     }
+    // }
 
     // Each branch of `branches` with `files` beside the layers.
     let requiring = |files: &[&str], branches: &[&str]| {
