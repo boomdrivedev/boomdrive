@@ -83,7 +83,7 @@ tasks:
   # machines have no LikeC4.
   lint-structure:
     script: 'check-structure'
-    inputs: ['/structure/**/*', '/nix/devenv/structure.nix', '/nix/packages/likec4/*', '/devenv.nix', '/devenv.lock']
+    inputs: ['/structure/**/*', '/nix/devenv/structure.nix', '/nix/devenv/check-structure.sh', '/nix/packages/likec4/*', '/devenv.nix', '/devenv.lock']
     tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   # In no layer: each branch's gate requires it by its name, in the pool, and

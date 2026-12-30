@@ -56,11 +56,11 @@ setup = ["nix", "proto"]
 # The pool runs root:release-install, nix:release-versions,
 # aws-codebuild:release-pool, aws-codebuild:release-run-machine and site:archive,
 # which make install.sh, versions.json, pool.yaml, run-machine.yaml and the site's
-# archive with nix and proto's tools alone. A branch requires all
-# four of the first or none of them. Every other check needs the devenv shell,
-# which the pool does not set up, so deneb runs each. A bolt requires
-# what main does, so its versions carry the same files
-# (a-bolts-merge-builds-the-same-files-as-a-merge-into-main).
+# archive with nix and proto's tools alone. A branch requires all five or none of
+# them, and one that requires none makes no version. Every other check needs the
+# devenv shell, which the pool does not set up, so deneb runs each. A bolt
+# requires what main does, so its versions carry the same files
+# (a-version-holds-every-file-built-for-its-own-merge).
 [branches."bolt/*"]
 require = [
   "#check-static",

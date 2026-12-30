@@ -5,18 +5,18 @@ The gate sluice holds each candidate to as it lands on `main` or into a bolt: wh
 
 ## Requirements
 
-### Requirement: Every branch's gate requires the layers, the flake's lists and the site's file
+### Requirement: Every branch's gate requires the layers and the flake's lists, and a version's files together or not at all
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists` and `site:archive` of every branch it names, for the projects a candidate affects (the person, 2026-12-18). Beside them it SHALL require all four tasks that make the files of the flake and of the pool's template, or none of the four, and nothing else. Each branch SHALL require the same (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec` and `nix:set-lists` of every branch it names (the person, 2026-12-18). Beside them it SHALL require all five tasks that make a version's files, or none, and nothing else. Each branch SHALL require the same. A branch that requires none makes no version (`a-version-holds-every-file-built-for-its-own-merge`).
 
 #### Scenario: boomdrive's policy
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those five checks and either all of `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine` or none of them, the same on each branch, and nothing else
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those four checks and either all of `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`, `aws-codebuild:release-run-machine` and `site:archive` or none of them, the same on each branch, and nothing else
 
 #### Scenario: One file's task alone
 
-- **WHEN** the rules test reads a copy of the policy whose branches require `root:release-install` beside the five checks, and none of the other three tasks
+- **WHEN** the rules test reads a copy of the policy whose branches require one of the five tasks, `root:release-install` or `site:archive` among them, beside the four checks, and none of the other four tasks
 - **THEN** it fails, naming the branch
 
 ### Requirement: The pool runs the checks that make a version's files, and the hosts run every other
@@ -103,6 +103,25 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 - **WHEN** an earlier run was killed and left its copy in the temporary folder
 - **THEN** the next `check-structure` reads nothing of that copy
+
+### Requirement: The drawing's check finds the root with git or without
+
+`check-structure` SHALL check the drawing at the root that git names, from any folder of the checkout. Where git names no root, it SHALL take the present folder as the root if that holds `structure/`. Otherwise it SHALL say that it can't find the root, check nothing and fail.
+
+#### Scenario: A repository's files without .git
+
+- **WHEN** `check-structure` runs at the root of a copy of a repository's files with no `.git`
+- **THEN** it checks the whole drawing, as in a checkout
+
+#### Scenario: Below the root, with git
+
+- **WHEN** `check-structure` runs in a folder below the root of a checkout
+- **THEN** it checks the drawing at the root
+
+#### Scenario: Below the root, without git
+
+- **WHEN** `check-structure` runs in a folder below the root of a copy with no `.git`, and that folder holds no `structure/`
+- **THEN** it says that it can't find the root, names the folder, gives LikeC4 nothing, and fails
 
 ### Requirement: A shell shows the shared part of the drawing at its pin
 

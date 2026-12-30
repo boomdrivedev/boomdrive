@@ -2,12 +2,14 @@
 # own command, and LikeC4's viewer, which `devenv up structure` starts.
 # `structure/` is the repository's own part. The check works on a copy in the
 # temporary folder, with the shared part beside it, and writes nothing in the
-# checkout. For the viewer, an editor and the shell alone, devenv's `files` lays the
-# shared part in `.structure/boomdrive`: a task of devenv's lays it, and the merge
-# queue runs none of devenv's tasks. Each file is a link of its own, since devenv
-# can't move a link to a folder when the pin changes. boomdrive itself has no input
-# of that name: it holds the shared folder, and its viewer shows `structure-whole/`,
-# every repository's part together.
+# checkout. It takes the root from git, and where git names none, the present
+# folder, so it runs at the root of a repository's files without .git too. For the
+# viewer, an editor and the shell alone, devenv's `files` lays the shared part in
+# `.structure/boomdrive`: a task of devenv's lays it, and the merge queue runs none
+# of devenv's tasks. Each file is a link of its own, since devenv can't move a link
+# to a folder when the pin changes. boomdrive itself has no input of that name: it
+# holds the shared folder, and its viewer shows `structure-whole/`, every
+# repository's part together.
 #
 # The whole of what a repository writes, beside its drawing in `structure/`:
 #
@@ -51,35 +53,14 @@ let
     name = "check-structure";
     runtimeInputs = [
       likec4
+      pkgs.bash
       pkgs.coreutils
       pkgs.findutils
       pkgs.git
       pkgs.gnused
     ];
     text = ''
-      root="$(git rev-parse --show-toplevel)"
-      # LikeC4 passes a folder that holds no drawing.
-      if [ ! -d "$root/structure" ] || [ -z "$(find "$root/structure" -name '*.c4' -print -quit)" ]; then
-        echo "$root/structure holds no drawing" >&2
-        exit 1
-      fi
-      copy="$(mktemp -d)"
-      trap 'rm -rf "$copy"' EXIT
-      # LikeC4 prints a file's real path, which the lines below shorten.
-      cd "$copy"
-      real="$(pwd -P)"
-      cp -R "$root/structure" structure
-      ${lib.optionalString takesShared ''
-        mkdir .structure
-        ln -s ${lib.escapeShellArg shared} .structure/boomdrive
-      ''}
-      likec4_here() {
-        likec4 "$@" 2>&1 | sed "s#$real/##g"
-      }
-      failed=0
-      likec4_here validate structure --max-warnings 0 || failed=1
-      likec4_here format --check structure || failed=1
-      exit "$failed"
+      exec bash ${./check-structure.sh} ${lib.optionalString takesShared (lib.escapeShellArg shared)}
     '';
   };
 in

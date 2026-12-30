@@ -516,19 +516,21 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     }
 }
 
-/// The tasks that make the files of the flake and of the pool's template on
-/// AWS CodeBuild. A branch requires them together or not at all.
-const FILES: [&str; 4] = [
+/// The tasks that make a version's files, the flake's, those of the pool's
+/// template on AWS CodeBuild and the site's. A branch requires them together or
+/// not at all.
+const FILES: [&str; 5] = [
     "root:release-install",
     "nix:release-versions",
     "aws-codebuild:release-pool",
     "aws-codebuild:release-run-machine",
+    "site:archive",
 ];
 
 /// What each branch of `policy` requires otherwise than it should, each line
 /// naming the branch: check-static, check-fast, check-openspec and the
-/// flake's lists, then every task of `FILES` or none, then the site's file,
-/// the same on each branch, and nothing else.
+/// flake's lists, then every task of `FILES` or none, the same on each branch,
+/// and nothing else.
 fn wrongly_required(policy: &toml::Table) -> Vec<String> {
     let layers = [
         "#check-static",
@@ -536,9 +538,7 @@ fn wrongly_required(policy: &toml::Table) -> Vec<String> {
         "#check-openspec",
         "nix:set-lists",
     ];
-    let site = ["site:archive"];
-    let without_files: Vec<&str> = layers.iter().chain(&site).copied().collect();
-    let with_files: Vec<&str> = layers.iter().chain(&FILES).chain(&site).copied().collect();
+    let with_files: Vec<&str> = layers.iter().chain(&FILES).copied().collect();
     let branches = policy["branches"].as_table().expect("a table of branches");
     let required: BTreeMap<&str, Vec<&str>> = branches
         .iter()
@@ -554,7 +554,7 @@ fn wrongly_required(policy: &toml::Table) -> Vec<String> {
         .collect();
     let mut wrong: Vec<String> = required
         .iter()
-        .filter(|(_, checks)| **checks != without_files && **checks != with_files)
+        .filter(|(_, checks)| **checks != layers && **checks != with_files)
         .map(|(branch, checks)| format!("{branch} requires {checks:?}"))
         .collect();
     for (branch, checks) in &required {
@@ -565,13 +565,13 @@ fn wrongly_required(policy: &toml::Table) -> Vec<String> {
     wrong
 }
 
-/// Every branch's gate requires check-static, check-fast, check-openspec,
-/// the flake's lists and the site's file, and beside them all four tasks of
-/// `FILES` or none (`wrongly_required`), so a bolt's gate requires what
-/// main's requires (the person, 2026-12-18:
+/// Every branch's gate requires check-static, check-fast, check-openspec and
+/// the flake's lists, and beside them all five tasks of `FILES` or none
+/// (`wrongly_required`), and a bolt's gate requires what main's requires. A
+/// branch that requires none makes no version (the person, 2026-12-18:
 /// "Agents shouldn't be running by hand. They need to be part of the merge
 /// sluice gate and then they could run by hand using `sluice exec`";
-/// a-bolts-merge-builds-the-same-files-as-a-merge-into-main;
+/// a-version-holds-every-file-built-for-its-own-merge;
 /// the-flakes-merge-gate-builds-each-system-and-boots). A policy whose
 /// branches require one file's task alone fails, naming each. The policy names
 /// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
@@ -611,7 +611,6 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     );
     let files: toml::Table = FILES
         .iter()
-        .chain(&["site:archive"])
         .map(|task| (task.to_string(), toml::Value::from(vec!["linux-x64"])))
         .collect();
     let pools = policy["pools"].as_table().expect("a table of pools");
@@ -677,8 +676,20 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
         );
     }
     assert_eq!(wrongly_required(&policy), Vec::<String>::new());
+    // Off since 30 December 2026, until GitHub's jobs run the newer Sluice.
+    // Then they come back here, all together, with the same lines of
+    // .config/sluice.toml.
+    // for (branch, rules) in branches {
+    //     let required = rules["require"].as_array().expect("a list of checks");
+    //     for file in FILES {
+    //         assert!(
+    //             required.iter().any(|check| check.as_str() == Some(file)),
+    //             "{branch} does not require {file}"
+    //         );
+    //     }
+    // }
 
-    // Each branch of `branches` with `files` beside the layers and the site's.
+    // Each branch of `branches` with `files` beside the layers.
     let requiring = |files: &[&str], branches: &[&str]| {
         let mut copy = policy.clone();
         for branch in branches {
@@ -686,7 +697,6 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
                 .iter()
                 .chain(&["nix:set-lists"])
                 .chain(files)
-                .chain(&["site:archive"])
                 .copied()
                 .collect::<Vec<_>>();
             copy["branches"][*branch]["require"] = toml::Value::from(checks);
@@ -696,12 +706,14 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let both = ["main", "bolt/*"];
     assert!(requiring(&FILES, &both).is_empty(), "every file's task");
     assert!(requiring(&[], &both).is_empty(), "no file's task");
-    let one = requiring(&["root:release-install"], &both);
-    for branch in both {
-        assert!(
-            one.iter().any(|line| line.starts_with(branch)),
-            "one file's task alone passes on {branch}: {one:?}"
-        );
+    for file in FILES {
+        let one = requiring(&[file], &both);
+        for branch in both {
+            assert!(
+                one.iter().any(|line| line.starts_with(branch)),
+                "{file} alone passes on {branch}: {one:?}"
+            );
+        }
     }
     // Whichever of the two the tree's policy holds, main now has the other.
     let is_on = policy["branches"]["main"]["require"]
