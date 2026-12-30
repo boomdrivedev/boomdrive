@@ -1,15 +1,26 @@
 # A repository's drawing of its structure: the command `check-structure`, LikeC4's
 # own command, and LikeC4's viewer, which `devenv up structure` starts.
 # `structure/` is the repository's own part. The shared part lies beside it, in
-# `.structure/boomdrive`, which .gitignore holds as `/.structure/`. One program lays
-# it, for the check, the viewer and the entry of a shell, and no `files` of devenv's
-# does, since the merge queue enters no shell. boomdrive itself has no input of that
-# name: it holds the shared folder, and its viewer shows `structure-whole/`, every
-# repository's part together.
+# `.structure/boomdrive`. One program lays it, for the check, the viewer and the
+# entry of a shell, and no `files` of devenv's does: a task of devenv's lays those,
+# and the merge queue runs none of devenv's tasks. boomdrive itself has no input of
+# that name: it holds the shared folder, and its viewer shows `structure-whole/`,
+# every repository's part together.
 #
-# The task that a repository copies into its root's moon.yml. devenv.lock names the
-# version of the shared part, so a new one runs the check anew:
+# The whole of what a repository writes, beside its drawing in `structure/`:
 #
+# devenv.yaml, the input, called `boomdrive`: under another name nothing is laid:
+#   boomdrive:
+#     url: github:boomdrivedev/boomdrive/<commit>
+#     flake: false
+# devenv.nix:
+#   imports = [ "${inputs.boomdrive}/nix/devenv/structure.nix" ];
+# structure/likec4.config.json:
+#   { "name": "boomdrive", "include": { "paths": ["../.structure"] } }
+# .gitignore:
+#   /.structure/
+# The root's moon.yml, where devenv.lock names the version of the shared part, so a
+# new one runs the check anew:
 #   lint-structure:
 #     script: 'check-structure'
 #     inputs: ['/structure/**/*', '/devenv.nix', '/devenv.lock']
@@ -50,8 +61,10 @@ let
         echo "$root/$laid is no link to the drawing's shared part: move it away" >&2
         exit 1
       fi
-      mkdir -p .structure
-      aside="$(mktemp -d .structure/lay.XXXXXX)"
+      # LikeC4 enters no folder of this name, so it reads nothing that a killed run
+      # leaves there.
+      mkdir -p .structure/node_modules
+      aside="$(mktemp -d .structure/node_modules/lay.XXXXXX)"
       ln -s "$shared" "$aside/boomdrive"
       mv -fT "$aside/boomdrive" "$laid"
       rmdir "$aside"
@@ -61,11 +74,17 @@ let
     name = "check-structure";
     runtimeInputs = [
       likec4
+      pkgs.findutils
       pkgs.git
     ];
     text = ''
       root="$(git rev-parse --show-toplevel)"
       cd "$root"
+      # LikeC4 passes a folder that holds no drawing.
+      if [ ! -d structure ] || [ -z "$(find structure -name '*.c4' -print -quit)" ]; then
+        echo "$root/structure holds no drawing" >&2
+        exit 1
+      fi
       ${lib.optionalString takesShared (lib.getExe lay)}
       likec4 validate structure --max-warnings 0
       likec4 format --check structure

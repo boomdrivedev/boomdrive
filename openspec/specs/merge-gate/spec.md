@@ -73,12 +73,17 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 ### Requirement: One static task checks the drawing of the structure
 
-`root:lint-structure` SHALL check the drawing under `structure/` with LikeC4, at the one version that `nix/packages/likec4/` pins: that it is valid with no warning, and that it is formatted. It SHALL be tagged `check-static` alone (`a-drives-structure-is-c4-files-that-boomdrive-draws-itself@c802e804dbbf`).
+`root:lint-structure` SHALL check the drawing under `structure/` with LikeC4, at the one version that `nix/packages/likec4/` pins: that it is valid with no warning, and that it is formatted. It SHALL fail where `structure/` is missing or holds no drawing. It SHALL be tagged `check-static` alone (`a-drives-structure-is-c4-files-that-boomdrive-draws-itself@c802e804dbbf`).
 
 #### Scenario: An arrow to a box that isn't there
 
 - **WHEN** an arrow of `structure/boomdrive.c4` ends at a box that no file under `structure/` draws
 - **THEN** `root:lint-structure` fails, naming the file and the line
+
+#### Scenario: No drawing
+
+- **WHEN** `check-structure` runs in a checkout with no `structure/`, or with one that holds no `.c4` file
+- **THEN** it fails, naming the folder
 
 ### Requirement: The drawing's check lays the shared part itself
 
@@ -88,6 +93,11 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 - **WHEN** a repository that takes the shared part runs `check-structure` in the environment that `devenv print-dev-env` gives, in a checkout with no `.structure/`
 - **THEN** `.structure/boomdrive` holds the pinned version of the shared part, and the drawing is checked with it
+
+#### Scenario: A run killed before its link was in place
+
+- **WHEN** an earlier run was killed between making the link and moving it to `.structure/boomdrive`
+- **THEN** the next `check-structure` lays the shared part and passes, reading nothing that the killed run left
 
 #### Scenario: A real folder in the link's place
 
