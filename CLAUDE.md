@@ -222,8 +222,10 @@ branch reads the signed result from the workflow run and records it
 `nix:release-versions`, which make `install.sh` and `versions.json`, the
 flake's two outputs, `aws-codebuild:release-pool` and
 `aws-codebuild:release-run-machine`, which copy the two outputs of the
-component `aws-codebuild`, and `site:archive`, which makes the site's. Every
-branch requires all five. Its run
+component `aws-codebuild`, and `site:archive`, which makes the site's.
+`.config/sluice.toml` requires all five of every branch, or none, and a
+branch that requires none makes no version
+(`a-version-holds-every-file-built-for-its-own-merge`). Its run
 job then pushes the files it made to timber's store, where a publish takes
 them. Its `setup` is `nix` and then
 `proto`: `versions.json` reads the versions of ghostty, secretspec and
@@ -292,7 +294,8 @@ released format to
 paths and `exclude_paths`. The flake has
 the two outputs `install.sh` and `versions.json`, each a file that its
 moon task makes, `root:release-install` and `nix:release-versions`,
-which every branch's gate requires and sluice's pool runs, so timber's publish
+which a branch's gate requires with the other files' tasks or not at all, and
+sluice's pool runs, so timber's publish
 takes both files from its store and builds none,
 and the GitHub release that follows `stable` attaches both
 (`each-release-carries-install-sh-and-versions-json-as-the-flakes-outputs`).
@@ -404,6 +407,11 @@ the license of each crate the workspace's build resolves with cargo-deny
 against `deny.toml`, and fails a crate with none or with one off its
 list (`a-tools-dependencies-leave-its-license-free`).
 
+## Structure
+
+The drawing of the structure, in C4, is `structure/`: this repository's part is `structure/boomdrive.c4`, and `structure/shared/` is what every repository's drawing takes.
+A box or an arrow changes in the commit that changes its code, and `root:lint-structure` checks the drawing.
+
 ## The family
 
 **The family.** This tool works with the others of the Boomdrive family:
@@ -486,14 +494,15 @@ Every tool runs through the shell, one command at a time:
 `sluice exec main -- <command>`. moon runs the checks, tagged by layer
 (`.moon/workspace.yml`); `.config/sluice.toml` says which layers and tasks each
 branch requires. Every branch requires `check-static`, `check-fast` and
-`check-openspec`, for the projects a candidate affects, and six tasks by
-their names: in sluice's pool, `site:archive`, which makes the site's file, and
+`check-openspec`, for the projects a candidate affects, and, by
+its name on the hosts, `nix:set-lists`, which evaluates the flake, writes each
+system's list of its store paths to `dist/set-<system>` and builds nothing
+(`the-flakes-merge-gate-builds-each-system-and-boots`). Beside them every
+branch requires all five tasks that make a version's files in sluice's pool, or
+none of them: `site:archive`, which makes the site's file, and
 `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and
 `aws-codebuild:release-run-machine`, which make the files of the flake and of the
-pool's template, and, on the hosts,
-`nix:set-lists`, which evaluates the flake, writes each
-system's list of its store paths to `dist/set-<system>` and builds nothing
-(`the-flakes-merge-gate-builds-each-system-and-boots`). The fast layer is
+pool's template. The fast layer is
 in the gate: the person, 2026-12-18: "Agents shouldn't be running by
 hand. They need to be part of the merge sluice gate and then they could
 run by hand using `sluice exec`". No slow tier runs in any gate (the
@@ -504,7 +513,7 @@ on a paused clock, `crates/boomdrive/tests/parts.rs`, is in
 
 | layer | what | who requires it |
 |---|---|---|
-| `check-static` | each crate's format (rustfmt) and lint (clippy -D warnings), which is its type check too (`one-task-per-check`); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the pool's template's format (biome), lint (biome), type check (tsc), two checkers of its templates (cfn-lint, cfn-nag), their size (`size.ts`) and its images' workflow's lint (actionlint, `aws-codebuild:workflow`); the models' check (allium); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
+| `check-static` | each crate's format (rustfmt) and lint (clippy -D warnings), which is its type check too (`one-task-per-check`); the policy library's format (taplo), lint (each released format unchanged) and type check (each policy against its format's schema); the example's format (shfmt), lint (shellcheck) and type check (macOS's /bin/sh); the flake's format (nixfmt), lint (statix, deadnix, actionlint) and type check, evaluated and never built; the root's format (treefmt), its workflow's lint (actionlint), the license of each crate the workspace's build resolves (cargo-deny) and the commits since the newest release tag (git-cliff); the site's type check (astro check) and its workflow's lint (actionlint); the site's address's format (biome), lint (biome) and type check (tsc); the pool's template's format (biome), lint (biome), type check (tsc), two checkers of its templates (cfn-lint, cfn-nag), their size (`size.ts`) and its images' workflow's lint (actionlint, `aws-codebuild:workflow`); the models' check (allium); the drawing's check and format (LikeC4, `root:lint-structure`); the count of a crew part's passes (`boomdrive:count`) | main, `bolt/*` |
 | `check-fast` | the crate's format (rustfmt), lint (clippy -D warnings), which is its type check too, and tests; the policy library's format, lint, type check and tests; the example's format, lint, type check and tests, its script run on stubs that sign nothing; the flake's format (nixfmt), lint (statix, deadnix, actionlint), type check and tests, evaluated and never built, and its Mac scripts read by macOS's /bin/sh (bash 3.2.57); the root's format (treefmt), the crates' licenses (cargo-deny), the commits since the newest release tag (git-cliff), the component's paths, the release's tests and its workflow's lint (actionlint); the site's type check (astro check), build, tests, its archive's contents and its Worker's answers among them, and its workflow's lint (actionlint); the site's address's format (biome), lint (biome), type check (tsc) and tests; the pool's template's format, lint, type check, checkers, its images' workflow's lint (actionlint) and tests, its `aws`, `docker` and `timber` stand-ins | main, `bolt/*` |
 | `check-openspec` | the root's `openspec`: plugin-openspec's program `check-openspec`, pinned in `devenv.yaml`, over the specs and each open change, validated as it would archive | main, `bolt/*` |
 | none: `nix:set-lists`, by its name | each system's list of the flake's store paths, `dist/set-<system>`, by nix's own evaluation of the flake at the checkout, never built | main, `bolt/*` |

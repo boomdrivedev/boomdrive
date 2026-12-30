@@ -286,6 +286,9 @@ let
   };
 in
 {
+  # LikeC4 and its viewer, which each repository with a drawing imports too.
+  imports = [ ./nix/devenv/structure.nix ];
+
   packages = [
     allium
     (

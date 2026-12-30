@@ -1,0 +1,21 @@
+{
+  "name": "whole",
+  "include": {
+    "paths": [
+      "../structure",
+      "../../boom/structure",
+      "../../eddy/structure",
+      "../../flume/structure",
+      "../../headwater/structure",
+      "../../millpond/structure",
+      "../../plugin-openspec/structure",
+      "../../rollway/structure",
+      "../../site-theme/structure",
+      "../../sluice/structure",
+      "../../sluice-action/structure",
+      "../../timber/structure",
+      "../../timber-action/structure",
+      "../../weir/structure"
+    ]
+  }
+}

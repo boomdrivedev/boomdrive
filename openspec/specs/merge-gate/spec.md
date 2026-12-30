@@ -5,18 +5,18 @@ The gate sluice holds each candidate to as it lands on `main` or into a bolt: wh
 
 ## Requirements
 
-### Requirement: Every branch's gate requires the layers, the flake's lists and the site's file
+### Requirement: Every branch's gate requires the layers and the flake's lists, and a version's files together or not at all
 
-boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec`, `nix:set-lists` and `site:archive` of every branch it names, for the projects a candidate affects (the person, 2026-12-18). Beside them it SHALL require all four tasks that make the files of the flake and of the pool's template, or none of the four, and nothing else. Each branch SHALL require the same (`a-bolts-merge-builds-the-same-files-as-a-merge-into-main`).
+boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, `#check-openspec` and `nix:set-lists` of every branch it names (the person, 2026-12-18). Beside them it SHALL require all five tasks that make a version's files, or none, and nothing else. Each branch SHALL require the same. A branch that requires none makes no version (`a-version-holds-every-file-built-for-its-own-merge`).
 
 #### Scenario: boomdrive's policy
 
 - **WHEN** the boomdrive crate's rules test reads `.config/sluice.toml`
-- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those five checks and either all of `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool` and `aws-codebuild:release-run-machine` or none of them, the same on each branch, and nothing else
+- **THEN** `[branches."bolt/*"]` and `[branches.main]`, and each other branch it names, require those four checks and either all of `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`, `aws-codebuild:release-run-machine` and `site:archive` or none of them, the same on each branch, and nothing else
 
 #### Scenario: One file's task alone
 
-- **WHEN** the rules test reads a copy of the policy whose branches require `root:release-install` beside the five checks, and none of the other three tasks
+- **WHEN** the rules test reads a copy of the policy whose branches require one of the five tasks, `root:release-install` or `site:archive` among them, beside the four checks, and none of the other four tasks
 - **THEN** it fails, naming the branch
 
 ### Requirement: The pool runs the checks that make a version's files, and the hosts run every other
@@ -30,7 +30,7 @@ boomdrive's `.config/sluice.toml` SHALL require `#check-static`, `#check-fast`, 
 
 ### Requirement: The static tasks are each project's format, lint and type check
 
-The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`', `examples`', `site-address`'s and `nix`'s `format`, `lint` and `typecheck`; `aws-codebuild`'s `format`, `lint`, `typecheck`, `templates`, `security`, `size` and `workflow`; `root:format`, `root:licenses`, `root:commits` and `root:workflow`; `site:check` and `site:workflow`; `models:typecheck`; and `boomdrive:count`, and no other. Each but the count SHALL carry `check-fast` too.
+The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `policies`', `examples`', `site-address`'s and `nix`'s `format`, `lint` and `typecheck`; `aws-codebuild`'s `format`, `lint`, `typecheck`, `templates`, `security`, `size` and `workflow`; `root:format`, `root:licenses`, `root:commits`, `root:workflow` and `root:lint-structure`; `site:check` and `site:workflow`; `models:typecheck`; and `boomdrive:count`, and no other.
 
 #### Scenario: A crate's lint is its type check
 
@@ -40,7 +40,7 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 #### Scenario: The static tasks
 
 - **WHEN** the `moon.yml` of each project `.moon/workspace.yml` lists is read
-- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each but `boomdrive:count` also tagged `check-fast`, and no task among them but `boomdrive:count` runs a test or a build
+- **THEN** the tasks tagged `check-static` are exactly the ones this requirement names, each but `boomdrive:count` and `root:lint-structure` also tagged `check-fast`, and no task among them but `boomdrive:count` runs a test or a build
 
 #### Scenario: The gate holds the commits to the convention
 
@@ -70,6 +70,72 @@ The tasks tagged `check-static` SHALL be each crate's `format` and `lint`; `poli
 
 - **WHEN** `crates/boomdrive/moon.yml` is read
 - **THEN** `boomdrive:count` runs `cargo nextest run -p boomdrive --test parts`, tagged `check-static` alone, and `boomdrive:test` runs `cargo nextest run -p boomdrive`, the whole suite
+
+### Requirement: One static task checks the drawing of the structure
+
+`root:lint-structure` SHALL check the drawing under `structure/` with LikeC4, at the one version that `nix/packages/likec4/` pins: that it is valid with no warning, and that it is formatted. It SHALL fail where `structure/` is missing or holds no drawing. It SHALL be tagged `check-static` alone (`a-drives-structure-is-c4-files-that-boomdrive-draws-itself@c802e804dbbf`).
+
+#### Scenario: An arrow to a box that isn't there
+
+- **WHEN** an arrow of `structure/boomdrive.c4` ends at a box that no file under `structure/` draws
+- **THEN** `root:lint-structure` fails, naming the file and the line
+
+#### Scenario: No drawing
+
+- **WHEN** `check-structure` runs in a checkout with no `structure/`, or with one that holds no `.c4` file
+- **THEN** it fails, naming the folder
+
+### Requirement: The drawing's check works on a copy and writes nothing in the checkout
+
+`root:lint-structure` SHALL run `check-structure`, the one command that `nix/devenv/structure.nix` gives each repository for its drawing. It SHALL copy `structure/` as the checkout has it into a temporary folder, put the `structure/shared/` of the input `boomdrive` beside it at `.structure/boomdrive` where the repository has that input, and check there. It SHALL need no shell entered before it, write nothing in the checkout, and remove the copy at its end.
+
+#### Scenario: A check in an environment that no shell made
+
+- **WHEN** a repository that takes the shared part runs `check-structure` in the environment that `devenv print-dev-env` gives, in a checkout with no `.structure/`
+- **THEN** the drawing is checked with the pinned version of the shared part, and the checkout still has no `.structure/`
+
+#### Scenario: Two faults in one run
+
+- **WHEN** the drawing has an arrow to no box, and a file that is not formatted
+- **THEN** `check-structure` names both, each file as `structure/<file>`, and fails
+
+#### Scenario: A run killed in the middle
+
+- **WHEN** an earlier run was killed and left its copy in the temporary folder
+- **THEN** the next `check-structure` reads nothing of that copy
+
+### Requirement: The drawing's check finds the root with git or without
+
+`check-structure` SHALL check the drawing at the root that git names, from any folder of the checkout. Where git names no root, it SHALL take the present folder as the root if that holds `structure/`. Otherwise it SHALL say that it can't find the root, check nothing and fail.
+
+#### Scenario: A repository's files without .git
+
+- **WHEN** `check-structure` runs at the root of a copy of a repository's files with no `.git`
+- **THEN** it checks the whole drawing, as in a checkout
+
+#### Scenario: Below the root, with git
+
+- **WHEN** `check-structure` runs in a folder below the root of a checkout
+- **THEN** it checks the drawing at the root
+
+#### Scenario: Below the root, without git
+
+- **WHEN** `check-structure` runs in a folder below the root of a copy with no `.git`, and that folder holds no `structure/`
+- **THEN** it says that it can't find the root, names the folder, gives LikeC4 nothing, and fails
+
+### Requirement: A shell shows the shared part of the drawing at its pin
+
+In a repository with the input `boomdrive`, `nix/devenv/structure.nix` SHALL have devenv lay each file of the input's `structure/shared/`, in its folders too, as a link of its own at the same path under `.structure/boomdrive/`. Where the pin moves, forward or back, the next shell SHALL open with nothing cleared by hand, and `.structure/boomdrive/` SHALL hold the files of the new pin alone.
+
+#### Scenario: The pin moves
+
+- **WHEN** a repository whose shell was entered moves its pin to a commit where one shared file changed, one was added and one is gone
+- **THEN** the next shell opens, and `.structure/boomdrive/` holds the changed file and the added one as that commit has them, and not the one that is gone
+
+#### Scenario: One link to the whole folder
+
+- **WHEN** `.structure/boomdrive` is the one link to the folder that an earlier version of `nix/devenv/structure.nix` laid, whether or not devenv's list of its files still names it
+- **THEN** the next shell puts a folder with a link for each file in its place
 
 ### Requirement: One gate task checks the specs and the open changes
 
