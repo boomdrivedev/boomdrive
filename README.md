@@ -1648,7 +1648,10 @@ lies in a folder that your user's id names, so set
 `users.users.<name>.uid` to what `id -u` prints. Where you don't, the list
 takes 501 on nix-darwin and 1000 on NixOS, and a warning says so.
 
-`install.sh` writes no settings of sluice's, so on a Mac set up by it
+`install.sh` writes no settings of sluice's, since only a tool's own
+module, the tool itself or a person writes its file
+(`a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer`).
+So on a Mac set up by it
 alone, you name the folders in `[credentials] deny` of
 `~/.config/sluice/config.toml` yourself, once its sluice knows the key.
 

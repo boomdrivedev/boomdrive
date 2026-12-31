@@ -18,6 +18,14 @@
 # A folder that only a later or an earlier version of a tool keeps is named
 # too, since it can stand from before, and one that is not there keeps a check
 # from nothing. No tool's settings are named where they hold no key.
+#
+# This is the one list, for a host that the modules set up and for one that
+# install.sh does. install.sh writes no file of sluice's, since a tool's file
+# is written by its own tool
+# (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer):
+# a command of sluice's own is to keep the list there, given from this file,
+# and sluice has none yet. So `uid` and `platform` are arguments, and nothing
+# here reads a module's configuration.
 { platform, uid }:
 let
   darwin = platform == "darwin";
