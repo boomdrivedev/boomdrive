@@ -73,6 +73,8 @@ model {
   boomdrive.boomdrive.install -[calls]-> boomdrive.flume 'attaches the host'
   boomdrive.boomdrive.flake -[calls]-> boomdrive.flume 'starts'
   boomdrive.boomdrive.flake -[calls]-> boomdrive.sluice 'starts'
+  boomdrive.boomdrive.flake -[calls]-> boomdrive.timber 'starts'
+  boomdrive.boomdrive.flake -[calls]-> boomdrive.boom 'starts'
   boomdrive.boomdrive.flake -[calls]-> boomdrive.millpond 'ticks'
   boomdrive.boomdrive.launcher -[calls]-> boomdrive.flume 'opens'
   boomdrive.boomdrive.runner -[calls]-> boomdrive.cloud 'takes work, reports'

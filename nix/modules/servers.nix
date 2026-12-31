@@ -1,0 +1,184 @@
+# The set's servers: the resident of each tool whose own module starts
+# none, kept running for the set's user from the sign-in on
+# (the-service-manager-starts-each-resident), so that no command and no
+# check has to start one. A check of the merge queue runs in a sandbox that
+# can start no job, so a server that does not run stays down for it.
+# Flume's `flume host` and sluice's `sluice daemon` are their own modules',
+# and are not here.
+#
+# `servers` is the one list: a tool with a server is one entry of it, and
+# both platforms' jobs come of it. An entry holds `unit`, the job's name;
+# `tool`, the tool's own switch and package; `arguments`, what the tool
+# runs, given its version; and `since`, where not each version of the tool
+# has the server, the first that has it, or null while no release does.
+# timber's takes `--managed` from the first version that knows it, by which
+# it does not end for being idle and has a command's process give way. boom
+# has no such word, and an older timber neither: each ends after ten idle
+# minutes, and the service manager starts it again.
+#
+# A server runs only with the set's switch, where its tool is on with a
+# package, and a host turns one off alone by
+# `services.boomdrive.servers.<tool>.enable = false`. The job names the
+# package's own path, so a switch that changes the tool starts its server
+# anew once, and one that does not leaves it. Whether a server may take
+# another's place is the tool's to say, so no job ends a newer one
+# (an-older-client-never-ends-a-newer-resident). None of them ends for want
+# of settings: each serves with the tool's defaults.
+#
+# `path` is Flume's service's PATH, which darwin.nix and nixos.nix give. A
+# job has Flume's service's kind of log and, as it, no limit of open files
+# of its own. It holds no key and no token: each server reads what it needs
+# as the user, whose sign-in opens the macOS keychain, since on nix-darwin
+# the job is an agent of that user's own session.
+{
+  packages,
+  path,
+  platform,
+}:
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}:
+let
+  cfg = config.services.boomdrive;
+  inherit (pkgs.stdenv.hostPlatform) system;
+  set = import ./set.nix { inherit lib packages system; };
+  versions = import ../versions.nix { inherit lib packages system; };
+
+  servers = {
+    boom = {
+      unit = "boom-host";
+      tool = config.services.boom;
+      arguments = _: [ "host" ];
+    };
+    # `since` is the version of Rollway's first release with `rollway host`:
+    # nix/tests/servers.nix fails while the set's Rollway has the command
+    # and this names no version.
+    rollway = {
+      unit = "rollway-host";
+      tool = cfg.rollway;
+      arguments = _: [ "host" ];
+      since = null;
+    };
+    timber = {
+      unit = "timber-serve";
+      tool = config.services.timber;
+      arguments = version: [ "serve" ] ++ lib.optional (atLeast "0.33.0" version) "--managed";
+    };
+  };
+
+  atLeast = least: version: version != null && lib.versionAtLeast version least;
+
+  # The version of a tool's package: the set's by its pin's tag, a host's
+  # own by what the package says, or null.
+  versionOf =
+    name:
+    let
+      inherit (servers.${name}.tool) package;
+    in
+    if package == null then
+      null
+    else if package == set.${name} then
+      versions.${name}.version
+    else
+      package.version or null;
+
+  # Whether the tool's version has the server.
+  has =
+    name:
+    let
+      server = servers.${name};
+    in
+    !(server ? since) || (server.since != null && atLeast server.since (versionOf name));
+
+  running = lib.filterAttrs (
+    name: server:
+    cfg.enable && server.tool.enable && server.tool.package != null && cfg.servers.${name}.enable
+  ) servers;
+
+  commandOf =
+    name: server:
+    lib.escapeShellArgs (
+      [ (lib.getExe' server.tool.package name) ] ++ server.arguments (versionOf name)
+    );
+
+  # How long a server has to answer what it has begun and shut its stores.
+  stopSeconds = 20;
+
+  jobOf =
+    if platform == "darwin" then
+      name: server:
+      let
+        user = config.system.primaryUser;
+        home = toString (config.users.users.${toString user}.home or null);
+        log = "${home}/Library/Logs/${server.unit}.log";
+      in
+      {
+        serviceConfig = {
+          ProgramArguments = [
+            "/bin/sh"
+            "-c"
+            "/bin/wait4path /nix/store && exec ${commandOf name server}"
+          ];
+          EnvironmentVariables = {
+            HOME = home;
+            PATH = path;
+          };
+          RunAtLoad = true;
+          KeepAlive = true;
+          # A server that ends at its start is started again no more than
+          # twice a minute.
+          ThrottleInterval = 30;
+          ExitTimeOut = stopSeconds;
+          # A command or a check waits for each answer, which a background
+          # job's limits would slow.
+          ProcessType = "Interactive";
+          StandardOutPath = log;
+          StandardErrorPath = log;
+        };
+      }
+    else
+      name: server: {
+        description = "${name}'s server, kept running for the set's user";
+        wantedBy = [ "default.target" ];
+        unitConfig.ConditionUser = cfg.user;
+        # In place of the unit's PATH of its own, as Flume's service has it.
+        environment.PATH = lib.mkForce path;
+        serviceConfig = {
+          ExecStart = commandOf name server;
+          Restart = "always";
+          RestartSec = "5s";
+          TimeoutStopSec = "${toString stopSeconds}s";
+        };
+        startLimitIntervalSec = 0;
+      };
+
+  jobs = lib.mapAttrs' (name: server: lib.nameValuePair server.unit (jobOf name server)) running;
+in
+{
+  # The list, which a case reads.
+  options.services.boomdrive.serversList = lib.mkOption {
+    type = lib.types.raw;
+    readOnly = true;
+    internal = true;
+    default = lib.mapAttrs (_: server: {
+      inherit (server) unit;
+      since = server.since or "0";
+    }) servers;
+    description = "Each tool with a server of the set's: its job's name, and the first version of the tool that has the server, null while no release does.";
+  };
+
+  options.services.boomdrive.servers = lib.mapAttrs (name: _: {
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = has name;
+      defaultText = lib.literalMD "whether the installed ${name} has the server";
+      description = "Whether the service manager keeps ${name}'s server running for the set's user, as `${servers.${name}.unit}`, where `services.boomdrive.enable` and ${name} are on. `false` leaves it to a service of the host's own, or to the first command that needs it.";
+    };
+  }) servers;
+
+  config =
+    if platform == "darwin" then { launchd.user.agents = jobs; } else { systemd.user.services = jobs; };
+}

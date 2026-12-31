@@ -59,7 +59,13 @@ submission from it, and timber's module, each a host's own value
 winning, and on NixOS makes `services.boomdrive.user` linger, so the
 user units of `flume host` and of sluice's daemon start at boot
 (`the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner`;
-`the-service-manager-starts-each-resident`). Each tool is turned on by
+`the-service-manager-starts-each-resident`). The set's switch also keeps
+the server of each other tool that has one running, `timber serve` and,
+where boom is on, `boom host`, by the one list in
+`nix/modules/servers.nix`, a host turning one off by
+`services.boomdrive.servers.<tool>.enable`; the change that moves
+Rollway's pin to its first version with `rollway host` writes that
+version there. Each tool is turned on by
 a switch of its own, which the set's turns on, so a host without the
 set's switch takes the ones it wants, with their herdr plugins, linked
 as the set's user (`each-tool-of-the-set-has-a-switch-of-its-own`);

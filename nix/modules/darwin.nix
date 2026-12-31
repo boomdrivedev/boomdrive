@@ -7,7 +7,8 @@
 # (each-tools-module-writes-its-own-file-from-one-option-per-key): with
 # the set's switch, Flume's module runs `flume host` as its launchd agent
 # `flume-host`, and sluice's runs `sluice daemon`
-# (the-service-manager-starts-each-resident). collector.nix turns Flume's
+# (the-service-manager-starts-each-resident), and servers.nix runs timber's
+# server and, where boom is on, boom's. collector.nix turns Flume's
 # and sluice's telemetry on to the collector the host names for its Claude
 # Code sessions, with the set's switch on
 # (the-module-gives-each-tool-the-settings-the-set-knows), and
@@ -198,6 +199,13 @@ in
     (import ./headwater.nix { inherit packages; })
     (import ./rollway.nix { inherit packages; })
     (import ./secretspec.nix { inherit packages; })
+    # Each server of the set's that no tool's own module starts, on the PATH
+    # of Flume's service, the profiles' and then ~/.local/bin.
+    (import ./servers.nix {
+      inherit packages;
+      path = claudePath;
+      platform = "darwin";
+    })
     (import ./agent-users.nix { platform = "darwin"; })
     ./collector.nix
     ./drive-variables.nix

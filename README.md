@@ -914,7 +914,29 @@ on nix-darwin, and the systemd user units `flume-host.service` and
 switch makes that user linger, so the user's manager runs both from
 boot on a host no one logs into (`the-service-manager-starts-each-resident`).
 Flume reads each submission from sluice's daemon, and a read of sluice's
-starts no host process. The switch declares no option of a runner's:
+starts no host process.
+
+The set's switch also keeps the server of each other tool that has one
+running, as that user: `timber serve` as `timber-serve`, and, where boom
+is on, `boom host` as `boom-host`. With checks that use a tool's server,
+install the service: a check in the merge queue's sandbox can't start a
+server that isn't running. Each starts at the sign-in, on NixOS at boot,
+and again whenever it ends, and a switch that changes the tool starts it
+anew once. On a Mac each writes `~/Library/Logs/<job>.log`, and on NixOS
+the user's journal. A host turns one off alone:
+
+```nix
+services.boomdrive.servers.timber.enable = false;
+services.boomdrive.servers.boom.enable = false;
+```
+
+A computer that has the set already gets these processes at its next
+switch: one, and a second where boom is on. At rest each only waits for
+a question.
+timber's server before 0.33.0, and boom's, end after ten idle minutes
+and are started again.
+
+The switch declares no option of a runner's:
 `services.boomdrive.package`, `accounts`, `settings`, `logFile`,
 `dataDir` and `cloneDirs` are not declared, so a host that sets one
 fails evaluation by nix's own words, which name it.
@@ -1097,9 +1119,9 @@ switch gets every one of them, and a way to see its agents:
   profile starts its own.
 - It installs Rollway, `services.boomdrive.rollway.package`, the
   family's planning tool, which runs on each host as a command line
-  (`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`). It starts
-  no service of Rollway's, runs nothing of it at activation and writes
-  no file of it: Rollway reads its drive from `--drive`, else
+  (`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`). It runs
+  nothing of it at activation and writes no file of it, and starts its
+  server, `rollway host`, from Rollway's first version that has one: Rollway reads its drive from `--drive`, else
   `ROLLWAY_DRIVE`, else `local`. It gives Rollway's plugin,
   `services.boomdrive.rollway.plugin`, to Flume as the source `rollway`,
   `services.flume.sources.rollway`, whose kinds folder is the plugin's,
@@ -1201,10 +1223,11 @@ services.boomdrive.launcher.package = boomdrive.packages.aarch64-darwin.boomdriv
 ```
 
 timber's serving process, `timber serve`, which serves the host's
-registries at one fixed address, is timber's own. timber's herdr pane,
-or a timber command, starts it where nothing answers at
-`127.0.0.1:7420`, and a host may run it as a service of its own. The
-modules start none. A host with a `timber` of its own, in a user's
+registries at one fixed address, `127.0.0.1:7420`, runs as the service
+`timber-serve` with the set's switch. Without it, timber's herdr pane,
+or a timber command, starts it where nothing answers there. A host that
+runs it as a service of its own sets
+`services.boomdrive.servers.timber.enable = false`, so one runs. A host with a `timber` of its own, in a user's
 profile, sets `services.timber.package` to `null` or to its own, so one
 `timber` runs: a user's own comes ahead of the system profile's on
 `PATH`, and the set's goes unused.
