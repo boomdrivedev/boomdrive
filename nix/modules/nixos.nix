@@ -168,6 +168,7 @@ in
       platform = "nixos";
     })
     (import ./agent-users.nix { platform = "nixos"; })
+    (import ./checks-reach.nix { platform = "linux"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })

@@ -75,7 +75,8 @@ let
   # versions as set-versions.nix gives them, Flume's sources
   # `headwater` and `rollway` as headwater.nix and rollway.nix give them
   # with the set's switch, the kinds folders of the set's headwater and
-  # Rollway plugins, sluice's caches as caches.nix gives
+  # Rollway plugins, the folders that no check reaches as
+  # checks-reach.nix gives them, sluice's caches as caches.nix gives
   # them with the set's switch, under alice's home, and on NixOS the user
   # alice.
   caches = import ../modules/caches.nix { inherit lib; };
@@ -91,6 +92,9 @@ let
       "timber"
     ]
     ++ [
+      (import ../modules/checks-reach.nix {
+        platform = if platform == "darwin" then "darwin" else "linux";
+      })
       (
         { pkgs, ... }:
         {

@@ -89,6 +89,13 @@ for flume host to tell the cloud
 `flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
 that sets an option of the runner's, `accounts` or `settings` among
 them, fails evaluation, since the set declares none.
+Wherever sluice's module is on, the modules name to it, in
+`services.sluice.settings.credentials.deny`, each folder in which a tool of
+the set keeps its stores, keys and sockets, by the one list
+`nix/tool-folders.nix`, a tool that is off among them, once the sluice at
+the set's pin declares the key
+(`a-check-never-reaches-a-credential-of-its-host`). The change that moves a
+tool's pin moves its entry there, and a tool joins the set with one.
 With the set's switch and sluice, the modules keep the host's check caches,
 `services.boomdrive.caches.enable`, a host's `false` winning: two
 compiler cache servers over one sccache folder under the set's user's

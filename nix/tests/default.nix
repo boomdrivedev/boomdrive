@@ -57,6 +57,7 @@ let
         "agent-users"
         "set-versions"
         "caches"
+        "checks-reach"
         "interval"
         "boot"
         "channels"

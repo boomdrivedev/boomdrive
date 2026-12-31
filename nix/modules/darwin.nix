@@ -207,6 +207,7 @@ in
       platform = "darwin";
     })
     (import ./agent-users.nix { platform = "darwin"; })
+    (import ./checks-reach.nix { platform = "darwin"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
