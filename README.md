@@ -2258,7 +2258,10 @@ site's file, and the four tasks that make the files of the flake and of the pool
 and `aws-codebuild:release-run-machine`. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
-which alone holds its tree id, beside
+which alone holds its tree id, and `boomdrive-answers`, the check that each
+tool of the set reads what the others print, whose page
+[`crates/boomdrive-answers/README.md`](crates/boomdrive-answers/README.md)
+holds the recipe and the list of who reads what, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
 `aws-codebuild`, which holds the pool's template,
