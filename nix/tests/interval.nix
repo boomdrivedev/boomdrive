@@ -14,9 +14,15 @@ let
 
   # A system with the set's switch, its check caches and a drive millpond
   # ticks, so it declares each interval job the set has.
-  given = {
-    services.boomdrive.millpond.drives = [ "home" ];
-  };
+  # Its millpond has no `millpond host`, which takes the tick's place.
+  given =
+    { pkgs, ... }:
+    {
+      services.boomdrive.millpond = {
+        package = pkgs.runCommand "own-millpond" { version = "0.5.0"; } "mkdir -p $out/bin";
+        drives = [ "home" ];
+      };
+    };
   darwin = t.darwinSystem given;
   nixos = t.nixosSystem given;
 

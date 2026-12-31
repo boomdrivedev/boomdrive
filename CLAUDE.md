@@ -111,7 +111,8 @@ worktrunk, timber, millpond, whose host configuration they write from
 `services.boomdrive.millpond.settings` and whose tick of each drive
 `services.boomdrive.millpond.drives` names the service manager runs
 once a minute in the job `boomdrive-millpond-tick`, the system
-profile's programs first on its `PATH`
+profile's programs first on its `PATH`, or, from millpond 0.6.0 on,
+keeps `millpond host` running in that job's place, never beside it
 (`the-service-manager-ticks-millpond`), and where Flume is on give
 Flume's managed configuration `[host] inbox = "millpond"` and
 `[host] sources`, those drives, each a default a host's own wins, so

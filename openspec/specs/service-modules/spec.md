@@ -967,7 +967,7 @@ With `services.boomdrive.enable`, the modules SHALL set `services.sluice.daemon.
 
 ### Requirement: The set's switch keeps each tool's server running
 
-With `services.boomdrive.enable`, the service manager SHALL run the server of each tool that is on with a package and whose own module starts none: `timber serve` as `timber-serve`, and `boom host` as `boom-host`. It SHALL start it as the set's user signs in, on NixOS from boot, and again whenever it ends. Without the set's switch the modules SHALL declare none (Boom: `the-service-manager-starts-each-resident`).
+With `services.boomdrive.enable`, the service manager SHALL run the server of each tool that is on with a package and whose own module starts none: `timber serve` as `timber-serve`, and `boom host` as `boom-host`. It SHALL start it as the set's user signs in, on NixOS from boot, and again whenever it ends. Without the set's switch the modules SHALL declare neither (Boom: `the-service-manager-starts-each-resident`).
 
 #### Scenario: timber's server
 
@@ -1559,7 +1559,7 @@ A drive `services.boomdrive.millpond.drives` names more than once, a `services.b
 
 ### Requirement: The service manager ticks each drive the host names
 
-With millpond's switch on, its package, and a drive named, the modules SHALL declare one job of the set's user, `boomdrive-millpond-tick`, which the service manager starts every 60 seconds and never twice at once, with a bound of 600 seconds and a grace of 10: a launchd user agent on nix-darwin, a oneshot user service with a user timer on NixOS. Each start SHALL run `millpond tick --drive <drive>` for each drive named, in order (the-service-manager-ticks-millpond).
+With millpond's switch on, a package with no `millpond host`, and a drive named, the modules SHALL declare one job of the set's user, `boomdrive-millpond-tick`, which the service manager starts every 60 seconds and never twice at once, with a bound of 600 seconds and a grace of 10: a launchd user agent on nix-darwin, a oneshot user service with a user timer on NixOS. Each start SHALL run `millpond tick --drive <drive>` for each drive named, in order (the-service-manager-ticks-millpond).
 
 #### Scenario: The tick on nix-darwin
 
@@ -1575,6 +1575,29 @@ With millpond's switch on, its package, and a drive named, the modules SHALL dec
 
 - **WHEN** a system turns on `services.boomdrive` and names no drive, or sets `services.boomdrive.millpond.enable = false` and names drives
 - **THEN** it declares no job `boomdrive-millpond-tick`, on nix-darwin and on NixOS
+
+### Requirement: millpond host runs in the place of the tick's timer
+
+From millpond 0.6.0 on, the modules SHALL keep `millpond host` running as `millpond-host`, as each other server, with the set's switch or where a drive is named, and SHALL declare no `boomdrive-millpond-tick`, also where a host turns the server off. An older millpond, or one that names no version, SHALL have the timer and no `millpond-host`. No system SHALL have both (Boom: `the-service-manager-ticks-millpond`).
+
+#### Scenario: millpond's server in the place of its timer
+
+- **WHEN** a system names the drive `home`, and its millpond is of 0.6.0, of 0.5.0 or of no version
+- **THEN** the first declares `millpond-host` and no timer of the tick, and the others the timer and no `millpond-host`, on nix-darwin and on NixOS
+
+#### Scenario: millpond's server turned off
+
+- **WHEN** a system with the millpond 0.6.0 sets `services.boomdrive.servers.millpond.enable = false`
+- **THEN** it declares neither `millpond-host` nor the timer
+
+### Requirement: A switch ends the tick's timer before millpond host starts
+
+A switch to a system with `millpond-host` SHALL end `boomdrive-millpond-tick` first: on nix-darwin by a step of the activation before any agent loads, which waits up to 20 seconds for a tick that runs, and on NixOS by the unit, which conflicts with the timer and its service and starts after them.
+
+#### Scenario: The timer of the tick ends first
+
+- **WHEN** a system's millpond is of 0.6.0
+- **THEN** nix-darwin's `extraActivation` unloads the timer's file of the primary user's `LaunchAgents`, and NixOS's `millpond-host` names the timer and its service in `Conflicts` and `After`
 
 ### Requirement: A refused tick of a drive stops no other tick
 

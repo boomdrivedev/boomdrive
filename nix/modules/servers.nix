@@ -10,13 +10,23 @@
 # both platforms' jobs come of it. An entry holds `unit`, the job's name;
 # `tool`, the tool's own switch and package; `arguments`, what the tool
 # runs, given its version; and `since`, where not each version of the tool
-# has the server, the first that has it, or null while no release does.
+# has the server, the first that has it, or null while no release does;
+# and `also`, where the server runs without the set's switch too.
 # timber's takes `--managed` from the first version that knows it, by which
 # it does not end for being idle and has a command's process give way. boom
 # has no such word, and an older timber neither: each ends after ten idle
 # minutes, and the service manager starts it again.
 #
-# A server runs only with the set's switch, where its tool is on with a
+# `millpond host` takes the place of the timer that runs millpond's tick
+# (the-service-manager-ticks-millpond). millpond.nix declares that timer
+# only where this list runs no `millpond host` and the installed millpond
+# has none, so no system has both, and a switch from the one to the other
+# ends the timer before it starts the server. The server ticks each drive
+# that the host's host.toml files list, and not one that
+# `services.boomdrive.millpond.drives` alone names. Where a drive is named
+# there, it runs without the set's switch too, as the timer does.
+#
+# Another server runs only with the set's switch, where its tool is on with a
 # package, and a host turns one off alone by
 # `services.boomdrive.servers.<tool>.enable = false`. The job names the
 # package's own path, so a switch that changes the tool starts its server
@@ -53,6 +63,15 @@ let
       tool = config.services.boom;
       arguments = _: [ "host" ];
     };
+    millpond = {
+      unit = "millpond-host";
+      tool = cfg.millpond;
+      arguments = _: [ "host" ];
+      since = "0.6.0";
+      also = cfg.millpond.file != null;
+    };
+    # Of this list, Rollway's entry alone waits for a person to accept the
+    # version of the-service-manager-starts-each-resident that names it.
     # `since` is the version of Rollway's first release with `rollway host`:
     # nix/tests/servers.nix fails while the set's Rollway has the command
     # and this names no version.
@@ -95,7 +114,10 @@ let
 
   running = lib.filterAttrs (
     name: server:
-    cfg.enable && server.tool.enable && server.tool.package != null && cfg.servers.${name}.enable
+    (cfg.enable || server.also or false)
+    && server.tool.enable
+    && server.tool.package != null
+    && cfg.servers.${name}.enable
   ) servers;
 
   commandOf =
@@ -156,6 +178,30 @@ let
       };
 
   jobs = lib.mapAttrs' (name: server: lib.nameValuePair server.unit (jobOf name server)) running;
+
+  # The timer that `millpond host` takes the place of.
+  tick = "boomdrive-millpond-tick";
+
+  # Ends that timer on nix-darwin, and waits up to 20 seconds for a tick
+  # that runs to be gone. nix-darwin removes the job's file itself.
+  endTick =
+    let
+      user = config.system.primaryUser;
+      as = lib.escapeShellArg (toString user);
+      home = toString (config.users.users.${toString user}.home or null);
+      label = "${config.launchd.labelPrefix}.${tick}";
+      plist = lib.escapeShellArg "${home}/Library/LaunchAgents/${label}.plist";
+      launchctl = ''launchctl asuser "$(id -u -- ${as})" sudo --user=${as} -- launchctl'';
+    in
+    ''
+      if [ -e ${plist} ]; then
+        ${launchctl} unload ${plist} || true
+        for _ in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
+          ${launchctl} list ${lib.escapeShellArg label} >/dev/null 2>&1 || break
+          sleep 1
+        done
+      fi
+    '';
 in
 {
   # The list, which a case reads.
@@ -163,11 +209,13 @@ in
     type = lib.types.raw;
     readOnly = true;
     internal = true;
-    default = lib.mapAttrs (_: server: {
+    default = lib.mapAttrs (name: server: {
       inherit (server) unit;
       since = server.since or "0";
+      has = has name;
+      runs = running ? ${name};
     }) servers;
-    description = "Each tool with a server of the set's: its job's name, and the first version of the tool that has the server, null while no release does.";
+    description = "Each tool with a server of the set's: its job's name, the first version of the tool that has the server, null while no release does, whether the installed one has it, and whether this system runs it.";
   };
 
   options.services.boomdrive.servers = lib.mapAttrs (name: _: {
@@ -180,5 +228,27 @@ in
   }) servers;
 
   config =
-    if platform == "darwin" then { launchd.user.agents = jobs; } else { systemd.user.services = jobs; };
+    if platform == "darwin" then
+      {
+        launchd.user.agents = jobs;
+        # nix-darwin loads its new agents before it ends one that is gone,
+        # so the timer is ended here, before any agent loads.
+        system.activationScripts.extraActivation.text = lib.mkIf (running ? millpond) endTick;
+      }
+    else
+      {
+        systemd.user.services = lib.mkMerge [
+          jobs
+          # systemd ends the timer and its run before it starts this.
+          (lib.mkIf (running ? millpond) {
+            ${servers.millpond.unit} = rec {
+              conflicts = [
+                "${tick}.timer"
+                "${tick}.service"
+              ];
+              after = conflicts;
+            };
+          })
+        ];
+      };
 }

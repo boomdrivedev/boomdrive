@@ -402,7 +402,8 @@ on the set, they install millpond with the set's switch and write
 millpond's own host configuration from
 `services.boomdrive.millpond.settings`, linked at
 `~/.config/millpond/config.toml`, and the service manager ticks each
-inbox it names once a minute, in the job `boomdrive-millpond-tick`, as
+inbox it names once a minute, in the job `boomdrive-millpond-tick`, or
+from millpond 0.6.0 on keeps `millpond host` running, as
 **Installing with nix** says.
 
 `boomdrive run --once` makes one pass and exits, 0 when every git call
@@ -1156,7 +1157,14 @@ switch gets every one of them, and a way to see its agents:
   names `headwater`, starts the one the host installs. A tick millpond
   refuses is said in one line, naming the drive and millpond's words,
   and stops no tick after it. A tick that runs past 600 seconds is
-  ended, as each interval job of the set's is, below. Where Flume is on
+  ended, as each interval job of the set's is, below. From millpond
+  0.6.0 on, the service manager keeps `millpond host` running as
+  `millpond-host` in the place of that job, never beside it, with the
+  `PATH` of Flume's service. It ticks each drive that the host's
+  `host.toml` files list, so a drive that only `drives` names is ticked
+  no more. A switch ends the timer before it starts `millpond host`, and
+  `services.boomdrive.servers.millpond.enable = false` turns it off and
+  brings no timer back. Where Flume is on
   and `services.boomdrive.millpond.drives` names a drive, the module
   gives Flume's managed configuration `[host] inbox = "millpond"` and
   `[host] sources`, those drives, so flume host records each standing

@@ -2,17 +2,34 @@
 # keeps timber's and boom's server running for the set's user on each
 # platform, on Flume's service's PATH, with its kind of log and its limits
 # (the-service-manager-starts-each-resident), none where the tool, the
-# server or the set's switch is off, and Rollway's from its first version
-# with `rollway host` alone.
+# server or the set's switch is off, and Rollway's and millpond's from the
+# first version that has one alone, millpond's in the place of the timer of
+# its tick, never beside it (the-service-manager-ticks-millpond).
 t:
 let
   inherit (t) inputs lib outputs;
 
   plain = value: builtins.unsafeDiscardStringContext (toString value);
 
+  # `system` with millpond off, whose version alone says whether it has a
+  # server, for the cases on the other servers.
+  noMillpond =
+    system: given:
+    system {
+      imports = [ given ];
+      services.boomdrive.millpond.enable = false;
+    };
+
   platforms = {
     "nix-darwin" = {
-      system = t.darwinSystem;
+      system = noMillpond t.darwinSystem;
+      whole = t.darwinSystem;
+      withoutSwitch =
+        given:
+        t.darwinOf [
+          outputs.darwinModules.default
+          given
+        ];
       set = outputs.packages.aarch64-darwin;
       # The set's modules with the tools on and the set's switch off.
       without = t.darwinOf [
@@ -55,7 +72,15 @@ let
             "${name}'s variables are ${toString (builtins.attrNames given.EnvironmentVariables)}, not alice's HOME and PATH alone";
     };
     NixOS = {
-      system = t.nixosSystem;
+      system = noMillpond t.nixosSystem;
+      whole = t.nixosSystem;
+      withoutSwitch =
+        given:
+        t.nixosOf [
+          outputs.nixosModules.default
+          { services.boomdrive.user = "alice"; }
+          given
+        ];
       set = outputs.packages.x86_64-linux;
       without = t.nixosOf [
         outputs.nixosModules.default
@@ -100,6 +125,7 @@ let
   # The servers' jobs that `evaluated` declares, of the names `names`.
   names = [
     "boom-host"
+    "millpond-host"
     "rollway-host"
     "timber-serve"
   ];
@@ -144,6 +170,35 @@ let
     pkgs.runCommand "own-${name}" (lib.optionalAttrs (version != null) {
       inherit version;
     }) "mkdir -p $out/bin";
+
+  # Settings with the millpond `version`, and a drive named where `named`.
+  millpondOf =
+    version: named:
+    { pkgs, ... }:
+    {
+      services.boomdrive.millpond = {
+        enable = true;
+        package = ownOf "millpond" version pkgs;
+        drives = lib.optional named "home";
+      };
+    };
+  # `evaluated` runs `millpond host` where `hosts`, and has the timer of
+  # millpond's tick where `timed`.
+  millpondRuns =
+    host: what: evaluated: hosts: timed:
+    let
+      tick = "boomdrive-millpond-tick";
+      timer =
+        builtins.hasAttr tick (host.jobsOf evaluated)
+        || builtins.hasAttr tick (evaluated.config.systemd.user.timers or { });
+    in
+    t.expect (t.failures evaluated == [ ]) "a system ${what} fails: ${toString (t.failures evaluated)}"
+    ++
+      t.expect (builtins.hasAttr "millpond-host" (host.jobsOf evaluated) == hosts)
+        "a system ${what} ${if hosts then "does not run" else "runs"} millpond host"
+    ++
+      t.expect (timer == timed)
+        "a system ${what} ${if timed then "has no" else "has the"} timer of millpond's tick";
 
   # The commands of the first enum of clap's subcommands in the source
   # `text`, each by its variant.
@@ -249,6 +304,45 @@ onEach "timber's server" (
     "timber-serve"
   ]
 )
+// onEach "millpond's server in the place of its timer" (
+  _: host:
+  let
+    hosted = host.whole (millpondOf "0.6.0" true);
+    byHand = host.whole {
+      imports = [ (millpondOf "0.5.0" true) ];
+      services.boomdrive.servers.millpond.enable = true;
+    };
+    off = host.whole {
+      imports = [ (millpondOf "0.6.0" true) ];
+      services.boomdrive.servers.millpond.enable = false;
+    };
+  in
+  millpondRuns host "with the millpond 0.6.0 and a drive" hosted true false
+  ++
+    runs host hosted "millpond-host"
+      "${hosted.config.services.boomdrive.millpond.package}/bin/millpond host"
+  ++ millpondRuns host "with the millpond 0.6.0 and no drive" (host.whole (
+    millpondOf "0.6.0" false
+  )) true false
+  ++ millpondRuns host "with the millpond 0.5.0 and a drive" (host.whole (
+    millpondOf "0.5.0" true
+  )) false true
+  ++ millpondRuns host "with a millpond of no version and a drive" (host.whole (
+    millpondOf null true
+  )) false true
+  ++ millpondRuns host "with millpond's server turned off" off false false
+  ++ millpondRuns host "with an old millpond's server turned on by hand" byHand true false
+  ++
+    millpondRuns host "without the set's switch, with the millpond 0.6.0 and a drive"
+      (host.withoutSwitch (millpondOf "0.6.0" true))
+      true
+      false
+  ++
+    millpondRuns host "without the set's switch, with the millpond 0.6.0 and no drive"
+      (host.withoutSwitch (millpondOf "0.6.0" false))
+      false
+      false
+)
 # Rollway's job comes on by the one value `since`, never before it, and a
 # host that turns it on by hand gets it as the others are.
 // onEach "Rollway's server" (
@@ -293,6 +387,31 @@ onEach "timber's server" (
         "the set's Rollway ${version} ${
           if hosts then "has" else "has no"
         } `rollway host`, and nix/modules/servers.nix gives its first version with it as ${builtins.toJSON since}";
+
+  # nix-darwin runs extraActivation before it loads an agent.
+  "The timer of the tick ends first on nix-darwin" =
+    let
+      textOf =
+        version:
+        plain (t.darwinSystem (millpondOf version true))
+          .config.system.activationScripts.extraActivation.text;
+      ended = "launchctl unload /Users/alice/Library/LaunchAgents/org.nixos.boomdrive-millpond-tick.plist";
+    in
+    t.expect (lib.hasInfix ended (textOf "0.6.0")) "extraActivation does not end the timer of the tick: ${textOf "0.6.0"}"
+    ++ t.expect (
+      !(lib.hasInfix "boomdrive-millpond-tick" (textOf "0.5.0"))
+    ) "extraActivation ends the timer of a millpond with no millpond host";
+
+  "The timer of the tick ends first on NixOS" =
+    let
+      unit = (t.nixosSystem (millpondOf "0.6.0" true)).config.systemd.user.services.millpond-host;
+      ended = [
+        "boomdrive-millpond-tick.timer"
+        "boomdrive-millpond-tick.service"
+      ];
+    in
+    t.expect (lib.all (name: builtins.elem name unit.conflicts && builtins.elem name unit.after) ended)
+      "millpond-host conflicts with ${toString unit.conflicts} and starts after ${toString unit.after}, not ${toString ended}";
 
   "A command read in a tool's source" =
     let
