@@ -2,7 +2,7 @@
 //! that the set's Flume writes, and finds the drive that it names. The
 //! file is Flume's own, written by the set's Flume's attach against a
 //! stand-in for the cloud on the loopback, with its key in memory
-//! (nix/flume-attach.nix): it names one drive, whose stores the cloud
+//! (nix/flume-programs.nix): it names one drive, whose stores the cloud
 //! keeps, and one repository registered to it. Each reader is the set's
 //! program, by the path the devenv shell gives it, and the runner's is
 //! this tree's binary
