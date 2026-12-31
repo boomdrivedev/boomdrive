@@ -480,7 +480,7 @@ repository, as much as a passing gate.
   worktree of a clone shares those results. So a task names as inputs
   only the files that it reads, and a slow test or lint that names
   nearly every crate is a fault to mend, not a fact to live with. Here
-  `boomdrive:lint` and `boomdrive:test` name four of the six crates.
+  `boomdrive:lint` and `boomdrive:test` name four of the seven crates.
 - Before you add a crate, a dependency between crates, or an input: ask
   which slow checks each later edit will then run. Put logic where few
   others depend on it.
@@ -549,7 +549,10 @@ time. The projects are those `.moon/workspace.yml` lists:
 (`crates/boomdrive-program`, the program, which alone holds its tree id),
 `boomdrive-versions`
 (`crates/boomdrive-versions`, the reader of a release's `versions.json`,
-which `nix:test` runs), `nix` (`nix/`, which
+which `nix:test` runs), `boomdrive-answers`
+(`crates/boomdrive-answers`, the check that each tool of the set reads what
+the others print, whose `README.md` holds the recipe and the list of who
+reads what), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
 `.github/workflows/timber.yml`), `policies` (`policies/`, the policy
 library), `examples` (`examples/`, the family's example, one script from

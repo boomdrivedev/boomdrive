@@ -3,13 +3,15 @@
 # build
 # (a-build-names-its-revision-and-takes-nothing-from-outside-its-tree);
 # boomdrive-control, the interface the runner reaches its control plane
-# through; boomdrive-crew, crew's implementation of it; and
+# through; boomdrive-crew, crew's implementation of it;
 # boomdrive-hosted, the hosted control plane's, which holds the runner's
 # protocol
 # (keep-the-runner-protocols-schema-in-the-runners-public-repository-which-the-cloud-pins);
 # and boomdrive-versions, the reader of a release's versions.json, which
 # no package of the flake builds
-# (each-release-names-each-tools-version-range).
+# (each-release-names-each-tools-version-range); and boomdrive-answers,
+# the check that each tool of the set reads what the others print, which
+# no package of the flake builds either.
 # Each is a moon project of its own (each-part-is-a-moon-project). No
 # file of the tree carries Boomdrive's version: the workspace and each
 # crate name none, cargo writes 0.0.0 in Cargo.lock for a crate that
@@ -19,6 +21,7 @@
 resolver = "2"
 members = [
   "crates/boomdrive",
+  "crates/boomdrive-answers",
   "crates/boomdrive-control",
   "crates/boomdrive-crew",
   "crates/boomdrive-hosted",
@@ -91,6 +94,9 @@ signal-hook = "0.3"
 # the runner; and SIGINT sent to sluice's ask of a preview at the
 # runner's patience.
 tempfile = "3"
+# A scratch store of Boom's, its published examples written into the event
+# log for the set's Boom to answer from, at the version weir-resident takes.
+rusqlite = { version = "0.37", features = ["bundled"] }
 libc = "0.2"
 # Each message checked against its version's JSON Schema, by the hosted
 # implementation and the protocol's tests, with no default features, so

@@ -1,0 +1,20 @@
+[package]
+name = "boomdrive-answers"
+edition.workspace = true
+license.workspace = true
+description = "Gives each tool's real reader the answers that another tool prints, and names each one that it does not read."
+publish = false
+
+[lib]
+path = "src/lib.rs"
+doctest = false
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tempfile.workspace = true
+
+[dev-dependencies]
+# Boom's published example ledgers, written into a scratch store that the
+# set's Boom then answers from.
+rusqlite.workspace = true
