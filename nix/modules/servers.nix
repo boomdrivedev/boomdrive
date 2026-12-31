@@ -11,11 +11,18 @@
 # `tool`, the tool's own switch and package; `arguments`, what the tool
 # runs, given its version; and `since`, where not each version of the tool
 # has the server, the first that has it, or null while no release does;
-# and `also`, where the server runs without the set's switch too.
-# timber's takes `--managed` from the first version that knows it, by which
-# it does not end for being idle and has a command's process give way. boom
-# has no such word, and an older timber neither: each ends after ten idle
-# minutes, and the service manager starts it again.
+# `also`, where the server runs without the set's switch too; and `again`,
+# the exit code by which the server asks to be started again, where it says
+# by its exit 0 that it is not to be: a newer one has run, and the service
+# manager leaves it at that. A server with no `again` is started again
+# whatever its exit.
+#
+# `--managed` tells a server that the service manager keeps it, by which it
+# does not end for being idle and has a command's process give way. timber's
+# takes it from the first version that knows it, and an older one ends after
+# ten idle minutes and is started again. boom's comes on with it and not
+# before: an older `boom host` ends at once beside one that a command
+# started, so the service manager would start it again and again.
 #
 # `millpond host` takes the place of the timer that runs millpond's tick
 # (the-service-manager-ticks-millpond). millpond.nix declares that timer
@@ -61,7 +68,15 @@ let
     boom = {
       unit = "boom-host";
       tool = config.services.boom;
-      arguments = _: [ "host" ];
+      arguments = _: [
+        "host"
+        "--managed"
+      ];
+      # The version of boom's first release with `boom host --managed`:
+      # nix/tests/servers.nix fails while the set's boom knows the flag and
+      # this names no version.
+      since = null;
+      again = 75;
     };
     millpond = {
       unit = "millpond-host";
@@ -70,8 +85,6 @@ let
       since = "0.6.0";
       also = cfg.millpond.file != null;
     };
-    # Of this list, Rollway's entry alone waits for a person to accept the
-    # version of the-service-manager-starts-each-resident that names it.
     # `since` is the version of Rollway's first release with `rollway host`:
     # nix/tests/servers.nix fails while the set's Rollway has the command
     # and this names no version.
@@ -149,7 +162,7 @@ let
             PATH = path;
           };
           RunAtLoad = true;
-          KeepAlive = true;
+          KeepAlive = if server ? again then { SuccessfulExit = false; } else true;
           # A server that ends at its start is started again no more than
           # twice a minute.
           ThrottleInterval = 30;
@@ -170,9 +183,14 @@ let
         environment.PATH = lib.mkForce path;
         serviceConfig = {
           ExecStart = commandOf name server;
-          Restart = "always";
+          Restart = if server ? again then "on-failure" else "always";
           RestartSec = "5s";
           TimeoutStopSec = "${toString stopSeconds}s";
+        }
+        # The code starts it again, and a stop that ends in it is no failure.
+        // lib.optionalAttrs (server ? again) {
+          RestartForceExitStatus = server.again;
+          SuccessExitStatus = server.again;
         };
         startLimitIntervalSec = 0;
       };
@@ -223,7 +241,7 @@ in
       type = lib.types.bool;
       default = has name;
       defaultText = lib.literalMD "whether the installed ${name} has the server";
-      description = "Whether the service manager keeps ${name}'s server running for the set's user, as `${servers.${name}.unit}`, where `services.boomdrive.enable` and ${name} are on. `false` leaves it to a service of the host's own, or to the first command that needs it.";
+      description = "Whether the service manager keeps ${name}'s server running for the set's user, as `${servers.${name}.unit}`, where `services.boomdrive.enable` and ${name} are on. `true` is for a ${name} of the host's own that has the server and names no version. `false` leaves it to a service of the host's own, or to the first command that needs it.";
     };
   }) servers;
 

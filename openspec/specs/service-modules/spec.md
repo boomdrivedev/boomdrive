@@ -967,22 +967,45 @@ With `services.boomdrive.enable`, the modules SHALL set `services.sluice.daemon.
 
 ### Requirement: The set's switch keeps each tool's server running
 
-With `services.boomdrive.enable`, the service manager SHALL run the server of each tool that is on with a package and whose own module starts none: `timber serve` as `timber-serve`, and `boom host` as `boom-host`. It SHALL start it as the set's user signs in, on NixOS from boot, and again whenever it ends. Without the set's switch the modules SHALL declare neither (Boom: `the-service-manager-starts-each-resident`).
+With `services.boomdrive.enable`, the service manager SHALL run the server of each tool that is on with a package and whose own module starts none: `timber serve` as `timber-serve`, and boom's as `boom-host`. It SHALL start it as the set's user signs in, on NixOS from boot, and again whenever it ends, but boom's not after exit 0. Without the set's switch the modules SHALL declare neither (Boom: `the-service-manager-starts-each-resident`).
 
 #### Scenario: timber's server
 
 - **WHEN** a system turns on `services.boomdrive` alone
 - **THEN** the launchd user agent `timber-serve` on nix-darwin, and the systemd user service `timber-serve` for the set's user on NixOS, runs the set's `timber serve`, and no `boom-host` is declared
 
-#### Scenario: boom's server where boom is on
-
-- **WHEN** a system turns on `services.boomdrive` and `services.boom`
-- **THEN** `boom-host` runs the set's `boom host` beside `timber-serve`, on nix-darwin and on NixOS
-
 #### Scenario: A server with no settings
 
-- **WHEN** a system with both tools on sets nothing of timber's or boom's
-- **THEN** both jobs are declared, and each is started again whenever it ends
+- **WHEN** a system that runs both servers sets nothing else of timber's or boom's
+- **THEN** both jobs are declared, each with its own rule for a start again
+
+### Requirement: boom's server starts with the first version that knows --managed
+
+Where boom is on, the modules SHALL run `boom host --managed` as `boom-host` from the first version of boom that knows `--managed`, and not before. A boom that names no version SHALL have no job unless the host turns it on.
+
+#### Scenario: An older boom
+
+- **WHEN** a system's boom is 0.48.1, 0.52.0 or names no version
+- **THEN** it declares no `boom-host`, on nix-darwin and on NixOS
+
+#### Scenario: boom's server turned on
+
+- **WHEN** a system's boom is the first version that knows `--managed`, or the host sets `services.boomdrive.servers.boom.enable = true`
+- **THEN** `boom-host` runs `boom host --managed` beside `timber-serve`, on nix-darwin and on NixOS
+
+#### Scenario: boom's first version with the flag
+
+- **WHEN** the set's boom has `boom host --managed` in its source, and the modules name no version of it that has it
+- **THEN** the nix project's test fails
+
+### Requirement: boom's server says by its exit whether it starts again
+
+The service manager SHALL start `boom-host` again after each exit but 0, by which boom says that a newer one has run (Boom: `an-older-client-never-ends-a-newer-resident`): by `KeepAlive` with `SuccessfulExit` false on nix-darwin, and by `Restart=on-failure` on NixOS, with 75 in `RestartForceExitStatus` and `SuccessExitStatus`.
+
+#### Scenario: boom's restart rule
+
+- **WHEN** a system declares `boom-host`
+- **THEN** its job holds that rule, and `timber-serve` is started again whatever its exit
 
 ### Requirement: A host turns one server off alone
 
@@ -990,7 +1013,7 @@ With `services.boomdrive.enable`, the service manager SHALL run the server of ea
 
 #### Scenario: A server turned off
 
-- **WHEN** a system with timber and boom on sets `services.boomdrive.servers.timber.enable = false`, or turns timber off, or gives it no package
+- **WHEN** a system that runs timber's and boom's servers sets `services.boomdrive.servers.timber.enable = false`, or turns timber off, or gives it no package
 - **THEN** the system declares no `timber-serve`, and in the first it declares `boom-host`, on nix-darwin and on NixOS
 
 ### Requirement: timber's server is told that the service manager keeps it

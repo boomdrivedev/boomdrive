@@ -1,10 +1,11 @@
 # The cases on the set's servers (nix/modules/servers.nix): the job that
-# keeps timber's and boom's server running for the set's user on each
-# platform, on Flume's service's PATH, with its kind of log and its limits
+# keeps timber's server running for the set's user on each platform, on
+# Flume's service's PATH, with its kind of log and its limits
 # (the-service-manager-starts-each-resident), none where the tool, the
-# server or the set's switch is off, and Rollway's and millpond's from the
-# first version that has one alone, millpond's in the place of the timer of
-# its tick, never beside it (the-service-manager-ticks-millpond).
+# server or the set's switch is off, and boom's, Rollway's and millpond's
+# from the first version that has one alone, boom's started again but where
+# it says by its exit that a newer one runs, millpond's in the place of the
+# timer of its tick, never beside it (the-service-manager-ticks-millpond).
 t:
 let
   inherit (t) inputs lib outputs;
@@ -19,6 +20,10 @@ let
       imports = [ given ];
       services.boomdrive.millpond.enable = false;
     };
+
+  # The servers that ask by the exit code 75 to be started again, and by 0
+  # not to be.
+  asks = name: name == "boom-host";
 
   platforms = {
     "nix-darwin" = {
@@ -54,7 +59,14 @@ let
           log = "/Users/alice/Library/Logs/${name}.log";
         in
         t.expect (given.RunAtLoad == true) "${name} is not run at the sign-in"
-        ++ t.expect (given.KeepAlive == true) "${name} is not started again whenever it ends"
+        ++ (
+          if asks name then
+            t.expect (
+              (given.KeepAlive.SuccessfulExit or null) == false
+            ) "${name} is not started again after each exit but 0 alone"
+          else
+            t.expect (given.KeepAlive == true) "${name} is not started again whenever it ends"
+        )
         ++ t.expect (given.ThrottleInterval == 30) "${name} may start more than twice a minute"
         ++ t.expect (given.ExitTimeOut == 20) "${name} has not 20 seconds to stop"
         ++ t.expect (
@@ -99,7 +111,16 @@ let
         name: job:
         t.expect (job.wantedBy == [ "default.target" ]) "${name} is not wanted by default.target"
         ++ t.expect (job.unitConfig.ConditionUser == "alice") "${name} is not for alice alone"
-        ++ t.expect (job.serviceConfig.Restart == "always") "${name} is not started again whenever it ends"
+        ++ (
+          if asks name then
+            t.expect (
+              job.serviceConfig.Restart == "on-failure"
+              && toString (job.serviceConfig.RestartForceExitStatus or "") == "75"
+              && toString (job.serviceConfig.SuccessExitStatus or "") == "75"
+            ) "${name} is not started again after each exit but 0 alone, with 75 no failure"
+          else
+            t.expect (job.serviceConfig.Restart == "always") "${name} is not started again whenever it ends"
+        )
         ++ t.expect (job.serviceConfig.TimeoutStopSec == "20s") "${name} has not 20 seconds to stop"
         ++ t.expect (job.startLimitIntervalSec == 0) "${name} is given up on after some starts"
         ++ t.expect (
@@ -113,6 +134,13 @@ let
       name = "${scenario} on ${platform}";
       value = check platform host;
     }) platforms;
+
+  # Settings with boom on and its server turned on by hand, whatever the
+  # version that has it.
+  boomByHand = {
+    services.boom.enable = true;
+    services.boomdrive.servers.boom.enable = true;
+  };
 
   toolsOn = {
     services = {
@@ -223,6 +251,21 @@ let
     ]
   );
   rollwaysCommands = lib.concatMap (file: commandsOf (builtins.readFile file)) rollwaysFiles;
+
+  # Whether clap's subcommand `Host` in the source `text` takes `--managed`,
+  # or null where the text holds no such subcommand.
+  hostIsManaged =
+    text:
+    let
+      after = marker: lib.splitString marker text;
+      fields = lib.head (lib.splitString "\n    }" (lib.elemAt (after "\n    Host {") 1));
+    in
+    if builtins.length (after "\n    Host {") > 1 then
+      lib.hasInfix "\n        managed: bool" fields
+    else if builtins.length (after "\n    Host,") > 1 then
+      false
+    else
+      null;
 in
 onEach "timber's server" (
   _: host:
@@ -266,23 +309,45 @@ onEach "timber's server" (
       }
     ]
 )
-// onEach "boom's server where boom is on" (
+# boom's job comes on by the one value `since`, never before it, since an
+# older boom ends at once beside a `boom host` that a command started.
+// onEach "boom's server" (
   _: host:
   let
-    evaluated = host.system { services.boom.enable = true; };
+    inherit ((host.system { }).config.services.boomdrive.serversList.boom) since;
+    of =
+      version:
+      host.system (
+        { pkgs, ... }:
+        {
+          services.boom = {
+            enable = true;
+            package = ownOf "boom" version pkgs;
+          };
+        }
+      );
+    managed = host.system boomByHand;
+    both = [
+      "boom-host"
+      "timber-serve"
+    ];
   in
-  declares host "with boom on" evaluated [
-    "boom-host"
-    "timber-serve"
-  ]
-  ++ runs host evaluated "boom-host" "${host.set.boom}/bin/boom host"
+  declares host "with a boom of no version" (of null) [ "timber-serve" ]
+  ++ declares host "with the boom 0.48.1" (of "0.48.1") [ "timber-serve" ]
+  ++ declares host "with the boom 0.52.0" (of "0.52.0") [ "timber-serve" ]
+  ++ lib.optionals (since != null) (declares host "with the boom ${since}" (of since) both)
+  ++ declares host "with boom's server turned on by hand" managed both
+  ++ runs host managed "boom-host" "${host.set.boom}/bin/boom host --managed"
 )
 // onEach "A server turned off" (
   _: host:
-  declares host "with boom on and timber's server off" (host.system {
-    services.boom.enable = true;
+  declares host "with boom's server on and timber's off" (host.system {
+    imports = [ boomByHand ];
     services.boomdrive.servers.timber.enable = false;
   }) [ "boom-host" ]
+  ++ declares host "with boom's server on and boom off" (host.system {
+    services.boomdrive.servers.boom.enable = true;
+  }) [ "timber-serve" ]
   ++ declares host "with timber off" (host.system { services.timber.enable = false; }) [ ]
   ++ declares host "with no package of timber's" (host.system { services.timber.package = null; }) [ ]
   ++ declares host "with every tool on and the set's switch off" host.without [ ]
@@ -291,7 +356,7 @@ onEach "timber's server" (
   _: host:
   let
     evaluated = host.system {
-      services.boom.enable = true;
+      imports = [ boomByHand ];
       services.timber.settings = lib.mkForce { };
     };
   in
@@ -370,6 +435,40 @@ onEach "timber's server" (
   ++ runs host byHand "rollway-host" "${host.set.rollway}/bin/rollway host"
 )
 // {
+  # The change that moves boom's pin to a release with `boom host --managed`
+  # writes that version in servers.nix, or fails here.
+  "boom's first version with its managed server" =
+    let
+      inherit ((t.darwinSystem { }).config.services.boomdrive.serversList.boom) since;
+      managed = hostIsManaged (builtins.readFile "${inputs.boom}/crates/boom/src/cli.rs");
+      version = t.lockedVersion "boom";
+      starts = since != null && lib.versionAtLeast version since;
+    in
+    t.expect (managed != null) "boom ${version} has no `boom host` where this case reads it"
+    ++
+      t.expect (managed == null || managed == starts)
+        "the set's boom ${version} ${
+          if managed == true then "knows" else "does not know"
+        } `boom host --managed`, and nix/modules/servers.nix gives its first version with it as ${builtins.toJSON since}";
+
+  "The flag of boom host read in its source" =
+    let
+      read = map hostIsManaged [
+        "enum Command {\n    Host,\n    Page {\n        managed: bool,\n    },\n}"
+        "enum Command {\n    Host {\n        #[arg(long)]\n        managed: bool,\n    },\n}"
+        "enum Command {\n    Host {\n        quiet: bool,\n    },\n    Page {\n        managed: bool,\n    },\n}"
+        "enum Command {\n    Page,\n}"
+      ];
+    in
+    t.expect (
+      read == [
+        false
+        true
+        false
+        null
+      ]
+    ) "the flags read are ${builtins.toJSON read}";
+
   # The change that moves Rollway's pin to a release with `rollway host`
   # writes that version in servers.nix, or fails here.
   "Rollway's first version with its server" =

@@ -919,23 +919,24 @@ starts no host process.
 
 The set's switch also keeps the server of each other tool that has one
 running, as that user: `timber serve` as `timber-serve`, and, where boom
-is on, `boom host` as `boom-host`. With checks that use a tool's server,
-install the service: a check in the merge queue's sandbox can't start a
-server that isn't running. Each starts at the sign-in, on NixOS at boot,
-and again whenever it ends, and a switch that changes the tool starts it
-anew once. On a Mac each writes `~/Library/Logs/<job>.log`, and on NixOS
-the user's journal. A host turns one off alone:
+is on, `boom host --managed` as `boom-host`, from boom's first version with
+`--managed`, which the set's boom is not yet. With checks that use a
+tool's server, install the service: a check in the merge queue's sandbox
+can't start a server that isn't running. Each starts at the sign-in, on
+NixOS at boot, and again whenever it ends, but boom's not where it exits 0,
+by which it says that a newer `boom host` has run on the computer. A switch
+that changes the tool starts it anew once. On a Mac each writes
+`~/Library/Logs/<job>.log`, and on NixOS the user's journal. A host turns
+one off alone:
 
 ```nix
 services.boomdrive.servers.timber.enable = false;
-services.boomdrive.servers.boom.enable = false;
 ```
 
-A computer that has the set already gets these processes at its next
-switch: one, and a second where boom is on. At rest each only waits for
-a question.
-timber's server before 0.33.0, and boom's, end after ten idle minutes
-and are started again.
+A computer that has the set already gets one more process at its next
+switch, timber's, and a second where boom is on, once the set's boom knows
+`--managed`. At rest each only waits for a question. timber's server before
+0.33.0 ends after ten idle minutes and is started again.
 
 The switch declares no option of a runner's:
 `services.boomdrive.package`, `accounts`, `settings`, `logFile`,

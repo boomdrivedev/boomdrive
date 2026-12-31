@@ -8,8 +8,8 @@
 # the set's switch, Flume's module runs `flume host` as its launchd agent
 # `flume-host`, and sluice's runs `sluice daemon`
 # (the-service-manager-starts-each-resident), and servers.nix runs timber's
-# server and, where boom is on, boom's. collector.nix turns Flume's
-# and sluice's telemetry on to the collector the host names for its Claude
+# server and, from its first version with `--managed`, boom's.
+# collector.nix turns Flume's and sluice's telemetry on to the collector the host names for its Claude
 # Code sessions, with the set's switch on
 # (the-module-gives-each-tool-the-settings-the-set-knows), and
 # drive-variables.nix gives Flume's agents boom's drive variable,
