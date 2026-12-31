@@ -200,9 +200,9 @@ let
 
   set = setOutputs.packages.${pkgs.stdenv.hostPlatform.system};
 
-  # The set's Flume's own write of an account's host.toml, compiled from
-  # the source flake.lock locks Flume at (nix/flume-attach.nix).
-  flumeAttach = import ./nix/flume-attach.nix {
+  # The tests' programs over the set's Flume's own code, compiled from the
+  # source flake.lock locks Flume at (nix/flume-programs.nix).
+  flumePrograms = import ./nix/flume-programs.nix {
     inherit (flakeInputs.inputs.flume.packages.${pkgs.stdenv.hostPlatform.system}) flume;
   };
 
@@ -402,7 +402,7 @@ in
   env.BOOMDRIVE_SET_SLUICE = lib.getExe set.sluice;
 
   # The set's other tools that read an account's host.toml, and the set's
-  # Flume's own write of one with no cloud (nix/flume-attach.nix), given
+  # Flume's own write of one with no cloud (nix/flume-programs.nix), given
   # the same way to the runner's test that each tool reads the file its
   # set's Flume writes (crates/boomdrive/tests/host_toml.rs).
   env.BOOMDRIVE_SET_BOOM = lib.getExe set.boom;
@@ -410,7 +410,11 @@ in
   env.BOOMDRIVE_SET_MILLPOND = lib.getExe set.millpond;
   env.BOOMDRIVE_SET_ROLLWAY = lib.getExe set.rollway;
   env.BOOMDRIVE_SET_TIMBER = lib.getExe set.timber;
-  env.BOOMDRIVE_SET_FLUME_ATTACH = lib.getExe flumeAttach;
+  env.BOOMDRIVE_SET_FLUME_ATTACH = "${flumePrograms}/bin/flume-attach";
+
+  # The set's Flume's own reader of Boom's answers, for the test that it
+  # reads what the set's Boom prints (crates/boomdrive-answers/tests/set.rs).
+  env.BOOMDRIVE_SET_FLUME_READS_BOOM = "${flumePrograms}/bin/flume-reads-boom";
 
   env.BOOMDRIVE_MAC_SH = lib.getExe macSh;
   cachix.pull = [ "boomdrive" ];

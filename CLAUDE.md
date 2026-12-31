@@ -89,6 +89,13 @@ for flume host to tell the cloud
 `flume-reads-the-sets-versions-from-its-managed-layers-set-table`). A host
 that sets an option of the runner's, `accounts` or `settings` among
 them, fails evaluation, since the set declares none.
+Wherever sluice's module is on, the modules name to it, in
+`services.sluice.settings.credentials.deny`, each folder in which a tool of
+the set keeps its stores, keys and sockets, by the one list
+`nix/tool-folders.nix`, a tool that is off among them, once the sluice at
+the set's pin declares the key
+(`a-check-never-reaches-a-credential-of-its-host`). The change that moves a
+tool's pin moves its entry there, and a tool joins the set with one.
 With the set's switch and sluice, the modules keep the host's check caches,
 `services.boomdrive.caches.enable`, a host's `false` winning: two
 compiler cache servers over one sccache folder under the set's user's
@@ -473,7 +480,7 @@ repository, as much as a passing gate.
   worktree of a clone shares those results. So a task names as inputs
   only the files that it reads, and a slow test or lint that names
   nearly every crate is a fault to mend, not a fact to live with. Here
-  `boomdrive:lint` and `boomdrive:test` name four of the six crates.
+  `boomdrive:lint` and `boomdrive:test` name four of the seven crates.
 - Before you add a crate, a dependency between crates, or an input: ask
   which slow checks each later edit will then run. Put logic where few
   others depend on it.
@@ -542,7 +549,10 @@ time. The projects are those `.moon/workspace.yml` lists:
 (`crates/boomdrive-program`, the program, which alone holds its tree id),
 `boomdrive-versions`
 (`crates/boomdrive-versions`, the reader of a release's `versions.json`,
-which `nix:test` runs), `nix` (`nix/`, which
+which `nix:test` runs), `boomdrive-answers`
+(`crates/boomdrive-answers`, the check that each tool of the set reads what
+the others print, whose `README.md` holds the recipe and the list of who
+reads what), `nix` (`nix/`, which
 owns the flake, `.github/workflows/cache.yml` and
 `.github/workflows/timber.yml`), `policies` (`policies/`, the policy
 library), `examples` (`examples/`, the family's example, one script from

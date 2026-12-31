@@ -289,7 +289,8 @@ fn only_setup_names_a_products_app() {
 /// `boomdrive-control` depends on no implementation; `boomdrive-crew` on
 /// `boomdrive-control`, weir-branch and weir-capture; `boomdrive-hosted`
 /// on `boomdrive-control` alone of the tree's crates; `boomdrive-versions`,
-/// the reader of a release's `versions.json`, on none of them; the
+/// the reader of a release's `versions.json`, and `boomdrive-answers`, the
+/// check that the set's tools read each other, on none of them; the
 /// runner's library, `boomdrive`, on the interface and the implementations
 /// it lists; and the program's own package, `boomdrive-program`, on
 /// `boomdrive` alone. weir's crate `weir-bounded`, which runs a git call to a remote to the family's
@@ -314,6 +315,7 @@ fn the_crates_depend_as_decision_1_has_them() {
                 "boomdrive".to_string(),
                 set(&["boomdrive-control", "boomdrive-crew", "boomdrive-hosted"])
             ),
+            ("boomdrive-answers".to_string(), set(&[])),
             ("boomdrive-control".to_string(), set(&[])),
             ("boomdrive-crew".to_string(), set(&["boomdrive-control"])),
             ("boomdrive-hosted".to_string(), set(&["boomdrive-control"])),

@@ -1631,6 +1631,30 @@ the switch, it stops the compiler cache server that its clients started,
 folder can go. The set's folder starts empty: the first runs of sluice
 fill it, and the places read it from then on.
 
+Wherever sluice's module is on, the modules name to sluice the folders in
+which each tool of the set keeps its stores, its keys and its sockets, in
+`services.sluice.settings.credentials.deny`, so no check of a merge
+reaches them (`a-check-never-reaches-a-credential-of-its-host`). A tool
+that is off is named too, since its folder can stand from before, and so
+is each key that your settings of millpond and timber name by its path.
+Your own entries of `deny` stay beside the set's. The folders that a
+check needs are not named: the places in `~/.local/share/flume`, the
+host's clones, timber's `~/.local/share/timber/layout` and each cache.
+`nix/tool-folders.nix` holds the list and each reason.
+
+The modules give the list only to a sluice whose own module declares
+`credentials.deny`, since an older one refuses the key. Flume's socket
+lies in a folder that your user's id names, so set
+`users.users.<name>.uid` to what `id -u` prints. Where you don't, the list
+takes 501 on nix-darwin and 1000 on NixOS, and a warning says so.
+
+`install.sh` writes no settings of sluice's, since only a tool's own
+module, the tool itself or a person writes its file
+(`a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer`).
+So on a Mac set up by it
+alone, you name the folders in `[credentials] deny` of
+`~/.config/sluice/config.toml` yourself, once its sluice knows the key.
+
 The flake also gives a shell, its `PATH` the set's Flume, sluice,
 timber, boom, herdr, Rex and worktrunk, and no runner, that starts herdr
 on entering and leaves you in the shell when herdr ends:
@@ -2258,7 +2282,10 @@ site's file, and the four tasks that make the files of the flake and of the pool
 and `aws-codebuild:release-run-machine`. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
-which alone holds its tree id, beside
+which alone holds its tree id, and `boomdrive-answers`, the check that each
+tool of the set reads what the others print, whose page
+[`crates/boomdrive-answers/README.md`](crates/boomdrive-answers/README.md)
+holds the recipe and the list of who reads what, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
 `aws-codebuild`, which holds the pool's template,

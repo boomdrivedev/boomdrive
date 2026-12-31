@@ -3,7 +3,7 @@
 //! cloud's address it is given, its key kept in memory, as Flume's own
 //! tests attach; and then Flume's write of the repositories registered to
 //! a drive, as flume host makes it when the cloud names them. It is built
-//! inside Flume's crate at the set's tag (nix/flume-attach.nix), so each
+//! inside Flume's crate at the set's tag (nix/flume-programs.nix), so each
 //! byte of the file is that Flume's, and it runs no `flume` command.
 //!
 //! `flume-attach <address> <code> <accounts> <drive> <repository>`

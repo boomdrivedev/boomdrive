@@ -1185,6 +1185,80 @@ With `services.boomdrive.caches.enable` off, the modules SHALL declare no job of
 - **WHEN** a system turns on `services.boomdrive` and sets `services.boomdrive.caches.enable = false`
 - **THEN** it declares no launchd user agent and no systemd user service named `boomdrive-sccache-queue`, `boomdrive-sccache-places` or `boomdrive-sccache-places-refresh`, and no systemd user timer named `boomdrive-sccache-places-refresh`, sluice's caches hold no entry of the set's, and its `environment.extraInit` names no `SCCACHE_` or `MOON_CACHE` variable, on nix-darwin and on NixOS
 
+### Requirement: Each tool of the set has an entry of its folders
+
+`nix/tool-folders.nix` SHALL hold one entry for each tool of `nix/tool-requirements.nix`: each folder in which the tool keeps its stores, its keys and its sockets, on nix-darwin and on NixOS, and each folder left out with its reason. An entry SHALL give the words by which the tool's source says so, where the flake has that source.
+
+#### Scenario: A new tool with no entry
+
+- **WHEN** `nix/tool-requirements.nix` names a tool of which `nix/tool-folders.nix` has no entry
+- **THEN** the nix project's test fails, naming the tool
+
+#### Scenario: A pin whose tool moved a folder
+
+- **WHEN** a tool's source at the set's pin no longer says the words of its entry
+- **THEN** the nix project's test fails, naming the tool, the file and the words
+
+### Requirement: The modules name the tools' folders to sluice
+
+Wherever sluice's module is on, with the set's switch or without, the modules SHALL put each folder of `nix/tool-folders.nix` in `services.sluice.settings.credentials.deny`, a tool that is off among them, beside each entry the host gives, so that no check reaches one (Boom: `a-check-never-reaches-a-credential-of-its-host`).
+
+#### Scenario: The set's folders
+
+- **WHEN** a system turns sluice's module on, whose settings declare `credentials.deny`
+- **THEN** `deny` holds each folder of each tool, on nix-darwin and on NixOS
+
+#### Scenario: A tool that is off
+
+- **WHEN** a system turns off each tool of the set but sluice
+- **THEN** `deny` holds each folder of each tool all the same, on nix-darwin and on NixOS
+
+#### Scenario: A host's own places
+
+- **WHEN** a system gives `deny` the entry `~/.config/acme/deploy-key`
+- **THEN** `deny` holds it and each folder of the set's, on nix-darwin and on NixOS
+
+### Requirement: The modules name the keys of the tools' settings to sluice
+
+`services.sluice.settings.credentials.deny` SHALL also hold each path that the host's settings of a tool give a key by: `services.boomdrive.millpond.settings.secrets`, `services.timber.settings.signing.key` and each of `services.timber.settings.credentials`.
+
+#### Scenario: Keys in folders of the host's own
+
+- **WHEN** a system names millpond's secrets, timber's signing key and a credential of timber's, each by a path
+- **THEN** `deny` holds the three paths, on nix-darwin and on NixOS
+
+### Requirement: Only a sluice that knows the list is given it
+
+The modules SHALL give `credentials.deny` only where the module of sluice at the set's pin declares it, since sluice refuses a file with a key it does not know. Without sluice's module, they SHALL give none.
+
+#### Scenario: A pin before the list
+
+- **WHEN** the module of sluice at the set's pin declares no `credentials.deny`
+- **THEN** sluice's settings hold no `credentials`, on nix-darwin and on NixOS
+
+### Requirement: Flume's socket is named by the user's id
+
+The modules SHALL name Flume's socket's folder, `/tmp/flume-<id>`, by `users.users.<name>.uid` of the user who runs sluice. Where the host gives no id, they SHALL use 501 on nix-darwin and 1000 on NixOS, and a warning SHALL name the option to set.
+
+#### Scenario: The host gives the id
+
+- **WHEN** a system gives `alice` the id 1234
+- **THEN** `deny` holds `/tmp/flume-1234`, and no warning asks for the id, on nix-darwin and on NixOS
+
+#### Scenario: The host gives no id
+
+- **WHEN** a system gives `alice` no id
+- **THEN** `deny` holds `/tmp/flume-501` on nix-darwin and `/tmp/flume-1000` on NixOS, and a warning names `users.users.alice.uid`
+
+### Requirement: A folder that a check needs stays open to it
+
+`services.sluice.settings.credentials.deny` SHALL hold no folder that a check reads or writes: Flume's data folder, which holds the places, the host's clones, timber's layout of published files, sluice's own state folder, nor any `dir` or `socket` of sluice's caches.
+
+#### Scenario: The folders of a check
+
+- **WHEN** a system turns the set's switch on
+- **THEN** no entry of `deny` is one of those folders or holds one, on nix-darwin and on NixOS
+
 ### Requirement: The README's example of the caches is a file a case evaluates
 
 The README's **Installing with nix** SHALL show the caches' options by its own copy of `nix/tests/examples/caches.nix`, a host's configuration that keeps the set's caches with a larger compiler cache and keeps one cache of its own beside them, and a case SHALL evaluate that file on each platform.
