@@ -59,8 +59,15 @@ submission from it, and timber's module, each a host's own value
 winning, and on NixOS makes `services.boomdrive.user` linger, so the
 user units of `flume host` and of sluice's daemon start at boot
 (`the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner`;
-`the-service-manager-starts-each-resident`). Each tool is turned on by
-a switch of its own, which the set's turns on, so a host without the
+`the-service-manager-starts-each-resident`). The set's switch also keeps
+the server of each other tool that has one running, `timber serve` and,
+where boom is on, `boom host --managed` from boom's first version with that
+flag, and not before, by the one list in `nix/modules/servers.nix`, a host
+turning one off by
+`services.boomdrive.servers.<tool>.enable`; the change that moves
+boom's pin to its first version with `boom host --managed`, or Rollway's to
+its first with `rollway host`, writes that version there. Each tool is
+turned on by a switch of its own, which the set's turns on, so a host without the
 set's switch takes the ones it wants, with their herdr plugins, linked
 as the set's user (`each-tool-of-the-set-has-a-switch-of-its-own`);
 boom's, `services.boom.enable`, is the host's alone, with the set's
@@ -105,7 +112,8 @@ worktrunk, timber, millpond, whose host configuration they write from
 `services.boomdrive.millpond.settings` and whose tick of each drive
 `services.boomdrive.millpond.drives` names the service manager runs
 once a minute in the job `boomdrive-millpond-tick`, the system
-profile's programs first on its `PATH`
+profile's programs first on its `PATH`, or, from millpond 0.6.0 on,
+keeps `millpond host` running in that job's place, never beside it
 (`the-service-manager-ticks-millpond`), and where Flume is on give
 Flume's managed configuration `[host] inbox = "millpond"` and
 `[host] sources`, those drives, each a default a host's own wins, so

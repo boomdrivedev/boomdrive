@@ -30,7 +30,7 @@
 # merge queue lands, comes by its own module, which flake.nix imports and
 # tools.nix turns on with the set's switch; its herdr
 # plugin is linked here with Flume's and sluice's, and the modules write
-# no file of timber's and start no `timber serve`, which is timber's own.
+# no file of timber's and start no `timber serve`, which servers.nix does.
 # Rex, the other terminal Flume carries a profile for and drives from the
 # PATH, is installed the same way, by a switch of its own, the set's at
 # the release Flume's tree locks; Rex's own NixOS module, which runs Rex's

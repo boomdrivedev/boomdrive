@@ -40,6 +40,7 @@ let
         "headwater"
         "rollway"
         "flume-host"
+        "servers"
         "plugins"
         "darwin"
         "nixos"

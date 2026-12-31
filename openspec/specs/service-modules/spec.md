@@ -401,14 +401,14 @@ With `services.boomdrive.enable`, timber's own module, which the set's switch tu
 - **WHEN** a system leaves `services.boomdrive` off and turns on timber's module, naming no package, with its user `alice` on NixOS
 - **THEN** its system profile holds the set's `timber`, on nix-darwin and on NixOS
 
-### Requirement: timber's serving process is timber's own
+### Requirement: timber is run by its server's job alone
 
-The modules SHALL start no `timber serve`. No launchd daemon or agent, systemd unit or activation step of theirs SHALL run the set's timber. The README's install with nix SHALL name the set's timber, its herdr plugin and `timber serve`, and say that timber's pane or command starts it where none answers, or a host runs it as a service of its own.
+The modules SHALL run the set's timber by the job of its server, `timber-serve`, alone: no other launchd daemon or agent, systemd unit or activation step of theirs SHALL run it. The README's install with nix SHALL name the set's timber, its herdr plugin and `timber serve`, and how a host runs it as a service of its own.
 
-#### Scenario: No serving process of the modules'
+#### Scenario: timber run by its server's job alone
 
 - **WHEN** a system turns on `services.boomdrive` and names no timber
-- **THEN** no launchd daemon or agent, no systemd unit and no activation step of the system names the set's timber, on nix-darwin and on NixOS
+- **THEN** no launchd daemon or agent, no systemd unit and no activation step of the system but `timber-serve` names the set's timber, on nix-darwin and on NixOS
 
 #### Scenario: The README's timber
 
@@ -965,6 +965,89 @@ With `services.boomdrive.enable`, the modules SHALL set `services.sluice.daemon.
 - **WHEN** a system leaves `services.boomdrive` off and turns on sluice's module, naming no option of its daemon
 - **THEN** `services.sluice.daemon.enable` is false and the system declares no service of sluice's daemon, on nix-darwin and on NixOS
 
+### Requirement: The set's switch keeps each tool's server running
+
+With `services.boomdrive.enable`, the service manager SHALL run the server of each tool that is on with a package and whose own module starts none: `timber serve` as `timber-serve`, and boom's as `boom-host`. It SHALL start it as the set's user signs in, on NixOS from boot, and again whenever it ends, but boom's not after exit 0. Without the set's switch the modules SHALL declare neither (Boom: `the-service-manager-starts-each-resident`).
+
+#### Scenario: timber's server
+
+- **WHEN** a system turns on `services.boomdrive` alone
+- **THEN** the launchd user agent `timber-serve` on nix-darwin, and the systemd user service `timber-serve` for the set's user on NixOS, runs the set's `timber serve`, and no `boom-host` is declared
+
+#### Scenario: A server with no settings
+
+- **WHEN** a system that runs both servers sets nothing else of timber's or boom's
+- **THEN** both jobs are declared, each with its own rule for a start again
+
+### Requirement: boom's server starts with the first version that knows --managed
+
+Where boom is on, the modules SHALL run `boom host --managed` as `boom-host` from the first version of boom that knows `--managed`, and not before. A boom that names no version SHALL have no job unless the host turns it on.
+
+#### Scenario: An older boom
+
+- **WHEN** a system's boom is 0.48.1, 0.52.0 or names no version
+- **THEN** it declares no `boom-host`, on nix-darwin and on NixOS
+
+#### Scenario: boom's server turned on
+
+- **WHEN** a system's boom is the first version that knows `--managed`, or the host sets `services.boomdrive.servers.boom.enable = true`
+- **THEN** `boom-host` runs `boom host --managed` beside `timber-serve`, on nix-darwin and on NixOS
+
+#### Scenario: boom's first version with the flag
+
+- **WHEN** the set's boom has `boom host --managed` in its source, and the modules name no version of it that has it
+- **THEN** the nix project's test fails
+
+### Requirement: boom's server says by its exit whether it starts again
+
+The service manager SHALL start `boom-host` again after each exit but 0, by which boom says that a newer one has run (Boom: `an-older-client-never-ends-a-newer-resident`): by `KeepAlive` with `SuccessfulExit` false on nix-darwin, and by `Restart=on-failure` on NixOS, with 75 in `RestartForceExitStatus` and `SuccessExitStatus`.
+
+#### Scenario: boom's restart rule
+
+- **WHEN** a system declares `boom-host`
+- **THEN** its job holds that rule, and `timber-serve` is started again whatever its exit
+
+### Requirement: A host turns one server off alone
+
+`services.boomdrive.servers.<tool>.enable` SHALL turn off that tool's job alone where it is `false`, and leave the tool installed. A tool that is off, or has no package, SHALL have no job.
+
+#### Scenario: A server turned off
+
+- **WHEN** a system that runs timber's and boom's servers sets `services.boomdrive.servers.timber.enable = false`, or turns timber off, or gives it no package
+- **THEN** the system declares no `timber-serve`, and in the first it declares `boom-host`, on nix-darwin and on NixOS
+
+### Requirement: timber's server is told that the service manager keeps it
+
+Where timber's version is 0.33.0 or later, the job SHALL run `timber serve --managed`, by which timber stays up while nothing asks it. For an older timber, or a host's own that names no version, it SHALL run `timber serve`.
+
+#### Scenario: timber's server by its version
+
+- **WHEN** `services.timber.package` is of the version 0.32.1, 0.33.0 or none
+- **THEN** the job runs `serve`, `serve --managed` and `serve`, on nix-darwin and on NixOS
+
+### Requirement: Each server's job is as Flume's service
+
+Each server's job SHALL have the PATH and the limits of open files of Flume's service, and its kind of log: `~/Library/Logs/<job>.log` on nix-darwin and the journal on NixOS. It SHALL have 20 seconds to stop. Its file SHALL hold no key and no token. It SHALL name its package's path, so a switch that changes the tool starts the server anew once.
+
+#### Scenario: A server's environment
+
+- **WHEN** a system declares a server's job beside `flume-host`
+- **THEN** the job's PATH and limits are `flume-host`'s, and on nix-darwin its variables are `HOME` and `PATH` alone
+
+### Requirement: Rollway's server starts with the first version that has it
+
+The modules SHALL run `rollway host` as `rollway-host`, as each other server, from the first version of Rollway that has the command, and not before. A Rollway that names no version SHALL have no job unless the host turns it on.
+
+#### Scenario: Rollway's server
+
+- **WHEN** a system's Rollway is 0.9.0 or names no version, and again where the host sets `services.boomdrive.servers.rollway.enable = true`
+- **THEN** the system declares no `rollway-host` in the first two, and one that runs `rollway host` in the last, on nix-darwin and on NixOS
+
+#### Scenario: Rollway's first version with its server
+
+- **WHEN** the set's Rollway has `rollway host` in its source, and the modules name no version of it that has it
+- **THEN** the nix project's test fails
+
 ### Requirement: The set's switch keeps the host's check caches
 
 `services.boomdrive.caches.enable` SHALL be true by default where `services.boomdrive.enable` is on and sluice's module is on with a package, a host's own value winning. Without the set's switch, or without sluice's module or its package, it SHALL be false by default (Boom: `a-places-checks-share-the-hosts-caches-with-the-merge-queue`).
@@ -1499,7 +1582,7 @@ A drive `services.boomdrive.millpond.drives` names more than once, a `services.b
 
 ### Requirement: The service manager ticks each drive the host names
 
-With millpond's switch on, its package, and a drive named, the modules SHALL declare one job of the set's user, `boomdrive-millpond-tick`, which the service manager starts every 60 seconds and never twice at once, with a bound of 600 seconds and a grace of 10: a launchd user agent on nix-darwin, a oneshot user service with a user timer on NixOS. Each start SHALL run `millpond tick --drive <drive>` for each drive named, in order (the-service-manager-ticks-millpond).
+With millpond's switch on, a package with no `millpond host`, and a drive named, the modules SHALL declare one job of the set's user, `boomdrive-millpond-tick`, which the service manager starts every 60 seconds and never twice at once, with a bound of 600 seconds and a grace of 10: a launchd user agent on nix-darwin, a oneshot user service with a user timer on NixOS. Each start SHALL run `millpond tick --drive <drive>` for each drive named, in order (the-service-manager-ticks-millpond).
 
 #### Scenario: The tick on nix-darwin
 
@@ -1515,6 +1598,29 @@ With millpond's switch on, its package, and a drive named, the modules SHALL dec
 
 - **WHEN** a system turns on `services.boomdrive` and names no drive, or sets `services.boomdrive.millpond.enable = false` and names drives
 - **THEN** it declares no job `boomdrive-millpond-tick`, on nix-darwin and on NixOS
+
+### Requirement: millpond host runs in the place of the tick's timer
+
+From millpond 0.6.0 on, the modules SHALL keep `millpond host` running as `millpond-host`, as each other server, with the set's switch or where a drive is named, and SHALL declare no `boomdrive-millpond-tick`, also where a host turns the server off. An older millpond, or one that names no version, SHALL have the timer and no `millpond-host`. No system SHALL have both (Boom: `the-service-manager-ticks-millpond`).
+
+#### Scenario: millpond's server in the place of its timer
+
+- **WHEN** a system names the drive `home`, and its millpond is of 0.6.0, of 0.5.0 or of no version
+- **THEN** the first declares `millpond-host` and no timer of the tick, and the others the timer and no `millpond-host`, on nix-darwin and on NixOS
+
+#### Scenario: millpond's server turned off
+
+- **WHEN** a system with the millpond 0.6.0 sets `services.boomdrive.servers.millpond.enable = false`
+- **THEN** it declares neither `millpond-host` nor the timer
+
+### Requirement: A switch ends the tick's timer before millpond host starts
+
+A switch to a system with `millpond-host` SHALL end `boomdrive-millpond-tick` first: on nix-darwin by a step of the activation before any agent loads, which waits up to 20 seconds for a tick that runs, and on NixOS by the unit, which conflicts with the timer and its service and starts after them.
+
+#### Scenario: The timer of the tick ends first
+
+- **WHEN** a system's millpond is of 0.6.0
+- **THEN** nix-darwin's `extraActivation` unloads the timer's file of the primary user's `LaunchAgents`, and NixOS's `millpond-host` names the timer and its service in `Conflicts` and `After`
 
 ### Requirement: A refused tick of a drive stops no other tick
 
@@ -1670,13 +1776,13 @@ The `tools` that the modules give SHALL name each tool of the flake's `lib.versi
 - **WHEN** a system leaves `services.boomdrive` off and turns on `services.boomdrive.rollway.enable` alone, with no primary user on nix-darwin and no `services.boomdrive.user` on NixOS
 - **THEN** it evaluates, failing no assertion, and its system profile holds the set's `rollway` and no other package of the set's, on nix-darwin and on NixOS
 
-### Requirement: The modules run nothing of Rollway's
+### Requirement: The modules run nothing of Rollway's but its server
 
-The modules SHALL start no service of Rollway's and run no step of Rollway's: no launchd daemon or agent, no systemd unit and no activation step SHALL name the set's `rollway`. They SHALL write no file of Rollway's, and give no tool a setting of Rollway's but Flume's source `rollway`.
+The modules SHALL run no step of Rollway's and, while the set's Rollway has no `rollway host`, start no service of it: no launchd daemon or agent, no systemd unit and no activation step SHALL then name the set's `rollway`. They SHALL write no file of Rollway's, and give no tool a setting of Rollway's but Flume's source `rollway`.
 
 #### Scenario: No step of Rollway's
 
-- **WHEN** a system turns on `services.boomdrive` and names no Rollway
+- **WHEN** a system turns on `services.boomdrive`, names no Rollway, and the set's has no `rollway host`
 - **THEN** no launchd daemon or agent, no systemd unit and no activation step of the system names the set's `rollway`, on nix-darwin and on NixOS
 
 #### Scenario: Flume's source alone
