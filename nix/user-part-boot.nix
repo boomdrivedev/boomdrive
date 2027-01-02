@@ -7,7 +7,11 @@
 # is refused. The two versions differ in their settings alone: the second
 # turns timber's server off, gives the compiler cache another size and
 # names a drive that millpond ticks, so a unit ends, one restarts and one
-# starts, and Flume's resident goes on.
+# starts, and Flume's resident goes on. It holds the switch to the real
+# systemctl, sd-switch and nix-env where a stand-in could answer and they
+# do not: with both outputs closed off and a manager that is degraded,
+# after a first switch that ended short, and while another program holds
+# the lock of the profile.
 {
   pkgs,
   module,
@@ -41,6 +45,7 @@ let
     linger = true;
   };
   machine = {
+    programs.zsh.enable = true;
     users.users = { inherit alice; };
     virtualisation = {
       additionalPaths = [
@@ -119,36 +124,69 @@ pkgs.testers.runNixOSTest {
         machine.wait_for_unit(f"user@{uid}.service", timeout=wait)
 
 
+    services = [
+        "flume-host.service",
+        "sluice.service",
+        "timber-serve.service",
+        "boomdrive-sccache-queue.service",
+        "boomdrive-sccache-places.service",
+        "boomdrive-sccache-places-refresh.timer",
+    ]
+
+
+    def switch(path):
+        # A switch that waits for ever fails here, by timeout's own 124.
+        return box.succeed(alice(f"timeout 900 {path}/switch"))
+
+
     started(box)
     box.fail(alice("sudo -n true"))
 
     with subtest("the check changes nothing"):
-        holds(box.succeed(alice(f"{first}/check")), "would make", "flume-host.service")
+        # Each time, since the answer of a manager was once lost three times of four.
+        for _ in range(5):
+            holds(box.succeed(alice(f"{first}/check")), "would make", "flume-host.service")
+            box.succeed(alice(f"{first}/check >/dev/null"))
         box.fail(f"test -e {profile}")
         box.fail(f"test -e {units}/flume-host.service")
 
     with subtest("the first version, by alice alone"):
-        holds(box.succeed(alice(f"{first}/switch")), first, "flume-host.service")
-        for unit in [
-            "flume-host.service",
-            "sluice.service",
-            "timber-serve.service",
-            "boomdrive-sccache-queue.service",
-            "boomdrive-sccache-places.service",
-            "boomdrive-sccache-places-refresh.timer",
-        ]:
+        holds(switch(first), first, "flume-host.service")
+        for unit in services:
             up(unit)
-        found = box.succeed(alice("command -v flume")).strip()
-        if found != f"{profile}/bin/flume":
-            raise Exception(f"alice's login finds flume at {found!r}")
+        for shell in ["bash", "zsh"]:
+            found = box.succeed(
+                alice(f"env -i HOME=/home/alice USER=alice $(command -v {shell}) -lc 'command -v flume'")
+            ).strip()
+            if found != f"{profile}/bin/flume":
+                raise Exception(f"a login of {shell} finds flume at {found!r}")
         box.succeed("test -L /home/alice/.config/flume/config.toml")
+
+    with subtest("a first switch that ended short is finished by the next"):
+        # As an earlier version's ended: all is linked, no service runs, and
+        # the record names a folder with no units.
+        user(box, "stop " + " ".join(services))
+        box.succeed(alice(f"ln -s /var/empty {profile}.before"))
+        switch(first)
+        for unit in services:
+            up(unit)
+        box.fail(f"test -L {profile}.before")
+
+    with subtest("a manager that is degraded answers"):
+        box.execute(alice("XDG_RUNTIME_DIR=/run/user/$(id -u) systemd-run --user --wait --unit=broken false"))
+        holds(
+            box.execute("systemctl --user --machine=alice@.host is-system-running")[1],
+            "degraded",
+        )
+        box.succeed(alice(f"{first}/check"))
+        switch(first)
 
     flume = pid("flume-host.service")
     queue = pid("boomdrive-sccache-queue.service")
     sluice = pid("sluice.service")
 
     with subtest("the same version again changes nothing"):
-        said = box.succeed(alice(f"{first}/switch"))
+        said = switch(first)
         holds(said, "in place already")
         for word in ["boomdrive: link", "boomdrive: remove", "Starting", "Stopping", "Restarting"]:
             if word in said:
@@ -167,7 +205,7 @@ pkgs.testers.runNixOSTest {
             "boomdrive-sccache-queue.service",
             "boomdrive-millpond-tick.timer",
         )
-        box.succeed(alice(f"{second}/switch"))
+        switch(second)
         up("boomdrive-millpond-tick.timer")
         up("boomdrive-sccache-queue.service")
         box.fail("systemctl --user --machine=alice@.host is-active timber-serve.service")
@@ -177,8 +215,18 @@ pkgs.testers.runNixOSTest {
         if pid("flume-host.service") != flume or pid("sluice.service") != sluice:
             raise Exception("a service that did not change was restarted")
 
+    with subtest("while another program holds the profile, the way back ends and says so"):
+        box.succeed(
+            f"systemd-run --uid=alice --unit=holder ${pkgs.util-linux}/bin/flock {profile}.lock ${pkgs.coreutils}/bin/sleep infinity"
+        )
+        box.wait_until_fails(alice(f"${pkgs.util-linux}/bin/flock -n {profile}.lock true"))
+        holds(box.fail(alice(f"timeout 900 {profile}-1-link/switch")), f"holds {profile}.lock")
+        box.succeed(f"test $(readlink -f {profile}) = {second}")
+        up("boomdrive-millpond-tick.timer")
+        box.succeed("systemctl stop holder.service")
+
     with subtest("back to the first"):
-        box.succeed(alice(f"{profile}-1-link/switch"))
+        switch(f"{profile}-1-link")
         up("timber-serve.service")
         box.fail("systemctl --user --machine=alice@.host is-active boomdrive-millpond-tick.timer")
         box.fail(f"test -L {units}/boomdrive-millpond-tick.timer")

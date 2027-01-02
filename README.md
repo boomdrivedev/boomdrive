@@ -1350,14 +1350,24 @@ it makes the path the current generation of their Nix profile
 `boomdrive`, links the units into `~/.config/systemd/user`, ends,
 restarts and starts what differs, and runs the activation. It says each
 change in a line, and run again it changes nothing. An earlier
-generation's own `switch` goes back to it. Neither touches a tool's data,
-so each tool says itself whether an older version of it works with what a
-newer one wrote: a Flume older than the newest that ran on the machine
-starts no agent.
+generation's own `switch` goes back to it. A switch that ends short says
+why, and the next one finishes it, whichever version's it is. Neither
+touches a tool's data, so each tool says itself whether an older version
+of it works with what a newer one wrote: a Flume older than the newest
+that ran on the machine starts no agent.
 
-A login finds the programs by one line in the user's `~/.profile`, or
-`~/.zprofile` for zsh. `switch` writes the file where there is none, and
-otherwise names the line to add.
+A login finds the programs by one line, in `~/.zprofile` for zsh and, for
+bash, in the first there is of `~/.bash_profile`, `~/.bash_login` and
+`~/.profile`. `switch` writes the line for both shells, each where no such
+file is there, and otherwise names the line to add.
+
+The part holds the programs that the module installs for the same
+settings. So boom is there where the settings say
+`services.boom.enable = true`, and the runner, `boomdrive`, never is.
+A changed setting counts with the switch: Flume, sluice and timber read
+theirs as they stand, so their services go on as the same process, and a
+change of Flume's `telemetry`, which it reads at its start alone, starts
+`flume-host` again.
 
 What needs the system stays the module's. `agentUsers`, a file under
 `/etc` and any other option of NixOS's fail evaluation, and a setting of

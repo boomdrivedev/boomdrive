@@ -39,23 +39,30 @@ let
   profile = "/home/alice/.local/state/nix/profiles/boomdrive";
   plain = builtins.unsafeDiscardStringContext;
   # A text of the part with the folders of a system in the profile's place,
-  # and without the one line that only sd-switch reads.
+  # and without the two lines that only sd-switch reads.
   asSystem =
     text:
-    builtins.replaceStrings
-      [
-        "PATH=${profile}/bin:"
-        ":${profile}/bin:"
-        "${profile}/"
-        "X-SwitchMethod=keep-old\n"
-      ]
-      [
-        "PATH="
-        ":"
-        "/run/current-system/sw/"
-        ""
-      ]
-      (plain text);
+    withoutTrigger (
+      builtins.replaceStrings
+        [
+          "PATH=${profile}/bin:"
+          ":${profile}/bin:"
+          "${profile}/"
+          "X-SwitchMethod=keep-old\n"
+        ]
+        [
+          "PATH="
+          ":"
+          "/run/current-system/sw/"
+          ""
+        ]
+        (plain text)
+    );
+  withoutTrigger =
+    text:
+    lib.concatStringsSep "\n" (
+      builtins.filter (line: !lib.hasPrefix "X-Restart-Triggers=" line) (lib.splitString "\n" text)
+    );
 
   # A text of the system with the part's systemd, which NixOS patches for a
   # system.
@@ -135,6 +142,32 @@ in
     ++ t.expect (
       !lib.hasInfix "X-SwitchMethod" units."flume-host.service".text
     ) "sd-switch leaves a changed flume-host as it is";
+
+  # Flume's resident chooses its telemetry at its start alone.
+  "A changed telemetry of Flume's starts flume-host again" =
+    let
+      unitOf =
+        flume:
+        plain
+          (partOf {
+            imports = [
+              settings
+              { services.flume.settings = flume; }
+            ];
+          }).config.systemd.user.units."flume-host.service".text;
+      collector = at: {
+        telemetry = {
+          send = true;
+          collector = "http://localhost:${at}";
+        };
+      };
+    in
+    t.expect (
+      unitOf (collector "4318") != unitOf (collector "4319")
+    ) "flume-host's unit is the same with another collector"
+    ++ t.expect (
+      unitOf { host.max_settles = 2; } == unitOf { host.max_settles = 3; }
+    ) "flume-host's unit changes with a setting that it reads as it stands";
 
   "A user's part holds the module's programs" =
     let
