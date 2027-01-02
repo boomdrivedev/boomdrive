@@ -16,7 +16,13 @@ stages in order: `change`, whose deliverable is commits, then `preview`, a
 conversation that waits on the caller's word. The preview's one agent SHALL
 name no pane or session of a host's terminal, so flume opens it where the
 place's stream puts it (record 0045). A failed submission SHALL send the
-place back to `change`.
+place back to `change`. The kind MAY be off: each of its lines is then a
+comment, and no scenario of its declaration is asked.
+
+#### Scenario: The kind is off
+
+- **WHEN** no line of `.config/flume.toml` is `[kinds.content]`
+- **THEN** `site:test` says that the kind is off, checks none of its stages and prompts, and passes
 
 #### Scenario: The declaration reads as the kind
 

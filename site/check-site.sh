@@ -309,7 +309,13 @@ prompts=$(awk '
   /^\[/ { inside = ($0 == "[kinds.content]" || $0 == "[[kinds.content.stages]]") }
   inside && /^prompt *= *"/ { sub(/^prompt *= *"/, ""); sub(/".*$/, ""); print }
 ' "$flume")
-[ -n "$prompts" ] || fail "$flume gives [kinds.content] no prompt"
+# The kind may be off, its lines comments: then nothing of it is checked.
+kinds=$(grep -cx '\[kinds\.content\]' "$flume")
+if [ "$kinds" -eq 0 ]; then
+  echo "check-site: the content kind is off in $flume"
+elif [ -z "$prompts" ]; then
+  fail "$flume gives [kinds.content] no prompt"
+fi
 here=$(cd docs/prompts && pwd -P)
 for prompt in $prompts; do
   folder=$(cd "../.config/$(dirname "$prompt")" 2>/dev/null && pwd -P) || folder=""
@@ -380,7 +386,7 @@ if (agent === undefined || agent === null || typeof agent !== "object") {
 process.exit(failed ? 1 : 0);
 CHECK
 )
-bun -e "$kind" || status=1
+[ "$kinds" -eq 0 ] || bun -e "$kind" || status=1
 
 # The quick start (the-quick-start-is-one-line-a-person-gives-their-agent):
 # the built page /start/ and every page's masthead, the built stylesheet,
