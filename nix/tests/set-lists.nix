@@ -186,7 +186,7 @@ in
   # unchanged, by nix's own evaluation of the flake, with nix's caches in a
   # scratch folder it removes, reading the flake's files and the runner's
   # source; its env gives moon's $vcsRevision, so its key names the
-  # commit, which fixes the tree; it carries no layer's tag and runs from the workspace root by
+  # commit, which fixes the tree; it is tagged check-static and runs from the workspace root by
   # moon's system toolchain alone.
   "The task" =
     let
@@ -199,7 +199,7 @@ in
       ++ t.expect (holds "env: {BOOMDRIVE_LISTS_REVISION: '$vcsRevision'}" task) "the task set-lists does not give its env moon's $vcsRevision"
       ++ t.expect (holds "inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']" task) "the task set-lists does not read the flake's files and the runner's source"
       ++ t.expect (holds "outputs: ['/dist/set-x86_64-linux', '/dist/set-aarch64-linux', '/dist/set-aarch64-darwin']" task) "the task set-lists does not declare the three dist/set-<system> files as its outputs"
-      ++ t.expect (!(has " *tags:.*" task)) "the task set-lists carries a layer's tag"
+      ++ t.expect (holds "tags: [check-static]" task) "the task set-lists is not tagged check-static alone"
       ++ t.expect (holds "toolchains: ['system']" task) "the task set-lists does not run by moon's system toolchain alone"
       ++ t.expect (holds "options: {runFromWorkspaceRoot: true}" task) "the task set-lists does not run from the workspace root";
 }

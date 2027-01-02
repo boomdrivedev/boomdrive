@@ -5,15 +5,16 @@
 //! hosted implementation's crate is the one that holds the runner's
 //! protocol, only the binary's crate depends on it, and `planes.rs` is the
 //! one file of the binary's sources that names it. Every crate is a moon
-//! project of its own, its language declared, whose check-fast tasks
+//! project of its own, its language declared, whose tasks
 //! format, lint and test it, one task per check, its lint, Clippy, its type
 //! check too, each taking the sources of every crate it builds
 //! (each-part-is-a-moon-project, one-task-per-check). Every branch's gate
-//! requires check-static, the tasks tagged so each project's format, lint
-//! and type check, and the count of a crew part's passes, the one test the
-//! gate runs, check-openspec, the one task that checks the specs and the
-//! open changes, `nix:set-lists` by its name, which evaluates the flake
-//! and builds nothing, `site:archive`, which makes the site's file, and all
+//! requires check-static, the tasks that read files and run none of the
+//! product, each project's format, lint and type check, the one task that
+//! checks the specs and the open changes, and `nix:set-lists`, which
+//! evaluates the flake and builds nothing, among them; main's requires
+//! check-unit and check-subcutaneous too, as the preset Prototype asks; and
+//! beside them `site:archive`, which makes the site's file, and all
 //! four tasks that make the files of the flake and of the pool's template, or
 //! none of them, each run in the pool. No crate's source asks sluice for a branch. `no_listener.rs`, the test
 //! that no crate opens a listening socket
@@ -437,8 +438,23 @@ fn every_crate_is_a_moon_project_of_its_own() {
     }
 }
 
-/// Each crate's check-fast tasks format, lint and test it, one task per
-/// check, each one command. Clippy runs the compiler's type check, so the
+/// The layers that a test's task is tagged with, by what its tests touch
+/// (logic-is-tested-as-units-and-few-tests-run-the-binary).
+const TEST_LAYERS: [&str; 4] = [
+    "check-unit",
+    "check-subcutaneous",
+    "check-contract",
+    "check-e2e",
+];
+
+/// Whether `tag` names a layer, check-static or a test's.
+fn is_layer(tag: &str) -> bool {
+    tag == "check-static" || TEST_LAYERS.contains(&tag)
+}
+
+/// Each crate's tasks format, lint and test it, one task per check, each
+/// one command, the first two in check-static alone and its test in the
+/// layers of what its suite touches, and never in check-static. Clippy runs the compiler's type check, so the
 /// lint is the type check too: it covers every target and every feature,
 /// and no task runs `cargo check` (one-task-per-check). The tests run under
 /// cargo-nextest (each-tools-tests-run-under-cargo-nextest).
@@ -472,10 +488,19 @@ fn each_check_is_one_task() {
                     "{name}:{check} runs more than one command"
                 );
             }
-            assert!(
-                task.tags.iter().any(|tag| tag == "check-fast"),
-                "{name}:{check} is not in check-fast"
-            );
+            if check == "test" {
+                assert!(
+                    !task.tags.is_empty()
+                        && task
+                            .tags
+                            .iter()
+                            .all(|tag| TEST_LAYERS.contains(&tag.as_str())),
+                    "{name}:{check} is tagged {:?}",
+                    task.tags
+                );
+            } else {
+                assert_eq!(task.tags, ["check-static"], "{name}:{check}");
+            }
         }
         assert_eq!(
             project.tasks["lint"].command,
@@ -491,7 +516,7 @@ fn each_check_is_one_task() {
     }
 }
 
-/// Each task in a layer, check-fast or check-static, takes as inputs the
+/// Each task in a layer, check-static or a test's, takes as inputs the
 /// sources of every crate it builds: its own, and each it depends on by
 /// path.
 #[test]
@@ -499,11 +524,7 @@ fn each_task_takes_the_sources_of_every_crate_it_builds() {
     for name in crates() {
         let built = built(&name);
         for (check, task) in project(&name).tasks {
-            if !task
-                .tags
-                .iter()
-                .any(|tag| tag == "check-fast" || tag == "check-static")
-            {
+            if !task.tags.iter().any(|tag| is_layer(tag)) {
                 continue;
             }
             assert!(!task.inputs.is_empty(), "{name}:{check} reads no inputs");
@@ -529,18 +550,20 @@ const FILES: [&str; 5] = [
     "site:archive",
 ];
 
+/// The layers that `branch` requires, as the preset Prototype asks:
+/// check-static, and on main check-unit and check-subcutaneous too.
+fn layers(branch: &str) -> &'static [&'static str] {
+    if branch == "main" {
+        &["#check-static", "#check-unit", "#check-subcutaneous"]
+    } else {
+        &["#check-static"]
+    }
+}
+
 /// What each branch of `policy` requires otherwise than it should, each line
-/// naming the branch: check-static, check-fast, check-openspec and the
-/// flake's lists, then every task of `FILES` or none, the same on each branch,
-/// and nothing else.
+/// naming the branch: the branch's `layers`, then every task of `FILES` or
+/// none, the same on each branch, and nothing else.
 fn wrongly_required(policy: &toml::Table) -> Vec<String> {
-    let layers = [
-        "#check-static",
-        "#check-fast",
-        "#check-openspec",
-        "nix:set-lists",
-    ];
-    let with_files: Vec<&str> = layers.iter().chain(&FILES).copied().collect();
     let branches = policy["branches"].as_table().expect("a table of branches");
     let required: BTreeMap<&str, Vec<&str>> = branches
         .iter()
@@ -556,25 +579,35 @@ fn wrongly_required(policy: &toml::Table) -> Vec<String> {
         .collect();
     let mut wrong: Vec<String> = required
         .iter()
-        .filter(|(_, checks)| **checks != layers && **checks != with_files)
+        .filter(|(branch, checks)| {
+            let layers = layers(branch);
+            let with_files: Vec<&str> = layers.iter().chain(&FILES).copied().collect();
+            **checks != layers && **checks != with_files
+        })
         .map(|(branch, checks)| format!("{branch} requires {checks:?}"))
         .collect();
-    for (branch, checks) in &required {
-        if *checks != required["main"] {
-            wrong.push(format!("{branch} requires other checks than main"));
+    let files = |branch: &str| -> Vec<&str> {
+        required[branch]
+            .iter()
+            .filter(|check| !layers(branch).contains(check))
+            .copied()
+            .collect()
+    };
+    for branch in required.keys() {
+        if files(branch) != files("main") {
+            wrong.push(format!("{branch} requires other files' tasks than main"));
         }
     }
     wrong
 }
 
-/// Every branch's gate requires check-static, check-fast, check-openspec and
-/// the flake's lists, and beside them all five tasks of `FILES` or none
-/// (`wrongly_required`), and a bolt's gate requires what main's requires. A
-/// branch that requires none makes no version (the person, 2026-12-18:
-/// "Agents shouldn't be running by hand. They need to be part of the merge
-/// sluice gate and then they could run by hand using `sluice exec`";
-/// a-version-holds-every-file-built-for-its-own-merge;
-/// the-flakes-merge-gate-builds-each-system-and-boots). A policy whose
+/// A bolt's gate requires check-static, and main's check-static, check-unit
+/// and check-subcutaneous, as the preset Prototype asks (`layers`), and
+/// beside them each requires all five tasks of `FILES` or none, the same on
+/// each (`wrongly_required`). A branch that requires none makes no version
+/// (a-preset-is-a-policy-that-a-repository-extends;
+/// each-gate-requires-the-layers-that-the-changes-risk-tier-asks-for;
+/// a-version-holds-every-file-built-for-its-own-merge). A policy whose
 /// branches require one file's task alone fails, naming each. The policy names
 /// one pool, `forge`, sluice's Actions pool on GitHub, whose one runner is
 /// `linux-x64` and whose setup is `nix` and then `proto`, since
@@ -595,9 +628,8 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let place: toml::Table = toml::from_str(
         r##"
         "#check-static" = ["hosts"]
-        "#check-fast" = ["hosts"]
-        "#check-openspec" = ["hosts"]
-        "nix:set-lists" = ["hosts"]
+        "#check-unit" = ["hosts"]
+        "#check-subcutaneous" = ["hosts"]
         "root:release-install" = ["forge"]
         "nix:release-versions" = ["forge"]
         "aws-codebuild:release-pool" = ["forge"]
@@ -695,9 +727,8 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let requiring = |files: &[&str], branches: &[&str]| {
         let mut copy = policy.clone();
         for branch in branches {
-            let checks = ["#check-static", "#check-fast", "#check-openspec"]
+            let checks = layers(branch)
                 .iter()
-                .chain(&["nix:set-lists"])
                 .chain(files)
                 .copied()
                 .collect::<Vec<_>>();
@@ -724,28 +755,30 @@ fn every_branch_requires_the_layers_the_flakes_lists_and_a_versions_files() {
     let other: &[&str] = if is_on { &[] } else { &FILES };
     assert!(
         !requiring(other, &["main"]).is_empty(),
-        "main requires other checks than a bolt, and it passes"
+        "main requires other files' tasks than a bolt, and it passes"
     );
 }
 
-/// The tasks tagged check-static are each project's format, lint and type
-/// check, the family's example's among them, and of the pool's template the two
-/// checkers of its files too, a crate's lint being its type
-/// check too (one-task-per-check), `root:commits`, which holds every commit since the newest release tag to the convention
-/// (boomdrives-version-is-git-cliffs-from-its-conventional-commits), and
+/// The tasks tagged check-static read files and run none of the product:
+/// each project's format, lint and type check, the family's example's among
+/// them, and of the pool's template the two checkers of its files too, a
+/// crate's lint being its type check too (one-task-per-check),
+/// `root:commits`, which holds every commit since the newest release tag to
+/// the convention (boomdrives-version-is-git-cliffs-from-its-conventional-commits),
+/// `root:component`, `root:openspec`, `root:lint-structure`, which checks the
+/// drawing of the structure, `nix:mac-sh`, `nix:set-lists`, which evaluates
+/// the flake, and `site:build`, and no other. Each carries that tag alone,
+/// but `root:openspec`, which keeps check-openspec beside it.
 /// `boomdrive:count`, which runs `tests/parts.rs`, the count of a crew
-/// part's passes (a-host-fetches-only-for-an-act-even-under-load), and
-/// `root:lint-structure`, which checks the drawing of the structure, and no
-/// other. `nix:set-lists` is not among them: the gate requires it by its
-/// name. Each but the count and the drawing's check keeps the fast layer's
-/// tag, check-fast, which the gate requires too. The count is in
-/// check-static alone: `boomdrive:test` runs every test of the crate, its
-/// own among them, in check-fast.
+/// part's passes (a-host-fetches-only-for-an-act-even-under-load), is in
+/// check-subcutaneous alone, which main's gate requires, and
+/// `boomdrive:test` runs every test of the crate, its own among them.
 #[test]
 fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     let mut expected: BTreeSet<String> = [
-        "boomdrive:count",
         "root:lint-structure",
+        "root:openspec",
+        "root:component",
         "root:format",
         "root:licenses",
         "root:commits",
@@ -753,7 +786,10 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "nix:format",
         "nix:lint",
         "nix:typecheck",
+        "nix:mac-sh",
+        "nix:set-lists",
         "site:check",
+        "site:build",
         "site:workflow",
         "site-address:format",
         "site-address:lint",
@@ -786,21 +822,18 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         for (check, task) in project_at(&path).tasks {
             if task.tags.iter().any(|tag| tag == "check-static") {
                 let named = format!("{name}:{check}");
-                if named == "boomdrive:count" || named == "root:lint-structure" {
-                    assert_eq!(task.tags, ["check-static"], "{named}");
+                if named == "root:openspec" {
+                    assert_eq!(task.tags, ["check-openspec", "check-static"], "{named}");
                 } else {
-                    assert!(
-                        task.tags.iter().any(|tag| tag == "check-fast"),
-                        "{named} is in check-static and not in check-fast"
-                    );
+                    assert_eq!(task.tags, ["check-static"], "{named}");
                 }
                 tagged.insert(named);
             }
         }
     }
     assert!(
-        !tagged.contains("nix:set-lists"),
-        "nix:set-lists is tagged check-static: every branch's gate requires it by its name"
+        tagged.contains("nix:set-lists"),
+        "nix:set-lists is not tagged check-static, by which every branch's gate requires it"
     );
     assert_eq!(tagged, expected);
     assert_eq!(
@@ -808,6 +841,7 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
         "check-structure"
     );
     let boomdrive = project("boomdrive");
+    assert_eq!(boomdrive.tasks["count"].tags, ["check-subcutaneous"]);
     assert_eq!(
         boomdrive.tasks["count"].command,
         "cargo nextest run -p boomdrive --test parts"
@@ -818,7 +852,8 @@ fn the_static_checks_are_each_projects_format_lint_and_type_check() {
     );
 }
 
-/// `root:openspec` alone is tagged `check-openspec`, and runs
+/// `root:openspec` alone is tagged `check-openspec`, with `check-static`
+/// beside it, and runs
 /// plugin-openspec's program of that name over the specs and the open
 /// changes (the-open-changes-check-is-one-plugins-check-that-sluice-runs,
 /// the-specs-check-is-one-plugins-check-that-sluice-runs).
@@ -837,14 +872,14 @@ fn one_task_checks_the_specs_and_the_open_changes() {
         [(
             "root:openspec".to_string(),
             "check-openspec".to_string(),
-            vec!["check-openspec".to_string()]
+            vec!["check-openspec".to_string(), "check-static".to_string()]
         )]
     );
 }
 
 /// The policy library is the moon project `policies`, at `policies`,
 /// with one task for each check: `format`, `lint` and `typecheck` in
-/// `check-fast` and `check-static`, and `test` in `check-fast` alone, each
+/// `check-static`, and `test` in `check-subcutaneous`, each
 /// one command, and each naming the shell's pins among its inputs where it
 /// is cached (the spec policy-library, "The library is a moon project of
 /// its own"; each-part-is-a-moon-project; one-task-per-check).
@@ -857,22 +892,22 @@ fn the_policy_library_is_a_moon_project_of_its_own() {
     );
     let project = project_at("policies");
     for (check, command, tags) in [
-        (
-            "format",
-            "taplo fmt --check",
-            &["check-fast", "check-static"][..],
-        ),
+        ("format", "taplo fmt --check", &["check-static"][..]),
         (
             "lint",
             "sh policies/check-formats.sh",
-            &["check-fast", "check-static"][..],
+            &["check-static"][..],
         ),
         (
             "typecheck",
             "sh policies/check-policies.sh",
-            &["check-fast", "check-static"][..],
+            &["check-static"][..],
         ),
-        ("test", "sh policies/test-policies.sh", &["check-fast"][..]),
+        (
+            "test",
+            "sh policies/test-policies.sh",
+            &["check-subcutaneous"][..],
+        ),
     ] {
         let task = project
             .tasks
@@ -910,8 +945,8 @@ fn the_policy_library_is_a_moon_project_of_its_own() {
 /// `aws-codebuild`, at `templates/aws-codebuild`, with one task for each
 /// check: `format` and `lint` (Biome), `typecheck` (tsc), `templates`
 /// (cfn-lint), `security` (cfn-nag), `size` (`size.ts`, each template's
-/// bytes) and `workflow` (actionlint, the images' workflow) in `check-fast`
-/// and `check-static`, and `test` in `check-fast` alone, each one command
+/// bytes) and `workflow` (actionlint, the images' workflow) in
+/// `check-static`, and `test` in `check-unit` and `check-subcutaneous`, each one command
 /// naming the shell's pins among its inputs, and no other task tagged with a
 /// layer: neither the two that copy a template to `dist/`, which each branch's
 /// gate requires by name, nor one that runs the script for a real account, nor
@@ -930,31 +965,31 @@ fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
     );
     let project = project_at("templates/aws-codebuild");
     assert_eq!(project.language.as_deref(), Some("typescript"));
-    let both = &["check-fast", "check-static"][..];
+    let fixed = &["check-static"][..];
     let templates = &["pool.yaml", "run-machine.yaml"][..];
     let sources = &["*.ts", "test/**/*"][..];
     let checks = [
-        ("format", "biome format .", sources, both),
-        ("lint", "biome lint .", sources, both),
-        ("typecheck", "bun run typecheck", sources, both),
+        ("format", "biome format .", sources, fixed),
+        ("lint", "biome lint .", sources, fixed),
+        ("typecheck", "bun run typecheck", sources, fixed),
         (
             "templates",
             "cfn-lint --non-zero-exit-code informational pool.yaml run-machine.yaml",
             templates,
-            both,
+            fixed,
         ),
         (
             "security",
             "cfn_nag --fail-on-warnings --output-format txt pool.yaml run-machine.yaml",
             templates,
-            both,
+            fixed,
         ),
-        ("size", "bun size.ts", &["size.ts", "*.yaml"][..], both),
+        ("size", "bun size.ts", &["size.ts", "*.yaml"][..], fixed),
         (
             "workflow",
             "actionlint ../../.github/workflows/pool-images.yml",
             &["/.github/workflows/pool-images.yml"][..],
-            both,
+            fixed,
         ),
         (
             "test",
@@ -967,7 +1002,7 @@ fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
                 "/.github/workflows/pool-images.yml",
                 "/.github/workflows/cache.yml",
             ][..],
-            &["check-fast"][..],
+            &["check-unit", "check-subcutaneous"][..],
         ),
     ];
     for (check, command, reads, tags) in checks {
@@ -1014,8 +1049,8 @@ fn the_aws_codebuild_template_is_a_moon_project_of_its_own() {
 /// The family's example is the moon project `examples`, at `examples`,
 /// with one task for each check: `format` (shfmt), `lint` (shellcheck) and
 /// `typecheck` (macOS's /bin/sh, by `examples/mac-sh.sh`) over the script
-/// and its test, in `check-fast` and `check-static`, and `test`, which
-/// runs the script on stubs that sign nothing, in `check-fast` alone, each
+/// and its test, in `check-static`, and `test`, which
+/// runs the script on stubs that sign nothing, in `check-e2e`, each
 /// one command naming the shell's pins among its inputs, and no other task
 /// tagged with a layer (the spec family-example, "The example is a moon
 /// project of its own"; each-part-is-a-moon-project; one-task-per-check).
@@ -1033,29 +1068,24 @@ fn the_example_is_a_moon_project_of_its_own() {
         "examples/check-claim-to-main.sh",
     ];
     let checks = [
-        (
-            "format",
-            "shfmt -d -i 2",
-            &both[..],
-            &["check-fast", "check-static"][..],
-        ),
+        ("format", "shfmt -d -i 2", &both[..], &["check-static"][..]),
         (
             "lint",
             "shellcheck --shell=sh",
             &both[..],
-            &["check-fast", "check-static"][..],
+            &["check-static"][..],
         ),
         (
             "typecheck",
             "sh examples/mac-sh.sh",
             &[][..],
-            &["check-fast", "check-static"][..],
+            &["check-static"][..],
         ),
         (
             "test",
             "sh examples/check-claim-to-main.sh",
             &[][..],
-            &["check-fast"][..],
+            &["check-e2e"][..],
         ),
     ];
     for (check, command, reads, tags) in checks {
@@ -1104,10 +1134,7 @@ fn the_example_is_a_moon_project_of_its_own() {
         .iter()
         .filter(|(check, task)| {
             !checks.iter().any(|(named, ..)| named == check)
-                && task
-                    .tags
-                    .iter()
-                    .any(|tag| tag == "check-fast" || tag == "check-static")
+                && task.tags.iter().any(|tag| is_layer(tag))
         })
         .map(|(check, _)| check)
         .collect();
@@ -1291,11 +1318,8 @@ fn moons_files_are_read() {
     assert!(project.tasks["test"]
         .inputs
         .contains(&"/flake.lock".to_string()));
-    assert_eq!(project.tasks["lint"].tags, ["check-fast", "check-static"]);
-    assert_eq!(
-        project_at("site").tasks["check"].tags,
-        ["check-fast", "check-static"]
-    );
+    assert_eq!(project.tasks["lint"].tags, ["check-static"]);
+    assert_eq!(project_at("site").tasks["check"].tags, ["check-static"]);
     assert_eq!(
         workspace_projects().get("root").map(String::as_str),
         Some(".")
