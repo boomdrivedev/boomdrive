@@ -4,20 +4,21 @@ change = "openspec"
 merge_queue = "sluice"
 
 # A change to what the site shows. Each prompt is read from this file's folder.
-[kinds.content]
-branch = "content"
-lands = true
-
-[[kinds.content.stages]]
-name = "change"
-prompt = "../site/docs/prompts/content-change.md"
-deliverables = ["commits"]
-agents = [{ program = "claude" }]
-
-[[kinds.content.stages]]
-name = "preview"
-prompt = "../site/docs/prompts/content-preview.md"
-conversation = true
-wait = true
-agents = [{}]
-on_fail = "change"
+# Off until one Flume alone reads this file: its keys have new names since.
+# [kinds.content]
+# branch = "content"
+# lands = true
+#
+# [[kinds.content.stages]]
+# name = "change"
+# prompt = "../site/docs/prompts/content-change.md"
+# deliverables = ["commits"]
+# agents = [{ program = "claude" }]
+#
+# [[kinds.content.stages]]
+# name = "preview"
+# prompt = "../site/docs/prompts/content-preview.md"
+# conversation = true
+# wait = true
+# agents = [{}]
+# on_fail = "change"
