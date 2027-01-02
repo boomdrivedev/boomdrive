@@ -16,7 +16,7 @@ Boomdrive's site, `site/`: the Method, its field notes and the fleet's measureme
 
 ### Requirement: Each of the site's checks is one task
 
-The site's check-fast tasks SHALL be one check each: `check`, Astro's type check; `build`, the site built into `site/dist`; `test`, the site's tests; and `workflow`, actionlint over `.github/workflows/pages.yml`. Its `install`, `vocab` and `archive` tasks SHALL be in no layer. No task of the site's SHALL read a Markdown file of the site's but its type check and its build, Astro's own reading of its content (core.7; record 0049).
+The site's tasks in a layer SHALL be one check each: `check`, Astro's type check; `build`, the site built into `site/dist`; `test`, the site's tests; and `workflow`, actionlint over `.github/workflows/pages.yml`. Its `install`, `vocab` and `archive` tasks SHALL be in no layer. No task of the site's SHALL read a Markdown file of the site's but its type check and its build, Astro's own reading of its content (core.7; record 0049).
 
 #### Scenario: The site's type check
 

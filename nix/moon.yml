@@ -6,31 +6,31 @@ tasks:
   format:
     script: 'nixfmt --check flake.nix $(find nix -name "*.nix" | sort)'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   lint:
     script: 'statix check flake.nix && statix check nix && deadnix --fail flake.nix nix && actionlint .github/workflows/cache.yml .github/workflows/timber.yml'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/.github/workflows/**/*']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   # It evaluates and builds nothing. A crate's source changes the runner's
   # store path and no answer, so no file under crates/ is an input.
   typecheck:
     command: 'sh nix/check.sh typecheck'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   mac-sh:
     command: 'sh nix/mac-sh.sh'
     inputs: ['/nix/mac-sh.sh', '/nix/modules/*.sh', '/nix/packages/*.sh', '/devenv.nix', '/devenv.lock']
-    tags: [check-fast]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   # As typecheck, but it runs boomdrive-versions by cargo, which reads that
   # crate, the toolchain's file and the manifest of each crate.
   test:
     script: 'sh nix/check.sh test'
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/devenv.nix', '/devenv.lock', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/rust-toolchain.toml', '/crates/boomdrive-versions/**/*', '/crates/*/Cargo.toml', '/.github/workflows/**/*', '/.config/timber.toml', '/moon.yml', '/templates/aws-codebuild/moon.yml', '/.gitignore']
-    tags: [check-fast]
+    tags: [check-subcutaneous]
     options: {runFromWorkspaceRoot: true}
   # In no layer: each branch's gate requires it by its name, in the pool, and
   # timber's publish packs its file as the output versions.json. nix's caches go
@@ -44,7 +44,7 @@ tasks:
     outputs: ['/dist/versions.json']
     toolchains: ['system']
     options: {runFromWorkspaceRoot: true}
-  # In no layer: each branch's gate requires it by its name. The runner's
+  # An evaluation that builds nothing. The runner's
   # path names the root tree and not its commit, so the revision, which
   # fixes the tree, is in the key.
   set-lists:
@@ -52,10 +52,10 @@ tasks:
     env: {BOOMDRIVE_LISTS_REVISION: '$vcsRevision'}
     inputs: ['/flake.nix', '/flake.lock', '/nix/**/*', '/Cargo.toml', '/Cargo.lock', '/.prototools', '/crates/**/*']
     outputs: ['/dist/set-x86_64-linux', '/dist/set-aarch64-linux', '/dist/set-aarch64-darwin']
+    tags: [check-static]
     toolchains: ['system']
     options: {runFromWorkspaceRoot: true}
-  # In no layer: it is run by its name. Every branch's gate requires
-  # check-fast, and no gate builds a package of the flake
+  # In no layer: it is run by its name, and no gate builds a package of the flake
   # (the-flakes-merge-gate-builds-each-system-and-boots), which this task
   # does: nix/tree.sh builds the runner at two commits with one tree, and
   # holds one path at both, another at a commit that changes README.md, and

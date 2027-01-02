@@ -2327,19 +2327,21 @@ crew's is, by Flume's hold of that waiting move.
 
 The rules and decisions every change keeps are claims in Boom, which
 `boom query --repository boomdrive` gives. The checks are moon tasks, run
-in the devenv shell: `devenv shell -- moon run :#check-fast`. The gate,
-`.config/sluice.toml`, requires of every branch the tasks tagged
-`check-static`, each project's format, lint and type check, the
+in the devenv shell: `devenv shell -- moon run :#check-static`. The gate,
+`.config/sluice.toml`, asks what the preset Prototype asks, which
+`.config/policy.toml` extends. It requires of a bolt the tasks tagged
+`check-static`: each project's format, lint and type check, the
 policy library's among them, a crate's lint, Clippy, being its type
 check too,
 `root:licenses`, which reads the license of each crate the workspace's
-build resolves with cargo-deny against `deny.toml`, and
-`boomdrive:count`, the count of a crew part's passes on a paused clock,
-the tasks tagged `check-fast`, each project's tests and the tree's fast
-checks, `root:openspec`, tagged `check-openspec`, which runs
-plugin-openspec's `check-openspec` over the specs and each open change,
-and `nix:set-lists` by its name, which evaluates the flake,
-writes each system's list of its store paths and builds nothing. Beside
+build resolves with cargo-deny against `deny.toml`,
+`root:openspec`, which runs plugin-openspec's `check-openspec` over the
+specs and each open change, `site:build`, and `nix:set-lists`, which
+evaluates the flake, writes each system's list of its store paths and
+builds nothing. It requires of `main` those and the tests tagged
+`check-unit` and `check-subcutaneous`, `boomdrive:count`, the count of a
+crew part's passes on a paused clock, among them. No merge requires the
+tests tagged `check-contract` or `check-e2e` alone. Beside
 them it requires, all five or none, `site:archive`, which makes the
 site's file, and the four tasks that make the files of the flake and of the pool's template,
 `root:release-install`, `nix:release-versions`, `aws-codebuild:release-pool`

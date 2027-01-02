@@ -7,12 +7,12 @@ The policy library that Boomdrive's tree holds in `policies/`: the recommended p
 
 ### Requirement: The library is a moon project of its own
 
-The folder `policies/` SHALL be the moon project `policies`, which `.moon/workspace.yml` lists, with one task for each check: `format`, `lint` and `typecheck`, each tagged `check-fast` and `check-static`, and `test`, tagged `check-fast` alone. Each SHALL name `/devenv.nix`, `/devenv.lock` and `/.prototools` among its inputs, or run uncached.
+The folder `policies/` SHALL be the moon project `policies`, which `.moon/workspace.yml` lists, with one task for each check: `format`, `lint` and `typecheck`, each tagged `check-static`, and `test`, tagged `check-subcutaneous`. Each SHALL name `/devenv.nix`, `/devenv.lock` and `/.prototools` among its inputs, or run uncached.
 
 #### Scenario: The project and its checks
 
 - **WHEN** the boomdrive crate's rules test reads `.moon/workspace.yml` and `policies/moon.yml`
-- **THEN** `policies` is listed at `policies`, and its tasks `format`, `lint`, `typecheck` and `test` are each one check, the first three tagged `check-fast` and `check-static` and `test` tagged `check-fast` alone
+- **THEN** `policies` is listed at `policies`, and its tasks `format`, `lint`, `typecheck` and `test` are each one check, the first three tagged `check-static` and `test` tagged `check-subcutaneous`
 
 ### Requirement: The recommended policy gives three risk tiers
 

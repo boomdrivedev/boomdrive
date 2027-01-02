@@ -12,21 +12,21 @@ tasks:
   format:
     command: 'biome format .'
     inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   lint:
     command: 'biome lint .'
     inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   typecheck:
     command: 'bun run typecheck'
     inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:install']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   test:
     script: 'bun run test'
     inputs: ['*.ts', 'test/**/*', 'scripts/**/*', 'apply-cases/**/*', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:install']
-    tags: [check-fast]
+    tags: [check-unit, check-subcutaneous]
   # Not a check. Runs the tests named after `--`:
   # `moon run site-address:test-files -- test/pages.test.ts`.
   test-files:

@@ -12,7 +12,7 @@ The public template by which a team makes a pool on AWS CodeBuild in its own acc
 #### Scenario: The project's tasks
 
 - **WHEN** the boomdrive crate's rules test reads `.moon/workspace.yml` and `templates/aws-codebuild/moon.yml`
-- **THEN** the project `aws-codebuild` holds those eight tasks, each with the tool's pins among its inputs, `test` tagged `check-fast` alone and each other `check-fast` and `check-static`
+- **THEN** the project `aws-codebuild` holds those eight tasks, each with the tool's pins among its inputs, `test` tagged `check-unit` and `check-subcutaneous` and each other `check-static` alone
 
 #### Scenario: No task calls AWS
 

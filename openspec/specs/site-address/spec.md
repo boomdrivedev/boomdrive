@@ -7,7 +7,7 @@ The Alchemy program of boomdrive's own that declares where Boomdrive's site is s
 
 ### Requirement: The site's address is a moon project of its own
 
-`.moon/workspace.yml` SHALL list the project `site-address` at `site-address/`, its language TypeScript. Its checks SHALL be one task each: `format`, `lint` and `typecheck`, tagged `check-fast` and `check-static`, and `test`, tagged `check-fast`. Its `install` and `apply` SHALL be in no layer. Each task SHALL declare its inputs, `/devenv.nix`, `/devenv.lock` and `/.prototools` among them (`each-part-is-a-moon-project`, `one-task-per-check`).
+`.moon/workspace.yml` SHALL list the project `site-address` at `site-address/`, its language TypeScript. Its checks SHALL be one task each: `format`, `lint` and `typecheck`, tagged `check-static`, and `test`, tagged `check-unit` and `check-subcutaneous`. Its `install` and `apply` SHALL be in no layer. Each task SHALL declare its inputs, `/devenv.nix`, `/devenv.lock` and `/.prototools` among them (`each-part-is-a-moon-project`, `one-task-per-check`).
 
 #### Scenario: The project's type check
 
@@ -17,7 +17,7 @@ The Alchemy program of boomdrive's own that declares where Boomdrive's site is s
 #### Scenario: The project's static tasks
 
 - **WHEN** the rules test `the_static_checks_are_each_projects_format_lint_and_type_check` reads the `moon.yml` of each project
-- **THEN** `site-address:format`, `site-address:lint` and `site-address:typecheck` are tagged `check-static` and `check-fast`, and `site-address:test` is tagged `check-fast` alone
+- **THEN** `site-address:format`, `site-address:lint` and `site-address:typecheck` are tagged `check-static`, and `site-address:test` is tagged `check-unit` and `check-subcutaneous`
 
 ### Requirement: The program's packages are installed with no network
 
