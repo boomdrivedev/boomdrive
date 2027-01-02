@@ -2022,22 +2022,26 @@ The flake SHALL give, for each Linux system it gives, `lib.userPart.<system>`, a
 
 ### Requirement: A user's part says what the module says
 
-A user's part SHALL be made by evaluating `nixosModules.default` with no system around it. Each unit SHALL say what the module's says in a system for the same settings, but that it names the user's Nix profile, `~/.local/state/nix/profiles/boomdrive`, where the module's names the system's, that a unit which the module never restarts says so to `sd-switch` too, and that `flume-host` holds a hash of Flume's `telemetry` settings, which `flume host` reads at its start alone, so `switch` restarts it where they changed.
+A user's part SHALL be made by evaluating `nixosModules.default` with no system around it. Each unit SHALL say what the module's says in a system for the same settings, but that it names the user's Nix profile, `~/.local/state/nix/profiles/boomdrive`, where the module's names the system's, and that it says to `sd-switch` too when it is restarted.
 
 #### Scenario: The module's units
 
 - **WHEN** the same settings, with the set's switch, boom and the drive `family`, are given to `lib.userPart.x86_64-linux` and to a NixOS system of `nixosModules.default`
 - **THEN** both declare the same units for the set's user, with the same texts but for the profile, and no unit, activation or login line of the part names a file of the system's profile
 
-#### Scenario: Another collector
-
-- **WHEN** two parts differ in the collector of `services.flume.settings.telemetry` alone, and two others in `services.flume.settings.host.max_settles` alone
-- **THEN** the first two have different units `flume-host`, and the others have the same
-
 #### Scenario: The module imported beside it
 
 - **WHEN** the settings of a user's part import `nixosModules.default`
 - **THEN** the part evaluates, taking the module once
+
+### Requirement: A user's part says when a changed service is restarted
+
+A unit that the module never restarts SHALL say so to `sd-switch`. The unit `flume-host` SHALL hold a hash of Flume's `telemetry` settings, which `flume host` reads at its start alone, so that `switch` restarts it where they changed.
+
+#### Scenario: Another collector
+
+- **WHEN** two parts differ in the collector of `services.flume.settings.telemetry` alone, and two others in `services.flume.settings.host.max_settles` alone
+- **THEN** the first two have different units `flume-host`, and the others have the same
 
 ### Requirement: A user's part refuses what needs the system
 
@@ -2107,19 +2111,25 @@ A user's part's `switch` SHALL run as its user alone and use no root. It SHALL m
 
 ### Requirement: A switch that cannot hold is refused whole
 
-`switch` SHALL change nothing, exit 1 and say why where the machine's own configuration sets up the set for the user by the NixOS module, where a unit's path holds a file of the user's own, where the user is another or their home is, where no systemd manager of theirs answers, where that manager is stopping or in maintenance, or where another switch of theirs runs. It SHALL go by what `systemctl --user is-system-running` prints and not by its status, and take `initializing`, `starting`, `running` and `degraded` for a manager that answers. It SHALL hold a lock of its own, `<profile>.switch-lock`, and never `<profile>.lock`, which `nix-env` takes.
-
-`switch` SHALL wait for no lock without an end: where `nix-env` has not ended within two minutes, it SHALL end it, exit 1, name `<profile>.lock`, and leave the services as they were.
+`switch` SHALL change nothing, exit 1 and say why where the machine's own configuration sets up the set for the user by the NixOS module, where a unit's path holds a file of the user's own, where the user is another or their home is, where no systemd manager of theirs answers, where that manager is stopping or in maintenance, or where another switch of theirs runs.
 
 #### Scenario: A user who has the module too
 
 - **WHEN** the machine's user activation links a file of the set for the user, and they run `switch`
 - **THEN** it names the module, and the home is as it was
 
+### Requirement: A switch goes by what the user's manager answers
+
+`switch` SHALL go by what `systemctl --user is-system-running` prints and not by its status, and take `initializing`, `starting`, `running` and `degraded` for a manager that answers.
+
 #### Scenario: A degraded manager
 
 - **WHEN** the user's manager says `degraded`, and they run `switch`
 - **THEN** the part is put in place
+
+### Requirement: A switch waits for no lock without an end
+
+`switch` SHALL hold a lock of its own, `<profile>.switch-lock`, and never `<profile>.lock`, which `nix-env` takes. Where `nix-env` has not ended within two minutes, it SHALL end it, exit 1, name `<profile>.lock`, and leave the services as they were.
 
 #### Scenario: Another program holds the profile
 
@@ -2128,7 +2138,16 @@ A user's part's `switch` SHALL run as its user alone and use no root. It SHALL m
 
 ### Requirement: A login finds a user's part
 
-A user's part SHALL hold `etc/profile.d/boomdrive.sh`, which puts the profile's programs first on a login's `PATH` and holds the module's login lines. `switch` SHALL see to the line that reads it for zsh, in `~/.zprofile`, and for bash, in the first there is of `~/.bash_profile`, `~/.bash_login` and `~/.profile`, whichever shell is the user's. For each, it SHALL write the file, `~/.profile` for bash, only where no such file is there, and SHALL otherwise name the line to add and leave the file as it is.
+A user's part SHALL hold `etc/profile.d/boomdrive.sh`, which puts the profile's programs first on a login's `PATH` and holds the module's login lines.
+
+#### Scenario: A login of bash and of zsh
+
+- **WHEN** the part is in place and the line is in the startup files
+- **THEN** a login of each shell finds the profile's `flume`
+
+### Requirement: A switch writes the login line for bash and zsh
+
+`switch` SHALL see to the line that reads `etc/profile.d/boomdrive.sh` for zsh, in `~/.zprofile`, and for bash, in the first there is of `~/.bash_profile`, `~/.bash_login` and `~/.profile`, whichever shell is the user's. For each, it SHALL write the file, `~/.profile` for bash, only where no such file is there, and SHALL otherwise name the line to add and leave the file as it is.
 
 #### Scenario: No startup file
 
