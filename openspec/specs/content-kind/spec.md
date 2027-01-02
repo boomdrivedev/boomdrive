@@ -38,6 +38,17 @@ place back to `change`.
 - **WHEN** the preview stage's one agent is read
 - **THEN** it gives neither `beside` nor `session`, so the declaration names no pane or session a host may lack
 
+### Requirement: The content kind can be off
+
+Where each line of the kind is a comment, the kind SHALL be off, and the
+site's checks SHALL ask nothing of its declaration, its stages or their
+prompts.
+
+#### Scenario: The kind is off
+
+- **WHEN** no line of `.config/flume.toml` is `[kinds.content]`
+- **THEN** `site:test` says that the kind is off, checks none of its stages and prompts, and passes
+
 ### Requirement: The content brief holds what a good change needs
 
 The repository SHALL hold `site/docs/content-brief.md`, written once and revised
