@@ -1313,6 +1313,60 @@ and sluice's herdr plugins into alice's herdr, and tells Flume herdr is
 its multiplexer. A host that imports the module and turns nothing on
 gets nothing of the set's.
 
+### One user's part, with no root
+
+On a Linux machine whose system is somebody else's, a user takes the set
+as one path of the Nix store, which they switch to and back by
+themselves. `lib.userPart.<system>` makes it from the options of
+`nixosModules.default`, evaluated with no system around them. It takes
+the `user`, their `home`, `/home/<user>` where none is named, and
+`settings`, a NixOS module of those options:
+
+```nix
+{
+  inputs.boomdrive.url = "github:boomdrivedev/boomdrive";
+  outputs =
+    { boomdrive, ... }:
+    {
+      packages.aarch64-linux.default = boomdrive.lib.userPart.aarch64-linux {
+        user = "alice";
+        settings.services.boomdrive.enable = true;
+      };
+    };
+}
+```
+
+```console
+$ part=$(nix build --no-link --print-out-paths .)
+$ $part/check     # says what would change, and changes nothing
+$ $part/switch    # puts this version in place
+$ ~/.local/state/nix/profiles/boomdrive-1-link/switch    # and back to the first
+```
+
+The path holds the set's programs in `bin`, the module's user units in
+`systemd/user`, the module's activation in `activate`, and a login's
+lines in `etc/profile.d/boomdrive.sh`. `switch` runs as that user alone:
+it makes the path the current generation of their Nix profile
+`boomdrive`, links the units into `~/.config/systemd/user`, ends,
+restarts and starts what differs, and runs the activation. It says each
+change in a line, and run again it changes nothing. An earlier
+generation's own `switch` goes back to it. Neither touches a tool's data,
+so each tool says itself whether an older version of it works with what a
+newer one wrote: a Flume older than the newest that ran on the machine
+starts no agent.
+
+A login finds the programs by one line in the user's `~/.profile`, or
+`~/.zprofile` for zsh. `switch` writes the file where there is none, and
+otherwise names the line to add.
+
+What needs the system stays the module's. `agentUsers`, a file under
+`/etc` and any other option of NixOS's fail evaluation, and a setting of
+Claude Code's managed documents warns that the machine's owner puts the
+document there. That owner also turns on lingering, by
+`loginctl enable-linger <user>`, and trusts the family's cache. A user
+whom the machine's own configuration sets up by the module already is
+refused.
+
 On a person's own computer with no Boomdrive Cloud, agents run as the
 person, as Claude Code does. On a host that the cloud serves, agents
 run as two system users of their own, one for the operation phase and
