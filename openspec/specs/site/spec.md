@@ -39,7 +39,7 @@ The site's check-fast tasks SHALL be one check each: `check`, Astro's type check
 
 ### Requirement: The content kind and a place's site are the repository's
 
-The repository's `.config/flume.toml` SHALL declare the `content` kind, each of its stages' prompts a file under `site/docs/prompts/`, resolved against the declaration's own folder. `.config/sluice.toml` SHALL hold a `web` port for every checkout and run `site-stop` at a release where a site was served, and its release command SHALL exit zero where nothing was served, with the devenv shell or without it (site.5).
+The repository's `.config/flume.toml` SHALL declare the `content` kind, each of its stages' prompts a file under `site/docs/prompts/`, resolved against the declaration's own folder. The kind MAY be off, each of its lines a comment, and its prompts are then not checked. `.config/sluice.toml` SHALL hold a `web` port for every checkout and run `site-stop` at a release where a site was served, and its release command SHALL exit zero where nothing was served, with the devenv shell or without it (site.5).
 
 #### Scenario: The kind's prompts
 
