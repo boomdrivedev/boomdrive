@@ -7,7 +7,7 @@ tasks:
   format:
     command: 'cargo fmt --check -p boomdrive-crew'
     inputs: ['/crates/boomdrive-crew/**/*', '/crates/boomdrive-control/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   # The tests carry Flume's answers from boomdrive's fixtures.
   # Clippy runs the compiler's type check, then its lints, so this is the crate's
@@ -15,12 +15,12 @@ tasks:
   lint:
     command: 'cargo clippy -p boomdrive-crew --all-targets --all-features -- -D warnings'
     inputs: ['/crates/boomdrive-crew/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive/tests/fixtures/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   test:
     script: 'cargo nextest run -p boomdrive-crew'
     inputs: ['/crates/boomdrive-crew/**/*', '/crates/boomdrive-control/**/*', '/crates/boomdrive/tests/fixtures/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast]
+    tags: [check-unit, check-subcutaneous, check-contract]
     options: {runFromWorkspaceRoot: true}
   # Not a check. Runs the tests named after `--`:
   # `moon run boomdrive-crew:test-files -- --test claims`.

@@ -44,9 +44,8 @@ setup = ["nix", "proto"]
 # the pool, whose job pushes them to timber's store, and no host does.
 [place]
 "#check-static" = ["hosts"]
-"#check-fast" = ["hosts"]
-"#check-openspec" = ["hosts"]
-"nix:set-lists" = ["hosts"]
+"#check-unit" = ["hosts"]
+"#check-subcutaneous" = ["hosts"]
 "root:release-install" = ["forge"]
 "nix:release-versions" = ["forge"]
 "aws-codebuild:release-pool" = ["forge"]
@@ -58,15 +57,13 @@ setup = ["nix", "proto"]
 # which make install.sh, versions.json, pool.yaml, run-machine.yaml and the site's
 # archive with nix and proto's tools alone. A branch requires all five or none of
 # them, and one that requires none makes no version. Every other check needs the
-# devenv shell, which the pool does not set up, so deneb runs each. A bolt
-# requires what main does, so its versions carry the same files
-# (a-version-holds-every-file-built-for-its-own-merge).
+# devenv shell, which the pool does not set up, so deneb runs each.
+# The layers are what the preset of .config/policy.toml asks at each merge: a
+# bolt's the static checks, and main's the unit and the subcutaneous tests too
+# (each-gate-requires-the-layers-that-the-changes-risk-tier-asks-for).
 [branches."bolt/*"]
 require = [
   "#check-static",
-  "#check-fast",
-  "#check-openspec",
-  "nix:set-lists",
   # Off since 30 December 2026, until GitHub's jobs run the newer Sluice.
   # Then they come back here, all together.
   # "root:release-install",
@@ -86,9 +83,8 @@ remote = "origin"
 [branches.main]
 require = [
   "#check-static",
-  "#check-fast",
-  "#check-openspec",
-  "nix:set-lists",
+  "#check-unit",
+  "#check-subcutaneous",
   # Off since 30 December 2026, until GitHub's jobs run the newer Sluice.
   # Then they come back here, all together.
   # "root:release-install",

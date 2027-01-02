@@ -12,42 +12,42 @@ tasks:
   format:
     command: 'biome format .'
     inputs: ['*.ts', 'test/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   lint:
     command: 'biome lint .'
     inputs: ['*.ts', 'test/**/*', 'biome.json', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   typecheck:
     command: 'bun run typecheck'
     inputs: ['*.ts', 'test/**/*', 'tsconfig.json', 'package.json', 'bun.lock', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:install']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   # CloudFormation's own schemas, from cfn-lint's package.
   templates:
     command: 'cfn-lint --non-zero-exit-code informational pool.yaml run-machine.yaml'
     inputs: ['pool.yaml', 'run-machine.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   # What is unsafe, such as a policy that is too wide.
   security:
     command: 'cfn_nag --fail-on-warnings --output-format txt pool.yaml run-machine.yaml'
     inputs: ['pool.yaml', 'run-machine.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   # Each template's bytes, against what CloudFormation takes in one call.
   size:
     command: 'bun size.ts'
     inputs: ['size.ts', '*.yaml', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   # The job that would publish the images.
   workflow:
     command: 'actionlint ../../.github/workflows/pool-images.yml'
     inputs: ['/.github/workflows/pool-images.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
-    tags: [check-fast, check-static]
+    tags: [check-static]
   # Its `aws` is a stand-in, and nothing here calls AWS.
   test:
     script: 'bun run test'
     inputs: ['*.ts', '*.yaml', '*.yml', '*.json', 'bun.lock', 'images/**/*', 'scripts/**/*', 'test/**/*', '/.github/workflows/pool-images.yml', '/.github/workflows/cache.yml', '/devenv.nix', '/devenv.lock', '/.prototools']
     deps: ['~:install']
-    tags: [check-fast]
+    tags: [check-unit, check-subcutaneous]
   # Not a check. Runs the tests named after `--`:
   # `moon run aws-codebuild:test-files -- test/roles.test.ts`.
   test-files:

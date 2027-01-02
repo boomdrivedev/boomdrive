@@ -177,12 +177,12 @@ boomdrive's `README.md` SHALL link to `examples/README.md` and say in one senten
 
 ### Requirement: The example is a moon project of its own
 
-`examples` SHALL be a project of `.moon/workspace.yml` with its own `moon.yml` (`each-part-is-a-moon-project@561ca40fb85c`). Its `format`, `lint` and `typecheck` SHALL be tagged `check-fast` and `check-static`, and its `test` `check-fast` alone, each one command. No task SHALL sign, since a gate cannot touch a key, and a software key that sets the presence flag is the false mark that `timbers-key-store-decides-which-key-signs-and-an-ssh-key-is-the-fallback@c47c0f04b190` forbids.
+`examples` SHALL be a project of `.moon/workspace.yml` with its own `moon.yml` (`each-part-is-a-moon-project@561ca40fb85c`). Its `format`, `lint` and `typecheck` SHALL be tagged `check-static`, and its `test` `check-e2e`, each one command. No task SHALL sign, since a gate cannot touch a key, and a software key that sets the presence flag is the false mark that `timbers-key-store-decides-which-key-signs-and-an-ssh-key-is-the-fallback@c47c0f04b190` forbids.
 
 #### Scenario: The project's tasks
 
 - **WHEN** the boomdrive crate's rules test reads `examples/moon.yml`
-- **THEN** `examples:format` runs shfmt, `examples:lint` shellcheck and `examples:typecheck` `BOOMDRIVE_MAC_SH -n`, each over the script and its test, tagged `check-fast` and `check-static`, and `examples:test` runs the script's test, tagged `check-fast` alone
+- **THEN** `examples:format` runs shfmt, `examples:lint` shellcheck and `examples:typecheck` `BOOMDRIVE_MAC_SH -n`, each over the script and its test, tagged `check-static`, and `examples:test` runs the script's test, tagged `check-e2e`
 
 ### Requirement: The run marks each step that stands in for a piece not yet built
 

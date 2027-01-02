@@ -7,19 +7,19 @@ tasks:
   format:
     command: 'cargo fmt --check -p boomdrive-versions'
     inputs: ['/crates/boomdrive-versions/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   # Clippy runs the compiler's type check, then its lints, so this is the crate's
   # type check too (one-task-per-check).
   lint:
     command: 'cargo clippy -p boomdrive-versions --all-targets --all-features -- -D warnings'
     inputs: ['/crates/boomdrive-versions/**/*', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast, check-static]
+    tags: [check-static]
     options: {runFromWorkspaceRoot: true}
   test:
     script: 'cargo nextest run -p boomdrive-versions'
     inputs: ['/crates/boomdrive-versions/**/*', '/.config/nextest.toml', '/Cargo.toml', '/Cargo.lock', '/devenv.nix', '/devenv.lock', '/.prototools', '/rust-toolchain.toml']
-    tags: [check-fast]
+    tags: [check-unit, check-e2e]
     options: {runFromWorkspaceRoot: true}
   # Not a check. Runs the tests named after `--`:
   # `moon run boomdrive-versions:test-files -- --test read`.

@@ -93,19 +93,21 @@ context: |
   with its layer; every crate is a moon project of its own in
   .moon/workspace.yml (each-part-is-a-moon-project), and every tool a
   task runs is the version the tree pins (tools-at-their-pinned-versions).
-  sluice gates every merge onto main and into a bolt on the tasks
-  .config/sluice.toml requires, those tagged check-static, each
-  project's format, lint and type check, a crate's lint, Clippy, being
-  its type check too (one-task-per-check), and boomdrive:count, the count
-  of a crew part's passes on a paused clock, those tagged check-fast,
-  each project's tests and the tree's fast checks, root:openspec, tagged
-  check-openspec, plugin-openspec's check of the specs and each open
-  change, and nix:set-lists by its name, which evaluates the flake,
-  writes each system's list of its store paths and builds nothing, and
-  site:archive, which makes the site's file. Beside them it requires all
+  sluice gates each merge on the tasks .config/sluice.toml requires, as the
+  preset Prototype asks, which .config/policy.toml extends. A merge into a
+  bolt requires those tagged check-static, each project's format, lint and
+  type check, a crate's lint, Clippy, being its type check too
+  (one-task-per-check), root:openspec, plugin-openspec's check of the specs
+  and each open change, site:build, and nix:set-lists, which evaluates the
+  flake, writes each system's list of its store paths and builds nothing. A
+  merge onto main requires those and the tests tagged check-unit and
+  check-subcutaneous, boomdrive:count, the count of a crew part's passes on
+  a paused clock, among them. No merge requires the tests tagged
+  check-contract or check-e2e alone. All five or none, a branch requires
+  site:archive, which makes the site's file, and the
   four tasks that make the files of the flake and of the pool's template:
   root:release-install, nix:release-versions, aws-codebuild:release-pool and
-  aws-codebuild:release-run-machine. No slow tier runs in a gate, and an
+  aws-codebuild:release-run-machine. An
   agent runs a layer's tasks before a submit with sluice exec (the
   merge-gate spec).
 
@@ -151,12 +153,12 @@ rules:
     - "For the site's specs and changes: a new page type is a collection with a schema in site/src/content.config.ts, and a reference between types is one the build checks."
   tasks:
     - "Each task says what must be true and names the narrowest check that shows that task done: one test by name of a crate's test task, run as `devenv shell -- cargo test -p <crate> <test>`, as CLAUDE.md has a quick, narrow call run directly, where a test shows it; else one project's task, its tests or the lint of what the task touched, run as `sluice exec main -- moon run <project>:<task>` (flume's one-agent-codes-a-change-and-its-whole-checks-run-once-at-verify). No task is a step done by hand, a deploy or work after the landing."
-    - "A task that adds a crate adds it to the cargo workspace's `members` and as a moon project of its own in .moon/workspace.yml, with its language declared and check-fast tasks for format, lint and test, one task per check, its lint, Clippy over every target and feature, its type check too, its format and lint also tagged check-static (the merge-gate spec), each declaring its inputs, /devenv.nix, /devenv.lock and /.prototools among them (each-part-is-a-moon-project, one-task-per-check)."
+    - "A task that adds a crate adds it to the cargo workspace's `members` and as a moon project of its own in .moon/workspace.yml, with its language declared and tasks for format, lint and test, one task per check, its lint, Clippy over every target and feature, its type check too, its format and lint tagged check-static and its test with the layer of what it touches (the merge-gate spec), each declaring its inputs, /devenv.nix, /devenv.lock and /.prototools among them (each-part-is-a-moon-project, one-task-per-check)."
     - "A task that adds a tool pins its version in devenv.nix or .prototools, never a range, and runs it from there in every task (tools-at-their-pinned-versions)."
     - "A task that adds a file type has treefmt.nix claim it with a formatter or name it in an exclude, with its reason, in the same task (each-tracked-file-has-a-formatter)."
     - "A task that edits a spec names `check-openspec`, run through sluice (`sluice exec main -- check-openspec`), as its check (open-changes-archive-cleanly)."
     - "No task runs the repository's whole checks, `sluice exec main` or a layer of them, and no task checks a task group or the projects the change touches: a group is a heading, for reading, and the change's verify runs the repository's whole checks once, before sluice runs its gate at the merge (flume's one-agent-codes-a-change-and-its-whole-checks-run-once-at-verify)."
-    - "For the site's specs and changes: each task names how it is proved, a check-fast task of the site's, a command and what it reports, or what a browser shows (light and dark, phone width, scripts off, reduced motion) where the page's look is the point."
+    - "For the site's specs and changes: each task names how it is proved, a check of the site's, a command and what it reports, or what a browser shows (light and dark, phone width, scripts off, reduced motion) where the page's look is the point."
     - "For the site's specs and changes: a task that writes words under site/src/content/ proves Vale reports no error or warning on them."
     - "For the site's specs and changes: no task deploys, pushes to main or a bolt/* branch, or is done by hand after the landing."
 
