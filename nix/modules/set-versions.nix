@@ -17,7 +17,9 @@
 # 2), and `tools`, each tool of ../versions.nix for the host's system
 # whose version is not null, mapped to that version, the tag the set's
 # lock pins it at, so the tools and lib.versions never differ (Decision
-# 3). The flake that pins the set fills the option with lib.pinnedTag of
+# 3). A tool whose input holds another file than that lock names has no
+# version, so `tools` leaves it out (../tool-version.nix). The flake that
+# pins the set fills the option with lib.pinnedTag of
 # its own lock, since a flake knows its revision and never its tag, and no
 # file of the tree carries the set's version
 # (the-set-gives-flume-its-versions-in-host-set;
@@ -28,7 +30,7 @@
 # machine runs, and a host's `lib.mkForce` wins (Decision 4). With Flume
 # off, no `set` is given. Nothing else: Flume's own module writes its file
 # (each-tools-module-writes-its-own-file-from-one-option-per-key).
-{ packages }:
+{ packages, pins }:
 {
   config,
   lib,
@@ -37,7 +39,7 @@
 }:
 let
   versions = import ../versions.nix {
-    inherit lib packages;
+    inherit lib packages pins;
     inherit (pkgs.stdenv.hostPlatform) system;
   };
 in

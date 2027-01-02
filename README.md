@@ -1027,7 +1027,12 @@ the tag that its own lock pins the set at, read by the set's
 `lib.pinnedTag`, and the set gives that tag without its `v`. Each tool's
 version is the tag that the set's own lock pins the tool at, as
 `lib.versions` gives it, each in the form Flume's `[set]` takes
-(`the-set-gives-flume-its-versions-in-host-set`). flume host tells the
+(`the-set-gives-flume-its-versions-in-host-set`). Where a flake points an
+input of the set's, such as `sluice` or `sluice-aarch64-darwin`, at another
+file than the set's lock names, the set cannot know that file's version: it
+names none for the tool, here, in its package and in its plugins, and the
+evaluation warns, naming the input. Such a tool then counts as older than
+any that names a version. flume host tells the
 cloud both at each connection, so Machines shows the set's version and
 the machine's own page each tool's, from the Flume release that reads
 them; the set's Flume passes over `[set]` until then

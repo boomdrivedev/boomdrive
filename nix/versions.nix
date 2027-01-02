@@ -5,9 +5,11 @@
 # else, for a tool the lock pins by no tag or that is no input of it, the
 # version of the set's package of that name for the system, or null where
 # the set holds none; and `requires`, the range tool-requirements.nix
-# names. A
-# tool's version is the tag of its pin, never what its package names,
-# since a tool's tree carries no version
+# names. Where an input of the tool holds another file than that lock
+# names, `version` is null, whatever the package says, with a warning that
+# names the input (tool-version.nix, whose answers `pins` holds for each
+# system). A tool's version is the tag of its pin, never what its package
+# names, since a tool's tree carries no version
 # (the-set-gives-flume-its-versions-in-host-set;
 # no-file-of-a-tree-carries-a-version). flake.nix's lib.versionsJson makes
 # each release's versions.json from them, by versions-json.nix
@@ -22,22 +24,20 @@
 {
   lib,
   packages,
+  pins,
   system,
 }:
 let
   set = import ./modules/set.nix { inherit lib packages system; };
-  pinnedTag = import ./pinned-tag.nix;
-  lock = builtins.fromJSON (builtins.readFile ../flake.lock);
-  tagOf =
-    tool: if lock.nodes.${lock.root}.inputs ? ${tool} then pinnedTag ../flake.lock tool else null;
 in
 builtins.mapAttrs (
   tool: requires:
   let
-    tag = tagOf tool;
+    pin = pins.${system}.${tool};
   in
   {
-    version = if tag != null then lib.removePrefix "v" tag else set.${tool}.version or null;
+    version =
+      if pin.moved != [ ] || pin.version != null then pin.version else set.${tool}.version or null;
     inherit requires;
   }
 ) (import ./tool-requirements.nix)
