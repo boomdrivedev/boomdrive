@@ -438,6 +438,15 @@ The `sluice` and `timber` packages SHALL each hold the programs of the archive t
 - **WHEN** the lock names timber's tag `v0.24.4`
 - **THEN** each system's `timber` is made of `timber-<system>.tar.gz` of timber's GitHub release `v0.24.4` alone, its program `timber`, its version `0.24.4`, with a `bin/timber.version` saying `0.24.4` beside it
 
+### Requirement: Nix takes a release's file only at the lock's hash
+
+The address of each input `<tool>-<system>` SHALL be that of the tool's GitHub release and hold the tool's version. Nix SHALL take no archive whose bytes give another hash than the one the lock holds for it (`the-flakes-set-is-each-tool-at-a-release-tag`).
+
+#### Scenario: An archive of other bytes
+
+- **WHEN** the address of `timber-aarch64-darwin` gives an archive whose hash is not the one that the lock holds
+- **THEN** Nix refuses it, and makes no `timber`
+
 ### Requirement: A tool's file and its source are of one version
 
 The `sluice` and `timber` packages SHALL each take their version from the address the lock holds for the tool's file. For each system that version SHALL be the tag's, without the `v`, that the lock pins the tool's source at, from which its module and plugins come. The flake's test SHALL read both from the lock alone, and SHALL fail where a file and the source name two versions, naming the tool and both.

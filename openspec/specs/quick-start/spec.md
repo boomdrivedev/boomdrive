@@ -51,6 +51,24 @@ The first section after the line SHALL list, as one numbered list in their order
 - **WHEN** `site:test` reads the built quick start
 - **THEN** the first section after the line's block opens on a heading and holds a numbered list and no `code` element
 
+### Requirement: The page asks only what the reader alone can do
+
+Each thing that the page's steps ask of the reader SHALL be an act that only the reader can do, and each sign-in one that the reader finishes in the browser. No step SHALL ask the reader to write a tool's file (`the-quick-start-is-one-line-a-person-gives-their-agent`).
+
+#### Scenario: What the steps ask
+
+- **WHEN** the built quick start's list of the agent's steps is read
+- **THEN** its steps ask for the Mac's password, the sign-ins, a Claude plan and the choices alone, and the agent installs the tools and writes the flake
+
+### Requirement: The page names each choice that the reader makes
+
+The step that asks the choices SHALL name each one, with the agent's proposal for it: the drive's state repository, the Claude account's name and the host that review links open on. On a Mac that is not connected to a Boomdrive Cloud account, it SHALL also name the drive's repositories and its name. On a connected Mac, it SHALL say that the account's page keeps those two.
+
+#### Scenario: The choices on the page
+
+- **WHEN** the built quick start's list of the agent's steps is read
+- **THEN** one step asks the choices, and gives the drive's repositories and name as the reader's on a Mac that is not connected, and as the account's on one that is
+
 ### Requirement: The page ends on a guide to the drive's first planning cycle
 
 The last section SHALL be a short guide, as one numbered list, to the drive's first planning cycle once the drive is up: where the drive's console is, telling it what to build, approving the bolt the drive's planner proposes, answering the review of its units, and the bolt landing on the repository's main branch. It SHALL ask the reader to run no command.
