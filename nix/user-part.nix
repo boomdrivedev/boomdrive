@@ -19,6 +19,7 @@
 #   activate              the module's activation of this user
 #   etc/profile.d/boomdrive.sh
 #                         a login's PATH, and the module's login lines
+#   empty/systemd/user/   no unit, which the first switch compares with
 #   switch, check         user-part.sh, which puts the path in place, and
 #                         says what that would change
 #
@@ -175,6 +176,18 @@ let
 
       config = {
         _module.args.pkgs = pkgs;
+
+        # flume host chooses its telemetry once, at its start, and reads
+        # every other setting as it stands, as sluice's daemon and timber's
+        # server do all of theirs. So its unit changes with that table, and
+        # sd-switch starts it again.
+        systemd.user.services =
+          lib.mkIf (config.services.flume.enable && config.services.flume.package != null)
+            {
+              flume-host.unitConfig.X-Restart-Triggers = builtins.hashString "sha256" (
+                builtins.toJSON (config.services.flume.settings.telemetry or { })
+              );
+            };
         services.boomdrive.user = user;
         users.users.${user} = {
           isNormalUser = true;
@@ -274,7 +287,7 @@ let
       lib.makeBinPath [
         pkgs.coreutils
         pkgs.findutils
-        pkgs.getent
+        pkgs.gawk
         pkgs.gnugrep
         pkgs.gnused
         pkgs.sd-switch
@@ -297,7 +310,7 @@ lib.asserts.checkAssertWarn config.assertions config.warnings (
     # As NixOS's system profile: the first of two files of one name.
     ignoreCollisions = true;
     postBuild = ''
-      mkdir -p $out/systemd $out/etc/profile.d
+      mkdir -p $out/systemd $out/etc/profile.d $out/empty/systemd/user
       ln -s ${units} $out/systemd/user
       ln -s ${activate} $out/activate
       ln -s ${login} $out/etc/profile.d/boomdrive.sh

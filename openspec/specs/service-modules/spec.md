@@ -2022,12 +2022,17 @@ The flake SHALL give, for each Linux system it gives, `lib.userPart.<system>`, a
 
 ### Requirement: A user's part says what the module says
 
-A user's part SHALL be made by evaluating `nixosModules.default` with no system around it. Each unit SHALL say what the module's says in a system for the same settings, but that it names the user's Nix profile, `~/.local/state/nix/profiles/boomdrive`, where the module's names the system's, and that a unit which the module never restarts says so to `sd-switch` too.
+A user's part SHALL be made by evaluating `nixosModules.default` with no system around it. Each unit SHALL say what the module's says in a system for the same settings, but that it names the user's Nix profile, `~/.local/state/nix/profiles/boomdrive`, where the module's names the system's, that a unit which the module never restarts says so to `sd-switch` too, and that `flume-host` holds a hash of Flume's `telemetry` settings, which `flume host` reads at its start alone, so `switch` restarts it where they changed.
 
 #### Scenario: The module's units
 
 - **WHEN** the same settings, with the set's switch, boom and the drive `family`, are given to `lib.userPart.x86_64-linux` and to a NixOS system of `nixosModules.default`
 - **THEN** both declare the same units for the set's user, with the same texts but for the profile, and no unit, activation or login line of the part names a file of the system's profile
+
+#### Scenario: Another collector
+
+- **WHEN** two parts differ in the collector of `services.flume.settings.telemetry` alone, and two others in `services.flume.settings.host.max_settles` alone
+- **THEN** the first two have different units `flume-host`, and the others have the same
 
 #### Scenario: The module imported beside it
 
@@ -2064,7 +2069,7 @@ A user's part's `switch` SHALL run as its user alone and use no root. It SHALL m
 
 ### Requirement: A switch says what it would change, and leaves off where it was cut short
 
-`check` SHALL say what `switch` would change, and change nothing. A switch that was cut short SHALL leave the next one the path that the services still run from, so that it compares with that path.
+`check` SHALL say what `switch` would change, and change nothing. A switch that ends short SHALL leave the next one each path that a service may still run from, so that the next one, of whichever path, compares with each and finishes it. Where there is no such path, or it is gone from the store, `switch` SHALL compare with an empty folder of units of its own path, `empty/systemd/user`.
 
 #### Scenario: The check
 
@@ -2075,6 +2080,21 @@ A user's part's `switch` SHALL run as its user alone and use no root. It SHALL m
 
 - **WHEN** the services fail to change in a switch to the second version, and the user runs that `switch` again
 - **THEN** it compares the services with the first version's
+
+#### Scenario: The first switch
+
+- **WHEN** the user runs `switch` with no profile there
+- **THEN** it compares with the path's own empty folder, and every service that a target wants is started
+
+#### Scenario: A first switch that ended short
+
+- **WHEN** the profile and the links are in place, no service runs, and the record of the switch names a folder that is not there
+- **THEN** the next `switch` starts the services and removes the record
+
+#### Scenario: Another path after a switch cut short
+
+- **WHEN** a switch from the first version to the third ended short, and the user runs the second's `switch`
+- **THEN** it compares the services with the first version's and with the third's
 
 ### Requirement: An earlier version is taken back by its own switch
 
@@ -2087,16 +2107,33 @@ A user's part's `switch` SHALL run as its user alone and use no root. It SHALL m
 
 ### Requirement: A switch that cannot hold is refused whole
 
-`switch` SHALL change nothing, exit 1 and say why where the machine's own configuration sets up the set for the user by the NixOS module, where a unit's path holds a file of the user's own, where the user is another or their home is, where no systemd manager of theirs answers, or where another switch of theirs runs.
+`switch` SHALL change nothing, exit 1 and say why where the machine's own configuration sets up the set for the user by the NixOS module, where a unit's path holds a file of the user's own, where the user is another or their home is, where no systemd manager of theirs answers, where that manager is stopping or in maintenance, or where another switch of theirs runs. It SHALL go by what `systemctl --user is-system-running` prints and not by its status, and take `initializing`, `starting`, `running` and `degraded` for a manager that answers. It SHALL hold a lock of its own, `<profile>.switch-lock`, and never `<profile>.lock`, which `nix-env` takes.
+
+`switch` SHALL wait for no lock without an end: where `nix-env` has not ended within two minutes, it SHALL end it, exit 1, name `<profile>.lock`, and leave the services as they were.
 
 #### Scenario: A user who has the module too
 
 - **WHEN** the machine's user activation links a file of the set for the user, and they run `switch`
 - **THEN** it names the module, and the home is as it was
 
+#### Scenario: A degraded manager
+
+- **WHEN** the user's manager says `degraded`, and they run `switch`
+- **THEN** the part is put in place
+
+#### Scenario: Another program holds the profile
+
+- **WHEN** another program holds `<profile>.lock`, and the user runs the `switch` of an earlier generation
+- **THEN** it ends after two minutes, naming the lock, and the services and the profile are as they were
+
 ### Requirement: A login finds a user's part
 
-A user's part SHALL hold `etc/profile.d/boomdrive.sh`, which puts the profile's programs first on a login's `PATH` and holds the module's login lines. `switch` SHALL write the line that reads it into the startup file of the user's login shell only where no such file is there, and SHALL otherwise name the line to add and leave the file as it is.
+A user's part SHALL hold `etc/profile.d/boomdrive.sh`, which puts the profile's programs first on a login's `PATH` and holds the module's login lines. `switch` SHALL see to the line that reads it for zsh, in `~/.zprofile`, and for bash, in the first there is of `~/.bash_profile`, `~/.bash_login` and `~/.profile`, whichever shell is the user's. For each, it SHALL write the file, `~/.profile` for bash, only where no such file is there, and SHALL otherwise name the line to add and leave the file as it is.
+
+#### Scenario: No startup file
+
+- **WHEN** the user has no startup file of zsh's or bash's, and runs `switch`
+- **THEN** a login of each shell finds the profile's `flume`
 
 #### Scenario: A startup file of the user's own
 
