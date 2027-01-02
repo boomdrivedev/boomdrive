@@ -91,6 +91,19 @@ let
     };
   };
 
+  # The cases on the tick's timer have a millpond with no `millpond host`,
+  # whatever the set's pin is; nix/tests/servers.nix holds one that has it.
+  timed =
+    { pkgs, ... }:
+    {
+      services.boomdrive.millpond = millpond // {
+        enable = true;
+        package = pkgs.runCommand "own-millpond" { version = "0.5.0"; } "mkdir -p $out/bin";
+      };
+    };
+  darwinTimed = t.darwinSystem timed;
+  nixosTimed = t.nixosSystem timed;
+
   cfgOf = system: system.config.services.boomdrive;
   textOf = system: (cfgOf system).millpond.text;
   darwinSteps =
@@ -304,10 +317,10 @@ in
 
   "The tick on nix-darwin" =
     let
-      agent = (agentOf darwin).serviceConfig or { };
+      agent = (agentOf darwinTimed).serviceConfig or { };
       line = builtins.unsafeDiscardStringContext (lib.last ([ "" ] ++ agent.ProgramArguments or [ ]));
     in
-    t.expect (agentOf darwin != null) "nix-darwin declares no launchd user agent ${tick}"
+    t.expect (agentOf darwinTimed != null) "nix-darwin declares no launchd user agent ${tick}"
     ++
       t.expect
         (
@@ -320,7 +333,7 @@ in
           builtins.toJSON (agent.ProgramArguments or null)
         }, not /bin/sh -c and its line"
     ++
-      t.expect (line == "/bin/wait4path /nix/store && ${ticking darwin}")
+      t.expect (line == "/bin/wait4path /nix/store && ${ticking darwinTimed}")
         "${tick}'s line is ${line}, not one that waits for /nix/store and ticks the drives home, then work"
     ++
       t.expect
@@ -342,8 +355,8 @@ in
 
   "The tick on NixOS" =
     let
-      service = serviceOf nixos;
-      timer = timerOf nixos;
+      service = serviceOf nixosTimed;
+      timer = timerOf nixosTimed;
     in
     t.expect (
       service != null && timer != null
@@ -359,7 +372,7 @@ in
         )
         "${tick}'s run is not ended at 600s with a grace of 10s (each-interval-job-of-the-set-ends-a-run-at-its-bound)"
     ++
-      t.expect (builtins.unsafeDiscardStringContext (service.script or "") == ticking nixos)
+      t.expect (builtins.unsafeDiscardStringContext (service.script or "") == ticking nixosTimed)
         "${tick}'s service runs ${
           builtins.unsafeDiscardStringContext (service.script or "")
         }, not the tick of home, then work"
@@ -389,10 +402,10 @@ in
     ++ noTick "a system with no millpond" none
     ++ noTick "a nix-darwin system without the set's switch, millpond's switch untouched" offWithout
     ++ t.expect (
-      agentOf darwinOn != null
+      agentOf (darwinWithout timed) != null
     ) "nix-darwin without the set's switch, millpond on, declares no ${tick}"
     ++ t.expect (
-      serviceOf nixosOn != null
+      serviceOf (nixosWithout timed) != null
     ) "NixOS without the set's switch, millpond on, declares no ${tick}";
 
   # The tick runs with the system profile's programs first on its PATH, so
@@ -400,14 +413,14 @@ in
   # (the-service-manager-ticks-millpond).
   "The tick's PATH on nix-darwin" =
     let
-      given = ((agentOf darwin).serviceConfig or { }).EnvironmentVariables.PATH or null;
+      given = ((agentOf darwinTimed).serviceConfig or { }).EnvironmentVariables.PATH or null;
       expected = "/run/current-system/sw/bin:/usr/bin:/bin:/usr/sbin:/sbin";
     in
     t.expect (given == expected) "${tick}'s PATH is ${builtins.toJSON given}, not ${expected}";
 
   "The tick's PATH on NixOS" =
     let
-      given = (serviceOf nixos).environment.PATH or "";
+      given = (serviceOf nixosTimed).environment.PATH or "";
       first = builtins.head (lib.splitString ":" (builtins.unsafeDiscardStringContext given));
     in
     t.expect (first == "/run/current-system/sw/bin")

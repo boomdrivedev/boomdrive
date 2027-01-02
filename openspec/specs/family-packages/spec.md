@@ -305,6 +305,25 @@ The runner's tests SHALL hold that this tree's runner and the set's own sluice, 
 - **WHEN** a tool of the set is built on a reader that refuses a key the set's Flume writes in the file
 - **THEN** that tool's test fails, naming the tool, with its words and the file
 
+### Requirement: Each reader of the set reads what the set's tools print
+
+The task `boomdrive-answers:test` SHALL give the answers of a tool at the set's pin, refusals among them, to the own reader of each tool it holds a pair for, built from that tool's source at the set's pin, never a copy. It SHALL fail for each answer that the reader does not read, naming the tool, the reader, the file and the field, or that no field is named, and for each command with no answer. It SHALL hold Flume's reader of Boom's `query`, `sends` and `wait`.
+
+#### Scenario: A made-up field that a strict reader refuses
+
+- **WHEN** an answer holds one field more than its reader knows, and the reader refuses a field that it does not know
+- **THEN** the check names the tool and its version, the reader and its version, the file and the field, also where the reader's words name no field
+
+#### Scenario: A field that the tool no longer prints
+
+- **WHEN** an answer lacks a field that its reader needs
+- **THEN** the check names the field that the reader's words name, or says that they name none
+
+#### Scenario: The set's Flume over the set's Boom
+
+- **WHEN** a move of Flume's or Boom's pin runs the task
+- **THEN** the set's Flume's own reader reads each answer that the set's Boom prints, and gives back Boom's reason of each refusal
+
 ### Requirement: The runner's link to the set's flume host holds
 
 The runner's status ask and its subscription SHALL each take the set's flume host's answer to their hello, and read its document as Flume's status, naming the folder of the runner's clone.

@@ -25,7 +25,8 @@
 # renders and links it, only where Flume's module is on; this module
 # writes no file of Flume's or Rollway's itself
 # (a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer).
-# It starts no service of Rollway's and runs nothing of it at activation
+# It starts no service of Rollway's, whose server is servers.nix's from its
+# first version with one, and runs nothing of it at activation
 # (rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci), and it locks no
 # kind: a person records `rollway/plan` in the host's lock with
 # `flume kinds lock --host`, or a repository's lock records it, as the act
@@ -70,7 +71,7 @@ in
       type = types.nullOr types.package;
       default = set.rollway;
       defaultText = setText "rollway";
-      description = "Rollway's `rollway`, the family's planning tool, which runs on each host as a command line, installed where `services.boomdrive.rollway.enable` is on; it starts no service and runs nothing at activation. A host's own replaces it, and `null` installs none.";
+      description = "Rollway's `rollway`, the family's planning tool, which runs on each host as a command line, installed where `services.boomdrive.rollway.enable` is on; it runs nothing at activation. A host's own replaces it, and `null` installs none.";
     };
 
     plugin = mkOption {

@@ -1104,9 +1104,9 @@ let
     profileHolds platform what set evaluated [ "boom" ] [ ] ++ noBoomPlugin platform what evaluated;
 
   # No launchd job, systemd unit or activation step of the modules' runs
-  # the set's timber, `timber serve` among what it would run: each one's
-  # text, as text, holds no path of the set's timber. The plugins' step
-  # names timber-herdr-plugin, another path.
+  # the set's timber but the job of its server, timber-serve
+  # (servers.nix): each other one's text, as text, holds no path of the
+  # set's timber. The plugins' step names timber-herdr-plugin, another path.
   noServe =
     platform:
     { system, set, ... }:
@@ -1116,7 +1116,9 @@ let
     lib.concatLists (
       lib.mapAttrsToList (
         name: text:
-        t.expect (!lib.hasInfix timber text) "the ${platform} system's ${name} runs the set's timber"
+        t.expect (
+          lib.hasSuffix " timber-serve" name || !lib.hasInfix timber text
+        ) "the ${platform} system's ${name} runs the set's timber"
       ) (stepsOf platform (system { }))
     );
 
@@ -1583,7 +1585,7 @@ onEach "The way in with the runner" withRunner
 // onEach "A host's own boom" hostsBoom
 // onEach "No boom of the set's" noBoom
 // onEach "No plugin of boom's" noBoomsPlugin
-// onEach "No serving process of the modules'" noServe
+// onEach "timber run by its server's job alone" noServe
 // onEach "Every switch on" everySwitch
 // onEach "A companion's switch, pendingyou" (companionsSwitch "pendingyou")
 // onEach "A companion's switch, portless" (companionsSwitch "portless")

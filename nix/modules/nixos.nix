@@ -3,8 +3,9 @@
 # which turns on each tool of the set and makes the set's user,
 # `services.boomdrive.user`, linger, so that user's manager starts at boot
 # and runs the user units of `flume host`, `flume-host`, which Flume's own
-# module declares, and of sluice's daemon, `sluice`, which sluice's own
-# module declares, on a host no one logs into
+# module declares, of sluice's daemon, `sluice`, which sluice's own module
+# declares, and of the other tools' servers, which servers.nix declares, on
+# a host no one logs into
 # (the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner;
 # the-service-manager-starts-each-resident). Each tool of the set is
 # installed by its own module, which flake.nix imports beside this one,
@@ -159,7 +160,15 @@ in
     (import ./headwater.nix { inherit packages; })
     (import ./rollway.nix { inherit packages; })
     (import ./secretspec.nix { inherit packages; })
+    # Each server of the set's that no tool's own module starts, on the PATH
+    # of Flume's service, the profiles' and then ~/.local/bin.
+    (import ./servers.nix {
+      inherit packages;
+      path = claudePath;
+      platform = "nixos";
+    })
     (import ./agent-users.nix { platform = "nixos"; })
+    (import ./checks-reach.nix { platform = "linux"; })
     ./collector.nix
     ./drive-variables.nix
     (import ./set-versions.nix { inherit packages; })
@@ -174,7 +183,7 @@ in
   options.services.boomdrive.user = lib.mkOption {
     type = lib.types.str;
     example = "alice";
-    description = "The user the set is set up for, with the set's switch or without: the one who lingers where `services.boomdrive.enable` is on, so that user's manager runs `flume host` and sluice's daemon from boot, and as whom herdr's configuration is written, where they have none, and herdr's plugins are linked, wherever `services.boomdrive.herdr.enable` is on. Without the set's switch, nothing else runs as that user.";
+    description = "The user the set is set up for, with the set's switch or without: the one who lingers where `services.boomdrive.enable` is on, so that user's manager runs `flume host`, sluice's daemon and the servers of `services.boomdrive.servers` from boot, and as whom herdr's configuration is written, where they have none, and herdr's plugins are linked, wherever `services.boomdrive.herdr.enable` is on. Without the set's switch, nothing else runs as that user.";
   };
 
   config = lib.mkMerge [
@@ -254,7 +263,7 @@ in
       };
 
       # The set's user's manager starts at boot, and with it the user units
-      # of `flume host` and sluice's daemon, whether or not sluice's own
+      # of `flume host`, sluice's daemon and servers.nix, whether or not sluice's own
       # module lingers its user
       # (the-sets-switch-runs-flume-host-and-sluices-daemon-and-no-runner).
       users.users.${user}.linger = true;

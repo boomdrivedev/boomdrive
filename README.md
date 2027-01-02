@@ -402,7 +402,8 @@ on the set, they install millpond with the set's switch and write
 millpond's own host configuration from
 `services.boomdrive.millpond.settings`, linked at
 `~/.config/millpond/config.toml`, and the service manager ticks each
-inbox it names once a minute, in the job `boomdrive-millpond-tick`, as
+inbox it names once a minute, in the job `boomdrive-millpond-tick`, or
+from millpond 0.6.0 on keeps `millpond host` running, as
 **Installing with nix** says.
 
 `boomdrive run --once` makes one pass and exits, 0 when every git call
@@ -914,7 +915,30 @@ on nix-darwin, and the systemd user units `flume-host.service` and
 switch makes that user linger, so the user's manager runs both from
 boot on a host no one logs into (`the-service-manager-starts-each-resident`).
 Flume reads each submission from sluice's daemon, and a read of sluice's
-starts no host process. The switch declares no option of a runner's:
+starts no host process.
+
+The set's switch also keeps the server of each other tool that has one
+running, as that user: `timber serve` as `timber-serve`, and, where boom
+is on, `boom host --managed` as `boom-host`, from boom's first version with
+`--managed`, which the set's boom is not yet. With checks that use a
+tool's server, install the service: a check in the merge queue's sandbox
+can't start a server that isn't running. Each starts at the sign-in, on
+NixOS at boot, and again whenever it ends, but boom's not where it exits 0,
+by which it says that a newer `boom host` has run on the computer. A switch
+that changes the tool starts it anew once. On a Mac each writes
+`~/Library/Logs/<job>.log`, and on NixOS the user's journal. A host turns
+one off alone:
+
+```nix
+services.boomdrive.servers.timber.enable = false;
+```
+
+A computer that has the set already gets one more process at its next
+switch, timber's, and a second where boom is on, once the set's boom knows
+`--managed`. At rest each only waits for a question. timber's server before
+0.33.0 ends after ten idle minutes and is started again.
+
+The switch declares no option of a runner's:
 `services.boomdrive.package`, `accounts`, `settings`, `logFile`,
 `dataDir` and `cloneDirs` are not declared, so a host that sets one
 fails evaluation by nix's own words, which name it.
@@ -1097,9 +1121,9 @@ switch gets every one of them, and a way to see its agents:
   profile starts its own.
 - It installs Rollway, `services.boomdrive.rollway.package`, the
   family's planning tool, which runs on each host as a command line
-  (`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`). It starts
-  no service of Rollway's, runs nothing of it at activation and writes
-  no file of it: Rollway reads its drive from `--drive`, else
+  (`rollway-runs-on-hosts-and-in-the-cloud-and-never-in-ci`). It runs
+  nothing of it at activation and writes no file of it, and starts its
+  server, `rollway host`, from Rollway's first version that has one: Rollway reads its drive from `--drive`, else
   `ROLLWAY_DRIVE`, else `local`. It gives Rollway's plugin,
   `services.boomdrive.rollway.plugin`, to Flume as the source `rollway`,
   `services.flume.sources.rollway`, whose kinds folder is the plugin's,
@@ -1134,7 +1158,14 @@ switch gets every one of them, and a way to see its agents:
   names `headwater`, starts the one the host installs. A tick millpond
   refuses is said in one line, naming the drive and millpond's words,
   and stops no tick after it. A tick that runs past 600 seconds is
-  ended, as each interval job of the set's is, below. Where Flume is on
+  ended, as each interval job of the set's is, below. From millpond
+  0.6.0 on, the service manager keeps `millpond host` running as
+  `millpond-host` in the place of that job, never beside it, with the
+  `PATH` of Flume's service. It ticks each drive that the host's
+  `host.toml` files list, so a drive that only `drives` names is ticked
+  no more. A switch ends the timer before it starts `millpond host`, and
+  `services.boomdrive.servers.millpond.enable = false` turns it off and
+  brings no timer back. Where Flume is on
   and `services.boomdrive.millpond.drives` names a drive, the module
   gives Flume's managed configuration `[host] inbox = "millpond"` and
   `[host] sources`, those drives, so flume host records each standing
@@ -1201,10 +1232,11 @@ services.boomdrive.launcher.package = boomdrive.packages.aarch64-darwin.boomdriv
 ```
 
 timber's serving process, `timber serve`, which serves the host's
-registries at one fixed address, is timber's own. timber's herdr pane,
-or a timber command, starts it where nothing answers at
-`127.0.0.1:7420`, and a host may run it as a service of its own. The
-modules start none. A host with a `timber` of its own, in a user's
+registries at one fixed address, `127.0.0.1:7420`, runs as the service
+`timber-serve` with the set's switch. Without it, timber's herdr pane,
+or a timber command, starts it where nothing answers there. A host that
+runs it as a service of its own sets
+`services.boomdrive.servers.timber.enable = false`, so one runs. A host with a `timber` of its own, in a user's
 profile, sets `services.timber.package` to `null` or to its own, so one
 `timber` runs: a user's own comes ahead of the system profile's on
 `PATH`, and the set's goes unused.
@@ -1598,6 +1630,30 @@ the switch, it stops the compiler cache server that its clients started,
 `SCCACHE_SERVER_UDS=<its old socket> sccache --stop-server`, and its old
 folder can go. The set's folder starts empty: the first runs of sluice
 fill it, and the places read it from then on.
+
+Wherever sluice's module is on, the modules name to sluice the folders in
+which each tool of the set keeps its stores, its keys and its sockets, in
+`services.sluice.settings.credentials.deny`, so no check of a merge
+reaches them (`a-check-never-reaches-a-credential-of-its-host`). A tool
+that is off is named too, since its folder can stand from before, and so
+is each key that your settings of millpond and timber name by its path.
+Your own entries of `deny` stay beside the set's. The folders that a
+check needs are not named: the places in `~/.local/share/flume`, the
+host's clones, timber's `~/.local/share/timber/layout` and each cache.
+`nix/tool-folders.nix` holds the list and each reason.
+
+The modules give the list only to a sluice whose own module declares
+`credentials.deny`, since an older one refuses the key. Flume's socket
+lies in a folder that your user's id names, so set
+`users.users.<name>.uid` to what `id -u` prints. Where you don't, the list
+takes 501 on nix-darwin and 1000 on NixOS, and a warning says so.
+
+`install.sh` writes no settings of sluice's, since only a tool's own
+module, the tool itself or a person writes its file
+(`a-tools-file-is-written-only-by-its-own-module-by-hand-or-by-a-local-layer`).
+So on a Mac set up by it
+alone, you name the folders in `[credentials] deny` of
+`~/.config/sluice/config.toml` yourself, once its sluice knows the key.
 
 The flake also gives a shell, its `PATH` the set's Flume, sluice,
 timber, boom, herdr, Rex and worktrunk, and no runner, that starts herdr
@@ -2226,7 +2282,10 @@ site's file, and the four tasks that make the files of the flake and of the pool
 and `aws-codebuild:release-run-machine`. Each crate
 is a moon project of its own, `boomdrive`, `boomdrive-control`,
 `boomdrive-crew`, `boomdrive-hosted` and `boomdrive-program`, the program,
-which alone holds its tree id, beside
+which alone holds its tree id, and `boomdrive-answers`, the check that each
+tool of the set reads what the others print, whose page
+[`crates/boomdrive-answers/README.md`](crates/boomdrive-answers/README.md)
+holds the recipe and the list of who reads what, beside
 `nix`, which holds the flake, its modules and the cache's workflow,
 `policies`, which holds the policy library, `policies/`,
 `aws-codebuild`, which holds the pool's template,

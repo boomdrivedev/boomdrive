@@ -15,7 +15,10 @@
 # and darwin.nix and nixos.nix link it at millpond's own path,
 # `~/.config/millpond/config.toml`, at each activation (activate.sh
 # `millpond`). It holds no secret: `secrets` names the folder millpond
-# reads them from. Wherever the configuration is written, the service
+# reads them from. From millpond 0.6.0 on, servers.nix keeps `millpond
+# host` running, which ticks each drive, and this module declares no job
+# (the-service-manager-ticks-millpond). For an older one, or one that names
+# no version, wherever the configuration is written, the service
 # manager ticks each drive `drives` names once a minute, in order, by
 # millpond-tick.sh, in one job of the set's user,
 # `boomdrive-millpond-tick`, never run twice at once: on nix-darwin
@@ -75,6 +78,8 @@ let
   };
 
   inherit (cfg.millpond) drives;
+  # `millpond host`, by servers.nix.
+  resident = cfg.serversList.millpond;
   writing = cfg.millpond.enable && cfg.millpond.package != null;
 
   # The tick's job, by its name, every `every` seconds, and its program.
@@ -164,7 +169,7 @@ in
       type = types.listOf (types.strMatching "[A-Za-z0-9_-]+");
       default = [ ];
       example = [ "family" ];
-      description = "Each drive whose inbox, millpond's store for the drive, the service manager ticks once a minute, in order, by `millpond tick --drive <drive>`; a drive's id is as weir names it. Where none is named, the modules write no configuration of millpond's and declare no tick.";
+      description = "Each drive whose inbox, millpond's store for the drive, the service manager ticks once a minute, in order, by `millpond tick --drive <drive>`; a drive's id is as weir names it. From millpond 0.6.0 on, `millpond host` runs in that timer's place and ticks each drive that the host's `host.toml` files list. Where none is named, the modules write no configuration of millpond's and declare no tick.";
     };
 
     text = mkOption {
@@ -214,10 +219,11 @@ in
       };
     })
 
-    # The tick of each drive, where the configuration is written. Each
+    # The tick of each drive, where the configuration is written and no
+    # `millpond host` takes its place. Each
     # platform's job is declared only on its platform, whose module system
     # declares its options.
-    (lib.mkIf (cfg.millpond.file != null) (
+    (lib.mkIf (cfg.millpond.file != null && !(resident.has || resident.runs)) (
       if platform == "darwin" then
         {
           launchd.user.agents.${tick}.serviceConfig =
