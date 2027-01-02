@@ -347,6 +347,48 @@ For each of its three systems, the flake SHALL give `lib.versions.<system>`. It 
 - **WHEN** `lib.versions.<system>` is read for any system
 - **THEN** it names no `boomdrive`, `default`, plugin, launcher or marketplace
 
+### Requirement: A tool whose input holds another file than the lock's has no version
+
+A flake that pins the set can point a tool's input, `<tool>` or `<tool>-<system>`, at another file than the set's own lock names. Where the input's hash is not the lock's, or it gives none, `lib.versions.<system>` SHALL give the tool the version `null`, and the evaluation SHALL warn, naming the input and the tool. Each other tool SHALL keep its version (`a-figure-a-tool-cannot-measure-is-absent-with-its-reason`).
+
+#### Scenario: sluice's file at another tag
+
+- **WHEN** a flake points the set's `sluice-aarch64-darwin` at a file whose hash the set's lock does not hold
+- **THEN** `lib.versions.aarch64-darwin` gives sluice the version `null` and each other tool the lock's, and the warning names `sluice-aarch64-darwin` and sluice
+
+#### Scenario: timber's source at another tag
+
+- **WHEN** a flake points the set's `timber` at a tree whose hash the set's lock does not hold, and no file of timber's
+- **THEN** `lib.versions.<system>` gives timber the version `null`, and the warning names `timber`
+
+#### Scenario: Another system's file
+
+- **WHEN** a flake points the set's `sluice-x86_64-linux` alone at another file
+- **THEN** `lib.versions.aarch64-darwin` gives sluice the lock's version, with no warning
+
+### Requirement: A package of a moved input names no version
+
+Where `lib.versions` gives a tool no version because an input of it moved, the set SHALL write no number for it. `flume` and `boom` SHALL be their flakes' own packages without `withVersion`, `sluice` and `timber` SHALL hold no `bin/<tool>.version`, and worktrunk's build SHALL be given no tag. A plugin that takes its version from such a tool SHALL name none.
+
+#### Scenario: sluice's package with its file moved
+
+- **WHEN** the set's `sluice-aarch64-darwin` holds another file than the lock's
+- **THEN** `sluice` and `sluice-herdr-plugin` name no version, `sluice` holds no `bin/sluice.version`, and the marketplace lists `sluice` and `sluice-board` with no `version`
+
+#### Scenario: Flume's package with its input moved
+
+- **WHEN** the set's `flume` input holds another tree than the lock's
+- **THEN** `flume` is Flume's flake's own package, unchanged, with no `bin/flume.version`
+
+### Requirement: The version of a moved tool comes from its packslip in a later change
+
+This set reads no version of a tool from the tool's own release. The unit `versions-from-bolts-and-main` SHALL give each tool one input, the packslip of the tool's GitHub release, which names its version, its revision and each system's archive with its digest (`a-github-release-carries-a-packslip-that-the-publish-signed@947e314dcde0`). Until then a moved tool SHALL have no version.
+
+#### Scenario: A moved tool before its packslip is an input
+
+- **WHEN** a flake points a tool's input at another tag, and the set takes no packslip of the tool
+- **THEN** the set names no version of the tool, and never the lock's
+
 ### Requirement: Each tool's version is the same on every system
 
 The flake's test SHALL fail where a tool of `lib.versions` gives one version on one system and another version on another system, naming the tool, both systems and both versions. The notes of a release take one system's versions, so this holds those versions for every system.
@@ -426,7 +468,7 @@ The lock SHALL hold, for each input that `flake.nix` names by an address, that s
 
 ### Requirement: sluice and timber are the files of their releases
 
-The `sluice` and `timber` packages SHALL each hold the programs of the archive that the tool's release on GitHub carries for the package's system, the flake's input `<tool>-<system>`, which is no flake and which the lock names by its hash, and SHALL compile nothing (`the-flakes-set-is-each-tool-at-a-release-tag`). The programs SHALL keep the archive's bytes, so the signature of a Mac's program stands. Beside them `bin/<tool>.version` SHALL say the version.
+The `sluice` and `timber` packages SHALL each hold the programs of the archive that the tool's release on GitHub carries for the package's system, the flake's input `<tool>-<system>`, which is no flake and which the lock names by its hash, and SHALL compile nothing (`the-flakes-set-is-each-tool-at-a-release-tag`). The programs SHALL keep the archive's bytes, so the signature of a Mac's program stands. Beside them `bin/<tool>.version` SHALL say the version, where the set names one.
 
 #### Scenario: sluice is its release's file
 
@@ -449,7 +491,7 @@ The address of each input `<tool>-<system>` SHALL be that of the tool's GitHub r
 
 ### Requirement: A tool's file and its source are of one version
 
-The `sluice` and `timber` packages SHALL each take their version from the address the lock holds for the tool's file. For each system that version SHALL be the tag's, without the `v`, that the lock pins the tool's source at, from which its module and plugins come. The flake's test SHALL read both from the lock alone, and SHALL fail where a file and the source name two versions, naming the tool and both.
+The `sluice` and `timber` packages SHALL each take their version from the address the lock holds for the tool's file, where no input of the tool moved. For each system that version SHALL be the tag's, without the `v`, that the lock pins the tool's source at, from which its module and plugins come. The flake's test SHALL read both from the lock alone, and SHALL fail where a file and the source name two versions, naming the tool and both.
 
 #### Scenario: A file of another version than the tool's source
 

@@ -35,6 +35,7 @@ let
         "timber"
         "boom"
         "versions"
+        "tool-version"
         "pinned-tag"
         "millpond"
         "headwater"

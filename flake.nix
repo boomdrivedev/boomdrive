@@ -495,22 +495,47 @@
           overlays = [ rust-overlay.overlays.default ];
         };
 
+      # What the set knows of each tool's version, for each system: the
+      # version that its lock names, or none, with a warning, where an input
+      # of the tool holds another file than the lock's
+      # (nix/tool-version.nix). Each version that the set writes or gives is
+      # read from here.
+      pins = lib.genAttrs systems (
+        system:
+        lib.genAttrs (builtins.attrNames (import ./nix/tool-requirements.nix)) (
+          import ./nix/tool-version.nix {
+            inherit lib inputs;
+            lock = ./flake.lock;
+          } system
+        )
+      );
+
       # The set for one system, made with the flake's own nixpkgs, so its
       # paths are the ones the family's cache holds. git is the host's own.
       packagesOf =
         system:
         let
           pkgs = pkgsOf system;
+          versionOf = tool: pins.${system}.${tool}.version;
+          # A tool's own package, given the set's version of the tool by its
+          # `withVersion`, or as it is where the set names none.
+          versioned =
+            tool: package:
+            let
+              version = versionOf tool;
+            in
+            if version == null then package else package.withVersion version;
           # A tool's command line, the file of its release for the system,
           # never compiled: the input `<tool>-<system>`, at the version its
           # address in the lock names, which nix/tests/packages.nix holds to
-          # the tag of the tool's source
+          # the tag of the tool's source, or at none where either input
+          # moved
           # (the-flakes-set-is-each-tool-at-a-release-tag).
           releaseFileOf =
             tool:
             pkgs.callPackage ./nix/packages/release-file.nix { } {
               inherit tool;
-              version = import ./nix/file-version.nix (lib.importJSON ./flake.lock) "${tool}-${system}";
+              version = versionOf tool;
               file = inputs."${tool}-${system}";
               inherit (inputs.${tool}.packages.${system}.default) meta;
             };
@@ -538,9 +563,7 @@
             # the-set-writes-flumes-inbox-and-sources-for-each-drive). The
             # set's own versions read the same tag
             # (the-set-gives-flume-its-versions-in-host-set).
-            flume = inputs.flume.packages.${system}.flume.withVersion (
-              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "flume")
-            );
+            flume = versioned "flume" inputs.flume.packages.${system}.flume;
             # timber's command line, the file of its release. It has no source
             # of its own, so timber's plugins are of timber's input.
             timber = releaseFileOf "timber";
@@ -554,9 +577,7 @@
             # boom's flake's own, unchanged, of the same tree at boom's
             # revision, which services.boom holds to the package's
             # (plugins-come-from-the-tools-flake).
-            boom = inputs.boom.packages.${system}.boom.withVersion (
-              lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "boom")
-            );
+            boom = versioned "boom" inputs.boom.packages.${system}.boom;
             inherit (inputs.boom.packages.${system}) boom-claude-plugin;
             # Rollway's own flake's package, unchanged: its
             # flake fetches each git crate by the hash Rollway's own tree
@@ -599,7 +620,8 @@
             inherit (inputs.rex.packages.${system}) rex;
             worktrunk = import ./nix/packages/worktrunk.nix {
               package = inputs.worktrunk.packages.${system}.worktrunk;
-              tag = tagOf (import ./flake.nix).inputs.worktrunk.url;
+              tag =
+                if versionOf "worktrunk" == null then null else tagOf (import ./flake.nix).inputs.worktrunk.url;
             };
             # Ghostty from the flake's nixpkgs, at the release Flume's window
             # profile was checked against: built from source on Linux, and on
@@ -671,7 +693,7 @@
           # a-boomdrive-plugin-is-one-flake-across-the-tools).
           headwater-boomdrive-plugin = pkgs.callPackage ./nix/packages/headwater-plugin.nix {
             src = inputs.headwater;
-            version = lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "headwater");
+            version = versionOf "headwater";
           };
           # Rollway's Boomdrive plugin, plugins/boomdrive of Rollway's tree
           # at its tag, which Rollway's flake gives no package of at the
@@ -682,7 +704,7 @@
           # rollway-is-released-as-millpond-is).
           rollway-boomdrive-plugin = pkgs.callPackage ./nix/packages/rollway-plugin.nix {
             src = inputs.rollway;
-            version = lib.removePrefix "v" (import ./nix/pinned-tag.nix ./flake.lock "rollway");
+            version = versionOf "rollway";
           };
           # The two plugins in one package a profile holds, which herdr's
           # own `herdr plugin link` links from it.
@@ -722,7 +744,7 @@
           boomdrive = {
             _file = ./flake.nix;
             key = "github:agentplot/boomdrive#${platform}Modules.boomdrive";
-            imports = [ (import file { inherit packages; }) ] ++ map toolOf tools;
+            imports = [ (import file { inherit packages pins; }) ] ++ map toolOf tools;
           };
           default = boomdrive;
         }
@@ -739,7 +761,15 @@
       # Each tool's version in the set and the range of its versions the set
       # runs with, for each system, as lib.versions gives them.
       versions = lib.genAttrs systems (
-        system: import ./nix/versions.nix { inherit lib packages system; }
+        system:
+        import ./nix/versions.nix {
+          inherit
+            lib
+            packages
+            pins
+            system
+            ;
+        }
       );
     in
     {
@@ -753,7 +783,9 @@
         # runs with, for each system: `version` the tag the set's lock pins
         # the tool at, without its `v`, as lib.pinnedTag reads it, else the
         # system's package's, or null where the set holds no package of that
-        # name, and `requires` the range nix/tool-requirements.nix names, from
+        # name or where an input of the tool holds another file than the
+        # set's lock names (nix/tool-version.nix), and `requires` the range
+        # nix/tool-requirements.nix names, from
         # nix/versions.nix, which the modules read too
         # (the-set-gives-flume-its-versions-in-host-set). lib.versionsJson
         # makes each release's versions.json from them
@@ -802,7 +834,7 @@
         # The version tag a lock pins an input at, a beta's with its
         # prerelease, or null: a flake that
         # pins the set fills `services.boomdrive.version` with it from its
-        # own lock, and nix/versions.nix reads each tool's tag from the
+        # own lock, and nix/tool-version.nix reads each tool's tag from the
         # set's lock with it (the-set-gives-flume-its-versions-in-host-set;
         # nix/pinned-tag.nix).
         pinnedTag = import ./nix/pinned-tag.nix;

@@ -49,6 +49,7 @@
 # the job is an agent of that user's own session.
 {
   packages,
+  pins,
   path,
   platform,
 }:
@@ -62,7 +63,14 @@ let
   cfg = config.services.boomdrive;
   inherit (pkgs.stdenv.hostPlatform) system;
   set = import ./set.nix { inherit lib packages system; };
-  versions = import ../versions.nix { inherit lib packages system; };
+  versions = import ../versions.nix {
+    inherit
+      lib
+      packages
+      pins
+      system
+      ;
+  };
 
   servers = {
     boom = {

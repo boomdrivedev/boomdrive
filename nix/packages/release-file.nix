@@ -5,7 +5,9 @@
 # (the-flakes-set-is-each-tool-at-a-release-tag;
 # each-file-is-built-once-and-taken-everywhere-by-its-digest). `tool` is
 # the tool's name and its program's; `version` the version without its `v`,
-# which file-version.nix reads from the file's address in the lock; `file`
+# which file-version.nix reads from the file's address in the lock, or null
+# where the set does not know it (../tool-version.nix), and then the package
+# names none and writes no bin/<tool>.version; `file`
 # the input for the package's system, the archive unpacked; and `meta` the
 # package's, from the tool's source.
 #
@@ -22,14 +24,23 @@
   file,
   meta,
 }:
-stdenvNoCC.mkDerivation {
-  pname = tool;
-  inherit version meta;
-  passthru = { inherit file; };
-  buildCommand = ''
-    mkdir -p "$out/bin"
-    cp ${file}/* "$out/bin/"
-    test -x "$out/bin/${tool}"
-    printf '%s\n' '${version}' > "$out/bin/${tool}.version"
-  '';
-}
+stdenvNoCC.mkDerivation (
+  import ./named.nix tool version
+  // {
+    inherit meta;
+    passthru = { inherit file; };
+    buildCommand = ''
+      mkdir -p "$out/bin"
+      cp ${file}/* "$out/bin/"
+      test -x "$out/bin/${tool}"
+    ''
+    + (
+      if version == null then
+        ""
+      else
+        ''
+          printf '%s\n' '${version}' > "$out/bin/${tool}.version"
+        ''
+    );
+  }
+)

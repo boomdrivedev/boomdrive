@@ -11,25 +11,30 @@
 # which millpond's tick finds on its PATH. It holds millpond's adapter,
 # `adapter.toml` beside its schema, and Flume's kinds under `kinds/`,
 # which the modules give millpond and Flume (nix/modules/headwater.nix).
+# `version` is null where the set does not know it (../tool-version.nix),
+# and the plugin then names none.
 {
+  lib,
   stdenvNoCC,
   src,
   version,
 }:
-stdenvNoCC.mkDerivation {
-  pname = "headwater-boomdrive-plugin";
-  inherit version;
-  src = "${src}/plugins/boomdrive";
-  dontConfigure = true;
-  dontBuild = true;
-  installPhase = ''
-    runHook preInstall
-    cp -R . "$out"
-    runHook postInstall
-  '';
-  dontFixup = true;
-  meta = {
-    description = "headwater's Boomdrive plugin, at headwater ${version}";
-    homepage = "https://github.com/boomdrivedev/headwater";
-  };
-}
+stdenvNoCC.mkDerivation (
+  import ./named.nix "headwater-boomdrive-plugin" version
+  // {
+    src = "${src}/plugins/boomdrive";
+    dontConfigure = true;
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      cp -R . "$out"
+      runHook postInstall
+    '';
+    dontFixup = true;
+    meta = {
+      description =
+        "headwater's Boomdrive plugin" + lib.optionalString (version != null) ", at headwater ${version}";
+      homepage = "https://github.com/boomdrivedev/headwater";
+    };
+  }
+)

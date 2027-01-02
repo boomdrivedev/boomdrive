@@ -13,7 +13,10 @@
 # build fails where a manifest says another. No plugin's manifest names a
 # version, so the marketplace's entry gives
 # each its tool's, which Claude Code reads (design Decision 4 of the change
-# the-set-writes-flumes-inbox-and-sources-for-each-drive).
+# the-set-writes-flumes-inbox-and-sources-for-each-drive). A tool whose
+# package names no version, as where the set does not know it
+# (../tool-version.nix), gives its plugins' entries none, and the build then
+# checks no version of their manifests.
 #
 # boom's plugin is the one plugin of the set's tools it does not list:
 # boom's own module links it in the system profile and puts it on each
@@ -80,11 +83,14 @@ let
     }
   ];
 
-  plugins = map (plugin: {
-    inherit (plugin) name description;
-    source = "./plugins/${plugin.name}";
-    inherit (plugin.tool) version;
-  }) copied;
+  plugins = map (
+    plugin:
+    {
+      inherit (plugin) name description;
+      source = "./plugins/${plugin.name}";
+    }
+    // lib.optionalAttrs (plugin.tool ? version) { inherit (plugin.tool) version; }
+  ) copied;
 
   # A copied plugin's copy, and the build's check of its manifest's
   # version against its tool's.
@@ -97,6 +103,8 @@ let
     in
     ''
       cp -RL ${plugin.from} "$out/plugins/${name}"
+    ''
+    + lib.optionalString (plugin.tool ? version) ''
       said=$(jq -r '.version // "none"' "$out/plugins/${name}/.claude-plugin/plugin.json")
       if ${unnamed}[ "$said" != ${lib.escapeShellArg version} ]; then
         echo "${name}'s plugin says $said, not the set's ${plugin.tool.pname} ${version}" >&2

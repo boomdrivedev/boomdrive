@@ -74,7 +74,7 @@
 # `services.boomdrive.agentUsers.enable`, off by default
 # (a-persons-own-mac-with-no-cloud-runs-agents-as-the-person;
 # agents-run-as-two-users-of-their-own).
-{ packages }:
+{ packages, pins }:
 {
   config,
   lib,
@@ -202,7 +202,7 @@ in
     # Each server of the set's that no tool's own module starts, on the PATH
     # of Flume's service, the profiles' and then ~/.local/bin.
     (import ./servers.nix {
-      inherit packages;
+      inherit packages pins;
       path = claudePath;
       platform = "darwin";
     })
@@ -210,7 +210,7 @@ in
     (import ./checks-reach.nix { platform = "darwin"; })
     ./collector.nix
     ./drive-variables.nix
-    (import ./set-versions.nix { inherit packages; })
+    (import ./set-versions.nix { inherit packages pins; })
     claudeCode.module
     # The check caches, from the primary user's home and the caches' folder
     # under it; a primary user with no home fails evaluation by the

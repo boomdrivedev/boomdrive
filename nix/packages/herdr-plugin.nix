@@ -4,26 +4,34 @@
 # Nothing in it is rewritten, its scripts' interpreters among them: they
 # find the tool on the user's PATH. The modules link it into the runner's
 # user's herdr at each activation with herdr's own command, `herdr plugin
-# link`.
+# link`. Where the tool's package names no version, as where the set does
+# not know it (../tool-version.nix), neither does the plugin.
 {
+  lib,
   stdenvNoCC,
   tool,
   source,
 }:
-stdenvNoCC.mkDerivation {
-  pname = "${tool.pname}-herdr-plugin";
-  inherit (tool) version;
-  src = "${source}/plugins/herdr";
-  dontConfigure = true;
-  dontBuild = true;
-  installPhase = ''
-    runHook preInstall
-    cp -R . "$out"
-    runHook postInstall
-  '';
-  dontFixup = true;
-  meta = {
-    description = "${tool.pname}'s herdr plugin, at ${tool.pname} ${tool.version}";
-    inherit (tool.meta) homepage;
-  };
-}
+let
+  name = lib.getName tool;
+  version = tool.version or null;
+in
+stdenvNoCC.mkDerivation (
+  import ./named.nix "${name}-herdr-plugin" version
+  // {
+    src = "${source}/plugins/herdr";
+    dontConfigure = true;
+    dontBuild = true;
+    installPhase = ''
+      runHook preInstall
+      cp -R . "$out"
+      runHook postInstall
+    '';
+    dontFixup = true;
+    meta = {
+      description =
+        "${name}'s herdr plugin" + lib.optionalString (version != null) ", at ${name} ${version}";
+      inherit (tool.meta) homepage;
+    };
+  }
+)

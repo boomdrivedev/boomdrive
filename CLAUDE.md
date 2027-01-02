@@ -82,7 +82,9 @@ the modules install Flume, with the set's switch or without, and
 `services.boomdrive.version` holds the set's tag, which the flake that
 pins the set fills with `lib.pinnedTag`, they give Flume's configuration
 the set's version, that tag without its `v`, and each tool's version,
-the tag the set's lock pins it at, from `nix/versions.nix`, which
+the tag the set's lock pins it at, or none, with a warning, where an input
+of the tool holds another file than that lock names
+(`nix/tool-version.nix`), from `nix/versions.nix`, which
 `lib.versions` reads too, in `[set]`, by `services.flume.settings.set`,
 for flume host to tell the cloud
 (`the-set-gives-flume-its-versions-in-host-set`;
