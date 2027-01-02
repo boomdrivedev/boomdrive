@@ -118,21 +118,26 @@ in
     t.expect (builtins.tryEval (t.nixosSystem { }).config.system.build.toplevel.drvPath).success
       "a NixOS system with services.boomdrive enabled does not evaluate";
 
-  # The boot's check: the boot on aarch64-linux alone, whose derivation
-  # evaluates, and no check of another system.
+  # The two guests' checks, the boot and the user's part, on aarch64-linux
+  # alone, whose derivations evaluate, and no check of another system.
   "The boot" =
     let
       checks = outputs.checks or { };
       given = builtins.attrNames checks;
-      boot = checks.aarch64-linux.boot or null;
+      guests = checks.aarch64-linux or { };
+      names = [
+        "boot"
+        "user-part"
+      ];
     in
     t.expect (given == [ "aarch64-linux" ]) "checks gives ${toString given}, not aarch64-linux alone"
-    ++
-      t.expect (builtins.attrNames (checks.aarch64-linux or { }) == [ "boot" ])
-        "checks.aarch64-linux gives ${
-          toString (builtins.attrNames (checks.aarch64-linux or { }))
-        }, not boot alone"
     ++ t.expect (
-      boot != null && (builtins.tryEval (builtins.seq boot.drvPath true)).success
-    ) "checks.aarch64-linux.boot does not evaluate to a derivation";
+      builtins.attrNames guests == names
+    ) "checks.aarch64-linux gives ${toString (builtins.attrNames guests)}, not ${toString names}"
+    ++ lib.concatMap (
+      name:
+      t.expect (
+        guests ? ${name} && (builtins.tryEval (builtins.seq guests.${name}.drvPath true)).success
+      ) "checks.aarch64-linux.${name} does not evaluate to a derivation"
+    ) names;
 }

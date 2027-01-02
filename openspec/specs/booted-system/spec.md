@@ -7,12 +7,12 @@ The flake's boot of a NixOS system with the module on `aarch64-linux`, emulated 
 
 ### Requirement: The flake gives the boot on aarch64-linux alone
 
-The flake SHALL give `checks.aarch64-linux.boot`, a NixOS test made with the flake's own nixpkgs for `aarch64-linux`, and SHALL give no check for another system (record 0020 as amended on 2026-11-14).
+The flake SHALL give `checks.aarch64-linux.boot`, and beside it `checks.aarch64-linux.user-part`, the guest in which a user with no root puts their part of the set in place, moves it on and takes it back. Each is a NixOS test made with the flake's own nixpkgs for `aarch64-linux`, and the flake SHALL give no check for another system (record 0020 as amended on 2026-11-14). No workflow runs `user-part`.
 
 #### Scenario: The boot's check
 
 - **WHEN** the flake's checks are evaluated
-- **THEN** `checks` gives `aarch64-linux` alone, holding `boot` alone, whose derivation evaluates
+- **THEN** `checks` gives `aarch64-linux` alone, holding `boot` and `user-part` alone, whose derivations evaluate
 
 #### Scenario: Never on x86_64-linux
 

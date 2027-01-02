@@ -11,7 +11,7 @@ model {
     flake = container 'The set' {
       description 'Installs and starts the tools'
       metadata {
-        paths ['flake.nix', 'nix/modules/**', 'nix/packages/**']
+        paths ['flake.nix', 'nix/modules/**', 'nix/packages/**', 'nix/user-part*']
       }
     }
     launcher = container 'Launcher' {

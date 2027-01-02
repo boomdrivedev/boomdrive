@@ -199,7 +199,16 @@ macOS privacy access holds for every later build
 (`on-macos-flume-hosts-service-runs-a-signed-copy`), and keeps
 `flume.version` beside it, the bytes of the one beside the package's
 flume, so the copy gives the version its package installed
-(`a-tool-reads-its-version-from-the-package-that-installed-it`). The
+(`a-tool-reads-its-version-from-the-package-that-installed-it`). On
+a Linux machine whose system is somebody else's, `lib.userPart.<system>`
+of the flake gives one user's part as one path, `nix/user-part.nix`: it
+evaluates the NixOS module with a stand-in for each part of NixOS that
+the set's modules set or read, so the change that moves a tool's pin to a
+module that sets one more gives it a stand-in there, or a refusal. The
+path's own `switch`, `nix/user-part.sh`, puts it in place as the user's
+Nix profile `boomdrive` with no root, and an earlier generation's goes
+back. `checks.aarch64-linux.user-part` runs both in a guest, and no
+workflow or gate runs it. The
 flake gives a shell, `devShells.<system>.default`, that starts herdr.
 The
 workflow `.github/workflows/cache.yml` builds every package of every
