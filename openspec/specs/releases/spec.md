@@ -213,6 +213,15 @@ The policy's `[version]` SHALL set `features_always_bump_minor` to true and `bre
 - **WHEN** a copy of the policy gives `breaking_always_bump_major` true
 - **THEN** the nix project's publish case names `breaking_always_bump_major`
 
+### Requirement: One bump holds for every component
+
+The policy SHALL hold one `[version]` for the flake, the site and the pool's template, and no component SHALL have a bump of its own. So a breaking change of a component at 0.x makes its next minor version, and one of a component at 1.0.0 or later its next major version (`a-breaking-change-bumps-the-minor-version-while-the-major-is-0`).
+
+#### Scenario: A breaking change of a 0.x component
+
+- **WHEN** the newest version of the pool's template is `0.3.1`, and a breaking change of the template lands
+- **THEN** timber's publish names the template's next version `0.4.0`
+
 ### Requirement: A version of the flake counts on main's provenance and the pool's verdicts
 
 The policy SHALL name the signer `main`, `timber.yml`'s identity on `refs/heads/main`, for `provenance` and `promotion` alone, and the signer `forge`, `sluice.yml`'s, for the `verdict` of each task that makes an output of a component, and of no other. Its `[acceptance]`, one for every component, SHALL require a provenance that `main` signed and each of those verdicts from `forge`, and nothing else (`timber-signs-in-a-ci-job-by-its-workflow-identity`).

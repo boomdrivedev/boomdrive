@@ -728,6 +728,13 @@
         }
         // lib.genAttrs tools toolOf;
       nixosModules = modulesOf "nixos" ./nix/modules/nixos.nix;
+      userPartOf =
+        system:
+        import ./nix/user-part.nix {
+          inherit lib;
+          pkgs = pkgsOf system;
+          module = nixosModules.default;
+        };
 
       # Each tool's version in the set and the range of its versions the set
       # runs with, for each system, as lib.versions gives them.
@@ -799,6 +806,14 @@
         # set's lock with it (the-set-gives-flume-its-versions-in-host-set;
         # nix/pinned-tag.nix).
         pinnedTag = import ./nix/pinned-tag.nix;
+
+        # One user's part of the set, for each Linux system: the user's
+        # services, files and programs as one path, which the user switches
+        # to and back with no root, for a machine whose system is somebody
+        # else's. A function of `user`, `home` and `settings`, a module of
+        # the same options as nixosModules.default, which it evaluates
+        # (nix/user-part.nix).
+        userPart = lib.genAttrs (lib.filter (lib.hasSuffix "-linux") systems) userPartOf;
       };
 
       # The boot: a NixOS system with the module, booted on aarch64-linux,
@@ -811,17 +826,28 @@
       # its tag's revision. sluice's and timber's are not among them: each
       # one's file was built by its merge checks, before its merge, and names
       # the revision those checks ran on, never the tag's.
-      checks.aarch64-linux.boot = import ./nix/boot.nix {
-        pkgs = pkgsOf "aarch64-linux";
-        module = nixosModules.default;
-        set = packages.aarch64-linux;
-        inherit (inputs.flume.packages.aarch64-linux) flume;
-        revisions = lib.genAttrs [
-          "flume"
-          "headwater"
-          "millpond"
-          "rollway"
-        ] (tool: inputs.${tool}.rev);
+      checks.aarch64-linux = {
+        boot = import ./nix/boot.nix {
+          pkgs = pkgsOf "aarch64-linux";
+          module = nixosModules.default;
+          set = packages.aarch64-linux;
+          inherit (inputs.flume.packages.aarch64-linux) flume;
+          revisions = lib.genAttrs [
+            "flume"
+            "headwater"
+            "millpond"
+            "rollway"
+          ] (tool: inputs.${tool}.rev);
+        };
+
+        # The user's part put in place, moved on and taken back by a user
+        # with no root, on the same system (nix/user-part-boot.nix). No
+        # workflow runs it.
+        user-part = import ./nix/user-part-boot.nix {
+          pkgs = pkgsOf "aarch64-linux";
+          module = nixosModules.default;
+          userPart = userPartOf "aarch64-linux";
+        };
       };
 
       # A host's way in: the set on PATH, starting herdr on entering. The
